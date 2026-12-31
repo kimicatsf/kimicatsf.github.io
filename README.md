@@ -18,7 +18,7 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 - [About Kimi](https://kimicatsf.com/about.html) tells the story behind his name and the number 77.
 - [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) connects 820 cats across 29 generations. Meet his parents, Sunny and Kiki Dee, or follow both sides of his family back to [Kabuki of Millwood](https://kimicatsf.com/pedigree.html#trace=kabuki).
 - [Favorite Products](https://kimicatsf.com/favorites.html) lets you explore Kimi’s room, watch him try his toys and compare his ratings with Vivi’s and Joe’s.
-- [Kimi Grand Prix](https://kimicatsf.com/race.html) lets you race car 77 through a miniature San Francisco. The road follows Kimi’s two cheek stripes. Use the arrows to steer and Space to pounce, or use the touch controls.
+- [Kimi Grand Prix](https://kimicatsf.com/race.html) lets you race car 77 through a miniature San Francisco. The road follows Kimi’s two cheek stripes. Use the left and right arrow keys to steer and Space to pounce, or use the touch controls.
 - [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
 
 The [pedigree guide](PEDIGREE.md) explains how to read the family tree, check a source and edit the records. We used AI to help assemble the tree. It hasn’t been independently verified. Please [email Kimi](mailto:kimicatsf@gmail.com) with corrections.
