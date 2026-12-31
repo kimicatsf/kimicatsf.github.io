@@ -18,7 +18,7 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 - [About Kimi](https://kimicatsf.com/about.html) tells the story behind his name and the number 77.
 - [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) connects 820 cats across 29 generations. Meet his parents, Sunny and Kiki Dee, or follow both sides of his family back to [Kabuki of Millwood](https://kimicatsf.com/pedigree.html#trace=kabuki).
 - [Favorite Products](https://kimicatsf.com/favorites.html) lets you explore Kimi’s room, watch him try his toys and compare his ratings with Vivi’s and Joe’s.
-- [Race Game](https://kimicatsf.com/race.html) puts you behind the wheel of car 77. Steer with the arrow keys or tap a lane.
+- [Kimi Grand Prix](https://kimicatsf.com/race.html) lets you race car 77 through a miniature San Francisco. The road follows Kimi’s two cheek stripes. Use the arrows to steer and Space to pounce, or use the touch controls.
 - [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
 
 The [pedigree guide](PEDIGREE.md) explains how to read the family tree, check a source and edit the records. We used AI to help assemble the tree. It hasn’t been independently verified. Please [email Kimi](mailto:kimicatsf@gmail.com) with corrections.
@@ -29,7 +29,7 @@ Open [index.html](index.html) locally, or serve the repository root with `python
 
 The Seafoam palette lives in [style.css](style.css). Kimi’s name uses deep Sable brown on Milk. The website keeps this warm, light background in either system theme. On GitHub’s dark backgrounds, the README logo keeps his seafoam eyes and switches the lettering to Milk. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
 
-[site.js](site.js) handles the portrait and gallery. [race.js](race.js) draws the game and stores the best score in the visitor’s browser. Check the menu and game on a phone and a laptop before publishing.
+[site.js](site.js) handles the portrait and gallery. The 3D race uses WebGL 2 and saves records in the visitor’s browser. The [Grand Prix guide](gp/README.md) covers the controls, how the road follows Kimi’s cheek, testing and making an offline copy. The original [classic game](race-classic.html) runs on a 2D canvas and keeps its own best score. Check the menu and game on a phone and a laptop before publishing.
 
 ### Favorite Products
 

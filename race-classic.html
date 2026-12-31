@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="only light">
+  <meta name="theme-color" content="#FFF6E5">
+  <link rel="canonical" href="https://kimicatsf.com/race.html">
+  <title>Kimi Grand Prix Classic</title>
+  <meta name="description" content="Race Kimi’s car 77 in this free 20-second browser game. Tap a lane or use the arrow keys to collect stars and dodge cones on the way to the finish.">
+  <meta name="robots" content="noindex,follow">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=seafoam">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png?v=seafoam">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png?v=seafoam">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon-180.png?v=seafoam">
+  <link rel="stylesheet" href="style.css?v=seafoam">
+  <link rel="stylesheet" href="race.css?v=seafoam">
+  <script src="site.js" defer></script>
+  <script src="race.js?v=seafoam" defer></script>
+</head>
+<body class="inner racing">
+  <header class="top">
+    <a class="back" href="race.html"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="line"><path d="M20 12H4m7-7-7 7 7 7"/></svg>3D race</a>
+    <a href="index.html" aria-label="Kimi’s homepage"><img src="assets/kimi-profile-lockup-color.svg?v=2-sable" alt="Kimi" width="152" height="39"></a>
+  </header>
+  <main class="circuit">
+    <div class="brief">
+      <h1>Kimi Grand Prix Classic</h1>
+      <p class="lead">Drive car 77 for 20 seconds. Catch stars for a point and dodge cones to keep it.</p>
+      <img class="car-side" src="assets/kimi-car-side.svg" alt="Kimi’s number 77 race car">
+      <p class="key-help">Steer with the arrow keys or tap a lane. Press P to pause.</p>
+    </div>
+    <section class="machine" aria-label="Race Game">
+      <div class="board">
+        <span><span aria-hidden="true">★</span> <b id="score">0</b> pts</span>
+        <span id="time">20s</span>
+        <span>Best <b id="best">0</b></span>
+      </div>
+      <div class="course">
+        <canvas width="720" height="900" aria-label="Three-lane race track. Collect stars and avoid traffic cones."></canvas>
+        <div class="curtain">
+          <img src="assets/kimi-icon-flag.svg" width="66" height="66" alt="">
+          <h2 id="message" aria-live="polite">Ready to race?</h2>
+          <p class="rules">Stars +1 &nbsp; · &nbsp; Cones −1</p>
+          <button id="start" class="chip">Start race</button>
+        </div>
+      </div>
+      <div class="steer">
+        <button disabled id="left" aria-label="Steer left">←</button>
+        <button disabled id="pause" aria-label="Pause race">Ⅱ</button>
+        <button disabled id="right" aria-label="Steer right">→</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
