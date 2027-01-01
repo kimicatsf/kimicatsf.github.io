@@ -5,25 +5,14 @@ import { place } from '../core/rig.mjs';
 import { Standstill } from '../core/bench.mjs';
 import { rock } from '../core/bobble.mjs';
 import { RATE, DT } from '../core/step.mjs';
-import { beauty, compose, mounted, frameWidth, shiftFrame } from './framing.mjs';
-
-import { pedestal } from './plinth.mjs';
-import { METRICS } from '../core/formula.mjs';
+import { beauty } from './framing.mjs';
+import { helmetView, detailView, sparkle } from './gallery.mjs';
 import { COCKPIT, KITTEN, LID, LOOKS, steers } from '../core/options.mjs';
 export { LOOKS };
-const portraits = [
-  null,
-  // eye F,R,U and aim F,R,U, width, min height, stop, clip
-  [4.227, -1.769, 0.206, 2.302, -0.313, -0.091, 1.862, 0.714, 6.2, 0.048],
-  [-3.964, 1.864, 1.104, -1.692, 0.001, 0.293, 1.793, 1.04, 2.86, 0.051],
-  null, // Helmet on its own turntable
-  [0.134, 0.011, 0.535, 0.541, 0.014, 0.321, 0.708, 0.412, 0, 0.02],
-  [0.258, 0.115, 0.52, 0.573, 0.249, 0.33, 0.163, 0.157, 9.1, 0.039],
-];
 
-const { sin, min } = Math;
+const { sin } = Math;
 const heroAngle = -0.893;
-const sparkle = { sunrise: 0.753, day: 0.37, fog: 0.821, dusk: 0.427 };
+
 const names = ['angle', 'rise', 'ratio', 'bias', 'slant', 'pan', 'pivot', 'high', 'zoom'];
 
 export class Exhibit {
@@ -133,70 +122,27 @@ export class Exhibit {
     const v = options.reduced ? 0 : follow('high', this.cursorY, 5);
     const fit = options.fit ?? {};
     if (this.look === LID) {
-      const { forward, right, height } = pedestal;
-      const tilt = follow('rise', this.tilt, 15);
-      const distance = 1.525,
-        radius = distance * Math.cos(tilt);
-      const ahead = 1.55 + 0.059 * u;
-      const up = height - METRICS.sprungHeight - 0.012;
-      mounted(lens.aim, c, forward, right, up);
-      mounted(
-        lens.pos,
-        c,
-        forward + sin(ahead) * radius,
-        right - Math.cos(ahead) * radius,
-        up + distance * sin(tilt),
-      );
-      lens.u.copy(c.U);
-      const zoom = follow('zoom', this.macro);
-      const field = frameWidth(
-        aspect,
-        0.44 / zoom,
-        distance,
-        mobile ? 0.87 : (fit.portion ?? 0.554),
-        0.374 / zoom / (mobile ? (fit.height ?? 0.367) : 0.663),
-      );
-      shot.helmetTurn = follow('angle', this.turn, 17, true) - 1.55;
-      shot.plane = compose(
-        lens,
-        field,
-        mobile ? 0.5 : (fit.across ?? 0.661),
-        mobile ? (fit.pivot ?? 0.433) : 0.49,
-        0,
-        0.047,
-      );
-      shot.stop = 5.25;
-      shot.adjust = 1.13;
-      shot.cards *= 1.71;
-      return shot;
+      return helmetView(lens, c, shot, {
+        tilt: follow('rise', this.tilt, 15),
+        turn: follow('angle', this.turn, 17, true),
+        pan: u,
+        zoom: follow('zoom', this.macro),
+        portion: mobile ? 0.87 : (fit.portion ?? 0.554),
+        height: mobile ? (fit.height ?? 0.367) : 0.663,
+        x: mobile ? 0.5 : (fit.across ?? 0.661),
+        y: mobile ? (fit.pivot ?? 0.433) : 0.49,
+      });
     }
     if (this.look) {
-      const [f, r, h, a, b, d, width, minHeight, n, clip] = portraits[this.look];
-      const inside = this.inside;
-      const orbit = inside ? 0.03 : 0.107;
-      const motion = options.reduced ? 0 : orbit * (0.38 * sin(phase * 0.45) + u);
-      mounted(lens.pos, c, f, r + motion, h + v * orbit * 0.36);
-      mounted(lens.aim, c, a, b, d);
-      lens.u.copy(c.U);
-      const reach = lens.pos.distanceTo(lens.aim);
-      const field = frameWidth(
-        aspect,
-        width,
-        reach,
-        mobile ? 0.866 : (fit.portion ?? 0.559),
-        mobile ? (minHeight * 0.594) / (fit.height ?? 0.38) : minHeight / 0.651,
-      );
-      const x = follow('bias', mobile ? 0.5 : (fit.across ?? 0.656), 19);
-      const y = follow('pivot', mobile ? (fit.pivot ?? 0.434) : 0.49, 19);
-      shot.plane = inside
-        ? shiftFrame(lens, min(140, field), x, y, clip)
-        : compose(lens, min(96, field), x, y, 0, clip);
-      shot.stop = n;
-      shot.cockpit = inside;
-      if (inside) shot.cards = 0;
-      if (this.look === KITTEN) shot.adjust = 1.285;
-      if (this.look === COCKPIT) shot.adjust = 1.087;
-      return shot;
+      const orbit = this.inside ? 0.03 : 0.107;
+      return detailView(lens, c, shot, this.look, {
+        motion: options.reduced ? 0 : orbit * (0.38 * sin(phase * 0.45) + u),
+        rise: v * orbit * 0.36,
+        portion: mobile ? 0.866 : (fit.portion ?? 0.559),
+        height: mobile ? (fit.height ?? 0.38) / 0.594 : 0.651,
+        x: follow('bias', mobile ? 0.5 : (fit.across ?? 0.656), 19),
+        y: follow('pivot', mobile ? (fit.pivot ?? 0.434) : 0.49, 19),
+      });
     }
     const gallery = this.garage;
     const swing = gallery ? 0 : 0.028 * sin(phase * 0.323) + 0.011 * sin(phase * 0.124) + u * 0.027;

@@ -292,7 +292,7 @@ class Game{
       if(scene==='nine')prepareRuns(this);
     }
     if(scene==='events'&&this.event==='trial'&&!rivals(this).includes(this.p.rival))this.p.rival=1;
-    if(!this.session&&this.drive&&(scene==='events'||scene==='garage'||old==='garage'||scene==='home'))this.drive.showroom();
+    if(!this.session&&this.drive&&(scene==='events'||scene==='garage'||(old==='garage'&&scene!=='photo')||scene==='home'))this.drive.showroom();
     if(scene==='events'||scene==='garage'){
       this.loadWorld();
       if(scene==='events'&&this.event==='trial')target(this);
@@ -579,7 +579,8 @@ class Game{
       this.editor=new ClipEditor(this);
       return this.open('clips',name);
     }
-    if(name==='photo'&&(this.scene==='replay'||this.scene==='paused')){
+    if(name==='photo'&&['replay','paused','garage'].includes(this.scene)){
+        if(!this.drive?.venue)return this.toast('The car is still loading.');
         this.lab=new Lab(this);
         return this.open('photo',name);
     }

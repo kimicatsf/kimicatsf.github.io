@@ -100,7 +100,7 @@ function orbit(lens, pack, settings) {
 }
 // Zoom the actual projection. This preserves the placement of an
 // offset subject, including the existing replay camera's composition.
-function trim(camera, settings) {
+export function trim(camera, settings) {
   const { aspect } = camera;
   const az = tan(camera.fov * 0.5 * DEG);
   const zoom = 2 ** settings.zoom;

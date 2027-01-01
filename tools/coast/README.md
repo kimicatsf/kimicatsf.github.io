@@ -537,6 +537,20 @@ For a recording, use `"seat":"cinema"` or place `"cinema"`, `"sill"` (sidepod), 
 
 `CHANNEL=chrome node tools/coast/coverage.mjs --dense` checks the center and six lateral offsets at intervals up to four metres on each shot. It compares the rasterized car mask against projected hull bounds, checks the linear render for invalid values and reports emergency rig changes. Add `--portrait` for a narrow frame. The exposure, particle state, other cars and sounds still need checking together in a moving race.
 
+## Garage photos
+
+Select the camera in the garage, or press O. The live display supplies a copy of the car to [Portrait](../../coast/view/portrait.mjs). The parked engine, steering, head and selected finish stay in the garage. Previewing and photographing a locked finish doesn't equip it.
+
+| Garage view | Subjects | Pose controls |
+| --- | --- | --- |
+| Outside, front or rear wing | Car, Front, Rear | Turn the car or adjust the steering |
+| Helmet | Helmet, Crown, Profile | Spin the helmet or raise the camera over the ears |
+| Cockpit or co-driver | Cockpit, Wheel, Kimi | Turn the wheel, nod or tilt Kimi's head |
+
+Use **Pose** to adjust the picture, **Frame** for composition and **Lens** for exposure and focus. The fixed cameras pan on drag. Drag to orbit the whole car or helmet. The two front wheels use the same steering geometry as in a race. Kimi's head angles share the same physical limit as the little spring on the dashboard. Switching subjects preserves the pose. Press R to restore the view you opened. O or Back returns to the garage.
+
+Run `node --test tests/exhibit.test.mjs` for the aperture and pose checks in all five shapes. Run `node tools/coast/portraitcheck.mjs` to open all nine cameras, turn the wheel, pose Kimi, focus on him, save real PNGs and check the garage on return. Set `TOUCH=1` for the phone layout or set `STILLS` to an output prefix to keep copies of the four test photographs. Both the garage and race use the printer below.
+
 ## Race photos
 
 Press O in the pause menu or a replay. The replay clock stops at the selected instant. Drag to turn the boom, or use Shift while dragging to shift the composition. V switches between those actions. A pinch or the wheel changes focal length. Tap a point in the preview to set focus. T returns to the car, G toggles the thirds and R resets the camera. In a replay, choose the driver and viewing camera before opening the lab. The car and camera path come from that recording.

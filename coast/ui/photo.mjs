@@ -1,4 +1,6 @@
 import { Photograph, ratios, shapes, stops, times } from '../view/photograph.mjs';
+import { Portrait, portraits, headLimit, lockLimit } from '../view/portrait.mjs';
+import { FINISHES } from '../core/club.mjs';
 import { Printer, contactSize } from '../view/printer.mjs';
 import { advance, SEATS, CAMERA_NAMES } from '../core/options.mjs';
 import { onCar } from '../view/broadcast.mjs';
@@ -12,6 +14,11 @@ import { download } from './files.mjs';
 const { max, min, abs, round } = Math;
 
 const spec = {
+  lift: ['Height', -0.111, 4.06, 0.001],
+  tilt: ['Elevation', -4.9, 80, 0.1],
+  column: ['Steering', -lockLimit, lockLimit, 0.5],
+  lean: ['Head tilt', -headLimit, headLimit, 0.5],
+  nod: ['Nod', -headLimit, headLimit, 0.5],
   zoom: ['Zoom', -1.25, 2.25, 0.025],
   aperture: ['Aperture', 0, stops.length - 1, 1],
   shutter: ['Shutter', 0, times.length - 1, 1],
@@ -28,6 +35,7 @@ const tabs = {
   Orbit: ['yaw', 'height', 'reach', 'roll'],
   Frame: ['dx', 'dy', 'zoom', 'roll'],
 };
+const studioTabs = { Lens: ['zoom', 'aperture', 'ev', 'roll'], Pose: [], Frame: tabs.Frame };
 const degrees = (v) => Number(v.toFixed(1)) + '°';
 function meters(x, p) {
   if (x > 1000) return '∞';
@@ -44,9 +52,16 @@ function format(p, k) {
       return p.exposure ? '1/' + p.exposure + ' s' : 'Freeze';
     case 'ev':
       return (p.ev > 0 ? '+' : '') + p.ev.toFixed(1) + ' EV';
+    case 'column':
+      return (p.column < -0.1 ? 'L ' : p.column > 0.1 ? 'R ' : '') + degrees(abs(p.column));
+    case 'lean':
+    case 'nod':
+    case 'tilt':
     case 'yaw':
     case 'roll':
       return degrees(p[k]);
+    case 'lift':
+      return meters(p.heightAboveRoad, p);
     case 'height':
       return meters(p.lift ?? p.height, p);
     case 'reach':
@@ -64,7 +79,7 @@ const choices = (p) =>
   p.modes
     .map(
       (k) =>
-        `<button data-act="lens-${k}" data-mode="${k}" title="Use ${k === 'view' ? 'the selected camera' : k}">${k === 'view' ? (onCar[p.primary]?.name ?? CAMERA_NAMES[SEATS.indexOf(p.primary)] ?? 'Cinema') : k === 'orbit' ? 'Orbit' : 'Cinema'}</button>`,
+        `<button data-act="lens-${k}" data-mode="${k}" title="Use ${k === 'view' ? 'the selected camera' : k}">${p.garage ? portraits[k] : k === 'view' ? (onCar[p.primary]?.name ?? CAMERA_NAMES[SEATS.indexOf(p.primary)] ?? 'Cinema') : k === 'orbit' ? 'Orbit' : 'Cinema'}</button>`,
     )
     .join('');
 const sizes = () =>
@@ -77,10 +92,11 @@ const sizes = () =>
 
 export function photo(g) {
   const { p, car, stamp } = g.lab;
-  return `<section class="screen lab" aria-label="Race photos">
+  const heading = p.garage ? 'Garage photos' : 'Race photos';
+  return `<section class="screen lab" aria-label="${heading}">
   <header class="lab-top">
   ${button('back', 'back', 'Close photo mode (Esc)')}
-  <h2>${bands}Race photos</h2><span class="lab-tick">${stamp}</span>
+  <h2>${bands}${heading}</h2><span class="lab-tick">${stamp}</span>
   <div class="lab-top-tools">
   ${button('grid', 'thirds', 'Rule of thirds (G)')}
   ${button('pan', 'pan', 'Drag to reframe (V)')}
@@ -92,7 +108,7 @@ export function photo(g) {
     <div class="lab-info">
        <strong><i style="color:#${car.colors[0]}">${car.no}</i> ${car.name}</strong>
        <span class="lab-location"></span>
-       <span class="lab-speed">${rate(p.car.speed, p.imperial)} ${unit(p.imperial)}</span>
+       <span class="lab-speed">${p.garage ? 'Formula 77' : rate(p.car.speed, p.imperial) + ' ' + unit(p.imperial)}</span>
     </div>
     <div class="lab-easel">
       <div class="lab-paper">
@@ -113,7 +129,7 @@ export function photo(g) {
     <div class="lab-angles" role="group" aria-label="Camera">${choices(p)}</div>
     <div class="lab-shapes" role="group" aria-label="Image shape">${sizes()}</div>
     <div class="lab-tabs" role="group" aria-label="Adjustments">
-    ${Object.keys(tabs)
+    ${Object.keys(p.garage ? studioTabs : tabs)
       .map((k) => `<button data-act="set-${k}" data-tab="${k}">${k === 'Orbit' ? 'Position' : k}</button>`)
       .join('')}
     </div>
@@ -136,18 +152,24 @@ export class Lab {
       m.advance(performance.now());
     }
     g.audio.pause();
-    const at = m?.cursor ?? session.tape.count - (session.poses.valid ? 1 - drive.clock.phase : 0);
-    const mode = m?.seat ?? g.p.seat;
-    this.p = new Photograph(session, {
-      tick: at,
-      focus: m?.focus ?? 0,
-      seat: mode,
-      fromReplay: !!m,
-      imperial: g.p.imperial,
-      reduced: g.p.reduced,
-    });
-    this.car = FIELD[session.race.players[this.p.focus]];
-    this.stamp = timer(max(0, this.p.moment.at - session.tape.first) / RATE);
+    if (g.scene === 'garage') {
+      this.p = new Portrait(drive.exhibit, g.p);
+      this.car = FIELD[0];
+      this.stamp = FINISHES[g.paint].name;
+    } else {
+      const at = m?.cursor ?? session.tape.count - (session.poses.valid ? 1 - drive.clock.phase : 0);
+      const mode = m?.seat ?? g.p.seat;
+      this.p = new Photograph(session, {
+        tick: at,
+        focus: m?.focus ?? 0,
+        seat: mode,
+        fromReplay: !!m,
+        imperial: g.p.imperial,
+        reduced: g.p.reduced,
+      });
+      this.car = FIELD[session.race.players[this.p.focus]];
+      this.stamp = timer(max(0, this.p.moment.at - session.tape.first) / RATE);
+    }
     this.printer = drive.printer ??= new Printer(drive.venue);
     this.slots = new Map();
     this.tab = 'Lens';
@@ -209,6 +231,7 @@ export class Lab {
     const move = p.pan || !p.orbit;
     el.classList.toggle('moving', move);
     const swap = el.querySelector('[data-act="pan"]');
+    swap.hidden = p.garage && !p.orbit;
     const change = move ? 'orbit' : 'pan';
     if (swap.dataset.change !== change) {
       swap.dataset.change = change;
@@ -218,9 +241,11 @@ export class Lab {
     }
     ui.note.textContent = 'Drag to ' + (move ? 'reframe' : 'orbit') + ' · Tap to focus';
     ui.where.textContent = p.shotName ?? 'Coast Circuit';
-    if (ui.ranges.dataset.tab !== tab) {
-      ui.ranges.innerHTML = tabs[tab].map(slider).join('');
-      ui.ranges.dataset.tab = tab;
+    const fields = p.garage ? (tab === 'Pose' ? p.layout : studioTabs[tab]) : tabs[tab];
+    const key = fields.join(',');
+    if (ui.ranges.dataset.tab !== key) {
+      ui.ranges.innerHTML = fields.map(slider).join('');
+      ui.ranges.dataset.tab = key;
       this.sliders = Array.from(ui.ranges.querySelectorAll('input'));
     }
     this.readouts();
@@ -250,8 +275,10 @@ export class Lab {
     this.readouts();
   }
   input(k, node) {
-    if (this.busy || !Object.hasOwn(spec, k)) return;
-    this.p[k] = +node.value;
+    if (this.busy || !this.sliders.includes(node)) return;
+    if (!Object.hasOwn(spec, k) || k !== node.dataset.input) return;
+    if (this.p.garage) this.p.adjust(k, +node.value);
+    else this.p[k] = +node.value;
     this.changed(!['ev', 'shutter', 'aperture', 'zoom'].includes(k));
     if (k === 'zoom' || k === 'roll') this.ui.point.hidden = true;
   }
@@ -278,6 +305,7 @@ export class Lab {
       this.resize();
     } else if (name === 'grid') p.grid = !p.grid;
     else if (name === 'pan' || name === 'view') {
+      if (p.garage && !p.orbit) return;
       if (!p.orbit) this.mode('orbit');
       else p.pan = !p.pan;
     } else if (name === 'restore') {
@@ -416,7 +444,10 @@ export class Lab {
       this.readouts();
       if (blob && blob.size > 0) {
         const stamp = this.stamp.replace(/\D/g, '');
-        download(blob, 'Kimi_Coast_' + this.car.no + '_' + stamp + '.png');
+        const file = this.p.garage
+          ? 'Formula_77_' + this.stamp.replace(/[^a-zA-Z0-9]/g, '') + '_' + this.p.shotName
+          : 'Kimi_Coast_' + this.car.no + '_' + stamp;
+        download(blob, file + '.png');
         g.audio.cue('confirm');
         g.toast('Photo ready · ' + printer.output.join(' × ') + ' PNG', 1850);
       } else g.toast('Couldn’t save this frame. Try a smaller image.');

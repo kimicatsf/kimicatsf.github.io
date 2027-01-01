@@ -6,6 +6,8 @@ import { visit } from './browser.mjs';
 const sizes = [
   [320, 320],
   [320, 568],
+  [371, 350],
+  [490, 466],
   [360, 740],
   [375, 667],
   [390, 844],
@@ -19,6 +21,7 @@ const sizes = [
   [568, 320],
   [622, 676],
   [667, 375],
+  [711, 301],
   [744, 694],
   [768, 1024],
   [780, 360],
@@ -92,6 +95,50 @@ await visit(
             list.push('launch width');
           if (rect('.forelegs').width > 0 && rect('.forelegs').width < 29) list.push('paws too small');
           if (rect('.bar .tools').right > rect('.bar').right + 1) list.push('header safe area');
+          // Check the camera, view controls, steering readout and engine
+          // after both media-query branches have applied. Also exercise
+          // the exact 53:50 boundary, where square and wide used to mix.
+          const { garage } = await import('/coast/ui/garage.mjs');
+          const stage = document.querySelector('#game');
+          const title = Array.from(stage.childNodes);
+          for (const [look, technical] of [
+            [0, false],
+            [4, true],
+            [5, false],
+          ]) {
+            stage.innerHTML = garage({
+              look,
+              technical,
+              paint: 5,
+              journal: { scheme: 0, data: { available: [true] } },
+              p: { imperial: true, sky: 'fog' },
+              device: 'touch',
+            });
+            const rack = stage.querySelector('[data-deflection]');
+            if (rack) rack.textContent = 'R 159°';
+            const controls = [];
+            for (const el of stage.querySelectorAll('button,.rack')) {
+              const r = el.getBoundingClientRect();
+              const name = el.dataset.act || 'steering';
+              if (!r.width || !r.height) {
+                if (name === 'photo' || name === 'back') list.push(name + ' missing');
+                continue;
+              }
+              if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
+                list.push(name + ' outside garage');
+              for (const [other, b] of controls)
+                if (Math.min(r.bottom - b.top, b.bottom - r.top, r.right - b.left, b.right - r.left) > 1.2)
+                  list.push(name + ' over ' + other);
+              if (
+                el.tagName === 'BUTTON' &&
+                document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') !==
+                  el
+              )
+                list.push(name + ' covered');
+              controls.push([name, r]);
+            }
+          }
+          stage.replaceChildren(...title);
           return list;
         });
         assert.deepEqual(faults, [], `${width} × ${height} at ${large ? 120 : 100}% — ${faults.join(', ')}`);
@@ -118,7 +165,12 @@ await visit(
     });
     assert.deepEqual(ring.slice(0, 3), ['3px', '4px', 'rgb(50, 36, 27)']);
     assert.match(ring[3], /rgb\(255, 246, 229\)/);
-    console.log(sizes.length * 2, 'title layouts, keyboard focus and supplied artwork');
+    console.log(
+      sizes.length * 2,
+      'title layouts and',
+      sizes.length * 6,
+      'garage layouts, keyboard focus and supplied artwork',
+    );
   },
   { html },
 );

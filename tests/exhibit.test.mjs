@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Portrait, portraits, lockLimit, headLimit } from '../coast/view/portrait.mjs';
+import { ratios } from '../coast/view/photograph.mjs';
+import { MAX_LEAN } from '../coast/core/bobble.mjs';
+import { METRICS } from '../coast/core/formula.mjs';
 import { Lens } from '../coast/view/camera.mjs';
 import { PerspectiveCamera } from '../coast/vendor/engine.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
@@ -259,4 +263,83 @@ test('parking leaves the same steering rate, inner wheel angle and caster as a d
   assert.equal(car.steer, 0);
   e.panel(false);
   assert.equal(car.steer, 0.143);
+});
+
+test('studio steering and head poses survive a lens change without moving the live car', () => {
+  const e = new Exhibit(road, 5);
+  for (let look = 0; look < LOOKS.length; look++) {
+    e.panel(true, look);
+    const saved = structuredClone(e.test.car);
+    const p = new Portrait(e);
+    assert.equal(p.exposure, 0);
+    assert.equal(p.car.steer, saved.steer);
+    assert.notEqual(p.car.wheels[0], e.test.car.wheels[0]);
+    assert.notEqual(p.car.lucky, e.test.car.lucky);
+    const mode = p.mode;
+    for (const side of [-1, 1]) {
+      p.adjust('column', side * lockLimit);
+      p.adjust('lean', -side * headLimit);
+      p.adjust('nod', side * headLimit);
+      p.change(p.modes.find((m) => m !== mode));
+      p.pose();
+      assert.equal(p.car.steer, side * METRICS.rack);
+      const [l, r] = p.car.wheels;
+      assert.equal(Math.sign(l.steer), side);
+      assert.ok(l.steer < r.steer);
+      assert.equal(p.nod, side * headLimit);
+      assert.ok(Math.abs(p.lean) < 4 && Math.abs(p.lean) > 2);
+      assert.ok(Math.hypot(p.car.lucky.roll, p.car.lucky.pitch) <= MAX_LEAN);
+      assert.ok(Math.abs(p.car.lucky.roll - (p.lean * Math.PI) / 180) < 1e-10);
+      p.drag(0.23, 0.085);
+      p.pose();
+      assert.deepEqual(structuredClone(e.test.car), saved);
+    }
+    p.reset();
+    p.pose();
+    assert.equal(p.mode, mode);
+    assert.ok(Math.abs(p.car.steer - saved.steer) < 1e-8);
+    assert.equal(e.session.tape.count, 0);
+  }
+});
+
+test('all nine still-life camera positions hold focus through the iris at each of the five print sizes', () => {
+  const e = new Exhibit(road);
+  const seen = new Set();
+  for (const look of [0, LID, COCKPIT]) {
+    e.panel(true, look);
+    const p = new Portrait(e);
+    for (const mode of p.modes) {
+      seen.add(mode);
+      p.change(mode);
+      assert.equal(p.shotName, portraits[mode]);
+      for (let i = 0; i < ratios.length; i++) {
+        p.shape = i;
+        const lens = rig(p.aspect);
+        const { stage } = lens;
+        const { camera } = stage;
+        p.aperture = 1;
+        p.pose();
+        const central = p.frame(lens, p.pack, p.instant, 0);
+        assert.equal(central.external, true);
+        assert.equal(central.stop, 2);
+        assert.ok(central.plane > camera.near && central.plane < 10);
+        assert.ok(p.mm > 5 && p.mm < 300);
+        assert.ok(camera.fov > 5 && camera.fov < 140);
+        const focus = camera.position
+          .clone()
+          .set(0.1 * p.plane, 0.033 * p.plane, -p.plane)
+          .applyMatrix4(camera.matrixWorld);
+        const target = focus.clone().project(camera);
+        const center = camera.position.clone();
+        for (const count of [0, 1, 11, 14, 23]) {
+          stage.film.plate = { count };
+          const shot = p.frame(lens, p.pack, p.instant, 0);
+          assert.equal(shot.stop, 0);
+          assert.ok(center.distanceTo(camera.position) > 1e-7);
+          assert.ok(target.distanceTo(focus.clone().project(camera)) < 1e-8);
+        }
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(portraits).sort());
 });

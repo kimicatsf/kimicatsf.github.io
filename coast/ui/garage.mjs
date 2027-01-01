@@ -2,7 +2,7 @@ import { curves } from '../core/bench.mjs';
 import { FINISHES } from '../core/club.mjs';
 import { METRICS } from '../core/rig.mjs';
 import { LAUNCH_RPM } from '../core/power.mjs';
-import { action, back, button, icon, bands, roll, two } from './kit.mjs';
+import { action, button, icon, bands, roll, two } from './kit.mjs';
 import { utilities, skyControl } from './home.mjs';
 import { rack } from './paints.mjs';
 import { KITTEN, steers, turns, LOOKS as views } from '../core/options.mjs';
@@ -95,7 +95,7 @@ function gestures(g) {
   }
   const label = look === KITTEN ? 'Pet Kimi' : turns(look) ? text : '';
   return `<div class="gestures">
- ${look === KITTEN ? `<button class="link" data-act="pet">${icon('volume')}${label}</button>` : turns(look) ? `<small>${label}</small>${button('straighten', 'restart', 'Reset camera')}` : ''}
+ ${look === KITTEN ? `<button class="link" data-act="pet" aria-label="Pet Kimi">${icon('volume')}<span>${label}</span></button>` : turns(look) ? `<small>${label}</small>${button('straighten', 'restart', 'Reset camera')}` : ''}
  </div>`;
 }
 
@@ -103,7 +103,7 @@ export function garage(g) {
   const { p, look, technical } = g;
   return `<section class="screen shop" data-look="${look}" ${turns(look) ? 'data-turns' : steers(look) ? 'data-steers' : look === KITTEN ? 'data-kitten' : ''}>
  <div class="turntable" data-orbit></div>
- <header class="bar">${back()}${skyControl(p)}${utilities(p, false)}</header>
+ <header class="bar"><button class="link" data-act="back" aria-label="Back">${icon('back')}<span>Back</span></button>${skyControl(p)}${utilities(p, false, button('photo', 'camera', 'Garage photos (O)'))}</header>
  <section class="build">
  <div class="shop-title">
  <p class="eyebrow">${bands} Kimi Sport &nbsp; / &nbsp; No. 77</p>

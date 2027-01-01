@@ -121,7 +121,7 @@ export class Printer {
     const { photo, venue, plate, job } = this;
     const until = min(job.n, plate.count + job.group);
     for (let i = plate.count; i < until; i++) {
-      const t = photo.moment.instant(photo.exposure, i, job.n);
+      const t = photo.exposure ? photo.moment.instant(photo.exposure, i, job.n) : 0;
       photo.render(venue, t);
     }
     if (plate.count < job.n) return false;
