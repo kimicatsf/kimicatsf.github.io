@@ -1,3 +1,4 @@
+import { Fragments } from './fragments.mjs';
 import { Clouds, loadClouds } from './cloud.mjs';
 import { Stage } from './stage.mjs';
 import { pave } from './asphalt.mjs';
@@ -91,6 +92,7 @@ export class Venue {
     this.meadow = new Meadow(stage, road, terrain, trees, this.floor.ruts);
     this.crowd = new Crowd(stage, fans, maps.paper);
     this.clouds = new Clouds(stage, clouds);
+    this.fragments = new Fragments(stage, road);
     await districts;
     progress(0.86);
     stage.sun(...this.sun);
@@ -101,7 +103,12 @@ export class Venue {
   attach(session) {
     this.session = session;
     const { eddies } = this.clouds;
-    eddies.reset();
+    const { spray } = this.fragments;
+    const reset = () => {
+      eddies.reset();
+      spray.reset();
+    };
+    reset();
     this.lens.reset();
     this.fleet.setGhost(session.targetEntry);
     this.fleet.ghost(null);
@@ -110,9 +117,10 @@ export class Venue {
         if (this.session !== session) return;
         this.lens.contact(race.player);
         eddies.step(race);
+        spray.step(race);
       });
       session.resetHooks.push(() => {
-        if (this.session === session) eddies.reset();
+        if (this.session === session) reset();
       });
       this.hooked.add(session);
     }
@@ -145,7 +153,7 @@ export class Venue {
     floor.ruts.sync(session.race.sweep);
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
-    this.clouds.time = time;
+    this.clouds.time = this.fragments.time = time;
     stage.draw(dt, time + 10);
     return pack;
   }

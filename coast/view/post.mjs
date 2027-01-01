@@ -33,10 +33,14 @@ vec3 speedBlur(vec4 base) {
   velocity*=min(1.,42./n);
   vec3 c=base.rgb;
   float w=1.;
+  // A passing white kerb or spark can traverse 40 pixels in one exposure.
+  // Add taps with speed to preserve the streak at the edge of the frame.
   float jitter=noise(gl_FragCoord.xy)-.5;
-  for(int i=1;i<9;i++){
-    float t=(float(i)+jitter)*.125;
-    vec4 p=texture2D(source,clamp(st+velocity*(t-.48),pixel,1.-pixel));
+  float samples=clamp(ceil(.638*n+1.),5.,26.);
+  for(int i=0;i<26;i++){
+    if(float(i)>=samples)break;
+    float t=(float(i)+.5+.604*jitter)/samples;
+    vec4 p=texture2D(source,clamp(st+velocity*(t-.5),pixel,1.-pixel));
     float k=(1.-p.a)*smoothstep(.0,.22,min(t+.07,1.2-t));
     c+=p.rgb*k;
     w+=k;
