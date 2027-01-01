@@ -101,6 +101,18 @@ export function interpolatePose(road, out, a, b, t) {
   out.ghost = b.ghost;
   out.hidden = b.hidden;
   out.scars = b.scars;
+  if (b.pane) {
+    const p = (out.pane ??= {});
+    const a0 = a.pane ?? b.pane,
+      a1 = b.pane;
+    p.phase = a0.phase > a1.phase ? a1.phase : mix(a0.phase, a1.phase, t);
+    p.grime = a1.grime;
+    p.clean = a1.clean;
+    p.edge = a1.edge;
+    p.cycles = a1.cycles;
+    p.previous = a1.previous;
+    p.since = a1.since;
+  } else out.pane = null;
   out.hit = b.hit;
   out.wallHit = b.wallHit;
   out.hitX = b.hitX;

@@ -7,6 +7,7 @@ import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 import { clamp, smooth } from '../core/math.mjs';
 import { V } from './stage.mjs';
+import { Washer } from './wiper.mjs';
 import { makeModel } from './paint.mjs';
 import { Cluster, Sleeves, driver } from './cabin.mjs';
 import { Mirror, Probe } from './probe.mjs';
@@ -119,9 +120,10 @@ export class Fleet {
     this.jacket = new Sleeves(this.player);
     this.mirror = new Mirror(this.probe, this.player);
     this.cluster = new Cluster(this.player);
+    this.washer = new Washer(stage, this.player);
     this.center = V();
   }
-  place(pack, { cockpit = false, imperial = false, focus = 0, bonnet = false } = {}) {
+  place(pack, { cockpit = false, reduced = false, imperial = false, focus = 0, bonnet = false } = {}) {
     const { models, stage, player, probe, roadMaterial } = this;
     const { camera } = stage;
     const u = roadMaterial.uniforms;
@@ -163,6 +165,7 @@ export class Fleet {
     const eye = cockpit && focus === 0;
     this.cluster.screen.visible = eye;
     this.mirror.visible = eye;
+    this.washer.update(pack[0]?.pane, eye, reduced);
     player.nodes.Helmet.visible = !eye;
     player.nodes.Glass.visible = !eye && !bonnet;
     this.jacket.body.visible = player.car.visible;
@@ -227,6 +230,7 @@ export class Fleet {
     this.probe.dispose();
     this.rotary.dispose();
     this.cluster.dispose();
+    this.washer.dispose();
     this.jacket.dispose();
     for (const model of this.models) {
       model.car.removeFromParent();

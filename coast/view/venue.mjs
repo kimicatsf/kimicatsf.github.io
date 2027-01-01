@@ -146,6 +146,7 @@ export class Venue {
     }
     const shot = lens.drive(c, seat, time, dt, { reduced, back });
     shot.imperial = imperial;
+    shot.reduced = reduced;
     stage.fx.blur = reduced ? 0 : blur;
     floor.uniforms.showGuide.value = guide ? 1 : 0;
     fleet.place(pack, shot);

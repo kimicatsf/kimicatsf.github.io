@@ -49,7 +49,10 @@ def panes(name,pos,normal,cols,rows,glass,frames=COAT,opening=True):
             batch('Glass' if clear else 'Body')
             u=seq(max(3,round(24*(x1-x0))),x0,x1)
             v=seq(max(3,round(17*(y1-y0))),y0,y1)
-            surface(name,mat,pos,u,v,face=normal)
+            # Only the interior of the front windshield has positive UVs.
+            # These regular rows also register the flexible wiper blade.
+            tex=(lambda t,s:(.5+.5*t,s)) if clear and name=='Windscreen' else None
+            surface(name,mat,pos,u,v,face=normal,uv=tex)
     batch('Body')
 
 

@@ -143,7 +143,7 @@ def save_game(path,samples=0,surfaces=None,shadows=None):
     volumes=defaultdict(list)
     for p in (parts if surfaces is None else surfaces):
         groups[p.group].append(p)
-        volumes['Steering' if p.group=='Hands' else p.group if p.group in ('Wheel','Brake','Steering','Helmet') else 'Body'].append(p)
+        volumes['Steering' if p.group=='Hands' else p.group if p.group in ('Wheel','Brake','Steering','Helmet','Wiper') else 'Body'].append(p)
     if shadows is None:
         shadows={}
         for ps in volumes.values():shadows.update(bake(ps,samples))

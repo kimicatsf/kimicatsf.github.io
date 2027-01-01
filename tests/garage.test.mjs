@@ -243,3 +243,34 @@ test('four rear silhouettes and wheel faces stay fitted at both draw distances',
   assert.equal(wingSet.size, 4);
   assert.equal(wheelSet.size, 4);
 });
+
+test('The sprung wiper hugs the exported curved screen and returns to the original park without creep', async () => {
+  const { Blade } = await import('../coast/view/wiper.mjs');
+  const { actuation } = await import('../coast/core/windscreen.mjs');
+  const { Wiper, Glass } = await decode('coupe');
+  const wiper = new Blade(Wiper, Glass);
+  const { position, normal, uv } = wiper.geometry.attributes;
+  const { screen, rest } = wiper;
+  assert.equal(screen.grid.length, 16);
+  assert.ok(screen.grid.every((row) => row.length === 46));
+  const q = new Vector3(),
+    v = new Vector3();
+  let tip = 0;
+  for (let i = 0; i < uv.count; i++) {
+    if (uv.getX(i) > uv.getX(tip)) tip = i;
+    assert.ok(rest[6 * i] > -0.00041 && rest[6 * i] < 0.051);
+  }
+  for (let j = 0; j <= 144; j++) {
+    const theta = actuation(j / 144);
+    wiper.move(theta);
+    if (j === 77) assert.ok(position.getX(tip) < -0.6);
+    for (let i = 0; i < uv.count; i += 17) {
+      screen.frame(uv.getX(i) - 0.1, uv.getY(i) - 0.1, Math.cos(theta), Math.sin(theta));
+      const h = q.fromBufferAttribute(position, i).sub(screen.p).dot(screen.n);
+      assert.ok(Math.abs(h - rest[6 * i]) < 0.000002);
+      assert.ok(Math.abs(v.fromBufferAttribute(normal, i).length() - 1) < 0.00005);
+    }
+  }
+  assert.deepEqual(position.array, Wiper.attributes.position.array);
+  assert.notEqual(position.array, Wiper.attributes.position.array);
+});

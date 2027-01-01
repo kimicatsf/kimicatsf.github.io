@@ -62,6 +62,8 @@ def scenery_car(mode,occlusion):
             else:take(p)
         elif p.group=='Brake':
             if not far and name in {'Carrier','Caliper','Caliper chamber'}:take(p)
+        elif p.group=='Wiper':
+            if not far and name in ('Blade','Rail','Link','Drive'):take(p,group='Body')
         elif p.group=='Helmet':
             if not far and name in DRIVER:
                 take(p,group='Body',vertices=[v+V((-.327,-.318,1.113)) for v in p.vertices])

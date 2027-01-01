@@ -135,16 +135,56 @@ def mirror_pod():
 
 
 def wipers():
-    for x in [-.44,.246]:
-        p=screen(x,.057)+Z*.006
-        q=screen(x+.315,.098)+Z*.015
-        tube('Wiper arm',TI,[p,p+Z*.011,q],.0055,6)
-        for a in [p,q]:
-            cylinder('Socket',SEAL,a,a+Z*.008,.011,n=8)
-        def blade_point(t):
-            return screen(x+.302+t*.298,.097+t*.028)+Z*(.011+.004*(1.-t*t))
-        tube('Wiper',SEAL,[blade_point(t) for t in seq(22,-1,1)],.006,n=6)
-        tube('Wiper trim',BUCKLE,[blade_point(t)+Z*.004 for t in seq(16,-.95,.95)],.003,n=6)
+    # A single reversible direct-drive wiper. Build in sweep coordinates
+    # (radius, transverse offset, distance above the outer glass) and park
+    # it on the actual surface. The runtime uses the same axes and chart.
+    first=len(parts)
+    batch('Wiper')
+    cylinder('Drive',CARBON,(0,0,.001),(0,0,.036),.018,12)
+    cylinder('Socket',TI,(0,0,.033),(0,0,.042),.012,9)
+    cylinder('Nut',SEAL,(0,0,.039),(0,0,.046),.009,6)
+    path=curve([(.004,.0,.031),(.079,.006,.036),(.184,.014,.041),(.317,.011,.037),(.354,.0,.03)],4)
+    tube('Link',BLACK,path,[.009-.003*u for u in seq(len(path)-1)],7)
+    tube('Tie',BUCKLE,[p+V((0,-.005,.004)) for p in path[2:]],.0022,5)
+    tube('Supply',SEAL,[p+V((0,.007,-.005)) for p in path[2:]],.003,5)
+    block('Connector',CARBON,(.352,0,.024),(.049,.019,.021),.004,2)
+    cylinder('Pin',TI,(.352,-.011,.024),(.352,.011,.024),.0047,7)
+    block('Catch',MINT,(.356,0,.036),(.019,.009,.004),.001)
+    # A tapering rubber lip, spring steel spine and a pair of pressure
+    # arms. An inline jet applies the wash just past the bend.
+    def contact(t):return V((.078+.55*t,0,.004))
+    ts=seq(40)
+    tube('Blade',SEAL,[contact(t) for t in ts],.0042,6)
+    tube('Rail',PAD,[contact(t)+.0075*Z for t in ts],.0058,7)
+    tube('Spine',BUCKLE,[contact(t)+.0137*Z for t in ts[2:-2]],.0021,5)
+    for sign in (-1,1):
+        tube('Pressure arm',BLACK,[V((.352+sign*.166*t,0,.025-.01*t**2)) for t in seq(10)],.0042,6)
+        for t in (.084,.207):
+            p=V((.352+sign*t,0,.011))
+            block('Clip',TI,p,(.009,.013,.014),.0016)
+    cylinder('Jet',SEAL,(.34,.007,.029),(.342,.012,.029),.0046,6)
+
+    def parked(r,t):
+        x=-.014+r*cos(.09)-t*sin(.09)
+        v=.045+(.021+r*sin(.09)+t*cos(.09))/.872
+        return screen(x/screen(1,v).x,v)
+
+    for part in parts[first:]:
+        # In this chart the upward screen tangent crosses the transverse
+        # direction to produce the outward glass normal. Reverse winding.
+        part.faces=[tuple(reversed(f)) for f in part.faces]
+        for i,point in enumerate(part.vertices):
+            r,t,h=point
+            a=parked(r,t)
+            x=unit(parked(r+.0005,t)-parked(r-.0005,t))
+            y=unit(parked(r,t+.0005)-parked(r,t-.0005))
+            z=unit(y.cross(x))
+            y=x.cross(z)
+            n=part.normals[i]
+            part.normals[i]=x*n.x+y*n.y+z*n.z
+            part.uv[i]=(r+.1,t+.1)
+            part.vertices[i]=a+z*h
+    batch('Body')
 
 
 def doors():
