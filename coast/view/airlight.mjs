@@ -38,6 +38,7 @@ uniform highp sampler3D turbulence;
 uniform mat4 eyeToWorld;
 uniform vec3 origin;
 uniform vec2 span;
+uniform vec2 principal;
 uniform int steps;
 uniform float clockSeconds;
 uniform float phase;
@@ -54,7 +55,7 @@ float direct(vec3 p){
 }
 
 void main(){
- vec3 ray=normalize(mat3(eyeToWorld)*vec3((st*2.-1.)*span,-1.));
+ vec3 ray=normalize(mat3(eyeToWorld)*vec3((st*2.-1.+principal)*span,-1.));
  vec2 screen=gl_FragCoord.xy;
  float noise=fract(52.982723*fract(dot(screen,vec2(.06711056,.00583715)))+.618034*phase);
  float start=0.,pass=1.,scatter=0.;
@@ -141,13 +142,14 @@ uniform vec2 dimensions;
 uniform float focus;
 uniform vec2 shift;
 uniform vec2 span;
+uniform vec2 principal;
 uniform vec2 depthToDistance;
 uniform sampler2D image;
 uniform sampler2D depthField;
 varying vec2 st;
 ${inscatter}
 void main(){
-  vec3 ray=vec3((st*2.-1.)*span,-1.);
+  vec3 ray=vec3((st*2.-1.+principal)*span,-1.);
   float z=texture2D(depthField,st).r;
   float d=depthToDistance.x/(1.-z+depthToDistance.y);
   float lengthM=z>.9999999?3100.:d*length(ray);
@@ -177,6 +179,7 @@ export class Airlight {
       origin: unit(new T.Vector3()),
       eyeToWorld: unit(new T.Matrix4()),
       span: unit(new T.Vector2()),
+      principal: unit(new T.Vector2()),
       phase: unit(0),
       aerosol: unit(0.000706),
     };
@@ -187,6 +190,7 @@ export class Airlight {
       ...this.remote.uniforms,
       polar: this.marine.uniforms.polar,
       span: this.local.span,
+      principal: this.local.principal,
       dimensions: unit(new T.Vector2()),
       depthToDistance: unit(new T.Vector2()),
       image: unit(null),
@@ -212,6 +216,7 @@ export class Airlight {
     local.eyeToWorld.value.copy(cam.matrixWorld);
     const e = cam.projectionMatrix.elements;
     local.span.value.set(1 / e[0], 1 / e[5]);
+    local.principal.value.set(e[8], e[9]);
     local.phase.value = temporal.active ? temporal.index : 0;
     output.lightEye.value.copy(lighting.sun.value).transformDirection(cam.matrixWorldInverse);
     output.incident.value.copy(lighting.sunColor.value);

@@ -2,6 +2,7 @@
 
 from jig import *
 from controls import print_layer, CHART
+from harness import belts, latch
 from graphics import print_on, PLATE
 
 
@@ -78,64 +79,6 @@ def seat():
         button("Badge screw", plate + V((0, 0.05 * k, 0.006)), Z, 0.0021)
 
 
-def belts(s):
-    # Shoulder straps curve over the collar, tightening into the latch.
-    path = curve(
-        [
-            (s * 0.097, -0.052, 0.55),
-            (s * 0.097, 0.019, 0.601),
-            (s * 0.12, 0.119, 0.614),
-            (s * 0.123, 0.201, 0.599),
-            (s * 0.112, 0.252, 0.572),
-            (s * 0.108, 0.282, 0.524),
-            (s * 0.1, 0.325, 0.456),
-            (s * 0.077, 0.381, 0.385),
-            (s * 0.047, 0.451, 0.343),
-            (s * 0.014, 0.495, 0.33),
-        ],
-        4,
-    )
-
-    def strap(i, t):
-        d = unit(path[min(len(path) - 1, i + 1)] - path[max(0, i - 1)])
-        n = unit(X.cross(d))
-        w = unit(d.cross(n))
-        wave = 0.00071 * sin(21 * t + 1.6 * i) + 0.00028 * sin(5 * i)
-        return path[i] + w * (0.061 * (t - 0.5)) + n * (0.002 + wave)
-
-    surface("Harness", HARNESS, strap, list(range(len(path))), 9, face=Y + Z)
-    for t in (0.069, 0.936):
-        line = [strap(i, t) for i in range(len(path))]
-        tube("Lock stitch", PIPING, line, 0.001, 5)
-    # Aluminium adjuster with a release tab. Lap and crotch belts meet
-    # the same cam at the top of the thigh.
-    q = Quaternion(X, 0.663)
-    p = V((s * 0.101, 0.337, 0.479))
-    block("Webbing clasp", BUCKLE, p, (0.071, 0.025, 0.057), 0.007, 2, q)
-    block("Slot", BLACK, p + q @ (Y * 0.013), (0.054, 0.008, 0.034), 0.003, 2, q)
-    block("Webbing", HARNESS, p + q @ (Y * 0.017), (0.049, 0.006, 0.031), 0.002, 1, q)
-    for side in (-1, 1):
-        button("Adjuster", p + q @ V((0.031 * side, 0.012, 0)), q @ Y, 0.0026, BRONZE)
-    strip(
-        "Lap strap",
-        HARNESS,
-        curve(
-            [
-                (s * 0.149, 0.319, 0.271),
-                (s * 0.145, 0.421, 0.302),
-                (s * 0.112, 0.467, 0.351),
-                (s * 0.052, 0.484, 0.347),
-                (s * 0.012, 0.492, 0.335),
-            ],
-            3,
-        ),
-        Z,
-        0.047,
-        0.002,
-    )
-    block("Latch tab", TI, (s * 0.034, 0.496, 0.35), (0.041, 0.034, 0.009), 0.004, 2)
-
-
 def pilot():
     batch("Occupant")
     # Thorax leans back under the roll structure. The two shoulder
@@ -158,8 +101,8 @@ def pilot():
         tube("Thigh", CLOTH, thigh, [0.078 - 0.011 * t for t in seq(len(thigh) - 1)], 16)
         tube("Racing stripe", PIPING, [v + 0.062 * Z + s * 0.033 * X for v in thigh], 0.006, 7)
         belts(s)
-    button("Latch", (0, 0.5, 0.354), Z, 0.026, TI)
-    block("Bail", RED, (0, 0.49, 0.363), (0.045, 0.014, 0.006), 0.002)
+    block("Waist", CLOTH, (0, 0.392, 0.297), (0.215, 0.163, 0.089), 0.044, 3)
+    latch()
     # HANS yoke and restraint straps, balaclava, rolled fireproof collar.
     block("Neck restraint", CARBON, (0, 0.062, 0.608), (0.313, 0.06, 0.161), 0.024, 3, Quaternion(X, 0.136))
     for s in [-1, 1]:

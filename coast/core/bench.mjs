@@ -1,5 +1,8 @@
 // A stationary run in the garage. Use the real throttle, turbo, idle
 // governor, open clutch and grid limiter without stepping the parked body.
+import { orient } from './alignment.mjs';
+import { WHEELBASE } from './formula.mjs';
+import { tanRack } from './scalar.mjs';
 import { controls, DT, SUBSTEPS } from './step.mjs';
 import { MAX_RPM, IDLE, torqueAt, drive, makeEngine } from './power.mjs';
 import { TAU, clamp } from './math.mjs';
@@ -26,6 +29,14 @@ export class Standstill {
     this.left = 0;
     this.cmd = {};
     this.grace = 0;
+  }
+  steer(rack, dt = 1) {
+    const c = this.car;
+    // Use the driver's rate limit and the same upright geometry as on
+    // track. A camera cut can jump straight to the new starting angle.
+    controls(c, { rack, throttle: c.throttle, brake: c.brake, hand: c.hand }, dt);
+    const tangent = tanRack(c.steer);
+    for (const wheel of c.wheels) orient(wheel, tangent, WHEELBASE);
   }
   reset() {
     const c = this.car;

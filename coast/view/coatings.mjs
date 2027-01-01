@@ -43,6 +43,20 @@ float filament(vec3 p,float aa) {
   float weave=cos(2.*PI*(stitch>.5?t.x:t.y));
   return (1.-smoothstep(.00038,.00175,aa))*(stitch-.53+.34*weave);
 }
+// Belt coordinates are independent of the panel underneath. The long
+// direction measures metres of webbing as it bends over the wearer.
+void webbing(vec2 uv,float aa,inout vec3 base,inout float rough) {
+  if(uv.y<=.0)return;
+  float across=min(uv.x,1.-uv.x)*.05;
+  float rib=sin(uv.y*2.*PI/.0036)*cos(uv.x*PI*23.);
+  float w=1.-smoothstep(.00068,.00183,aa);
+  float edge=1.-smoothstep(.0021-aa,.0031+aa,across);
+  float stripe=1.-smoothstep(.0005-aa,.00088+aa,abs(across-.0057));
+  float stitch=smoothstep(-.58,.21,cos(uv.y*2.*PI/.0062));
+  base*=.874+.12*rib*w-.397*edge-.30*stripe;
+  base+=vec3(.138,.127,.11)*mix(.56,stitch,w)*stripe;
+  rough=clamp(.766+.07*rib*w-.116*stripe,.53,.95);
+}
 vec3 sleeve(vec2 uv) {
   float u=uv.x;
   vec3 cloth=mix(vec3(.013,.01,.012),trim,.44);

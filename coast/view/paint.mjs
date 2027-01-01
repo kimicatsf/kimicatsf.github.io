@@ -200,7 +200,10 @@ void main() {
     }
     if(m==45.)base=lidPaint(pos,base,finish.x,aa);
     if(m==23. && entrant!=0)base=accent;
-    if(m==38. && entrant!=0)base=mix(enamel,contrast,.35);
+    if(m==38.) {
+      if(entrant!=0)base=mix(enamel,contrast,.35);
+      webbing(finish.xy,aa,base,rough);
+    }
   #endif
   if(m==30.) {
     base=hubFinish;

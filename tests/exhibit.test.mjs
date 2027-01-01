@@ -4,8 +4,8 @@ import { Lens } from '../coast/view/camera.mjs';
 import { PerspectiveCamera } from '../coast/vendor/engine.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Exhibit, LOOKS } from '../coast/view/exhibit.mjs';
-import { LID } from '../coast/core/options.mjs';
-import { compose, projected } from '../coast/view/framing.mjs';
+import { LID, COCKPIT, KITTEN, NOSE } from '../coast/core/options.mjs';
+import { compose, projected, shiftFrame } from '../coast/view/framing.mjs';
 const road = new Circuit();
 const rig = (aspect) =>
   new Lens(
@@ -199,4 +199,64 @@ test('turning the removable helmet keeps the vehicle orbit and the actual driver
   e.reset();
   assert.deepEqual([e.turn, e.tilt, e.macro], fresh);
   assert.deepEqual([e.orbit, e.lift, e.zoom], orbit);
+});
+
+test('the close lens shifts its composition without rotating the image plane', () => {
+  for (const aspect of [320 / 810, 0.867, 1, 1.29, 2.18, 3.62]) {
+    const lens = rig(aspect);
+    lens.pos.set(1442, 127, 84.391);
+    lens.aim.set(1442.333, 126.937, 84.128);
+    lens.u.set(0, 1, 0);
+    const cam = lens.stage.camera;
+    const reference = lens.aim.clone().sub(lens.pos).normalize();
+    for (const [x, y] of [
+      [0.5, 0.5],
+      [0.5, 0.389],
+      [0.679, 0.49],
+    ]) {
+      const d = shiftFrame(lens, 47, x, y, 0.021);
+      assert.ok(d > 0.35);
+      const target = lens.aim.clone().project(cam);
+      assert.ok(Math.abs(2 * x - 1 - target.x) < 1e-9);
+      assert.ok(Math.abs(1 - 2 * y - target.y) < 1e-9);
+      assert.ok(target.unproject(cam).distanceTo(lens.aim) < 1e-8);
+      assert.ok(cam.getWorldDirection(target).distanceTo(reference) < 1e-9);
+    }
+    lens.apply(53);
+    assert.equal(cam.projectionMatrix.elements[8], 0);
+    assert.equal(cam.projectionMatrix.elements[9], 0);
+  }
+});
+test('parking leaves the same steering rate, inner wheel angle and caster as a direct rack command', () => {
+  const e = new Exhibit(road);
+  const car = e.test.car;
+  const running = place(makeCar(), road, car.frame.s, car.frame.d, 0);
+  const pose = [car.x, car.y, car.z, ...car.wheels.map((w) => w.spin)];
+  running.staged = true;
+  e.panel(true, COCKPIT);
+  assert.equal(car.steer, 0);
+  for (const rack of [0.36, -0.36, 0.23, 0]) {
+    e.rack = rack;
+    for (let i = 0; i < 40; i++) {
+      e.tick(DT);
+      step([running], road, [{ rack }]);
+      assert.equal(car.steer, running.steer);
+      for (let j = 0; j < 2; j++) {
+        const w = car.wheels[j],
+          tire = running.wheels[j];
+        assert.ok(Math.abs(w.steer - tire.steer) < 0.0001);
+        assert.ok(Math.abs(w.camber - tire.camber) < 0.012);
+      }
+    }
+  }
+  assert.deepEqual([car.x, car.y, car.z, ...car.wheels.map((w) => w.spin)], pose);
+  assert.equal(e.session.tape.count, 0);
+  e.panel(true, NOSE);
+  e.rack = 0.36;
+  e.tick(0.092);
+  assert.ok(car.steer > 0);
+  e.panel(true, KITTEN);
+  assert.equal(car.steer, 0);
+  e.panel(false);
+  assert.equal(car.steer, 0.143);
 });

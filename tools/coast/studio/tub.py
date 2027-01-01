@@ -75,15 +75,16 @@ def nose_half():
         button("Wing clamp", (0.096, y, 0.13), X, 0.005)
 
 
-def shell_side():
-    def wall(a, y):
-        t = signpow(sin(a), 0.56)
-        w = width(y) * mix(t, signpow(sin(a), 0.684), smooth(0.606, 0.704, y))
-        l = low(y)
-        h = high(y)
-        z = mix(signpow(cos(a), 0.52), signpow(cos(a), 0.684), smooth(0.606, 0.704, y))
-        return V((w, y, 0.5 * (h + l + (h - l) * z)))
+def wall(a, y):
+    t = signpow(sin(a), 0.56)
+    w = width(y) * mix(t, signpow(sin(a), 0.684), smooth(0.606, 0.704, y))
+    l = low(y)
+    h = high(y)
+    z = mix(signpow(cos(a), 0.52), signpow(cos(a), 0.684), smooth(0.606, 0.704, y))
+    return V((w, y, 0.5 * (h + l + (h - l) * z)))
 
+
+def shell_side():
     start = lambda y: mix(0, 0.81, smooth(-0.048, 0.016, y) * smooth(0.704, 0.562, y))
     ys = detail(MONO, 5)
     surface("Safety cell", SABLE, lambda t, y: wall(mix(start(y), pi, t), y), 23, ys)

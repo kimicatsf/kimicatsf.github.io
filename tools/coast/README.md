@@ -440,9 +440,13 @@ The helmet in the gallery shares the driver’s mesh and material. Its finish is
 
 [iridium.mjs](iridium.mjs) integrates two polarizations at 401 wavelengths for each of 64 angles sampled uniformly in cosine. The four dielectric layers are an art direction choice for Honey and Seafoam. This models reflected colour under white light. It omits absorption, dispersion and the individual spectra of track lights. The colour sits beside the metalness values in the unused channels of the existing finish table. Discrete materials use exact texel centres. Intermediate angles interpolate. Rebuild with the car. `node --test tests/garage.test.mjs` checks interpolation against the optical model.
 
+In Cockpit, grab the yoke or swipe across the hub. In Front wing, swipe horizontally to watch the wishbones move. A and D or the right stick steer in both views. A second finger can hold Rev. The steering display shows column degrees. `Standstill.steer` uses the live rack limit, rate, steering geometry and caster. Only the parked preview recentres when released. The actual event retains its input settings. The six-point harness, cam, fittings and mirror feet are fitted to this model for appearance.
+
+The co-driver and cockpit use a shifted projection, so moving the instruments beside the menu does not tilt the image plane. Both the fog volume and the light shafts reconstruct rays with the same offset. The garage transforms drag points into the wheel plane at touch-down, and projects the co-driver back to the screen to register pats in either view.
+
 Hold **Rev** in Engine, R in the garage or a gamepad’s right trigger to hear the launch limiter. While staged, the parked engine has an open clutch. Its crank and turbo use the same substeps as the driving model. The coloured lines chart the full-boost power and torque curves, each relative to its own peak. The dashed line indicates crank speed. The sheet’s power, torque and mass come from the model.
 
-Use `node --test tests/exhibit.test.mjs` for the orbit and engine checks. With the same browser options as the warmup, `node tools/coast/tour.mjs` checks the garage, a livery selection, starting the sixth timed section and reloading in a temporary browser profile.
+Use `node --test tests/exhibit.test.mjs` for the orbit and engine checks. `node tools/coast/standcheck.mjs` exercises both steering directions, a quarter-turn on the rim, two pet hotspots, the gamepad and a portrait swipe. Chromium also combines steering with throttle from a second finger and cancels both touches. With the same browser options as the warmup, `node tools/coast/tour.mjs` checks the garage, a livery selection, starting the sixth timed section and reloading in a temporary browser profile.
 
 ### Driving and instrumentation
 

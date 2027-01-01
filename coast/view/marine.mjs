@@ -32,6 +32,7 @@ uniform vec4 gate;
 uniform vec3 origin;
 uniform mat4 eyeToWorld;
 uniform vec2 span;
+uniform vec2 principal;
 uniform float clockSeconds;
 uniform vec3 sun;
 uniform mat4 wideMatrix;
@@ -102,7 +103,7 @@ float illumination(vec3 p,vec2 f,float back){
 }
 
 void main(){
- vec3 ray=normalize(mat3(eyeToWorld)*vec3((st*2.-1.)*span,-1.));
+ vec3 ray=normalize(mat3(eyeToWorld)*vec3((st*2.-1.+principal)*span,-1.));
  vec4 a=vec4(0.),b=vec4(0.),c=vec4(0.),d=vec4(0.);
  float path=startRange;
  float back=max(0.,dot(sun,ray));

@@ -1,11 +1,13 @@
 """Halo forged around the shoulders, pitot boom, deflector and convex mirrors."""
 
 from jig import *
+from tub import wall
 
 
 def half_ring():
     path = curve(
         [
+            (-0.059, 0.645, 0.929),
             (0, 0.654, 0.921),
             (0.059, 0.645, 0.929),
             (0.144, 0.602, 0.939),
@@ -17,7 +19,7 @@ def half_ring():
             (0.222, -0.041, 0.702),
         ],
         5,
-    )
+    )[5:]
     # Flattened frontal section and rounded forging on the lower edge.
     span = range(len(path))
 
@@ -39,7 +41,12 @@ def half_ring():
             + v * (0.025 + 0.009 * w) * signpow(cos(a), 0.854)
         )
 
-    surface("Halo", AERO, rail, list(span), seq(18, 0, tau), loop_v=True, face=-Z)
+    ring = surface("Halo", AERO, rail, list(span), seq(18, 0, tau), loop_v=True, face=-Z)
+    # A tangent across the mirrored first span prevents a crease in the
+    # reflection where the two halves join under the driver's sight line.
+    for j in range(0, len(ring.normals), len(span)):
+        n = ring.normals[j]
+        ring.normals[j] = unit((0, n.y, n.z))
     # Narrow cream tracer and a small vortex fence on the top section.
     tube("Halo hairline", MINT, [rail(i, 1.09) for i in span], 0.003, 6)
     outer = list(range(1, len(path) - 7))
@@ -72,8 +79,11 @@ def half_ring():
         )
 
     surface("Aeroscreen", GLASS, deflector, seq(18, 0, 0.798), 6, face=Y)
-    batch("Body")
+    # The outer hem belongs to the removable part of the screen. Do
+    # not leave a wire floating across the driver's view when it is off.
+    batch("Pillar")
     tube("Ground edge", SABLE, [deflector(a, 1) for a in seq(19, 0, 0.798)], 0.002, 5)
+    batch("Body")
     tube("Glazing strip", CARBON, [deflector(a, 0.226) for a in seq(19, 0, 0.798)], 0.009, 7)
 
 
@@ -105,17 +115,45 @@ def post():
     button("Certification stamp", (0, 0.655, 0.951), Z, 0.014, TI)
 
 
+def saddle(name, y, a, half_span, length):
+    # Form the foot against the actual curved safety cell rather than
+    # balancing a planar block on the rail's tangent.
+    def sample(t, r, lift):
+        x = a + half_span * r * signpow(cos(t), 0.65)
+        u = y + length * r * signpow(sin(t), 0.65)
+        lateral = wall(x + 0.001, u) - wall(x - 0.001, u)
+        along = wall(x, u + 0.0002) - wall(x, u - 0.0002)
+        normal = unit(lateral.cross(along))
+        return wall(x, u) + normal * lift, normal
+
+    profile = [(1, -0.01), (1, 0.003), (0.9, 0.007), (0.67, 0.008), (0, 0.01)]
+    surface(
+        name,
+        CARBON,
+        lambda t, p: sample(t, *p)[0],
+        seq(16, 0, tau),
+        profile,
+        loop_u=True,
+        face=X + Z,
+    )
+    for t in (-pi / 2, pi / 2):
+        p, n = sample(t, 0.698, 0.008)
+        button("Stay stud", p, n, 0.0039, TI)
+    return sample(0, 0, 0.003)[0]
+
+
 def mirror_side(s):
     first = len(parts)
     center = MIRROR_BASE
-    foot = V((0.245, 0.703, 0.521))
-    block("Mirror foot", CARBON, foot, (0.077, 0.112, 0.04), 0.018)
+    foot = saddle("Mirror foot", 0.661, 0.99, 0.122, 0.04)
     # Two feet and the little fence behind the aero mirror.
     a = center + V((-0.04, 0.047, -0.024))
     path = curve([foot, (0.282, 0.737, 0.557), (0.332, 0.748, 0.642), a], 5)
     tube("Mirror stalk", CARBON, path, [0.013 - 0.004 * t for t in seq(len(path) - 1)], 8)
     b = center + V((0.04, 0.037, -0.014))
-    rib("Mirror stay", CARBON, (0.296, 0.469, 0.538), b, 0.014, 0.007, 8, X)
+    # The stay ends in a flanged foot, just outboard of the coaming.
+    joint = saddle("Stay pad", 0.469, 1.054, 0.112, 0.036)
+    rib("Mirror stay", CARBON, joint, b, 0.014, 0.007, 8, X)
     toward = unit(V(jig.eyes) - center)
     rear = unit((0.267, -1, -0.059))
     front = -unit(toward + rear)

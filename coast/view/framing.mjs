@@ -24,6 +24,19 @@ export function compose(lens, field, x = 0.5, y = 0.5, roll = 0, clip = 0.071) {
   return lens.pos.distanceTo(lens.aim) / sqrt(1 + ax * ax + ay * ay);
 }
 
+// A shifted film back, for the tight views in the garage. Keep the
+// lens facing the wheel and move the vanishing point into the clear
+// part of the screen. Panning here would stretch the co-driver.
+export function shiftFrame(lens, field, x, y, clip) {
+  lens.apply(field, clip);
+  const camera = lens.stage.camera;
+  const p = camera.projectionMatrix.elements;
+  p[8] = 1 - 2 * x;
+  p[9] = 2 * y - 1;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  return lens.pos.distanceTo(lens.aim);
+}
+
 // Vertical angle needed for a subject of known width. An additional
 // vertical bound protects the air intake and tires on ultrawide displays.
 export function frameWidth(aspect, span, distance, fraction, height = 0) {

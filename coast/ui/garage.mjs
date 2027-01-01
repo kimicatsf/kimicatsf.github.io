@@ -5,7 +5,7 @@ import { LAUNCH_RPM } from '../core/power.mjs';
 import { action, back, button, icon, bands, roll, two } from './kit.mjs';
 import { utilities, skyControl } from './home.mjs';
 import { rack } from './paints.mjs';
-import { KITTEN, turns, LOOKS as views } from '../core/options.mjs';
+import { KITTEN, steers, turns, LOOKS as views } from '../core/options.mjs';
 const spec = curves();
 export const plotX = (rpm) => (rpm / 8000) * 320;
 const point = (rpm, ratio) => plotX(rpm).toFixed(1) + ' ' + (83 - 77 * ratio).toFixed(1);
@@ -84,6 +84,15 @@ function gestures(g) {
       : device === 'pad'
         ? 'Right stick to turn'
         : 'Drag to turn · Scroll to zoom';
+  if (steers(look)) {
+    const prompt =
+      device === 'pad'
+        ? 'Right stick to steer'
+        : device === 'touch'
+          ? 'Drag to steer'
+          : 'Drag or use A and D to steer';
+    return `<div class="gestures"><small>${prompt}</small><b class="rack" title="Steering wheel angle">${icon('wheel')}<span data-deflection>0°</span></b></div>`;
+  }
   const label = look === KITTEN ? 'Pet Kimi' : turns(look) ? text : '';
   return `<div class="gestures">
  ${look === KITTEN ? `<button class="link" data-act="pet">${icon('volume')}${label}</button>` : turns(look) ? `<small>${label}</small>${button('straighten', 'restart', 'Reset camera')}` : ''}
@@ -92,7 +101,7 @@ function gestures(g) {
 
 export function garage(g) {
   const { p, look, technical } = g;
-  return `<section class="screen shop" data-look="${look}" ${turns(look) ? 'data-turns' : look === KITTEN ? 'data-kitten' : ''}>
+  return `<section class="screen shop" data-look="${look}" ${turns(look) ? 'data-turns' : steers(look) ? 'data-steers' : look === KITTEN ? 'data-kitten' : ''}>
  <div class="turntable" data-orbit></div>
  <header class="bar">${back()}${skyControl(p)}${utilities(p, false)}</header>
  <section class="build">

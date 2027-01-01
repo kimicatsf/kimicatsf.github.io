@@ -20,9 +20,11 @@
   cursor: default;
   touch-action: none;
 }
+.shop[data-steers] .turntable,
 .shop[data-turns] .turntable {
   cursor: grab;
 }
+.shop[data-steers] .turntable:active,
 .shop[data-turns] .turntable:active {
   cursor: grabbing;
 }
@@ -318,6 +320,7 @@
 }
 .choose-view,
 .gestures .tool,
+.gestures .rack,
 .gestures .link {
   background: rgb(24 20 18/0.84);
   border: 1px solid var(--edge);
@@ -326,6 +329,20 @@
 .choose-view {
   width: 14rem;
   min-width: 222px;
+}
+.gestures .rack {
+  height: var(--size);
+  font-size: var(--small);
+  display: flex;
+  align-items: center;
+  font-weight: 590;
+  justify-content: space-between;
+  width: 6.92em;
+  padding-inline: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+.gestures .rack .icon {
+  color: var(--foam);
 }
 .gestures .link {
   padding-inline: 1.25em;
@@ -622,6 +639,7 @@
     padding: 0.42em 0.81em;
     font-size: var(--small);
   }
+  .shop[data-steers] h2,
   .shop[data-kitten] h2 {
     display: none;
   }

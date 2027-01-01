@@ -1,4 +1,6 @@
-import { KITTEN, turns } from '../core/options.mjs';
+import { grab, petAt } from './column.mjs';
+import { METRICS } from '../core/formula.mjs';
+import { steers, turns } from '../core/options.mjs';
 import { deadzone } from '../core/input.mjs';
 import { clamp } from '../core/math.mjs';
 import { MAX_RPM } from '../core/power.mjs';
@@ -32,7 +34,10 @@ export class Turntable {
   release() {
     this.frame = null;
     this.throttle = null;
+    this.steerPointer = null;
+    this.left = this.right = false;
     this.points.clear();
+    if (this.active) this.wake();
   }
   wake() {
     if (!this.g.drive) return;
@@ -59,7 +64,13 @@ export class Turntable {
       } else if (e.target.matches('[data-orbit]')) {
         e.preventDefault();
         e.target.setPointerCapture(e.pointerId);
-        this.points.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 });
+        const p = { x: e.clientX, y: e.clientY, moved: 0 };
+        if (steers(this.g.look) && this.steerPointer === null) {
+          p.move = grab(this.g, p.x, p.y);
+          p.rack = this.g.drive.exhibit.test.car.steer;
+          this.steerPointer = e.pointerId;
+        }
+        this.points.set(e.pointerId, p);
       }
     });
     root.addEventListener('pointermove', (e) => {
@@ -74,6 +85,11 @@ export class Turntable {
       p.x = e.clientX;
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
+      if (p.move) {
+        p.rack = p.move(p.x, p.y);
+        this.wake();
+        return;
+      }
       if (!turns(look)) return;
       if (this.points.size === 1) exhibit.drag(dx / dom.game.clientWidth, dy / dom.game.clientHeight);
       if (scale > 8) exhibit.dolly(Math.log2(Math.max(1, pair(this.points)) / scale) / 0.196);
@@ -87,10 +103,13 @@ export class Turntable {
       }
       const p = this.points.get(e.pointerId);
       this.points.delete(e.pointerId);
-      if (p && e.type === 'pointerup' && this.active && this.g.look === KITTEN && p.moved < 12) {
-        const { clientWidth: w, clientHeight: h } = this.g.dom.game;
-        const u = e.clientX / w - (w / h <= 1.06 ? 0.5 : 0.656);
-        pet(this.g, u > 0 ? 1 : -1);
+      if (e.pointerId === this.steerPointer) {
+        this.steerPointer = null;
+        this.wake();
+      }
+      if (p && e.type === 'pointerup' && this.active && p.moved < 12) {
+        const tap = petAt(this.g, e.clientX, e.clientY);
+        if (tap) pet(this.g, tap);
       }
     };
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -116,7 +135,17 @@ export class Turntable {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (!this.active || e.altKey || e.metaKey || e.ctrlKey || !held(e)) return;
+        if (!this.active || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || e.isComposing) return;
+        if (steers(this.g.look) && (e.code === 'KeyA' || e.code === 'KeyD')) {
+          e.preventDefault();
+          if (!e.repeat) {
+            this.g.gesture('keys');
+            this[e.code === 'KeyA' ? 'left' : 'right'] = true;
+            this.wake();
+          }
+          return;
+        }
+        if (!held(e)) return;
         if (!e.repeat) {
           this.g.gesture('keys');
           this.key = e.code;
@@ -128,6 +157,10 @@ export class Turntable {
       true,
     );
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyA' || e.code === 'KeyD') {
+        this[e.code === 'KeyA' ? 'left' : 'right'] = false;
+        if (this.active && steers(this.g.look)) this.wake();
+      }
       if (this.key === e.code) {
         this.key = '';
         this.blocked = performance.now() + 95;
@@ -156,6 +189,14 @@ export class Turntable {
     const q = controls.controller;
     const dt = clamp((ms - this.last) * 0.001, 0, 0.065);
     this.last = ms;
+    if (steers(look)) {
+      const hand = this.points.get(this.steerPointer);
+      const key = Number(this.right) - Number(this.left);
+      const angle = key || deadzone(q?.axes[2] || 0, 0.16);
+      const demand = hand?.rack ?? angle * METRICS.rack;
+      if (drive.exhibit.rack !== demand) this.wake();
+      drive.exhibit.rack = demand;
+    }
     if (q && turns(look)) {
       const x = deadzone(q.axes[2] || 0, 0.16);
       const y = deadzone(q.axes[3] || 0, 0.16);
@@ -175,6 +216,14 @@ export class Turntable {
     const { drive, dom, technical } = this.g;
     const { test } = drive.exhibit;
     test.advance(dt, amount, this.listen);
+    if (steers(this.g.look)) {
+      const reading = dom.surface.querySelector('[data-deflection]');
+      if (reading) {
+        const degrees = Math.round((test.car.steer * METRICS.steeringRatio * 180) / Math.PI);
+        const display = (degrees < 0 ? 'L ' : degrees > 0 ? 'R ' : '') + Math.abs(degrees) + '°';
+        if (reading.textContent !== display) reading.textContent = display;
+      }
+    }
     if (!technical) return;
     const read = dom.surface.querySelector('[data-reading]');
     if (!read) return;

@@ -872,3 +872,39 @@ test('the print is right-reading on both wing plates and both cheeks with three 
     }
   }
 });
+
+test('the shoulder and lap webbing clear the thighs after packing', async () => {
+  for (const name of ['formula', 'compact/formula']) {
+    const { Occupant: g } = await decode(name);
+    const { position, uv1 } = g.attributes;
+    const suit = [],
+      samples = [];
+    for (let i = 0; i < g.index.count; i += 3) {
+      const id = Math.round(uv1.getX(g.index.getX(i)) * 63);
+      if (id !== 24 && id !== 38) continue;
+      const tri = [0, 1, 2].map((j) => new Vector3().fromBufferAttribute(position, g.index.getX(i + j)));
+      if (id === 24) suit.push(tri);
+      else samples.push(tri[0], tri[1], tri[2], tri[0].clone().lerp(tri[1], 0.5));
+    }
+    // Drop a vertical ray in chassis coordinates. Check the visible
+    // section only. The return loops run down into the seat.
+    let seen = 0;
+    for (const p of samples) {
+      if (p.y < 0.314 || p.z > -0.25) continue;
+      for (const [a, b, c] of suit) {
+        const X = b.x - a.x,
+          Z = b.z - a.z,
+          U = c.x - a.x,
+          V = c.z - a.z;
+        const det = X * V - U * Z;
+        if (Math.abs(det) < 1e-11) continue;
+        const t = ((p.x - a.x) * V - (p.z - a.z) * U) / det;
+        const u = (X * (p.z - a.z) - Z * (p.x - a.x)) / det;
+        if (t < 0 || u < 0 || u + t > 1) continue;
+        seen++;
+        assert.ok(p.y >= a.y + (b.y - a.y) * t + (c.y - a.y) * u + 0.00065);
+      }
+    }
+    assert.ok(seen > 100);
+  }
+});

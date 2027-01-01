@@ -5,11 +5,11 @@ import { place } from '../core/rig.mjs';
 import { Standstill } from '../core/bench.mjs';
 import { rock } from '../core/bobble.mjs';
 import { RATE, DT } from '../core/step.mjs';
-import { beauty, compose, mounted, frameWidth } from './framing.mjs';
+import { beauty, compose, mounted, frameWidth, shiftFrame } from './framing.mjs';
 
 import { pedestal } from './plinth.mjs';
 import { METRICS } from '../core/formula.mjs';
-import { KITTEN, LID, LOOKS } from '../core/options.mjs';
+import { COCKPIT, KITTEN, LID, LOOKS, steers } from '../core/options.mjs';
 export { LOOKS };
 const portraits = [
   null,
@@ -17,8 +17,8 @@ const portraits = [
   [4.227, -1.769, 0.206, 2.302, -0.313, -0.091, 1.862, 0.714, 6.2, 0.048],
   [-3.964, 1.864, 1.104, -1.692, 0.001, 0.293, 1.793, 1.04, 2.86, 0.051],
   null, // Helmet on its own turntable
-  [0.218, 0.002, 0.604, 0.542, 0.015, 0.312, 0.64, 0.364, 0, 0.021],
-  [0.251, 0.169, 0.418, 0.574, 0.249, 0.326, 0.164, 0.153, 12.1, 0.019],
+  [0.134, 0.011, 0.535, 0.541, 0.014, 0.321, 0.708, 0.412, 0, 0.02],
+  [0.258, 0.115, 0.52, 0.573, 0.249, 0.33, 0.163, 0.157, 9.1, 0.039],
 ];
 
 const { sin, min } = Math;
@@ -42,9 +42,8 @@ export class Exhibit {
     const c = place(r.player, road, 1780.6, 1.12, 0, 0.997);
     this.test = new Standstill(c);
     r.you.replace(c.frame.s);
-    c.steer = 0.143;
-    c.wheels[0].steer = 0.137;
-    c.wheels[1].steer = 0.152;
+    this.rack = 0;
+    this.test.steer(0.143);
     // Let the spring settle on the banked surface before the first photograph.
     for (let step = 0; step < 2 * RATE; step++) rock(c.lucky, c, DT);
     this.sway = 0;
@@ -52,7 +51,7 @@ export class Exhibit {
     this.tick(0);
   }
   get inside() {
-    return this.look > LID;
+    return this.look === COCKPIT || this.look === KITTEN;
   }
   resetStand() {
     this.turn = 0.365;
@@ -72,7 +71,12 @@ export class Exhibit {
     }
     if (!open && this.garage) this.test.reset();
     this.garage = open;
-    this.look = open ? clamp(view, 0, LOOKS.length - 1) : 0;
+    const next = open ? clamp(view, 0, LOOKS.length - 1) : 0;
+    if (this.look !== next) {
+      this.rack = 0;
+      this.test.steer(steers(next) || next === KITTEN ? 0 : 0.143);
+      this.look = next;
+    }
     this.cursorX = this.cursorY = 0;
   }
   cursor(u, v) {
@@ -102,6 +106,7 @@ export class Exhibit {
   }
   tick(dt, reduced = false) {
     const { race } = this.session;
+    if (steers(this.look) && this.rack !== race.player.steer) this.test.steer(this.rack, clamp(dt, 0, 0.093));
     if (!reduced) this.seconds += clamp(dt, 0, 0.093);
     race.ticks = Math.round((123 + this.seconds) * RATE);
     if (this.sway > 0) {
@@ -181,18 +186,16 @@ export class Exhibit {
         mobile ? 0.866 : (fit.portion ?? 0.559),
         mobile ? (minHeight * 0.594) / (fit.height ?? 0.38) : minHeight / 0.651,
       );
-      shot.plane = compose(
-        lens,
-        min(96, field),
-        mobile ? 0.5 : (fit.across ?? 0.656),
-        mobile ? (fit.pivot ?? 0.434) : 0.49,
-        0,
-        clip,
-      );
+      const x = follow('bias', mobile ? 0.5 : (fit.across ?? 0.656), 19);
+      const y = follow('pivot', mobile ? (fit.pivot ?? 0.434) : 0.49, 19);
+      shot.plane = inside
+        ? shiftFrame(lens, min(140, field), x, y, clip)
+        : compose(lens, min(96, field), x, y, 0, clip);
       shot.stop = n;
       shot.cockpit = inside;
       if (inside) shot.cards = 0;
-      if (this.look === KITTEN) shot.adjust = 1.43;
+      if (this.look === KITTEN) shot.adjust = 1.285;
+      if (this.look === COCKPIT) shot.adjust = 1.087;
       return shot;
     }
     const gallery = this.garage;
