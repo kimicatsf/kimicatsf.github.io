@@ -3,6 +3,7 @@
 #include "wind.h"
 #include "chassis.h"
 #include "impact.h"
+#include "field.h"
 
 struct Bus {
   Powertrain engine;
@@ -11,15 +12,30 @@ struct Bus {
   Wind gale;
   Controls cabin;
   Impact crunch;
+  Neighbours traffic;
+  Travel exterior;
+  Knob mounted;
+  bool first;
   void init() {
     engine.init(0);
+    exterior.air.init(0);
     mic.init();
     rubber.init();
     gale.init();
     cabin.init();
     crunch.init(0);
+    traffic.init();
+    first = true;
   }
   void play(const Frame &f, float *l, float *r, int n) {
+    Pair track[QUANTUM] = {};
+    traffic.play(f, track, n);
+    exterior.set(f, f.car[0], n);
+    if (first) {
+      mounted.x = f.onboard;
+      first = false;
+    }
+    const float blendTime = relax(dt / .012f);
     engine.set(f.car[0], n);
     rubber.set(f, n);
     gale.set(f, dt * itof(n));
@@ -32,11 +48,20 @@ struct Bus {
       crunch.add(road);
       Pair air = gale.sample();
       Pair hands = cabin.sample();
+      const float grip = road.mono() * f.effects;
+      const float exteriorNoise = grip + .612f * air.mono();
+      exterior.write(engine.tail + .579f * exteriorNoise,
+                     engine.inlet + .511f * exteriorNoise + .316f * engine.mechanics);
+      Pair listener = {};
+      exterior.add(listener);
+      const float seat = mounted.to(f.onboard, blendTime);
       road.add(air.l + hands.l, air.r + hands.r);
       dry.l = dry.l * f.car[0].gain + road.l * f.effects;
       dry.r = dry.r * f.car[0].gain + road.r * f.effects;
-      l[i] = f.game * .95f * soft(dry.l);
-      r[i] = f.game * .95f * soft(dry.r);
+      const float a = blend(listener.l, dry.l, seat) + track[i].l;
+      const float b = blend(listener.r, dry.r, seat) + track[i].r;
+      l[i] = f.game * .95f * soft(a);
+      r[i] = f.game * .95f * soft(b);
     }
   }
 };

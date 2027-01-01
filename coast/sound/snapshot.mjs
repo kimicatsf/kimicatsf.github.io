@@ -3,6 +3,7 @@ import { boundary } from '../core/boundary.mjs';
 import { FINAL } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
 import { RATE } from '../core/step.mjs';
+import { Positions } from './geometry.mjs';
 
 export const DECK = 32 + 28 * 7 + 20 * 4;
 export const WORDS = DECK + 12;
@@ -29,6 +30,7 @@ function material(c) {
 export class Snapshot {
   constructor() {
     this.frame = new Float32Array(WORDS);
+    this.space = new Positions();
     this.hit = new Float32Array(7);
     this.wall = new Float32Array(7);
     this.plate = new Float32Array(7);
@@ -48,7 +50,12 @@ export class Snapshot {
     this.dq.fill(0);
     this.count = 0;
   }
+  reset() {
+    this.clear();
+    this.space.reset();
+  }
   tick(race) {
+    this.space.tick(race);
     this.count++;
     for (let i = 0; i < race.pack.length; i++) {
       const c = race.pack[i],
@@ -79,7 +86,10 @@ export class Snapshot {
     a[8] =
       view.front ?? (view.back ? 0.78 : view.seat === 'hood' || view.seat === 'bumper' ? 1 : a[3] * 0.63);
     a[9] = clamp(view.look ?? 0, -1, 1);
-    a[10] = view.external ? 0 : 1;
+    this.space.tick(race);
+    const m = this.space.mic.set(race, view);
+    a[10] = m.external ? 0 : 1;
+    a[11] = m.serial;
     for (let i = 0; i < race.pack.length; i++) {
       const c = race.pack[i],
         e = c.engine;
@@ -138,7 +148,7 @@ export class Snapshot {
       a[k++] = c.brake;
       a[k++] = c.speed;
       a[k++] = c.wake;
-      a[k++] = e.absActive;
+      a[k++] = 0;
       a[k++] = slide;
       a[k++] = i ? 0 : 1;
       a[k++] = 0;
@@ -152,6 +162,7 @@ export class Snapshot {
       a[k++] = this.plate[i];
       a[k++] = e.shifting;
       a[k++] = c.pane?.phase ?? 1;
+      if (i || m.external) this.space.position(i, c, m, a, vehicleAt(i), view.terrain);
     }
     const c = race.player;
     const windX = 5.32,

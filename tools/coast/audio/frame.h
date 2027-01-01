@@ -14,7 +14,7 @@ struct Vehicle {
   float rpm, load, boost, pedal;
   float gear, shifts, direction, charge;
   float cut, clutch, shaft, brake;
-  float speed, wake, abs, sliding;
+  float speed, wake, radial, sliding;
   float gain, pan, distance, front;
   float blocked, thump, scrape, stones;
   float wall, plate, shifter, wiper;

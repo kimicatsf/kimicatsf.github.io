@@ -184,3 +184,75 @@ test('a single collision decays even if the graphical frame is held', () => {
   assert.ok(power(r.subarray(0, 4800)) > power(r.subarray(-4800)) * 200);
   assert.ok(r.every((x) => Math.abs(x) < 1));
 });
+
+function passAt(steps, screen) {
+  const bus = newBus(),
+    snap = new Snapshot(),
+    race = new Race(new Circuit(), { mode: 'free' }),
+    c = race.player;
+  c.vx = c.speed = 50;
+  c.vy = c.vz = c.y = c.F.z = 0;
+  c.F.x = 1;
+  c.z = 5;
+  c.engine.rpm = 6000;
+  c.engine.load = c.engine.boost = c.throttle = 1;
+  const view = {
+    external: true,
+    camera: { position: { x: 0, y: 0, z: 0 }, right: { x: 1, y: 0, z: 0 } },
+    effects: 0,
+    ambient: 0,
+    terrain: screen,
+  };
+  const l = new Float32Array(4 * bus.rate),
+    r = new Float32Array(l.length);
+  for (let i = 0; i < 480; i++) {
+    c.x = (i / 120 - 2) * 50;
+    race.ticks = i;
+    snap.tick(race);
+    if (i % steps === 0) {
+      bus.state.set(snap.take(race, view));
+      bus.play(l, r, i * 400, (i + steps) * 400);
+    }
+  }
+  return { l, r };
+}
+test('the emitted note at 180 km/h moves from left to right and follows propagation time', () => {
+  for (const step of [1, 4, 6]) {
+    const { l, r } = passAt(step);
+    for (const sign of [-1, 1]) {
+      const from = sign === -1 ? 24000 : 144000;
+      const x = l.subarray(from, from + 24000),
+        y = r.subarray(from, from + 24000);
+      if (sign === -1) assert.ok(power(x) > 2.4 * power(y));
+      else assert.ok(power(y) > 2.4 * power(x));
+      const hz = (200 * 343) / (343 + 50 * sign);
+      const mic = sign === -1 ? x : y;
+      assert.ok(strength(mic, hz, 48000) > power(mic) * 0.31);
+      assert.ok(strength(mic, hz, 48000) > 30 * strength(mic, 200, 48000));
+    }
+  }
+});
+test('a high ridge interrupts the path from track to microphone', () => {
+  const free = passAt(2),
+    hill = passAt(2, { at: () => 6 });
+  assert.ok(power(free.l.subarray(24000, 48000)) > 17 * power(hill.l.subarray(24000, 48000)));
+});
+test('the chasing microphone travels with the field, with no Doppler on a parallel car', () => {
+  const race = new Race(new Circuit(), { mode: 'sprint' }),
+    snap = new Snapshot();
+  for (let tick = 0; tick < 150; tick++) {
+    race.ticks = tick;
+    for (let i = 0; i < race.pack.length; i++) {
+      const c = race.pack[i];
+      c.x = tick / 3;
+      c.z = i * 3;
+      c.vz = c.vy = c.y = 0;
+      c.vx = 40;
+    }
+    snap.tick(race);
+  }
+  const values = snap.take(race);
+  for (let i = 1; i < race.pack.length; i++) {
+    assert.ok(Math.abs(values[vehicleAt(i) + 14]) < 0.001);
+  }
+});
