@@ -3,6 +3,7 @@ import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
 import { Fittings } from './fittings.mjs';
+import { service } from './transit.mjs';
 import { observation } from './wheel.mjs';
 import { roomView } from './interior.mjs';
 import { cityAcrossBay } from './windows.mjs';
@@ -183,9 +184,11 @@ export class City {
       const set = flags.repeat ? new Fittings(g, this.moving, flags) : null;
       const mesh = set
         ? set.mesh
-        : flags.ride
-          ? observation(this.stage, g, this.moving, flags.ride)
-          : new T.Mesh(g, flags.horizon ? this.horizon : this.material);
+        : flags.shuttle
+          ? service(this.stage, g, this.moving, flags.shuttle)
+          : flags.ride
+            ? observation(this.stage, g, this.moving, flags.ride)
+            : new T.Mesh(g, flags.horizon ? this.horizon : this.material);
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
