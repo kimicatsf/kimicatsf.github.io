@@ -218,12 +218,13 @@ def wing():
     ts=seq(40,-1,1)
     top=wing_surface
     def bottom(t,u):return top(t,u)-Z*(.015+.025*sin(pi*u)**.65)
-    surface('Rear foil',AERO,top,ts,us,face=Z)
+    surface('Rear foil',PLANE,top,ts,us,face=Z,uv=lambda t,u:((1+t)*.5,u))
     surface('Wing underside',CARBON,bottom,ts,us,face=-Z)
     for v in (0,1):
         tube('Wing bead',MINT if v==0 else CARBON,
              [top(t,v)-Z*.009 for t in ts],.011,9)
     surface('Gurney',AERO,lambda t,u:top(t,0)+Z*.019*u,ts,1,face=-Y)
+    surface('Gurney return',CARBON,lambda t,u:top(t,0)+Z*.019*u+.003*Y,ts,1,face=Y)
     surface('Racing stripe',MINT,lambda t,u:top(t,u)+Z*.0012,ts,seq(3,.022,.112),face=Z)
     twins(endplate)
     twins(bracket)

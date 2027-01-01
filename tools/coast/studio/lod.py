@@ -23,7 +23,7 @@ BOLTS={'Rivet','Button fastener','Bonnet pin','Arch bolt','Stud pocket','Mould d
     'Slide screw','Stitch','Door trim','Wing nut','Bracket return','Cap bolt','Rocker pin',
     'Fastener','Hex','Hex screw','Plate pin','Filler','Door ledge','Lock','Slider screw','Lock pin'}
 WHEEL={'Mixed compound','Barrel','Rim','Forged spoke','Vented rotor','Hub','Pinstripe','Retainer',
-       'Centre cap','Compound','Dimension'}
+       'Centre cap','Compound','Dimension','Floating bell','Rotor score','Stud pocket'}
 DRIVER={'Helmet','Chin','Visor','Helmet ear','Helmet number','Mint scallop','Race suit','Collar','Harness'}
 
 

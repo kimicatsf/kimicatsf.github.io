@@ -3,7 +3,7 @@ from shape import *
 from finish import *
 from glasshouse import roof, window, screen
 from shell import cap_at, side, normal_side
-from rear import end, wing_surface
+from rear import end
 from nose import end as prow
 from wheel import radial
 
@@ -14,7 +14,7 @@ TOW=(9,721,124,148)
 PARTNERS=(148,718,365,94)
 CLASS=(152,824,134,58)
 TECH=(300,820,70,68)
-LOCATION=(538,771,518,61)
+# The upper plane samples LOCATION=(538,771,518,61) in view/paint.mjs.
 MARK=(1071,710,264,169)
 STRIPE=(1344,710,264,169)
 HEAD=(1620,710,310,174)
@@ -104,9 +104,6 @@ def livery():
     def arrow(u,v):
         return end(-.334+.083*u,.515-.098*v,.057)
     print_on('Tow',TOW,arrow,6,4,-Y)
-    def crest(u,v):
-        return wing_surface(1.24*(u-.5),.862-.674*v)+Z*.0024
-    print_on('Rear plane',LOCATION,crest,20,12,Z)
     def cap(u,v):
         return (.929,-1.961-.172*(u-.5),1.206-.111*v)
     # Reflect only the cheek, so both point back toward the trailing edge.

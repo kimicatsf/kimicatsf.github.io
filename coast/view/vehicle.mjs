@@ -80,8 +80,9 @@ function modelFor(stage, data, entry, panels) {
 }
 
 function rival(stage, data, entry) {
-  const near = modelFor(stage, data, entry, data.grid);
-  const far = new T.Mesh(data.distant.Body, near.paint);
+  const { panels, distant } = data.entries[entry];
+  const near = modelFor(stage, data, entry, panels);
+  const far = new T.Mesh(distant, near.paint);
   far.layers.set(2);
   far.visible = false;
   near.car.add(far);

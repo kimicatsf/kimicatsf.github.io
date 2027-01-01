@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader, MeshoptDecoder, Vector3, Scene } from '../coast/vendor/engine.mjs';
 import { FIELD, CARS } from '../coast/core/field.mjs';
 import { FINISH } from '../coast/view/swatches.mjs';
-import { makeModel } from '../coast/view/paint.mjs';
+import { assemble, makeModel } from '../coast/view/paint.mjs';
 import { loadPatch } from '../coast/view/casing.mjs';
 import { interpolatePose, emptyPose } from '../coast/view/pose.mjs';
 import { pose } from '../coast/view/vehicle.mjs';
@@ -204,4 +204,42 @@ test('all eight sets of applied numbers, door and tail graphics stay in their re
   }
   assert.equal(brands.size, 8);
   assert.equal(cells.size, 8);
+});
+
+test('four rear silhouettes and wheel faces stay fitted at both draw distances', async () => {
+  const [grid, far] = await Promise.all([decode('grid'), decode('distant')]);
+  const cars = assemble(grid, far);
+  const wingSet = new Set(),
+    wheelSet = new Set();
+  for (const { panels, distant } of cars) {
+    const { Wing, Wheel, Body, Brake, Glass } = panels;
+    wingSet.add(Wing);
+    wheelSet.add(Wheel);
+    const cost = (g) => g.index.count / 3;
+    assert.ok(cost(Body) + cost(Wing) + cost(Glass) + 4 * (cost(Wheel) + cost(Brake)) < 51000);
+    assert.ok(cost(distant) < 9500);
+    assert.equal(Wheel.attributes.uv1.count, Wheel.attributes.position.count);
+    Wing.computeBoundingBox();
+    const { min, max } = Wing.boundingBox;
+    assert.ok(min.x > -0.966 && max.x < 0.966 && max.y < 1.44);
+    assert.ok(min.y < 0.94 && min.y > 0.864, 'feet meet rear deck');
+    assert.ok(min.z > 1.559 && max.z <= 2.218, 'stay on deck');
+    const positions = distant.attributes.position;
+    let upper = 0,
+      left = 0,
+      right = 0;
+    for (let i = 0; i < positions.count; i++) {
+      if (positions.getZ(i) < 1.692) continue;
+      const h = positions.getY(i);
+      upper = Math.max(upper, h);
+      if (h > 1.005) {
+        left = Math.min(left, positions.getX(i));
+        right = Math.max(right, positions.getX(i));
+      }
+    }
+    assert.ok(Math.abs(upper - max.y) < 0.046, 'foil height through detail change');
+    assert.ok(left < min.x + 0.056 && right > max.x - 0.056, 'end plate overlap at distance');
+  }
+  assert.equal(wingSet.size, 4);
+  assert.equal(wheelSet.size, 4);
 });

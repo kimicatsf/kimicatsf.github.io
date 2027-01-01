@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 from shell import shell
 from lod import scenery_car
+from kits import assembly
 from graphics import graphics
 from doors import doors
 from driver import steering, suit, helmet
@@ -39,4 +40,5 @@ occlusion=save_game(opt.output,opt.rays)
 if opt.rivals:
     for mode in ('grid','distant'):
         panels,ao=scenery_car(mode,occlusion)
+        panels=assembly(panels,ao,mode=='distant',opt.rays)
         save_game(Path(opt.output).with_name(mode+'.glb'),surfaces=panels,shadows=ao)

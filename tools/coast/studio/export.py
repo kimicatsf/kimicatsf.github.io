@@ -28,7 +28,7 @@ def drawable(name):
     return name not in ('Glass','Graphic','HelmetLens','Glazing','Canopy')
 
 
-def bake(batch,samples):
+def bake(batch,samples,selected=None):
     if not samples:return {}
     verts=[];faces=[]
     for p in batch:
@@ -44,7 +44,7 @@ def bake(batch,samples):
         a=pi*(sqrt(5)-1)*i
         directions.append((sqrt(r)*cos(a),sqrt(r)*sin(a),sqrt(1-r)))
     result={};cache={}
-    for p in batch:
+    for p in (batch if selected is None else selected):
         if not drawable(p.group):continue
         values=[]
         for point,n in zip(p.vertices,p.normals):

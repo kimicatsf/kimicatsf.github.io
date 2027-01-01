@@ -59,6 +59,7 @@ uniform float liveReflection;
 uniform vec4 groundPlane;
 uniform float braking;
 uniform vec4 bulbs;
+uniform vec3 aero;
 varying vec2 disc;
 
 // Three bands in the Wien tail. The absolute scale is matched to the
@@ -118,6 +119,10 @@ void main() {
   #ifndef ROTARY
     if(m==0.) {
       base=carPaint(pos,aa);
+      if(entrant!=0&&pos.z>1.51&&pos.y>.885) {
+        vec2 toe=vec2(abs(pos.x)-aero.y,max(0.,abs(pos.z-aero.z)-.101));
+        ao*=1.-.55*exp(-dot(toe,toe)*211.);
+      }
       if(entrant==1||entrant==6||entrant==7){
         // Sunny's double glitter and the two metallic entries.
         vec2 flakes=texture2D(surfaceGrain,vec2(pos.x+.89*pos.z,pos.y-.48*pos.z)*11.).rg;
@@ -127,7 +132,15 @@ void main() {
         base*=1.+.317*twinkle;
       }
     }
-    if(m==44.)base=bladePaint(pos,aa);
+    if(m==44.||m==46.)base=bladePaint(pos,aa);
+    if(m==46.) {
+      // Map the decal directly on the curved skin. The simplified
+      // far wing can never cut through a finer offset decal mesh.
+      vec2 place=vec2(.5+pos.x/aero.x,(.948-finish.y)/.587);
+      vec2 cell=(vec2(538.,771.)+clamp(place,0.,1.)*vec2(518.,61.))/vec2(2048.,1024.);
+      vec4 ink=texture2D(printSheet,vec2(cell.x,1.-cell.y));
+      if(all(lessThanEqual(abs(place-.5),vec2(.5))))base=mix(base,pow(ink.rgb,vec3(2.2)),ink.a);
+    }
     if(m==45. && entrant!=0)base=mix(enamel,contrast,.12);
     if(m==23. && entrant!=0)base=accent;
     if(m==38. && entrant!=0)base=mix(enamel,contrast,.35);
@@ -149,7 +162,11 @@ void main() {
     if(m==42.)base*=.54;
   }
   if(m==1.)base=trim;
-  if(m==2.)base=contrast;
+  if(m==2.){
+    base=contrast;
+    if(entrant!=0 && pos.y>.98 && pos.z>1.517)
+      base=mix(entrant==6?accent:enamel,contrast,.091);
+  }
   if(m==4.){
     float d=filament(pos,aa);
     base*=1.+.41*d;
@@ -171,7 +188,7 @@ void main() {
   if(m==13.)base*=.37;
   if(m==39.)base*=.125;
   float dirt=0.;
-  if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.||m==44.)){
+  if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.||m==44.||m==46.)){
     dirt=soil*dirtMask(pos,aa);
     if(m==19.)dirt*=.47*smoothstep(.72,.905,abs(pos.x));
     if(m==7.||m==30.||m==42.)dirt=soil*(.149+.08*texture2D(surfaceGrain,pos.yz*2.).r);
@@ -193,7 +210,7 @@ void main() {
   vec3 diffuseCol=diffuse(base*(1.-metal),ao,n,shade);
   vec3 spec=ggx(f0,rough,n,v)*sunColor*(nl*shade);
   vec3 c=(1.-f)*diffuseCol+spec+env*f*(1.-.79*rough);
-  if(m<=3. || m==22. || m==23. || m==44. || m==45.) {
+  if(m<=3. || m==22. || m==23. || m==44. || m==45. || m==46.) {
     c=mix(clearCoat(c,n,v,env,shade),c,dirt);
   }
   if(m==19. || m==36.) {
@@ -289,9 +306,35 @@ export async function readCar(name = 'coupe') {
   return { panels, sheet, table: finishTable() };
 }
 
+// Each foil, spoke set and low-detail silhouette occupies just one named
+// submesh in grid.glb. The body, glazing, uprights and tire remain shared.
+// Joining the inserts here keeps the wheels compatible with the same
+// rolling shutter and spin transform as the driver's car.
+// Sign width in metres and the centres of the two contact shadows.
+const socket = [
+  [1.24, 0.543, 1.85],
+  [1.17, 0.748, 1.88],
+  [1.122, 0.448, 1.856],
+  [0.98, 0.547, 1.811],
+];
+export const wings = [0, 1, 2, 1, 3, 2, 3, 0];
+export const spokes = [0, 1, 2, 3, 3, 1, 2, 0];
+export function assemble(parts, far) {
+  const { Body, Glass, Brake, Wheel } = parts;
+  const kits = [0, 1, 2, 3].map((i) => ({
+    Wing: parts['Wing' + i],
+    Wheel: T.mergeGeometries([Wheel, parts['Spoke' + i]]),
+    distant: T.mergeGeometries([far.Body, parts['Far' + i]]),
+  }));
+  return FIELD.map((_, i) => ({
+    panels: { Body, Glass, Brake, Wheel: kits[spokes[i]].Wheel, Wing: kits[wings[i]].Wing },
+    distant: kits[wings[i]].distant,
+  }));
+}
+
 export async function garage() {
   const [hero, grid, distant] = await Promise.all([readCar(), unpack('grid'), unpack('distant')]);
-  return { ...hero, grid, distant };
+  return { ...hero, entries: assemble(grid, distant) };
 }
 
 export function makeModel(stage, { panels, sheet, table }, entry = 0) {
@@ -326,6 +369,7 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     contrast: unit(foil),
     accent: unit(detail),
     entrant: unit(entry),
+    aero: unit(new T.Vector3(...socket[wings[entry]])),
     hubFinish: unit(new T.Color(spoke[entry])),
   };
   const paint = new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });
