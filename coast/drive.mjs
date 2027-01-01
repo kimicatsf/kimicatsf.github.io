@@ -74,7 +74,7 @@ export class Drive {
   }
   watch(mark=null){
     const g=this.game;
-    const m=g.review=new Review(g.session,{mark,recent:g.scene==='paused',seat:g.p.seat});
+    const m=g.review=new Review(g.session,{mark,recent:g.scene==='paused',seat:g.p.reduced||mark!=null?g.p.seat:'cinema'});
     this.director=null;
     this.attach(m.session);
   }
@@ -99,8 +99,8 @@ export class Drive {
     }
     this.settle=Math.max(0,this.settle-1);
     const delta=m.advance(ms);
-    const pack=venue.render(delta,m.alpha,{seat:m.seat,director:m,imperial:p.imperial,reduced:p.reduced,blur:p.blur});
-    if(m.playing&&!m.scrub)audio.update(soundView(venue,p,{slow:m.slow,seat:m.seat,external:!!venue.shot.external,cut:venue.lens.last}));
+    const pack=venue.render(delta,m.alpha,{seat:m.seat,director:m,imperial:p.imperial,reduced:p.reduced,blur:delta?p.blur/m.slow:0});
+    if(m.playing&&!m.scrub)audio.update(soundView(venue,p,{slow:m.slow,seat:m.seat,external:!!venue.shot.external,cut:venue.shot.cameraKey??venue.lens.last,cameraVelocity:venue.shot.cameraVelocity,tick:m.session.display}));
     else if(audio.playing)audio.pause();
     updateReel(g,ms,pack);
   }

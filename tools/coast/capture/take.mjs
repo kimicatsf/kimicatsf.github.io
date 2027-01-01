@@ -2,6 +2,7 @@
 // gamepad. Timing is 2 ordinary control ticks per captured 60 Hz picture.
 import { Recorder, fps } from './recorder.mjs';
 import { Wheel, TestPad } from './tester.mjs';
+import { Broadcast, onCar } from '../../../coast/view/broadcast.mjs';
 import { RATE } from '../../../coast/core/step.mjs';
 export class Take {
   constructor(g, config) {
@@ -29,7 +30,8 @@ export class Take {
       metric = false,
       lesson = 0,
     } = c;
-    Object.assign(g.p, { seat, quality, sky, level, hud, rival, lesson, steering, guide, imperial: !metric });
+    this.select(seat);
+    Object.assign(g.p, { quality, sky, level, hud, rival, lesson, steering, guide, imperial: !metric });
     pad.connect();
     g.journal.data.scheme = scheme;
     g.drive.apply();
@@ -41,6 +43,8 @@ export class Take {
     g.dom.change.hidden = true;
     g.hud.idle = 15;
     const r = g.session.race;
+    this.director = new Broadcast(r);
+    this.shots = [];
     if (!c.raw) this.pilot = new Wheel(r, c.pilot);
     this.start = -r.time;
     this.cue = 0;
@@ -49,6 +53,13 @@ export class Take {
     for (let i = 0; i < 11; i++) g.drive.venue.render(1 / fps, 1, g.drive.drivingView());
     const codec = await rec.open(c.bitrate);
     return { mode, seed: r.seed, lights: this.start, codec };
+  }
+  select(seat) {
+    this.rig = seat === 'cinema' || onCar[seat] ? seat : null;
+    this.g.p.seat = this.rig ? 'chase' : seat;
+  }
+  frame(lens, pack, time, dt, options) {
+    return this.director.frame(lens, pack, time, dt, options, 0, this.rig);
   }
   tick() {
     const { g, config: c } = this;
@@ -65,9 +76,17 @@ export class Take {
     const r = g.session.race;
     for (let i = 0; i < n && !this.done; i++) {
       const cut = this.actions.get(rec.count);
-      if (cut) g.p.seat = cut;
+      if (cut) this.select(cut);
       for (let k = 0; k < RATE / fps; k++) this.tick();
-      g.drive.draw(1 / fps, 1);
+      const { venue } = g.drive;
+      if (this.rig) venue.render(1 / fps, 1, { director: this, imperial: g.p.imperial, blur: g.p.blur });
+      else g.drive.draw(1 / fps, 1);
+      const lens = venue.shot.cameraKey ?? venue.lens.last;
+      const change = lens !== this.last;
+      if (change) {
+        this.last = lens;
+        this.shots.push([rec.count, lens]);
+      }
       if (!(rec.count % 6)) {
         const p = r.player;
         this.log.push([
@@ -85,7 +104,14 @@ export class Take {
           r.you.toPrev,
         ]);
       }
-      await rec.capture({ key: !!cut, hud: g.p.hud !== 'off' });
+      await rec.capture({
+        key: change,
+        hud: !this.rig && g.p.hud !== 'off',
+        sound: {
+          cut: lens,
+          cameraVelocity: venue.shot.cameraVelocity,
+        },
+      });
       if (r.cooldown >= 1.8 || rec.count >= Math.round(c.duration * fps)) this.done = true;
     }
     const data = await rec.pull(this.done);
@@ -93,6 +119,7 @@ export class Take {
       ...data,
       done: this.done,
       log: this.done ? this.log : null,
+      shots: this.done ? this.shots : undefined,
       at: r.time,
       speed: r.player.speed,
       finish: r.you.finish,

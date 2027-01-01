@@ -88,7 +88,8 @@ export class Microphone {
     // Hear the other drivers from the cockpit even in chase. A change
     // between chase and bonnet must not pitch bend the whole field.
     const p = external ? cam.position : c;
-    const seconds = (race.ticks - this.tick) / RATE;
+    const tick = view.tick ?? race.ticks;
+    const seconds = (tick - this.tick) / RATE;
     const velocity = view.cameraVelocity;
     const jump =
       external !== this.external ||
@@ -111,7 +112,7 @@ export class Microphone {
       this.vy = (p.y - this.y) / seconds;
       this.vz = (p.z - this.z) / seconds;
     }
-    this.tick = race.ticks;
+    this.tick = tick;
     this.external = external;
     this.road = race.road;
     this.angle = view.cut;

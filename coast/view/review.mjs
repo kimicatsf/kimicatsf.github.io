@@ -1,3 +1,4 @@
+import { Broadcast, onCar } from './broadcast.mjs';
 import { Replay } from '../session.mjs';
 import { RATE } from '../core/step.mjs';
 import { clamp, wrap } from '../core/math.mjs';
@@ -20,16 +21,18 @@ export class Review {
     this.seat = seat;
     this.focus = 0;
     this.hideGhost = false;
+    this.broadcast = new Broadcast(this.session.race);
     this.last = null;
     this.scrub = false;
     this.hidden = false;
     this.wake();
   }
   get choices() {
-    return this.focus === 0 ? SEATS : ['chase', 'low', 'bumper'];
+    const seats = this.focus === 0 ? SEATS : ['chase', 'low', 'bumper'];
+    return ['cinema', ...seats, ...Object.keys(onCar)];
   }
   get name() {
-    return CAMERA_NAMES[SEATS.indexOf(this.seat)];
+    return onCar[this.seat]?.name ?? CAMERA_NAMES[SEATS.indexOf(this.seat)] ?? 'Cinema';
   }
   get drivers() {
     return this.source.race.players;
@@ -108,7 +111,13 @@ export class Review {
     this.changed = false;
     return delta;
   }
-  frame(lens, pack, time, dt, { reduced = false } = {}) {
+  frame(lens, pack, time, dt, options = {}) {
+    if (this.seat === 'cinema' || onCar[this.seat]) {
+      const shot = this.broadcast.frame(lens, pack, time, dt, options, this.focus, this.seat);
+      shot.hideGhost = this.hideGhost;
+      return shot;
+    }
+    const { reduced = false } = options;
     const basic = lens.drive(pack[this.focus], this.seat, time, dt, { reduced });
     return {
       ...basic,

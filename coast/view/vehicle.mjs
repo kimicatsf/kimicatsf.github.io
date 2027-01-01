@@ -148,6 +148,9 @@ export class Fleet {
     const { models, stage, player, probe, roadMaterial } = this;
     const { camera } = stage;
     const u = roadMaterial.uniforms;
+    // Cars seen through the long lens may occupy more pixels at 140 m
+    // than a nearby car in a wide shot. Resolve the other drivers too.
+    const magnification = Math.min(4, Math.max(1, 21 / camera.fov));
     let n = 0;
     u.activePipes.value = 0;
     for (let i = 0; i < models.length; i++) {
@@ -162,7 +165,12 @@ export class Fleet {
       model.uniforms.blink.value = car.ghost
         ? 0.16 + 0.15 * Math.sin(13 * stage.uniforms.clockSeconds.value)
         : 0;
-      detail(model, camera.position.distanceTo(model.car.position), stage.quality, i === focus);
+      detail(
+        model,
+        camera.position.distanceTo(model.car.position) / magnification,
+        stage.quality,
+        i === focus,
+      );
       if (i === focus) {
         probe.center.set(car.x + car.U.x * 0.54, car.y + car.U.y * 0.54, car.z + car.U.z * 0.54);
         u.ownSpeed.value = car.speed;

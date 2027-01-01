@@ -167,6 +167,9 @@ export class Venue {
       options.director?.frame(lens, pack, time, dt, options) ??
       lens.drive(c, seat, time, dt, { reduced, back, look });
     this.shot = shot;
+    // A 300 mm trackside lens can be far beyond the driver's local
+    // shadow map. Put its finest cascade on the subject for those shots.
+    stage.near.anchor = shot.track ? pack[shot.focus ?? 0] : null;
     shot.imperial = imperial;
     shot.reduced = reduced;
     stage.fx.blur = reduced ? 0 : (shot.shutter ?? blur);
