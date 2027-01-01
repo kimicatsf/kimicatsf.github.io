@@ -1,6 +1,7 @@
 import { Race } from './core/race.mjs';
 import { rehearse } from './practice.mjs';
 import { Tape } from './core/tape.mjs';
+import { Recorder } from './core/telemetry.mjs';
 import { Driver, BrakeCoach } from './core/input.mjs';
 import { Line, pace } from './core/line.mjs';
 import { RATE } from './core/step.mjs';
@@ -17,6 +18,7 @@ export class Session {
     this.race = new Race(road, { mode, level, seed, aids, lesson: options.lesson });
     this.practice = this.race.leg ? rehearse(this.race, options.target) : null;
     this.tape = new Tape(this.race);
+    this.log = new Recorder(this.race);
     this.driver = new Driver();
     this.coach = new BrakeCoach(pace(new Line(road, 0.73), { grip: 0.71, braking: 0.66, power: 0.66 }));
     this.braking = braking;
@@ -56,6 +58,7 @@ export class Session {
     }
     this.poses.save(r);
     this.tape.advance(r, this.practice ? this.practice.control(cmd) : cmd, reset);
+    this.log.tick(r);
     this.moved();
   }
   sample(alpha = 1) {
@@ -75,6 +78,7 @@ export class Replay extends Session {
     // Reuse the challenge, not its state. One playhead seeks its fixed
     // time independently of the archived race.
     super(source.road, source.options);
+    this.log = source.log;
     this.tape = source.tape;
     this.head = this.tape.player();
     this.race = this.head.race;

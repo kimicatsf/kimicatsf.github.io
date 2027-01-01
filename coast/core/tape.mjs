@@ -1,4 +1,5 @@
 import { Race } from './race.mjs';
+import { Recorder } from './telemetry.mjs';
 import { DT, LOCK, RATE } from './step.mjs';
 import { clamp, sat } from './math.mjs';
 
@@ -235,17 +236,13 @@ export class Ghost {
 
 // Run the entire trial through the physics model before showing a target
 // time. The input file contains no lap certificate or embedded script.
-// A two-metre table gives the lead at equal distance, not the distance
-// between the cars divided by an arbitrary average speed.
+// Compare the first time each driver reached a station. Opponents can
+// be at very different speeds when one has already entered a turn.
 export async function challenge(road, bytes, yieldFrame) {
   const ghost = new Ghost(road, bytes);
   const r = ghost.race;
   const tape = new Tape(r);
-  const origin = r.you.distance;
-  const n = Math.ceil((road.length - origin) / 2);
-  const dt = (road.length - origin) / n;
-  const times = new Float32Array(n + 1);
-  let index = 1;
+  const log = new Recorder(r);
   while (ghost.at < ghost.count && !r.finished) {
     const offset = ghost.at * BYTES;
     const view = new DataView(
@@ -256,32 +253,22 @@ export async function challenge(road, bytes, yieldFrame) {
     tape.pages.push({ view, state: state(r) });
     const last = Math.min(ghost.count, ghost.at + INTERVAL);
     while (ghost.at < last && !r.finished) {
-      const before = r.you.distance;
       ghost.advance();
-      const after = r.you.distance;
-      while (index <= n && after >= origin + dt * index && after > before) {
-        const offset = (after - origin - dt * index) / (after - before);
-        times[index++] = (r.ticks - offset) * DT;
-      }
+      log.tick(r);
     }
     if (yieldFrame) await yieldFrame(ghost.at / ghost.count);
   }
   if (!r.finished || r.you.penalty || !Number.isFinite(r.you.finish))
     throw Error('This recording has no valid finish');
   tape.count = ghost.at;
-  times[n] = r.you.finish;
-  const cursor = tape.player();
+  const cursor = tape.player(),
+    trace = log.now;
   return {
     tape,
+    trace,
     duration: r.you.finish,
     splits: r.you.splits,
-    timeAt(distance) {
-      if (distance <= origin) return 0;
-      if (distance >= road.length) return r.you.finish;
-      const at = (distance - origin) / dt;
-      const left = Math.min(n - 1, Math.floor(at));
-      return times[left] + (times[left + 1] - times[left]) * (at - left);
-    },
+    timeAt: (distance) => trace.timeAt(distance),
     at(tick) {
       if (tick >= r.endTick) return null;
       return cursor.seek(tick + r.duration).player;

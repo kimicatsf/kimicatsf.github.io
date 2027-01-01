@@ -1,5 +1,6 @@
 import { DT, RATE } from './core/step.mjs';
 import { delta } from './core/math.mjs';
+import { segment } from './core/telemetry.mjs';
 
 // Reuse Kiki Dee's complete run, including the two seconds before the
 // section. Restore the running car and road together. Never set a car's
@@ -12,7 +13,8 @@ export function rehearse(r, source) {
   const tape = source.tape;
   const cut = rolling ? Math.round(source.timeAt(leg.start) * RATE) : 0;
   const offset = cut * DT;
-  const duration = source.timeAt(leg.goal) - offset;
+  const trace = segment(source.trace, leg, offset);
+  const duration = trace.duration;
   const input = {},
     aids = { ...r.player.aids };
   let start = 0;
@@ -31,10 +33,8 @@ export function rehearse(r, source) {
     cut,
     duration,
     reference: source,
-    timeAt(distance) {
-      if (rolling && distance <= 0) return 0;
-      return distance >= leg.length ? duration : source.timeAt(leg.start + distance) - offset;
-    },
+    trace,
+    timeAt: trace.timeAt,
     at(tick) {
       if (tick <= 0 || tick * DT >= duration) return null;
       return source.at(cut + tick);
