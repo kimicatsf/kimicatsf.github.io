@@ -27,6 +27,8 @@ The six finishes in `coast/core/club.mjs` share the same body and tires. `wraps.
 
 The little ceramic casting in `studio/shelf.py` rocks about a pivot at the collar. A damped torsion spring in `coast/core/bobble.mjs` responds to the acceleration at that point on the car. The spring model uses a small-angle approximation with travel stops. Its state travels with the rest of the car in a replay. Reduced motion holds it still.
 
+To rebuild the parked car's outline, run `node tools/coast/outline.mjs` after the Blender export. The script samples support points on the assembled model, including its turned front tires. `framing.mjs` projects them at several candidate fields of view to fit the car inside the unobstructed area of the menu. The camera arm stays inside the barriers. Test with `node --test tests/exhibit.test.mjs`.
+
 ## Surfaces
 
 The converted files are under `coast/media`. To rebuild, use a temporary source cache outside the repository. The manifest pins the original files and their checksums. Artists and licences are listed in [credits](../../coast/CREDITS.md).

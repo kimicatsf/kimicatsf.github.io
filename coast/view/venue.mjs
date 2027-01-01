@@ -153,11 +153,19 @@ export class Venue {
       lens.reset();
       session.cut = false;
     }
-    const shot = lens.drive(c, seat, time, dt, { reduced, back, look });
+    const shot =
+      options.director?.frame(lens, pack, time, dt, options) ??
+      lens.drive(c, seat, time, dt, { reduced, back, look });
+    this.shot = shot;
     shot.imperial = imperial;
     shot.reduced = reduced;
-    stage.fx.blur = reduced ? 0 : blur;
-    stage.fx.flare = reduced ? 0 : seat === 'driver' ? 0.72 : 1;
+    stage.fx.blur = reduced ? 0 : (shot.shutter ?? blur);
+    stage.fx.flare = reduced ? 0 : shot.cockpit ? 0.72 : 1;
+    stage.fx.focus = shot.plane || 0;
+    stage.fx.stop = shot.stop || 0;
+    stage.fx.adjust = shot.adjust ?? 1;
+    this.clouds.following = !shot.external;
+    fleet.player.uniforms.showroom.value = shot.cards || 0;
     floor.uniforms.showGuide.value = guide ? 1 : 0;
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);

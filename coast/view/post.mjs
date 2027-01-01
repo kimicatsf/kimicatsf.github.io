@@ -180,7 +180,7 @@ export class Film {
     u.lastFromHere.value.multiplyMatrices(this.history, this.inverse);
     u.shutter.value =
       this.cut || !options.blur ? 0 : Math.min(1.35, 0.0087 / Math.max(dt, 0.0001)) * options.blur;
-    u.exposure.value = options.exposure * (1 + (options.adaptation || 0) * 0.493);
+    u.exposure.value = options.exposure * (options.adjust ?? 1) * (1 + (options.adaptation || 0) * 0.493);
     u.bloom.value = useBloom ? options.bloom : 0;
     u.fade.value = options.fade;
     u.noiseTime.value = (u.noiseTime.value + 1) % 173;
