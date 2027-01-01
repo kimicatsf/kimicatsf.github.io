@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 const js = await build({
   stdin: {
     contents: `export * as T from '../../coast/vendor/engine.mjs';
- export {Film} from '../../coast/view/post.mjs';`,
+ export {Film} from '../../coast/view/post.mjs';
+ export {shell} from '../../coast/view/airlight.mjs';`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
   },
   write: false,
@@ -81,9 +82,60 @@ function room([w, h, quality]) {
   };
   const plane = read(false),
     joint = read(true);
+  // Use a vertical screen at the 42 m shell, then move the screen
+  // to the eye and beyond the last shell. The homogeneous medium has
+  // an analytic single-scattering solution along this particular ray.
+  const air = film.indirect.airlight;
+  const constant = new T.Data3DTexture(new Uint8Array([128]), 1, 1, 1);
+  constant.format = T.RedFormat;
+  constant.needsUpdate = true;
+  air.local.turbulence.value = constant;
+  air.local.aerosol.value = 0.004;
+  const v = (value) => ({ value });
+  const depth = new T.DepthTexture(8, 8, T.UnsignedIntType);
+  depth.compareFunction = T.LessEqualCompare;
+  const map = new T.WebGLRenderTarget(8, 8, { depthTexture: depth });
+  const sunEye = new T.OrthographicCamera(-128, 128, 128, -128, 0.1, 512);
+  const shadow = v(sunEye.projectionMatrix);
+  const lighting = {
+    clockSeconds: v(0),
+    sun: v(new T.Vector3(0, 0, 1)),
+    sunColor: v(new T.Vector3(1, 1, 1)),
+    veil: v(constant),
+    windBasis: v(new T.Matrix4()),
+    casting: v(0),
+    sunNear: v(depth),
+    sunFar: v(depth),
+    sunWide: v(depth),
+    nearMatrix: shadow,
+    farMatrix: shadow,
+    wideMatrix: shadow,
+  };
+  const screen = new T.Mesh(new T.PlaneGeometry(256, 256), finish);
+  lens.position.set(0, -20, 0);
+  lens.lookAt(0, -20, -1);
+  lens.updateMatrixWorld();
+  air.field.setSize(11, 11);
+  const unpack = (x) => (x === 0 ? 0 : 2 ** ((x >> 10) - 15) * (1 + (x % 1024) / 1024));
+  function readAir(range) {
+    screen.position.z = -range;
+    renderer.setRenderTarget(map);
+    renderer.render(screen, sunEye);
+    air.draw(lens, lighting);
+    const sample = [];
+    for (let i = 0; i < 2; i++) {
+      const data = new Uint16Array(4);
+      renderer.readRenderTargetPixels(air.field, 5, 5, 1, 1, data, undefined, i);
+      sample.push(...Array.from(data, unpack));
+    }
+    const sigma = air.local.aerosol.value * 1.183 * (1 + 0.96 * (128 / 255 - 0.5));
+    const expected = window.coast.shell.map((z) => 1 - Math.exp(-sigma * Math.min(z, range)));
+    return +Math.max(...expected.map((k, i) => Math.abs(k - sample[i]))).toFixed(6);
+  }
+  const airError = [readAir(0.11), readAir(42), readAir(451)];
   const clean = renderer.getContext().getError() === 0;
   renderer.dispose();
-  return { plane, joint, clean };
+  return { plane, joint, airError, clean };
 }
 for (const type of [chromium, firefox, webkit]) {
   const options =
@@ -108,6 +160,7 @@ for (const type of [chromium, firefox, webkit]) {
       assert.deepEqual(errors, []);
       if (!result) continue;
       assert.ok(result.clean);
+      assert.ok(Math.max(...result.airError) < 0.001);
       const { plane, joint } = result;
       assert.ok(Math.max(...plane) < 0.012);
       assert.ok(joint[0] > 0.22 && joint[0] < 0.57);

@@ -3,6 +3,7 @@
 // last pair lets us filter along a road seen nearly edge-on without
 // blurring a wheel, diffuser or kerb into the surface behind it.
 import * as T from '../vendor/engine.mjs';
+import { Airlight, inscatter } from './airlight.mjs';
 
 const common = /*glsl*/ `
 uniform sampler2D depthField;
@@ -139,6 +140,7 @@ void main(){
 
 const apply = /*glsl*/ `
 ${common}
+${inscatter}
 uniform sampler2D buffer;
 uniform sampler2D source;
 uniform float intensity;
@@ -179,7 +181,7 @@ void main(){
  coverage*=mix(1.,.645,sample0.a);
  float blocked=min(.882,occlusion*intensity*coverage);
  vec3 ambient=1.-blocked*(1.-.412*bounce);
- gl_FragColor=vec4(sample0.rgb*ambient,sample0.a);
+ gl_FragColor=vec4(openAir(sample0.rgb*ambient,z),sample0.a);
 }
 `;
 
@@ -194,11 +196,13 @@ const buffer = () =>
 export class Indirect {
   constructor(film, material) {
     this.film = film;
+    this.airlight = new Airlight(film, material);
     this.raw = buffer();
     this.soft = buffer();
     this.output = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false });
     this.enabled = false;
     this.uniforms = {
+      ...this.airlight.output,
       grid: value(new T.Vector2()),
       dimensions: value(new T.Vector2()),
       shift: value(new T.Vector2()),
@@ -221,6 +225,7 @@ export class Indirect {
   }
   resize(w, h, quality) {
     this.enabled = quality !== 'lite' && this.film.float;
+    this.airlight.resize(w, h, quality, this.enabled);
     const scale = quality === 'ultra' ? 0.5 : 0.438;
     const width = this.enabled ? Math.ceil(w * scale) : 1,
       height = this.enabled ? Math.ceil(h * scale) : 1;
@@ -235,10 +240,11 @@ export class Indirect {
     const e = cam.projectionMatrix.elements;
     this.uniforms.shift.value.set(e[8], e[9]).multiply(this.uniforms.dimensions.value).multiplyScalar(0.5);
   }
-  draw(cam) {
+  draw(cam, lighting) {
     const { renderer, quad, eye, frame, temporal } = this.film;
     const u = this.uniforms;
     if (!this.enabled || u.intensity.value <= 0) return frame;
+    this.airlight.draw(cam, lighting);
     u.phase.value = temporal.active ? temporal.index : 0;
     u.depthToDistance.value.set(cam.near * cam.far, cam.near).multiplyScalar(1 / (cam.far - cam.near));
     u.focus.value = cam.projectionMatrix.elements[5] * frame.height * 0.5;

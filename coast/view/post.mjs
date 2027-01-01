@@ -189,7 +189,7 @@ export class Film {
     this.finish.uniforms.aspectRatio.value = w / h;
     this.cut = true;
   }
-  draw(cam, dt, options) {
+  draw(cam, dt, options, lighting) {
     this.indirect.lens(cam);
     this.temporal.restore(cam);
     const { renderer: r, glow: g, finish, soften, quad, eye } = this;
@@ -207,7 +207,7 @@ export class Film {
     const clouds = this.weather?.draw(cam, this.frame);
     u.suspended.value = clouds ?? null;
     u.mist.value = clouds ? (this.weather.following ? 2 : 1) : 0;
-    const radiance = this.indirect.draw(cam);
+    const radiance = this.indirect.draw(cam, lighting);
     const f = this.temporal.integrate(dt, radiance);
     u.source.value = f.texture;
     if (dt >= 0) {

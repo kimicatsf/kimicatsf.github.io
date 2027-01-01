@@ -143,7 +143,7 @@ export class Stage {
       clockSeconds: unit(0),
       skyMap: unit(null),
       skyCoord: unit(new T.Vector2()),
-      airDensity: unit(0.00052),
+      airDensity: unit(0.000461),
       lightPass: unit(0),
       veil: unit(null),
       windBasis: unit(new T.Matrix4()),
@@ -296,7 +296,7 @@ export class Stage {
     renderer.setRenderTarget(this.film.frame);
     this.film.temporal.offset(camera);
     renderer.render(scene, camera);
-    this.film.draw(camera, dt, this.fx);
+    this.film.draw(camera, dt, this.fx, this.uniforms);
     this.count++;
   }
 }
