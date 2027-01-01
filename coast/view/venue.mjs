@@ -54,6 +54,8 @@ export class Venue {
         'uptown',
         'square',
         'grid',
+        'paddock',
+        'scoring',
       ].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);
@@ -112,6 +114,7 @@ export class Venue {
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);
     this.city.signal.value = session.race.lights;
+    this.city.board.sync(session.race.order);
     stage.draw(dt, time + 10);
     return pack;
   }

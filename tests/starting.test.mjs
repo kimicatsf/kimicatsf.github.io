@@ -54,3 +54,61 @@ test('two full lenses per signal in sequence, both rows visible in all starting 
     }
   }
 });
+
+import { visit } from './parcel.mjs';
+import { Scoreboard } from '../coast/world/board.mjs';
+
+test('the scoring tower follows reordering, lap changes, rewinding and shorter grids', () => {
+  const race = new Race(road, { mode: 'prix' });
+  const board = new Scoreboard();
+  const pixels = () => board.texture.image.data.slice();
+  const update = () => board.sync(race.order);
+  update();
+  const v = board.texture.version;
+  const a = pixels();
+  assert.ok(a.some((x) => x));
+  update();
+  assert.equal(v, board.texture.version);
+  const c = race.order.pop();
+  race.order.unshift(c);
+  update();
+  const b = pixels();
+  assert.notDeepEqual(a, b);
+  // No. 77 is now at the top. Its seafoam dots move as a pair.
+  const count = (data, row) =>
+    data.filter((x, i) => i % 4 === 0 && x === 112 && Math.floor(i / 4 / 32 / 10) === row).length;
+  assert.ok(count(a, 0) > 0);
+  assert.equal(count(a, 6), 0);
+  assert.equal(count(a, 0), count(b, 6));
+  assert.equal(count(b, 0), 0);
+  c.lap = 2;
+  update();
+  const next = pixels();
+  assert.notDeepEqual(next, b);
+  assert.deepEqual(next.slice(0, 70 * 32 * 4), b.slice(0, 70 * 32 * 4));
+  c.lap = 1;
+  race.order.push(race.order.shift());
+  update();
+  assert.deepEqual(a, pixels());
+  board.sync(new Race(road, { mode: 'trial' }).order);
+  assert.ok(
+    !pixels()
+      .slice(0, 60 * 32 * 4)
+      .some((v) => v),
+  );
+});
+
+test('the live panels, garage slip lane and tool carts stay past the pit wall', async () => {
+  let lowest = 1e3,
+    led = 0;
+  const f = {};
+  visit([...(await district('paddock')), ...(await district('scoring'))], (p, name, g, i) => {
+    road.project(p.x, p.z, road.start, f);
+    const gap = f.d - f.right;
+    if (Math.round(g.attributes.surface.getX(i) * 255) === 16) led++;
+    if (gap < lowest) lowest = gap;
+    assert.ok(gap > 0.35, [name, gap, f.s].join(' '));
+  });
+  assert.equal(led, 8);
+  assert.ok(lowest < 0.451);
+});

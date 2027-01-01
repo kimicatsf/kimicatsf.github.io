@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
+import { Scoreboard } from './board.mjs';
 import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
 import { observation } from './wheel.mjs';
@@ -42,6 +43,7 @@ uniform highp sampler2DArray substrates;
 uniform highp sampler2DArray paper;
 uniform sampler2D weather;
 uniform float startSignal;
+uniform sampler2D classification;
 varying vec3 wp;
 varying vec4 plane;
 varying vec4 albedo;
@@ -133,6 +135,13 @@ void main(){
     }
   }
   if(style>9.5&&style<10.5)energy*=smoothstep(.66,.76,sin(3.81*clockSeconds));
+  if(style>15.5&&style<16.5){
+    vec2 dim=vec2(32.,80.);
+    vec2 d=footprint*dim;
+    float diode=1.-smoothstep(.377,.511,length(fract(st*dim)-.5));
+    float resolved=1.-smoothstep(.119,.544,max(d.x,d.y));
+    c+=texture2D(classification,st).rgb*mix(2.615,4.1*diode,resolved);
+  }
   c+=energy*(style>47.5?base:albedo.rgb);
   gl_FragColor=vec4(atmosphere(c,wp),0.);
 }
@@ -154,11 +163,13 @@ export class City {
   constructor(stage, maps) {
     this.stage = stage;
     this.signal = unit(0);
+    this.board = new Scoreboard();
     this.material = new T.ShaderMaterial({
       uniforms: {
         ...stage.uniforms,
         substrates: unit(maps.tiles),
         startSignal: this.signal,
+        classification: unit(this.board.texture),
         rooms: unit(maps.rooms),
         paper: unit(maps.paper),
         weather: unit(stage.maps.wear),

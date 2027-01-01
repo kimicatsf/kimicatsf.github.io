@@ -109,3 +109,7 @@ The public [California Street roster](https://www.cablecarmuseum.org/archive/car
 `node tools/coast/city.mjs uptown` lays out the remaining blocks behind California Street. Straight building fronts follow chords across the curved street survey. The overlap test takes the actual rectangle orientation into account. Rebuild `node tools/coast/garden/layout.mjs` whenever a block, curb, stair or tree well moves.
 
 `node tools/coast/city.mjs square` builds the park, planting and the sculpture *One Shelf*. The cat, bear, books and enamel are original geometry. The story and the two trios of freckles come from Kimi’s identity guide. The modelling tool combines rounded volumes with cuts for ears and eyes. It extracts a shared vertex for each straddling cell and simplifies the contours using surface normals as an additional error metric. The two glints and iris follow the same curved enamel surface. Only the compressed, lit meshes ship.
+
+## Starting straight
+
+Rebuild signage, garages and the running order with `node tools/coast/city.mjs grid paddock scoring`. The lenses at 23.5 m follow `Race.lights` directly. Keep their two red rows in line of sight from every grid slot. The amber caps stay dark. The pylon reads `Race.order`, including when seeking within a recording. Its matrix has 32 × 80 physical LEDs per side and updates only when a place or lap changes. The service road is for scenery and crew. The car stays inside the continuous wall throughout the race.
