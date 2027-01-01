@@ -1,0 +1,63 @@
+import { terraces, seatSites } from './stands.mjs';
+import { bayPlace } from './paddock.mjs';
+import { spectator } from './fan.mjs';
+import { randomStream } from '../../../coast/core/math.mjs';
+
+function seated(road) {
+  const rng = randomStream(7077707);
+  const areas = [];
+  for (const { blocks } of terraces(road)) {
+    for (const block of blocks) {
+      const seats = [];
+      const busy = 0.827 + 0.143 * rng();
+      let group = 0,
+        remaining = 0;
+      seatSites(block, (f, k, j) => {
+        if (k === 0 || !remaining) {
+          group = rng() < busy ? 1 : 0;
+          remaining = 1 + Math.floor(rng() * 3);
+        }
+        remaining--;
+        if (!group || rng() < 0.026 + j * 0.0029) return;
+        const [x, y, z] = f.o;
+        seats.push([x, y, z, Math.atan2(f.F[2], f.F[0])].map((n) => Math.round(10000 * n) / 10000));
+      });
+      areas.push(seats);
+    }
+  }
+  return areas;
+}
+function flagstaffs({ road, land }) {
+  const row = [];
+  const rng = randomStream(201907);
+  function put([x, y, z], design, pole, w, h, d) {
+    row.push({ x, y, z, design, pole, w, h, d, phase: rng() * 6.283 });
+  }
+  function shore(s, out, design, pole = 6.72, w = 3.3) {
+    const q = road.at(s, out);
+    put([q.px, land.at(q.px, q.pz) - 0.12, q.pz], design, pole, w, w * 0.604, 0.056);
+  }
+  for (let i = 0; i < 7; i++)
+    put(bayPlace(road, i).pos(2.71, 9.236, 0), [15, 16, 7, 1, 7, 16, 15][i], 5.89, 3.6, 2.08, 0.048);
+  for (let i = 0; i < 4; i++) shore(733 + i * 7.9, -17.3, [15, 16, 7, 15][i], 7.71);
+  for (let i = 0; i < 3; i++) shore(913.4 + i * 14.31, -13.16, [7, 15, 16][i], 6.54, 3.04);
+  for (let i = 0; i < 4; i++) shore(970 + i * 5.61, 19.48, [15, 16, 7, 15][i], 7.2);
+  return row;
+}
+export function crowd(town) {
+  const seats = seated(town.road);
+  for (let i = 0; i < 4; i++) {
+    const origin = [0, -30 - 5 * i, 0];
+    const flags = {
+      rig: 'seat',
+      level: i,
+      origin,
+      seats: i === 0 ? seats : undefined,
+      poles: i === 0 ? flagstaffs(town) : undefined,
+      ambient: 0.686,
+      smooth: true,
+    };
+    const p = town.batch('Spectators ' + i, flags).pivot(...origin);
+    spectator(p, i);
+  }
+}

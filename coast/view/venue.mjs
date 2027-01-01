@@ -7,6 +7,8 @@ import { pace, Line } from '../core/line.mjs';
 import { readTerrain } from '../world/height.mjs';
 import { hills, groundTextures } from '../world/hills.mjs';
 import { pacific } from '../world/ocean.mjs';
+import { Crowd } from '../world/crowd.mjs';
+import { district } from '../world/parcels.mjs';
 import { City, substrates } from '../world/city.mjs';
 import { suspensions } from '../world/span.mjs';
 import { marin } from '../world/marin.mjs';
@@ -30,12 +32,12 @@ export class Venue {
   async load(progress = () => {}) {
     const { road, stage } = this;
     const build = stage.load();
-    const ready = Promise.all([garage(), readTerrain(), substrates(), nursery(), quarry()]);
+    const ready = Promise.all([garage(), readTerrain(), substrates(), nursery(), quarry(), district('fans')]);
     progress(0.08);
     await build;
     progress(0.27);
     const ground = groundTextures(stage);
-    const [data, terrain, maps, trees, seams] = await ready;
+    const [data, terrain, maps, trees, seams, fans] = await ready;
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
@@ -73,6 +75,7 @@ export class Venue {
     tunnel(stage, road, maps);
     this.forest = new Forest(stage, trees);
     this.meadow = new Meadow(stage, road, terrain, trees);
+    this.crowd = new Crowd(stage, fans, maps.paper);
     await districts;
     progress(0.86);
     stage.sun(...this.sun);

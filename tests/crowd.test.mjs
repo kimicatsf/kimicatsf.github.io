@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Scene, Vector4 } from '../coast/vendor/engine.mjs';
+import { unpack } from '../coast/world/parcels.mjs';
+import { Crowd, poseFan, wrist } from '../coast/world/crowd.mjs';
+
+async function tribunes() {
+  const figures = await unpack(gunzipSync(readFileSync(new URL('../coast/media/fans.bin', import.meta.url))));
+  return new Crowd({ scene: new Scene(), uniforms: {}, maps: {} }, figures, null);
+}
+const seats = await tribunes();
+const attendees = seats.sections.flatMap((s) => s.attendees);
+const point = [];
+const fleet = [new Vector4()];
+function approach(fan, z = 0) {
+  fleet[0].set(fan.x - 21 * fan.cos - z * fan.sin, fan.z - 21 * fan.sin + z * fan.cos, fan.sin, -fan.cos);
+}
+test('spectator tickets correspond to distinct seat positions with four camera distances', () => {
+  assert.equal(seats.total, 1663);
+  assert.equal(new Set(attendees.map((fan) => [fan.x, fan.y, fan.z].join('/'))).size, seats.total);
+  assert.equal(seats.batches.length, 4);
+  assert.equal(seats.poles.length, 18);
+  assert.ok(attendees.filter((f) => f.banner >= 0).length > 53);
+});
+
+test('eyes turn with a passing driver and the little flag stays in the paw through a replay seek', () => {
+  const fan = attendees.find((f) => f.banner >= 0);
+  approach(fan, -18);
+  poseFan(fan, 13.73, fleet, 1);
+  const { pennant, look } = structuredClone(fan);
+  approach(fan, 18);
+  poseFan(fan, 13.73, fleet, 1);
+  assert.ok(fan.look[0] - look[0] > 0.9);
+  poseFan(fan, 7.35, fleet, 1);
+  assert.notDeepEqual(fan.pennant, pennant);
+  approach(fan, -18);
+  poseFan(fan, 13.73, fleet, 1);
+  assert.deepEqual(fan.pennant, pennant);
+  assert.deepEqual(fan.look, look);
+  wrist(fan, fan.side, point);
+  assert.deepEqual(Array.from(fan.pennant.slice(0, 3)), point.map(Math.fround));
+});
+test('both two-link arms keep their length as the shoulders lean and gestures change', () => {
+  const turn = (a, b, c) => [a * Math.cos(c) - b * Math.sin(c), b * Math.cos(c) + a * Math.sin(c)];
+  for (const fan of attendees) {
+    approach(fan);
+    for (const t of [-3.1, 0, 3.728, 18.23]) {
+      poseFan(fan, t, fleet, 1);
+      for (const sign of [-1, 1]) {
+        const [, bend] = sign === 1 ? fan.right : fan.left;
+        const [x, y] = turn(-0.023, 0.407, fan.look[2]);
+        const [up, z] = turn(y, sign * 0.197, fan.look[3]);
+        const xo = fan.x + (x * fan.cos - z * fan.sin) * fan.height;
+        const yo = fan.y + 0.464 + (up + 0.01) * fan.height;
+        const zo = fan.z + (x * fan.sin + z * fan.cos) * fan.height;
+        const [a, b, c] = wrist(fan, sign, point);
+        const r = Math.hypot(a - xo, b - yo, c - zo) / fan.height;
+        assert.ok(
+          r <= 0.478 &&
+            Math.abs(r * r - (0.232 ** 2 + 0.246 ** 2 + 2 * 0.232 * 0.246 * Math.cos(bend))) < 1e-10,
+        );
+      }
+    }
+  }
+});

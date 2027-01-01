@@ -27,6 +27,7 @@ import { drawGrid } from './scene/grid.mjs';
 import { paddock } from './scene/paddock.mjs';
 import { timingTower } from './scene/scoring.mjs';
 import { grandstands } from './scene/stands.mjs';
+import { crowd } from './scene/attendance.mjs';
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
@@ -38,6 +39,7 @@ const jobs = {
   midway: [starWheel],
   promenade: [promenade],
   pier: [pier],
+  fans: [crowd],
   stands: [grandstands],
   scoring: [timingTower],
   paddock: [paddock],

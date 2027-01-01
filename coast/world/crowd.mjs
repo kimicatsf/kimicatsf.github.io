@@ -1,0 +1,453 @@
+// Spectator rigs run in a shared vertex program. Resolve attention and
+// gesture once for a visible ticket, then reuse that pose across the light,
+// car reflections, mirror and main camera within this frame.
+import * as T from '../vendor/engine.mjs';
+import { Pennants } from './pennants.mjs';
+import { lighting } from '../view/light.mjs';
+import { eachView, Stream, shaderPair } from '../view/instances.mjs';
+import { clamp, randomStream, smooth, mix, TAU } from '../core/math.mjs';
+
+const vertex = /*glsl*/ `
+attribute vec4 place;
+attribute vec4 wardrobe;
+attribute vec4 jacket;
+attribute vec4 coat;
+attribute vec4 look;
+attribute vec4 rightPaw;
+attribute vec4 leftPaw;
+attribute vec4 axisAO;
+attribute vec4 finish;
+attribute vec4 surface;
+varying vec3 wp;
+varying vec4 axis;
+varying vec4 base;
+mat2 rot(float a){float c=cos(a), s=sin(a);return mat2(c,s,-s,c);}
+void main(){
+  vec3 v=position;
+  vec3 n=axisAO.xyz*2.-1.;
+  float joint=floor(surface.x*255.+.5);
+  float variant=floor(surface.z*255.+.5);
+  if(variant>.5){
+    if(variant==4.?wardrobe.z>1.5:wardrobe.x!=variant){
+      gl_Position=vec4(2.,2.,2.,1.);
+      return;
+    }
+  }
+  float slot=floor(surface.y*255.+.5);
+  float width=1.+.09*(wardrobe.y-.5);
+  float size=1.-.108*(wardrobe.y-.5);
+  if(joint>.5){
+    if(joint>2.5){
+      bool right=joint>4.5;
+      vec4 act=right?rightPaw:leftPaw;
+      float side=right?1.:-1.;
+      v-=vec3(-.023,.881,side*.197);
+      if(joint>(right?5.5:3.5)){
+        mat2 bend=rot(-act.y);
+        v.xy=bend*(v.xy+vec2(.232,.0))-vec2(.232,.0);
+        n.xy=bend*n.xy;
+      }
+      mat2 lift=rot(-act.x);
+      mat2 inward=rot(side*act.z);
+      mat2 roll=rot(side*act.w);
+      v.xy=lift*v.xy;n.xy=lift*n.xy;
+      v.xz=inward*v.xz;n.xz=inward*n.xz;
+      v.yz=roll*v.yz;n.yz=roll*n.yz;
+      v+=vec3(-.023,.881,side*.197);
+    }else if(joint>1.5){
+      v.z*=width;
+      v.y=1.124+(v.y-1.124)*size;
+      vec3 pivot=vec3(0.,1.07,0.);
+      mat2 turn=rot(-look.x);
+      mat2 nod=rot(look.y);
+      v-=pivot;
+      v.xy=nod*v.xy;n.xy=nod*n.xy;
+      v.xz=turn*v.xz;n.xz=turn*n.xz;
+      v+=pivot;
+    }
+    mat2 tilt=rot(look.z);
+    mat2 sway=rot(look.w);
+    v.y-=.474;
+    v.xy=tilt*v.xy; n.xy=tilt*n.xy;
+    v.yz=sway*v.yz; n.yz=sway*n.yz;
+    v.y+=.474;
+  }
+  mat2 world=mat2(place.w,coat.w,-coat.w,place.w);
+  v.xz=world*v.xz;
+  n.xz=world*n.xz;
+  v.y-=.464;
+  wp=v*jacket.w+place.xyz+vec3(.0,.464,.0);
+  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+  #ifndef SHADOW
+    vec3 c=finish.rgb*finish.rgb;
+    vec3 wool=jacket.rgb;
+    vec3 fur=coat.rgb;
+    if(slot>.5&&slot<1.5){
+      if(joint==2. && wardrobe.y>.74){
+        float stripe=smoothstep(-.204,-.043,position.x+abs(position.z)*.43);
+        fur=mix(vec3(.873,.796,.654),fur,stripe);
+      }
+      c*=fur;
+    }
+    else if(slot>1.5&&slot<2.5){
+      if(joint==1.&&wardrobe.z>2.5){
+        float band=step(.605,position.y)*step(position.y,.704);
+        wool=mix(wool,vec3(.77,.677,.56),band*.87);
+      }
+      c*=wool;
+    }
+    else if(slot>2.5&&slot<3.5)c*=mix(vec3(.85,.755,.641),vec3(.088,.062,.038),smoothstep(.27,.85,dot(wool,vec3(.75))));
+    else if(slot>3.5&&slot<4.5)c*=mix(fur,vec3(1.),.589);
+    else if(slot>4.5&&slot<5.5)c=mix(c*.47,vec3(.966),step(.513,wardrobe.y))*fur;
+    else if(slot>6.5&&slot<7.5)c=mix(c,vec3(.596,.259,.05),step(.224,wool.g));
+    if(slot>5.5&&slot<9.5&&wardrobe.w>0.){
+      float dy=abs(position.y-1.134);
+      float shut=smoothstep(.001,.043,wardrobe.w*.113+dy-.049);
+      c=mix(c,fur*.824,shut);
+      if(shut>.5)slot=1.;
+    }
+    axis=vec4(n,axisAO.w);
+    base=vec4(c,slot);
+  #endif
+}`;
+const fragment = /*glsl*/ `
+#ifndef SHADOW
+${lighting}
+varying vec3 wp;
+varying vec4 axis;
+varying vec4 base;
+uniform sampler2D cloth;
+#endif
+void main(){
+ #ifndef SHADOW
+ vec3 n=normalize(axis.xyz);
+ vec3 v=normalize(cameraPosition-wp);
+ float shaded=visibility(wp,n);
+ float ao=axis.w;
+ float slot=base.w;
+ float sunward=max(0.,dot(n,sun));
+ vec3 clothColour=base.rgb;
+ vec3 light=ambient(n)*ao*1.04+sunColor*sunward*shaded;
+ vec3 c=clothColour*light;
+ float rim=pow5(1.-abs(dot(v,n)));
+ if(lightPass<.5){
+   if(slot>5.5){
+     c+=ggx(vec3(.043),.244,n,v)*sunColor*sunward*shaded;
+     c+=ambient(n)*(.065+rim*.22);
+     if(slot>7.5&&slot<8.5)c+=vec3(1.1);
+     if(slot>9.5){
+       vec3 r=reflect(-v,n);
+       c+=skyRadiance(r,3.)*mix(.039,.006,smoothstep(.06,.32,r.y)*.3)+vec3(.0,.023,.031);
+     }
+   }else{
+     float weave=texture2D(cloth,wp.xy*5.29+wp.zy*3.32).r-.69;
+     c*=1.+weave*.245;
+     c+=sunColor*shaded*(.13+.87*rim)*.071*sqrt(base.rgb)*(.27+.73*sunward);
+   }
+ }
+ // Fill from the light passing through the linen roof.
+ c+=base.rgb*vec3(.079,.061,.045)*ao;
+ gl_FragColor=vec4(atmosphere(c,wp),0.);
+ #else
+ gl_FragColor=vec4(1.);
+ #endif
+}`;
+const shades = [
+  '633722',
+  'ffca88',
+  'acaca6',
+  'c49c7f',
+  '6d6673',
+  'cd6d2e',
+  'ede3d0',
+  '96664c',
+  'e6ddca',
+  '432d29',
+  'a68068',
+  'f1af72',
+  '707170',
+  'f9e8c1',
+  '826544',
+];
+const fans = [
+  '8e4432',
+  'f8ead2',
+  '8dbfb1',
+  '347378',
+  'bfd8b7',
+  '754c42',
+  'b64b40',
+  '5a676c',
+  '96a9c2',
+  '483941',
+  '7b442e',
+  '516a84',
+  'f4b656',
+  '8ca12c',
+  'db765f',
+  '329475',
+  'f69577',
+  'e0b07b',
+  '475652',
+  '997663',
+  'eedad2',
+  'd85436',
+  'f6aa9b',
+  '2e2927',
+  '626047',
+  'faf1c8',
+  '4a3c36',
+  'f5e4dc',
+  '657477',
+];
+const colors = (hues) => hues.map((hex) => new T.Color('#' + hex));
+const furColors = colors(shades),
+  shirts = colors(fans);
+
+function spectator(site, rng) {
+  const [x, y, z, yaw] = site;
+  const pick = (table) => table[Math.floor(rng() * table.length)];
+  const a = yaw + 0.184 * (rng() - 0.5);
+  const style = rng();
+  const age = rng();
+  const height = age < 0.14 ? 0.721 + rng() * 0.127 : 0.92 + 0.148 * rng();
+  const temperament = Math.floor(rng() * 6);
+  const choice = rng(),
+    hat = choice < 0.162 ? 1 : choice < 0.275 ? 2 : choice < 0.346 ? 3 : 0;
+  return {
+    banner: choice > 0.956 ? [15, 7, 16, 7, 15, 16, 7, 1][Math.floor(8 * style)] : -1,
+    x,
+    y,
+    z,
+    cos: Math.cos(a),
+    sin: Math.sin(a),
+    height,
+    jersey: pick(shirts),
+    fur: pick(furColors),
+    style,
+    wardrobe: [hat, rng(), Math.floor(rng() * 4), 0],
+    offset: rng() * TAU,
+    tempo: 4.658 + 3.36 * rng(),
+    pace: 0.523 + 1.218 * rng(),
+    side: rng() > 0.523 ? 1 : -1,
+    temperament,
+    focus: rng() > 0.141 ? 0 : 1 + Math.floor(rng() * 5),
+    angle: (rng() - 0.5) * 0.554,
+    noise: 0.827 + rng() * 0.378,
+    frame: -1,
+    look: new Float32Array(4),
+    right: new Float32Array(4),
+    left: new Float32Array(4),
+  };
+}
+
+function arm(target, sign, cat, time, openness, activity, clap, phase) {
+  const up = cat.temperament;
+  const rest = -1.06 + 0.21 * cat.style;
+  let angle = rest,
+    bend = 1.034 - 0.351 * cat.style,
+    swivel = 0.135,
+    roll = 0.026;
+  if (up === 0 || up === 5) {
+    // With both pads facing the middle, the clapping angle is measured
+    // across the body independently of the shoulder's upward swing.
+    angle = -0.441 + 0.074 * phase;
+    bend = 1.09;
+    swivel = 0.054 + 0.308 * clap;
+    roll = 0;
+  } else if (up === 2 || up === 3 || cat.side === sign) {
+    const beats = sign === cat.side ? phase : Math.sin(cat.tempo * time + 1.57 + cat.offset);
+    angle = up === 2 ? 0.756 + 0.151 * beats : 1.082 + 0.292 * beats;
+    bend = up === 2 ? 0.658 + 0.31 * beats : 0.445 + 0.208 * beats;
+    swivel = -0.131 - 0.111 * openness;
+    roll = 0.03 + 0.165 * beats;
+  } else if (up === 4) {
+    angle = -0.353 + 0.055 * phase;
+    bend = 0.651 + 0.171 * phase;
+    swivel = 0.101;
+  }
+  target[0] = mix(rest, angle, activity);
+  target[1] = mix(1.043 + 0.037 * phase, bend, activity);
+  target[2] = mix(0.214, swivel, activity);
+  target[3] = roll * activity;
+}
+
+export function poseFan(cat, t, fleet, count) {
+  const { x, z, angle, offset, tempo, pace, focus } = cat;
+  let target = angle,
+    activity = 0,
+    down = 0.112;
+  if (count) {
+    const car = fleet[focus % count];
+    const dx = car.x - x,
+      dz = car.y - z;
+    const d2 = dx * dx + dz * dz;
+    const range = smooth(142 * 142, 36 * 36, d2);
+    const lateral = dz * cat.cos - dx * cat.sin;
+    const dist = -(dx * cat.cos + dz * cat.sin);
+    const bearing = Math.atan2(lateral, Math.max(dist, 6.1));
+    target = mix(angle, clamp(bearing, -0.91, 0.91), range * 0.79);
+    down += 0.099 * range;
+    activity = smooth(82 * 82, 16 * 16, d2);
+  }
+  const idle = Math.sin(t * pace + offset),
+    beat = Math.sin(t * tempo + offset);
+  const listen = Math.sin(t * (0.43 + 0.257 * pace) + offset * 0.442);
+  const energy = smooth(
+    -0.09,
+    0.429,
+    0.27 * idle + 0.73 * listen + 0.45 * activity + (cat.style - 0.5) * 0.641,
+  );
+  const clap = smooth(-0.89, 0.894, Math.cos(2.06 * t * tempo + offset));
+  cat.wardrobe[3] = smooth(0.059, 0.004, Math.abs(Math.sin(offset + t * (0.648 + 0.344 * pace))));
+  const eyes = cat.look;
+  eyes[0] = target + 0.109 * idle + 0.131 * listen;
+  eyes[1] = down + 0.094 * idle - 0.083 * energy + energy * beat * 0.036;
+  eyes[2] = -0.078 + 0.083 * listen + 0.091 * energy * beat;
+  eyes[3] = 0.035 * idle + 0.068 * beat * energy;
+  arm(cat.left, -1, cat, t, idle, energy, clap, beat);
+  arm(cat.right, 1, cat, t, idle, energy, clap, beat);
+  if (cat.banner >= 0) holdFlag(cat, t, beat);
+}
+
+function copyFan(batch, p) {
+  const i = batch.count++ * 4;
+  batch.place[i] = p.x;
+  batch.place[i + 1] = p.y;
+  batch.place[i + 2] = p.z;
+  batch.place[i + 3] = p.cos;
+  batch.coat[i] = p.fur.r;
+  batch.coat[i + 1] = p.fur.g;
+  batch.coat[i + 2] = p.fur.b;
+  batch.coat[i + 3] = p.sin;
+  batch.jacket[i] = p.jersey.r;
+  batch.jacket[i + 1] = p.jersey.g;
+  batch.jacket[i + 2] = p.jersey.b;
+  batch.jacket[i + 3] = p.height;
+  batch.wardrobe.set(p.wardrobe, i);
+  batch.look.set(p.look, i);
+  batch.leftPaw.set(p.left, i);
+  batch.rightPaw.set(p.right, i);
+}
+
+export class Crowd {
+  constructor(stage, figures, paper, sites = figures[0].flags.poles) {
+    this.flags = new Pennants(stage, paper);
+    this.poles = sites;
+    const rng = randomStream(747739);
+    this.sections = [];
+    const { material, shadow } = shaderPair({
+      uniforms: { ...stage.uniforms, cloth: { value: stage.maps.wear } },
+      vertexShader: vertex,
+      fragmentShader: fragment,
+    });
+    this.batches = [];
+    const seats = figures[0].flags.seats;
+    this.total = 0;
+    for (const section of seats) {
+      const attendees = section.map((s) => spectator(s, rng));
+      this.total += attendees.length;
+      const { x, y, z } = attendees[Math.floor(attendees.length * 0.5)];
+      let radius = 0;
+      for (const p of attendees) radius = Math.max(radius, Math.hypot(p.x - x, p.y - y, p.z - z) + 2);
+      this.sections.push({ x, y, z, radius, attendees });
+    }
+    for (const { g, flags, name } of figures) {
+      const [x, y, z] = flags.origin;
+      g.translate(-x, -y, -z);
+      this.batches[flags.level] = new Stream(
+        stage,
+        name,
+        g,
+        material,
+        shadow,
+        this.total,
+        ['place', 'coat', 'jacket', 'look', 'wardrobe', 'leftPaw', 'rightPaw'],
+        false,
+      );
+    }
+    this.levels = [0, 0, 0, 0];
+    eachView(stage, (view) => this.draw(view));
+  }
+  draw(view) {
+    const { position, main, near, detail, stage } = view;
+    const u = stage.uniforms;
+    const k = main ? detail * clamp(0.396 / Math.tan((view.camera.fov * Math.PI) / 360), 0.74, 3.8) : detail;
+    const high = main ? k * 7.98 : 0;
+    const med = main ? k * 23.52 : near ? k * 9.76 : 0;
+    const low = main ? k * 51.78 : near ? k * 22.69 : view.mirror ? 12 : 0;
+    const far = main ? 339 : near ? 98 : view.far ? 121 : view.probe ? 44 : view.mirror ? 173 : 0;
+    if (far > 0)
+      for (const p of this.poles) {
+        if (view.sees(p.x, p.y + p.pole * 0.5, p.z, p.pole * 0.94))
+          this.flags.add(p.x, p.y, p.z, 0, 1, 0, p.design, p.pole, p.w, p.h, p.d, p.phase);
+      }
+    if (far > 0)
+      for (const block of this.sections) {
+        const { x, y, z, radius } = block;
+        if (!view.sees(x, y, z, radius)) continue;
+        if ((x - position.x) ** 2 + (y - position.y) ** 2 + (z - position.z) ** 2 > (far + radius) ** 2)
+          continue;
+        for (const p of block.attendees) {
+          if (!view.sees(p.x, p.y + 0.897, p.z, 0.984)) continue;
+          const d = Math.sqrt(
+            (p.x - position.x) ** 2 + (p.y + 0.807 - position.y) ** 2 + (p.z - position.z) ** 2,
+          );
+          if (d > far * p.noise) continue;
+          const q = d * p.noise;
+          const which = q < high ? 0 : q < med ? 1 : q < low ? 2 : 3;
+          if (stage.count !== p.frame) {
+            poseFan(p, u.clockSeconds.value, u.footprint.value, u.bodies.value);
+            p.frame = stage.count;
+          }
+          copyFan(this.batches[which], p);
+          if (p.banner >= 0 && d < (main ? 128 : 72)) {
+            const a = p.pennant;
+            this.flags.add(a[0], a[1], a[2], a[3], 1, a[4], p.banner, 0.702, 0.49, 0.304, 0.009, p.offset);
+          }
+        }
+      }
+    this.flags.flush(view.light);
+    for (let i = 0; i < this.batches.length; i++) {
+      if (main) this.levels[i] = this.batches[i].count;
+      this.batches[i].flush(view.light);
+    }
+  }
+}
+
+// Follow the elbow and shoulder rotations to the centre of the paw.
+// Compute the attachment for the little hand flag without skin readback.
+export function wrist(p, sign, point) {
+  const q = sign > 0 ? p.right : p.left;
+  const co = Math.cos,
+    si = Math.sin;
+  const x = -0.232 * co(q[0]) - 0.246 * co(q[0] + q[1]);
+  const y = 0.232 * si(q[0]) + 0.246 * si(q[0] + q[1]);
+  const a = sign * q[2],
+    b = sign * q[3];
+  const z = si(a) * x;
+  const x1 = co(a) * x - 0.023;
+  const y1 = co(b) * y - si(b) * z + 0.407;
+  const z1 = si(b) * y + co(b) * z + 0.197 * sign;
+  const e = p.look[2],
+    t = p.look[3];
+  const x2 = x1 * co(e) - y1 * si(e),
+    y2 = x1 * si(e) + y1 * co(e);
+  const z2 = y2 * si(t) + z1 * co(t);
+  point[0] = p.x + (x2 * p.cos - z2 * p.sin) * p.height;
+  point[1] = p.y + 0.464 + (y2 * co(t) - z1 * si(t) + 0.01) * p.height;
+  point[2] = p.z + (x2 * p.sin + z2 * p.cos) * p.height;
+  return point;
+}
+
+function holdFlag(p, time, beat) {
+  const q = p.side > 0 ? p.right : p.left;
+  q[0] = 0.612 + 0.27 * beat;
+  q[1] = 0.635 - 0.116 * beat;
+  q[2] = 0.127;
+  q[3] = 0.131 * Math.cos(time * p.tempo + p.offset);
+  const point = wrist(p, p.side, (p.pennant ??= new Float32Array(5)));
+  const tilt = 0.31 * Math.sin(time * (p.tempo * 0.547) + p.offset);
+  point[3] = -0.337 * p.cos - tilt * p.sin;
+  point[4] = -0.337 * p.sin + tilt * p.cos;
+}
