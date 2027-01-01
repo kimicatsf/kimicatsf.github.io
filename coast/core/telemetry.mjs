@@ -49,6 +49,18 @@ export const channels = [
   'downforce',
   'aeroSide',
   'aeroYaw',
+  'frontFilm',
+  'rearFilm',
+  'frontDamp',
+  'rearDamp',
+  'frontLift',
+  'rearLift',
+  'frontLoss',
+  'rearLoss',
+  'waterFL',
+  'waterFR',
+  'waterRL',
+  'waterRR',
 ];
 const stride = channels.length;
 const { min, max, abs } = Math;
@@ -181,6 +193,20 @@ export class Lap {
     v[i++] = -air.lift;
     v[i++] = air.side;
     v[i++] = -air.yaw;
+    // Film is the water encountered by the contact patch before that
+    // tire sweeps it. A front tire can clear a path for the rear.
+    v[i++] = (fl.water + fr.water) * 0.5;
+    v[i++] = (rl.water + rr.water) * 0.5;
+    v[i++] = (fl.damp + fr.damp) * 0.5;
+    v[i++] = (rl.damp + rr.damp) * 0.5;
+    v[i++] = max(fl.lift, fr.lift);
+    v[i++] = max(rl.lift, rr.lift);
+    v[i++] = (fl.wetLoss + fr.wetLoss) * 0.5;
+    v[i++] = (rl.wetLoss + rr.wetLoss) * 0.5;
+    v[i++] = fl.water;
+    v[i++] = fr.water;
+    v[i++] = rl.water;
+    v[i++] = rr.water;
   }
   invalidate(what, d) {
     if (!this.issue) {

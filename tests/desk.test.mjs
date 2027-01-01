@@ -147,3 +147,44 @@ test('air traces show body-relative wind, clean air in the tunnel and the tow in
   assert.equal(data.list[2].convert(0.135), 13.5);
   assert.equal(data.list[3].unit, 'N');
 });
+
+test('wet keyboard run logs axle films, four contact patches and tread drying in the tunnel', () => {
+  const run = new Session(road, { mode: 'free', wet: true, braking: true });
+  const result = testLap(road, { session: run, ticks: 30, coach: true });
+  const d = new Desk(run);
+  assert.ok(d.lap.clean && d.lap.duration > 130 && d.lap.duration < 178);
+  assert.equal(result.off, 0);
+  assert.equal(result.hit, 0);
+  const street = d.lap.at(1999 - road.start);
+  const tunnel = d.lap.at(2540 - road.start);
+  const exit = d.lap.at(3325 - road.start);
+  assert.ok(street.frontFilm > 0.36 && street.rearFilm < street.frontFilm);
+  assert.ok(street.frontLoss > 0.23 && street.frontLift > 0.011 && street.frontDamp > 0.55);
+  close(street.frontFilm, (street.waterFL + street.waterFR) / 2);
+  close(street.rearFilm, (street.waterRL + street.waterRR) / 2);
+  close(tunnel.frontFilm, 0);
+  close(tunnel.rearLoss, 0);
+  close(tunnel.frontDamp, 0);
+  assert.ok(exit.rearFilm > 0.37 && exit.rearLoss > 0.08);
+  d.channel = 5;
+  for (const imperial of [true, false]) {
+    const { list } = lines(d, imperial, 360);
+    assert.deepEqual(
+      list.map((v) => v.unit),
+      ['mm', '%', '%', '%'],
+    );
+    for (const v of list) {
+      assert.equal(v.bottom, 0);
+      assert.ok(v.hi <= v.top && v.hi > 0 && v.lo >= 0);
+      assert.ok(v.other.startsWith('rear') && v.overlay.every(Number.isFinite));
+    }
+  }
+  const row = d.lap.at(d.lap.length);
+  const csv = timingCSV(d.lap).trim().split('\r\n');
+  const fields = csv[0].split(','),
+    data = csv.at(-1).split(',').map(Number);
+  for (const suffix of ['FL', 'FR', 'RL', 'RR'])
+    close(data[fields.indexOf('film_' + suffix + '_mm')], row['water' + suffix]);
+  close(data[fields.indexOf('wet_lateral_loss_rear_pct')], row.rearLoss * 100);
+  close(data[fields.indexOf('peak_water_lift_front_pct')], row.frontLift * 100);
+});

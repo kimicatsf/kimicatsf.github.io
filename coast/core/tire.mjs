@@ -56,6 +56,7 @@ export function compound(wheel) {
     wheel.rolling *= 1 - 0.177 * contact;
   }
   if (wheel.water > 0 || wheel.damp > 0.000001) wetGrip(wheel);
+  else wheel.wetLoss = wheel.lift = 0;
 }
 
 export function brushScale(q) {

@@ -33,7 +33,9 @@ function overlay(g) {
  <path d="${section}" stroke="var(--foam)" stroke-width="9"/>
  <g transform="translate(${x} ${y})"><path d="M0 -10L10 0 0 10 -10 0Z" fill="var(--honey)" stroke="#211817" stroke-width="3"/></g>`;
 }
-const titles = ['Pedals', 'Handling', 'Axles', 'Grip', 'Wind'];
+const dry = ['Pedals', 'Handling', 'Axles', 'Grip', 'Wind'];
+const wet = [...dry, 'Rain'];
+const titles = (d) => (d.source.race.wet ? wet : dry);
 function chapter(g) {
   const d = g.desk;
   const m = d.source.race.mode;
@@ -54,7 +56,12 @@ function chapter(g) {
 function tabs(g) {
   const d = g.desk;
   return `<div class="trace-tabs">
- <nav aria-label="Measurements">${titles.map((text, i) => `<button data-act="sheet-${i}" data-step="sheet" aria-pressed="${d.channel === i}">${text}</button>`).join('')}</nav>
+ <nav aria-label="Measurements">${titles(d)
+   .map(
+     (text, i) =>
+       `<button data-act="sheet-${i}" data-step="sheet" aria-pressed="${d.channel === i}">${text}</button>`,
+   )
+   .join('')}</nav>
  ${
    d.sections.length > 1
      ? `<button class="zoom" data-act="zoom-section" aria-label="${d.zoom ? 'Show full lap' : 'Enlarge selected section'}">
@@ -86,7 +93,7 @@ function chart(g) {
   const d = g.desk;
   const [from, to] = d.bounds;
   const key = ref(d);
-  const axles = d.channel === 2 || d.channel === 3;
+  const axles = d.channel === 2 || d.channel === 3 || d.channel === 5;
   const ruler = [];
   for (let j = 0; j <= 10; j += 2) {
     const point = from + ((to - from) * j) / 10;
@@ -110,7 +117,7 @@ function chart(g) {
   <input data-input="point" type="range" min="0" max="${span}" step="1" value="${Math.round(span * d.position)}" data-default aria-label="Track distance">
  </div></div></figure>
  <div class="trace-guide">
- <span>${d.channel === 4 ? 'Positive wind blows forward or to your right.' : d.channel === 1 ? 'Positive steering and lateral values point right.' : d.channel === 3 ? 'Grit clings to the tread as you leave the gravel.' : axles ? 'Axle averages for heat and pressure. Total tire load per axle.' : d.reference ? 'A negative gap means you’re ahead.' : 'Move along the graph to inspect any point.'}</span>
+ <span>${d.channel === 5 ? 'Look for water cleared by the front tires ahead of the rears.' : d.channel === 4 ? 'Positive wind blows forward or to your right.' : d.channel === 1 ? 'Positive steering and lateral values point right.' : d.channel === 3 ? 'Grit clings to the tread as you leave the gravel.' : axles ? 'Axle averages for heat and pressure. Total tire load per axle.' : d.reference ? 'A negative gap means you’re ahead.' : 'Move along the graph to inspect any point.'}</span>
  <span class="loose">Gravel</span>
  </div>
  </div>`;
@@ -177,6 +184,9 @@ export function deskHelp() {
    <h3>Read the wind</h3>
    <p>Tailwind and crosswind show how the air moves along and across your car. Negative values mean a headwind or a push to the left. Both fall to zero in Oscar Tunnel.</p>
    <p>In traffic, Draft shows the percentage of drag saved by following another car. A crosswind shifts that pocket of air sideways. Out on your own, Drag shows the force resisting forward motion. Downforce shows how hard the air pushes you into the road.</p>
+   <h3>Drive in the rain</h3>
+   <p>Water shows the average depth under each pair of tires. Damp tracks how wet the tread stays as you enter a dry patch. Lift estimates how much of a tire’s load the water supports, showing the higher value on each axle.</p>
+   <p>Grip loss shows the average drop in peak cornering grip from water alone. Watch for a jump when a wheel runs over wet paint. Check the four individual water depths in the CSV to find which wheel crossed a puddle.</p>
    <h3>Take it with you</h3>
    <p>CSV saves the selected lap’s measurements in metric units. The logger keeps the first arrival at each point. Spins, stops and reversing still cost time.</p>
   </div>
@@ -294,7 +304,7 @@ export function move(g) {
 }
 export function cycleData(g, k, direction) {
   const d = g.desk;
-  if (k === 'sheet') d.channel = roll(d.channel + direction, titles.length);
+  if (k === 'sheet') d.channel = roll(d.channel + direction, titles(d).length);
   else if (k === 'turn') d.turn(direction);
   else if (k === 'lap') d.setLap(roll(d.index + direction, d.laps.length));
   else return false;

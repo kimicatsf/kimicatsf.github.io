@@ -25,7 +25,9 @@ export function wetGrip(w) {
   const contact = 1 - lift * (1 - 0.38 * loose);
   const gain = contact * (1 - mix(sheen, fines, loose)) * stripe;
   w.adhesionX *= gain;
-  w.adhesionY *= gain * (1 - 0.038 * loose * coat);
+  const lateral = gain * (1 - 0.038 * loose * coat);
+  w.wetLoss = 1 - lateral;
+  w.adhesionY *= lateral;
   const flex = mix(1, gain, 0.642);
   w.stiffX *= flex;
   w.stiffY *= flex;

@@ -133,6 +133,18 @@ const names = [
   'downforce_N',
   'aero_right_N',
   'aero_yaw_right_Nm',
+  'film_front_mm',
+  'film_rear_mm',
+  'tread_damp_front_pct',
+  'tread_damp_rear_pct',
+  'peak_water_lift_front_pct',
+  'peak_water_lift_rear_pct',
+  'wet_lateral_loss_front_pct',
+  'wet_lateral_loss_rear_pct',
+  'film_FL_mm',
+  'film_FR_mm',
+  'film_RL_mm',
+  'film_RR_mm',
 ];
 const deg = 180 / Math.PI;
 function sample(p) {
@@ -183,6 +195,18 @@ function sample(p) {
     p.downforce,
     p.aeroSide,
     p.aeroYaw,
+    p.frontFilm,
+    p.rearFilm,
+    p.frontDamp * 100,
+    p.rearDamp * 100,
+    p.frontLift * 100,
+    p.rearLift * 100,
+    p.frontLoss * 100,
+    p.rearLoss * 100,
+    p.waterFL,
+    p.waterFR,
+    p.waterRL,
+    p.waterRR,
   ];
 }
 function csvNumber(x) {

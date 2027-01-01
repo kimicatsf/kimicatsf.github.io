@@ -110,6 +110,7 @@ function wheel(index) {
     marking: 0,
     polish: 0,
     lift: 0,
+    wetLoss: 0,
     vertical: 0,
     bias: 0,
   };

@@ -9,6 +9,13 @@ export function configuration(channel, imperial, reference, traffic = false) {
   const temp = (x) => (miles ? x * 1.8 + 32 : x);
   const heat = miles ? '°F' : '°C';
   const pressure = (x) => (miles ? x * 14.5037738 : x);
+  if (channel === 5)
+    return [
+      ['Water', 'mm', 'frontFilm', x1, foam, 2, 'rearFilm'],
+      ['Damp', '%', 'frontDamp', pct, milk, 0, 'rearDamp'],
+      ['Lift', '%', 'frontLift', pct, honey, 1, 'rearLift'],
+      ['Grip loss', '%', 'frontLoss', pct, ear, 1, 'rearLoss'],
+    ];
   if (channel === 4) {
     const velocity = miles ? 'mph' : 'km/h';
     const wind = (x) => x * (miles ? 2.23693629 : 3.6);
@@ -64,7 +71,9 @@ function chooseStep(d) {
   return scale * (div <= 1 ? 1 : div <= 2 ? 2 : div <= 2.5 ? 2.5 : div <= 5 ? 5 : 10);
 }
 function range(v) {
-  if (['throttle', 'brake', 'frontGrit'].includes(v.key)) return [0, 100];
+  if (['throttle', 'brake', 'frontGrit', 'frontDamp'].includes(v.key)) return [0, 100];
+  if (v.key === 'frontFilm') return [0, max(1, 0.5 * ceil(v.hi * 2))];
+  if (v.key === 'frontLift' || v.key === 'frontLoss') return [0, max(5, 5 * ceil(v.hi / 5))];
   if (v.key === 'relief') return [0, max(2, 2 * ceil(v.hi / 2))];
   if (v.key === 'frontUse') return [0, Math.max(100, 10 * Math.ceil(v.hi / 10))];
   if (v.key === 'frontGrip') return [0, Math.max(1.4, Math.ceil(10 * v.hi) / 10)];
