@@ -1,5 +1,5 @@
 // Repeated street furniture, signs and balconies. Each group has one
-// geometry. Use the same active rows for shadows, mirrors and reflections.
+// geometry. Repack the visible prefix for each shadow, mirror or reflection.
 import * as T from '../vendor/engine.mjs';
 const m = new T.Matrix4();
 export class Fittings {
@@ -25,12 +25,17 @@ export class Fittings {
     this.active = new Uint8Array(poses.length).fill(1);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   }
-  select(eye, quality, leg = -1) {
+  select(eye, quality, leg = -1, view) {
     const { mesh, buffer, active, spheres } = this;
     const q = this.scale ? quality : 1;
     const near = this.from / q,
       far = this.to / q;
-    if ((this.perLeg && leg < 0) || mesh.boundingSphere.distanceToPoint(eye) > far) {
+    const bounds = mesh.boundingSphere;
+    if (
+      (this.perLeg && leg < 0) ||
+      bounds.distanceToPoint(eye) > far ||
+      (view && !view.volume.intersectsSphere(bounds))
+    ) {
       mesh.visible = false;
       return;
     }
@@ -41,7 +46,12 @@ export class Fittings {
       const b = spheres[i],
         d = eye.distanceToSquared(b.center);
       const selected = !this.perLeg || Math.floor(i / this.perLeg) === leg;
-      const draw = +(selected && d < (far + b.radius) ** 2 && (!near || d >= (near + b.radius) ** 2));
+      const draw = +(
+        selected &&
+        d < (far + b.radius) ** 2 &&
+        (!near || d >= (near + b.radius) ** 2) &&
+        (!view || view.sees(b.center.x, b.center.y, b.center.z, b.radius))
+      );
       if (active[i] !== draw) {
         dirty = true;
         active[i] = draw;
@@ -50,7 +60,12 @@ export class Fittings {
       if (dirty) target.set(buffer.subarray(16 * i, 16 * i + 16), 16 * n);
       n++;
     }
-    if (dirty) mesh.instanceMatrix.needsUpdate = true;
+    if (dirty && n) {
+      const a = mesh.instanceMatrix;
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, 16 * n);
+      a.needsUpdate = true;
+    }
     mesh.count = n;
     mesh.visible = n > 0;
   }

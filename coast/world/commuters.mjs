@@ -61,7 +61,7 @@ export class Crossing {
     map.minFilter = map.magFilter = T.LinearFilter;
     this.matrix = new T.Matrix4();
     this.at = {};
-    stage.prepare.push((_, t) => this.drive(stage.uniforms.gate.value, t));
+    stage.prepare.push((_, t) => this.drive(stage.uniforms.gate.value, t, true));
   }
   fleet(g, material, { origin, id }) {
     g.translate(-origin[0], -origin[1], -origin[2]);
@@ -70,13 +70,21 @@ export class Crossing {
     const color = new T.Color();
     rows.forEach(({ color: rgb }, i) => mesh.setColorAt(i, color.setHex(rgb)));
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.boundingSphere = new T.Sphere();
-    this.groups.push({ rows, mesh });
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    const sphere = g.boundingSphere;
+    this.groups.push({
+      rows,
+      mesh,
+      radius: sphere.radius + sphere.center.length(),
+      poses: new Float32Array(16 * rows.length),
+      colors: mesh.instanceColor.array.slice(),
+    });
     return mesh;
   }
-  drive({ x, y, z: u, w: v }, clock) {
+  drive({ x, y, z: u, w: v }, clock, defer = false) {
     this.data.fill(128);
-    for (const { rows, mesh } of this.groups) {
+    for (const { rows, poses } of this.groups) {
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const { lane, dir, kind } = row;
@@ -102,7 +110,7 @@ export class Crossing {
           0,
           1,
         );
-        mesh.setMatrixAt(i, this.matrix);
+        this.matrix.toArray(poses, i * 16);
         const center = ((t - lead) * width) / route - 0.5;
         const half = kind === 4 ? 6.042 : kind === 3 ? 2.766 : 2.274;
         const base = width * (dir > 0 ? 3 + lane : 2 - lane);
@@ -114,10 +122,34 @@ export class Crossing {
           if (on || beam) this.data[base + j] = Math.round(128 - 108 * on + 115 * beam);
         }
       }
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
     }
     this.map.needsUpdate = true;
+    if (!defer) this.select();
+  }
+  select(view) {
+    // One batch spans more than two kilometres. Most race views contain
+    // only a few cars. Pack transforms and paint colours in matching order.
+    for (const { rows, mesh, poses, colors, radius } of this.groups) {
+      if (view && !mesh.layers.test(view.camera.layers)) continue;
+      const m = mesh.instanceMatrix,
+        c = mesh.instanceColor;
+      let n = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const k = 16 * i;
+        if (view && !view.sees(poses[k + 12], poses[k + 13], poses[k + 14], radius)) continue;
+        m.array.set(poses.subarray(k, k + 16), 16 * n);
+        c.array.set(colors.subarray(3 * i, 3 * i + 3), 3 * n);
+        n++;
+      }
+      mesh.visible = n > 0;
+      mesh.count = n;
+      if (n > 0)
+        for (const attr of [m, c]) {
+          attr.clearUpdateRanges();
+          attr.addUpdateRange(0, n * attr.itemSize);
+          attr.needsUpdate = true;
+        }
+    }
   }
 }
 export const striping = /* glsl */ `

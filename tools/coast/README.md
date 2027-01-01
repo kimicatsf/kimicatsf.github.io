@@ -17,11 +17,11 @@ RAYS=256 node tools/coast/garage.mjs
 node --test tests/*.test.*
 ```
 
-Run `node tools/coast/garage.mjs --check` to rebuild all three cars and compare the packed meshes and paint table byte for byte without overwriting game data. The comparison expects the same build tools and 256 rays.
+Run `node tools/coast/garage.mjs --check` to rebuild all four car meshes and compare the packed meshes and paint table byte for byte without overwriting game data. The comparison expects the same build tools and 256 rays.
 
 Set `BLEND_FILE` to a temporary .blend path to inspect the panels in Blender. The Blender materials are swatches. The custom paint, transparent lettering, lights, glass and pose are finished in the game. `RAYS=0` is a fast shape preview that omits the occlusion bake. The final asset tests require the full bake.
 
-The hero, grid and distant meshes share one finish table. Keep `-vtf` in the packer options. The second glTF UV channel stores a material ID and ambient visibility. Quantising that channel together with the graphics UVs can lose an entire finish. Changes to simplification can also delete small brake lights. Tests decode all three meshes with the actual game loader.
+The full and compact player cars, grid and distant meshes share one finish table. Keep `-vtf` in the packer options. The second glTF UV channel stores a material ID and ambient visibility. Quantising that channel together with the graphics UVs can lose an entire finish. Changes to simplification can also delete small brake lights. Tests decode all four meshes with the actual game loader. For the compact player car, `tailor.mjs` reduces the assemblies individually before packing. Both builds share the exact optics, wiper, steering wheel, paddle geometry, lever and ceramic mascot. The GPU tests check depth precision at the instrument display in both builds. On long tracks, project the cabin with the CPU-composed model-view matrix. Multiplying by separate world and camera matrices at a distance of more than a kilometre can hide the illuminated digits behind their glass.
 
 The six finishes in `coast/core/club.mjs` share the same body and tires. `wraps.mjs` creates a 2048 × 2560 sheet from vector art in millimetres. The top row is Sea glass. The side coordinate folds up over each fender in `view/livery.mjs`. A separate, unmirrored layer sets lettering on the opposite door. `Journal` records discoveries and the active finish in local storage. The chosen finish is independent of every time and replay command.
 
@@ -46,6 +46,8 @@ On gravel, the road mesh samples the same uneven shoulders and depressions as th
 The hills are built around the road. `elevate.mjs` samples the surface every two metres, calculates shared triangle splits and checks clearance against the road from barrier to barrier. Set `ART` to an existing temporary directory to also write a survey map. The compressed file stores elevation differences at 1/32 m and a split mask. Grounded objects use the final rendered triangles. The ocean uses the same survey for depth, distance to shore and the direction of breaking waves.
 
 The geology tool converts six high-resolution scans to three levels of detail each. It closes the edges of the surveyed rock faces, transfers colour, roughness and sky occlusion to the vertices, and retains fine detail in a normal and luminance array. The shoreline calculation includes the rocks at sea level. Run `node --test tests/geology.test.mjs` to check all placements against the ground and both barriers.
+
+At a distance the surface can use a sparse set of triangle indices from `view/ribbon.mjs`. The two ends of each section keep their exact full vertex rows to mate with any neighbour, including the transition to gravel. The running surface near the car always uses the full mesh. This does not change the height queried by the suspension.
 
 ## Compact art
 
@@ -109,7 +111,7 @@ The sets are 4.8 m by 5.2 m, with 4 m ceilings. The capture lens sits 2.4 m in f
 
 `node tools/coast/city.mjs midway` builds a miniature wharf with a functioning 36-cabin observation wheel. A shared axle and a measured hanger position allow the shadow, reflection and main passes to see the same pose at a given race time. Set dimensions and the constant cruise period take inspiration from [SkyStar at Fisherman’s Wharf](https://www.skystarwheel.com/faq/). The capsules are instanced, and hanger inclination uses acceleration in the rotating frame. No stops or wind loading are simulated.
 
-`node tools/coast/city.mjs promenade` lays the paving and fixtures along the Embarcadero. Tree wells and the grove use the same stations in `scene/palms.mjs`. Rebuild the planting layout if those stations change. `Town.repeat` bakes one isolated piece of furniture and packs the transforms for the full row. The viewer compacts the active instances in front of all the rendering passes, retaining one shared set for the mirror, car paint, moving shadow and main scene.
+`node tools/coast/city.mjs promenade` lays the paving and fixtures along the Embarcadero. Tree wells and the grove use the same stations in `scene/palms.mjs`. Rebuild the planting layout if those stations change. `Town.repeat` bakes one isolated piece of furniture and packs the transforms for the full row. The viewer repacks only the instances inside each camera’s view. The street, bridge traffic, light, mirrors and car paint share the source geometry. Bridge traffic packs the colours and transforms together so a change of viewpoint never swaps paint.
 
 `node tools/coast/posters.mjs` produces the sign shop's sixteen drawings. `scene/press.mjs` pairs the image layer with the aspect ratio of the original design. Colour, wear and light are applied in the same surface pass as masonry. The art includes original illustrations, the supplied Sill drawing, car 77, Da Bird, Kimi's face, cheek, lettering and the local variable fonts. `node tools/coast/city.mjs pier` builds the wharf, cannery, loading bays, signage and ticket ramp. These are fictional businesses in a composite San Francisco setting.
 

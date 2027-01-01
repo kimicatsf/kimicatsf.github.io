@@ -261,7 +261,10 @@ export class Stage {
     this.wide?.buffer.dispose();
     // Even the nearest map includes tall ridges toward the sun. A short
     // depth interval would let light through the back of the mountain.
-    this.near = newCascade(q.near, 74, 806, true);
+    this.near = newCascade(q.near, 74, 806, key !== 'lite');
+    // The mobile sun map has 72 mm texels. Avoid resolving the cabin,
+    // lettering, brake rotors and tread inside a seven-centimetre shadow.
+    if (key === 'lite') this.near.cam.layers.enable(12);
     this.far = newCascade(q.far, 366, 867);
     this.wide = newCascade(q.wide, 2160, 1792);
     u.sunWide.value = this.wide.buffer.depthTexture;

@@ -191,3 +191,24 @@ test('the ticket deck meets the paved walk and all seven printed sign faces keep
   }
   assert.equal(prints, 14);
 });
+
+test('street furniture survives alternating partial, empty and full view volumes', async () => {
+  const stage = { scene: new T.Scene(), maps: {}, uniforms: {}, origin: new T.Vector3(), prepare: [] };
+  const city = new City(stage, {}).add(await dock('promenade'));
+  const set = city.sets.find((s) => s.mesh.name === 'Benches');
+  const eye = stage.origin;
+  const pivot = set.mesh.boundingSphere.center;
+  eye.copy(pivot);
+  for (const x of [0, 1, -1, 2, 1, -1, 0]) {
+    const view = { volume: { intersectsSphere: () => x !== 2 }, sees: (px) => x * (px - pivot.x) >= 0 };
+    set.select(eye, 1, -1, view);
+    const expected = [];
+    for (const [i, s] of set.spheres.entries()) {
+      if (x !== 2 && s.distanceToPoint(eye) < set.to && view.sees(s.center.x)) {
+        expected.push(...set.buffer.slice(i * 16, i * 16 + 16));
+      }
+    }
+    const n = set.mesh.visible ? set.mesh.count : 0;
+    assert.deepEqual([...set.mesh.instanceMatrix.array.slice(0, 16 * n)], expected);
+  }
+});

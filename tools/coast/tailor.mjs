@@ -1,0 +1,85 @@
+// This is an intermediate rewrite of studio/export.py's uncompressed
+// buffers. gltfpack then remaps the indices and drops unused vertices.
+// Keep the two mirror centres, curvature, wiper, ceramic face, glass and
+// paddle travel identical across hardware. Lock the die-cut artwork.
+import { MeshoptSimplifier as reducer } from 'meshoptimizer';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+export async function tailor(input, output) {
+  await reducer.ready;
+  const source = readFileSync(input);
+  const jsonBytes = source.readUInt32LE(12);
+  const doc = JSON.parse(source.toString('utf8', 20, 20 + jsonBytes));
+  if (doc.asset.generator !== 'Kimi Coast • Blender body shop') throw Error('Expected body shop export');
+  const base = source.byteOffset + 28 + jsonBytes;
+  const raw = (i, Type = Float32Array) => {
+    const accessor = doc.accessors[i];
+    const v = doc.bufferViews[accessor.bufferView];
+    return new Type(source.buffer, base + v.byteOffset, v.byteLength / 4);
+  };
+  const fixed = new Set([12, 13, 15, 27, 40, 41, 42, 43, 50, 51, 52, 53, 54]);
+  for (const { name, primitives } of doc.meshes) {
+    if (
+      [
+        'Kitten',
+        'Lucky',
+        'Steering',
+        'Hydraulic',
+        'LeftMirror',
+        'RightMirror',
+        'Glass',
+        'Wiper',
+        'Upshift',
+        'Downshift',
+      ].includes(name)
+    )
+      continue;
+    const { attributes: a, indices: i } = primitives[0];
+    const src = raw(i, Uint32Array),
+      pos = raw(a.POSITION);
+    const norm = raw(a.NORMAL),
+      surface = raw(a.TEXCOORD_1);
+    const locks = new Uint8Array(pos.length / 3);
+    const fields = new Float32Array(locks.length * 4);
+    for (let j = 0; j < locks.length; j++) {
+      const y = pos[3 * j + 1],
+        z = pos[3 * j + 2];
+      const panel = name === 'Cabin' && y > 0.74 && y < 1.06 && z < -0.145 && z > -0.63;
+      const openings = name === 'Body' && z > -0.975 && z < 0.893 && y > 0.774;
+      if (panel || openings || fixed.has(Math.round(surface[2 * j] * 63))) locks[j] = 1;
+      for (let k = 0; k < 3; k++) fields[j * 4 + k] = norm[j * 3 + k];
+      fields[j * 4 + 3] = surface[2 * j + 1];
+    }
+    const fraction = name === 'Body' ? 0.246 : name === 'Wheel' ? 0.268 : 0.32;
+    const error =
+      name === 'Body'
+        ? 0.0045
+        : name === 'Cabin'
+          ? 0.0025
+          : name === 'Wheel'
+            ? 0.005
+            : ['Hands', 'RightHand'].includes(name)
+              ? 0.00093
+              : 0.0031;
+    const [dst] = reducer.simplifyWithAttributes(
+      src,
+      pos,
+      3,
+      fields,
+      4,
+      [0.008, 0.008, 0.008, 0.004],
+      locks,
+      3 * Math.floor((src.length * fraction) / 3),
+      error,
+      ['RegularizeLight', 'ErrorAbsolute'],
+    );
+    src.set(dst);
+    doc.accessors[i].count = dst.length;
+    console.log('Lite', name, src.length / 3, 'to', dst.length / 3);
+  }
+  const bytes = Buffer.from(JSON.stringify(doc));
+  if (bytes.length > jsonBytes) throw Error('Header overflow');
+  source.fill(32, 20, 20 + jsonBytes);
+  bytes.copy(source, 20);
+  writeFileSync(output, source);
+}

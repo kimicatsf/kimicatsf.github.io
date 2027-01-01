@@ -68,7 +68,7 @@ export class Cluster {
       vertexShader: `varying vec2 t;
         void main(){
           t=uv;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
         }`,
       fragmentShader: `uniform sampler2D displayImage;
         varying vec2 t;

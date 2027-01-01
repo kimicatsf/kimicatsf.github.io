@@ -68,6 +68,30 @@ test('one instanced mesh per silhouette and all contact prints reproduce on rewi
     return { record, data: street.data.slice() };
   };
   const start = check(74.513);
+  // Each reprojection must keep the visible paint paired with the car
+  // that originally owned it, even if the previous view saw no traffic.
+  for (const [a, b] of [
+    [4, 3],
+    [-50, 480],
+    [199, 1718],
+    [5, 35],
+    [-1e6, 1e6],
+  ]) {
+    const view = { camera: { layers: new T.Layers() }, sees: (x) => x > a && x < b };
+    street.select(view);
+    for (const { mesh, poses, colors } of street.groups) {
+      let n = 0;
+      for (let i = 0; i < poses.length; i += 16)
+        if (view.sees(poses[i + 12])) {
+          const j = (i / 16) * 3;
+          assert.deepEqual(mesh.instanceMatrix.array.slice(n * 16, n * 16 + 16), poses.slice(i, i + 16));
+          assert.deepEqual(mesh.instanceColor.array.slice(n * 3, n * 3 + 3), colors.slice(j, j + 3));
+          n++;
+        }
+      assert.equal(mesh.count, n);
+      assert.equal(mesh.visible, n > 0);
+    }
+  }
   assert.notDeepEqual(check(14.9).data, start.data);
   assert.deepEqual(check(74.513), start);
 });

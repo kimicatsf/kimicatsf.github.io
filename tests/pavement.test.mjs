@@ -114,3 +114,43 @@ test('the loose verge is grounded on the two soft shoulders and never planted on
     }
   }
 });
+
+import { sparseRibbon } from '../coast/view/ribbon.mjs';
+test('both distant ribbon densities stay closed at their ends and have no interior boundary edges', () => {
+  for (const width of [31, 63]) {
+    for (const rows of [103, 147, 262, 263]) {
+      const a = sparseRibbon(rows, width);
+      const vertices = (rows + 1) * width;
+      const edges = new Set();
+      function insert(i, j) {
+        assert.ok(i !== j && i < vertices && j < vertices);
+        if (edges.delete(j * vertices + i)) return;
+        assert.ok(!edges.has(i * vertices + j));
+        edges.add(i * vertices + j);
+      }
+      assert.ok(a.length < 0.211 * 6 * (width - 1) * rows);
+      for (let k = 0; k < a.length; k += 3) {
+        const i = a[k],
+          j = a[k + 1],
+          l = a[k + 2];
+        insert(i, j);
+        insert(j, l);
+        insert(l, i);
+        const x = (n) => n % width,
+          y = (n) => Math.floor(n / width);
+        assert.ok((x(j) - x(i)) * (y(l) - y(i)) > (y(j) - y(i)) * (x(l) - x(i)));
+      }
+      for (let i = 0; i < width - 1; i++) {
+        const last = rows * width + i;
+        assert.ok(edges.delete(i * vertices + i + 1));
+        assert.ok(edges.delete((last + 1) * vertices + last));
+      }
+      for (const pair of edges) {
+        const a = Math.floor(pair / vertices) % width,
+          b = (pair % vertices) % width;
+        assert.equal(a, b);
+        assert.ok(a === 0 || a === width - 1);
+      }
+    }
+  }
+});

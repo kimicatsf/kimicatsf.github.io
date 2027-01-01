@@ -1,4 +1,5 @@
 // Rebuild the player car and both levels of detail for other drivers.
+import { tailor } from './tailor.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -45,7 +46,9 @@ try {
     ],
     { stdio },
   );
+  await tailor(main, join(out, 'compact.glb'));
   for (const [name, factor, tolerance] of [
+    ['compact'],
     ['coupe'],
     ['grid', '0.235', '0.005'],
     ['distant', '0.069', '0.015'],
@@ -62,6 +65,7 @@ try {
   }
   for (const name of ['coupe', 'grid', 'distant'])
     output('media/' + name + '.glb', readFileSync(join(out, name + '-ready.glb')));
+  output('media/compact/coupe.glb', readFileSync(join(out, 'compact-ready.glb')));
   const json = readFileSync(join(out, 'coupe.json'), 'utf8');
   const palette = JSON.parse(json);
   output(

@@ -33,7 +33,7 @@ async function decode(key) {
   return panels;
 }
 
-for (const key of ['coupe', 'grid', 'distant']) {
+for (const key of ['coupe', 'compact/coupe', 'grid', 'distant']) {
   test(key + ' has intact moving groups, material IDs, artwork and baked occlusion', async () => {
     const panels = await decode(key);
     const ids = new Set();
@@ -76,7 +76,7 @@ for (const key of ['coupe', 'grid', 'distant']) {
       assert.ok(counts.Wheel && counts.Brake && counts.Glass);
       assert.ok(cost < (key === 'grid' ? 51000 : 205000));
     }
-    if (key === 'coupe') {
+    if (key.endsWith('coupe')) {
       for (const k of [
         'Hands',
         'RightHand',
@@ -96,6 +96,43 @@ for (const key of ['coupe', 'grid', 'distant']) {
     }
   });
 }
+
+test('the compact chassis keeps exact glass, mechanisms and the ceramic casting', async () => {
+  const full = await decode('coupe'),
+    light = await decode('compact/coupe');
+  const total = (p) =>
+    Object.entries(p).reduce(
+      (sum, [k, g]) => sum + (g.index.count / 3) * (['Wheel', 'Brake'].includes(k) ? 4 : 1),
+      0,
+    );
+  assert.ok(total(light) < 0.6 * total(full));
+  for (const name of [
+    'LeftMirror',
+    'RightMirror',
+    'Glass',
+    'Wiper',
+    'Steering',
+    'Hydraulic',
+    'Upshift',
+    'Downshift',
+    'Kitten',
+    'Lucky',
+  ]) {
+    const a = full[name],
+      b = light[name];
+    assert.deepEqual(a.index.array, b.index.array);
+    for (const key of ['position', 'normal', 'uv', 'uv1']) {
+      const u = a.attributes[key],
+        v = b.attributes[key];
+      assert.equal(u.count, v.count);
+      for (let i = 0; i < v.count; i++) {
+        assert.equal(u.getX(i), v.getX(i));
+        assert.equal(u.getY(i), v.getY(i));
+        if (v.itemSize === 3) assert.equal(u.getZ(i), v.getZ(i));
+      }
+    }
+  }
+});
 
 test('the dashboard casting turns about the collar and leaves the view above the hood clear', async () => {
   const panels = await decode('coupe');

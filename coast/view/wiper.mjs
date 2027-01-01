@@ -131,7 +131,7 @@ void main() {
   dashRay=vec3(position.xz*reflected.y+reflected.xz*(.9755-position.y),reflected.y);
   chart=uv;
   polar=vec2(position.x-(${PIVOT.x}),(uv.y-${PIVOT.bottom})*${PIVOT.height}-${PIVOT.y});
-  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+  gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
 }
 `;
 const fragment = /* glsl */ `

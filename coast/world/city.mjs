@@ -6,6 +6,7 @@ import { crossingLamps } from './gateLight.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
 import { Scoreboard } from './board.mjs';
+import { eachView } from '../view/instances.mjs';
 import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
 import { Crossing, striping } from './commuters.mjs';
@@ -243,11 +244,16 @@ export class City {
     this.root = new T.Group();
     this.root.name = 'San Francisco';
     stage.scene.add(this.root);
+    eachView(stage, (view) => {
+      for (const set of this.sets) {
+        if (set.mesh.layers.test(view.camera.layers)) set.select(stage.origin, this.quality, this.leg, view);
+      }
+      this.crossing?.select(view);
+    });
     stage.prepare.push(() => {
-      const quality = stage.quality === 'ultra' ? 1 : stage.quality === 'lite' ? 1.6 : 1.22;
+      const quality = (this.quality = stage.quality === 'ultra' ? 1 : stage.quality === 'lite' ? 1.6 : 1.22);
       this.material.uniforms.lampPixel.value =
         quality > 1 ? (2 * stage.uniforms.skyLight.value.y) / stage.film.frame.height : 0;
-      for (const set of this.sets) set.select(stage.origin, quality, this.leg);
       for (const { mesh, bounds, from, to, scale } of this.detail) {
         const distance =
           Math.max(0, bounds.center.distanceTo(stage.origin) - bounds.radius) * (scale ? quality : 1);

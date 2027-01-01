@@ -2,11 +2,18 @@
 // before comparing moving scenes with changing light and reflections.
 import { build } from 'esbuild';
 import { chromium, firefox, webkit } from 'playwright';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 const js = await build({
   stdin: {
     contents: `export * as T from '../../coast/vendor/engine.mjs';
+ export {makeModel} from '../../coast/view/paint.mjs';
+ export {Cluster} from '../../coast/view/cabin.mjs';
+ export {Lens} from '../../coast/view/camera.mjs';
+ export {Circuit} from '../../coast/core/ground.mjs';
+ export {makeCar,place} from '../../coast/core/rig.mjs';
+ export {pose} from '../../coast/view/vehicle.mjs';
  export {Film} from '../../coast/view/post.mjs';
  export {shell} from '../../coast/view/airlight.mjs';
  export {localLights,readLamps} from '../../coast/view/lanterns.mjs';
@@ -17,6 +24,7 @@ const js = await build({
   write: false,
   bundle: true,
   format: 'iife',
+  define: { 'import.meta.url': JSON.stringify(import.meta.url) },
   globalName: 'coast',
   target: 'es2022',
   minify: true,
@@ -315,6 +323,58 @@ function room([w, h, quality]) {
   renderer.dispose();
   return { plane, joint, airError, fieldError, solar, bankError, consistent, power, streetError, clean };
 }
+// Keep the instrument screen in front of its protective housing for
+// the whole lap. Coordinate cancellation once blanked the display on
+// the way to the hairpin, leaving correct readings in stationary shots.
+async function gauges(base64) {
+  const { T, makeModel, Cluster, Lens, Circuit, makeCar, place, pose } = window.coast;
+  const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+  const loader = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
+  const { scene } = await loader.parseAsync(bytes.buffer, '');
+  scene.updateMatrixWorld();
+  const shell = scene.getObjectByName('Cabin');
+  const panels = { Cabin: shell.geometry.applyMatrix4(shell.matrixWorld) };
+  const size = 212;
+  const renderer = new T.WebGLRenderer();
+  const pixels = new Uint8Array(size * size * 4);
+  const target = new T.WebGLRenderTarget(size, size);
+  const camera = new T.PerspectiveCamera(57, 864 / 412, 0.028, 4000);
+  camera.layers.enable(2);
+  camera.layers.enable(4);
+  const stage = { scene: new T.Scene(), maps: {}, uniforms: {}, film: {}, camera };
+  const road = new Circuit(),
+    car = makeCar(),
+    lens = new Lens(stage, road);
+  const model = makeModel(stage, { panels });
+  const meter = new Cluster(model);
+  // Isolate the rectangle containing the digits from the wheel, arms,
+  // edge of the mask and steering-column boot.
+  meter.screen.material.fragmentShader =
+    'varying vec2 t;void main(){if(max(abs(t.x-.50)*1.19,abs(t.y-.5))>.31)discard;gl_FragColor=vec4(0.,1.,0.,1.);}';
+  model.cabin.fragmentShader = 'void main(){gl_FragColor=vec4(1.,0.,0.,1.);}';
+  renderer.setRenderTarget(target);
+  function count(present) {
+    model.nodes.Cabin.visible = present;
+    renderer.render(stage.scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+    let n = 0;
+    for (let j = 1; j < pixels.length; j += 4) if (pixels[j] > 127) n++;
+    return n;
+  }
+  let coverage = 1;
+  for (let i = 0; i <= 64; i++) {
+    const station = i === 0 ? (250 * road.length) / 720 : (road.length * (i - 1)) / 64;
+    place(car, road, station, 0, 0, 0);
+    pose(model, car);
+    lens.reset();
+    lens.drive(car, 'driver', 0, 1 / 60);
+    const all = count(false);
+    if (all < 300) throw Error('Screen hidden');
+    coverage = Math.min(coverage, count(true) / all);
+  }
+  renderer.dispose();
+  return coverage;
+}
 for (const type of [chromium, firefox, webkit]) {
   const options =
     type === chromium
@@ -328,6 +388,13 @@ for (const type of [chromium, firefox, webkit]) {
       if (m.type() === 'error') errors.push(m.text().slice(0, 1700));
     });
     await page.addScriptTag({ content: js.outputFiles[0].text });
+    for (const asset of ['coupe', 'compact/coupe']) {
+      const glb = readFileSync(new URL('../../coast/media/' + asset + '.glb', import.meta.url));
+      const visible = await page.evaluate(gauges, glb.toString('base64'));
+      assert.deepEqual(errors, []);
+      console.log(type.name(), asset, 'instrument coverage', visible);
+      assert.ok(visible > 0.994);
+    }
     for (const dims of [
       [960, 540, 'ultra'],
       [727, 433, 'sport'],

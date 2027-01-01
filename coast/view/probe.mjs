@@ -78,7 +78,7 @@ vec3 picture(vec2 uv) {
 `;
 const displayVertex = /* glsl */ `
 varying vec2 t;
-void main(){t=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+void main(){t=uv;gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));}
 `;
 const displayFragment = /* glsl */ `
 ${feed}
@@ -101,7 +101,7 @@ void main(){
   incident=point.xyz-cameraPosition;
   silver=mat3(modelMatrix)*n;
   edge=uv.x;
-  gl_Position=projectionMatrix*viewMatrix*point;
+  gl_Position=projectionMatrix*(modelViewMatrix*vec4(p,1.));
 }
 `;
 const convexFragment = /* glsl */ `

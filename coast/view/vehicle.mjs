@@ -105,7 +105,7 @@ function detail(model, distance, quality, focused) {
   const fall = quality === 'lite' ? 27 : quality === 'sport' ? 41 : 59;
   const distant = !focused && distance > fall + (far.visible ? -3 : 3);
   if (distant !== far.visible) {
-    for (const child of model.car.children) child.visible = !distant;
+    for (const child of model.car.children) child.visible = child === model.proxy || !distant;
     far.visible = distant;
   }
   model.car.visible = distance < (quality === 'lite' ? 330 : 680);
@@ -126,8 +126,10 @@ export class Fleet {
     // Ghosts are deliberately excluded so their lap cannot darken yours.
     this.models.forEach((model, i) => {
       const proxy = new T.Mesh(data.entries[players[i]].distant, stage.depthMat);
-      proxy.name = 'Dipped beam silhouette';
+      proxy.name = 'Moving shadow silhouette';
       proxy.layers.set(projector.layer);
+      proxy.layers.enable(12);
+      model.proxy = proxy;
       model.car.add(proxy);
     });
     this.exhaust = new Exhaust(stage, this.models, roadMaterial);
@@ -215,8 +217,8 @@ export class Fleet {
       colorWrite: false,
       transparent: true,
       depthWrite: true,
-      vertexShader:
-        'void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      uniforms: paint.uniforms,
+      vertexShader: paint.vertexShader,
       fragmentShader: 'void main(){gl_FragColor=vec4(0.);}',
     }));
     const parts = [];

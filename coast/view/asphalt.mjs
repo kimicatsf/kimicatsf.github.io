@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { roadDetail } from './ribbon.mjs';
 import { bed, Ruts } from './loam.mjs';
 import { contactPrint, Imprint } from './imprint.mjs';
 import { extinction } from './veil.mjs';
@@ -378,6 +379,7 @@ function section(road, line, profile, from, to, fine, start, end) {
   ])
     g.setAttribute(key, new T.BufferAttribute(values, size, !(values instanceof Float32Array)));
   g.setIndex(new T.BufferAttribute(indices, 1));
+  g.userData.columns = columns;
   g.computeBoundingSphere();
   return g;
 }
@@ -433,6 +435,7 @@ export function pave(stage, road, profile) {
     mesh.layers.enable(projector.layer);
     root.add(mesh);
   }
+  roadDetail(stage, root);
   stage.scene.add(root);
   return { material, root, uniforms, ruts, imprint };
 }

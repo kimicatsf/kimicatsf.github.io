@@ -47,13 +47,19 @@ void main(){
   wrinkle(p,n);
   wp=(modelMatrix*vec4(p,1.)).xyz;
   norm=mat3(modelMatrix)*n;
+  vec3 rigid=wp;
   casingAt(wp,norm);
   #ifdef INNER
     illuminated=glazedLight(wp,norm);
   #endif
   pos=position;
   finish=vec4(uv,uv1);
-  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+  // At the fort, a world translation exceeds 1.5 km. Project the local
+  // point with the CPU-composed view transform or depth cancellation
+  // can place a 1 mm screen behind its surround. Casing flex is a vector.
+  vec4 eye=modelViewMatrix*vec4(p,1.);
+  eye.xyz+=mat3(viewMatrix)*(wp-rigid);
+  gl_Position=projectionMatrix*eye;
 }
 `;
 
@@ -389,7 +395,7 @@ export function assemble(parts, far) {
 
 export async function garage(compact = false) {
   const [hero, grid, distant] = await Promise.all([
-    readCar('coupe', compact),
+    readCar(compact ? 'compact/coupe' : 'coupe', compact),
     unpack('grid'),
     unpack('distant'),
   ]);
