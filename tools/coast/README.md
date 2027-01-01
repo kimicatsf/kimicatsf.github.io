@@ -82,6 +82,8 @@ The smaller files start one mip lower. There is no need to download both version
 
 ## Dynamics
 
+The optional tire display plots each contact in the tire’s own rolling frame. A dot at (Fy, −Fx) lies inside an ellipse of radii (μy Fz, μx Fz). Its normalized radius matches the combined utilization from the brush solver. All four wheels share a 6.3 kN half-scale which expands together under extreme load. The vehicle accelerations are in the sprung body frame. For a replay the pose interpolates and the gauges sample the upper bounding physics tick. No pose interpolation enters the force calculation. Run `node tools/coast/gripcheck.mjs` for the browser check of live and replay values, driver changes, scrubbing and touch control clearances.
+
 Run `node tools/coast/measure.mjs` for a standing launch, stopping distance and lap test. Use `node tools/coast/impacts.mjs 10000` for the longer impact test. These are numerical checks of a fictional vehicle. The reference driver uses throttle, brake and rack commands through the same vehicle integrator. The racing line is an offline optimization in `optimize.mjs`.
 
 Run `node tools/coast/gradients.mjs` to stop and restart across the actual track. The default 20 m survey tests the centre, left and right at 633 positions, including both ends of the gravel. Each start transfers the hold to the rear handbrake, releases both brakes, applies throttle, stops, selects reverse, backs up, stops again and selects first. Use `node tools/coast/gradients.mjs 5 --json` for 5 m spacing and all samples.

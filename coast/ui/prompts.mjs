@@ -1,3 +1,4 @@
+import { detailed } from '../core/options.mjs';
 import { RATE } from '../core/step.mjs';
 import { caution, YELLOW } from '../core/flags.mjs';
 import { sat } from '../core/math.mjs';
@@ -112,7 +113,7 @@ export function callout(g) {
   if (r.player.ghost) return ['Rejoining', foam];
   if (r.mode !== 'free' && y.wrong > RATE * 0.85) return ['Wrong way', honey];
   if (caution(r, y.station, 235, y) === YELLOW) return ['Car ahead', honey];
-  if (g.p.hud !== 'full') return null;
+  if (!detailed(g.p)) return null;
   if (y.stalled > RATE * 3.95 && r.mode !== 'free') {
     if (r.player.engine.gear < 0) return ['Reverse', milk];
     if (g.hud.touch) return ['Stop and tap R to reverse', milk];
@@ -151,7 +152,7 @@ export class BrakingCue {
       !g.p.guide ||
       s.braking ||
       c.u < 9 ||
-      g.p.hud !== 'full' ||
+      !detailed(g.p) ||
       s.race.recovering ||
       callout(g) ||
       s.race.you.wrong > 0

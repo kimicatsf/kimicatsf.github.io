@@ -455,7 +455,7 @@ class Game{
     if(k==='seat'&&this.scene==='race')this.toast(CAMERA_NAMES[SEATS.indexOf(p.seat)],1100);
     if(k==='guide'&&this.scene==='race')this.toast(p.guide?'Racing line on':'Racing line off',1100);
     if(k==='hud'&&this.scene==='race')this.hud.controls();
-    if(k==='hud'&&this.scene==='race')this.toast({full:'Instruments on',slim:'Minimal instruments',off:'Instruments off'}[p.hud],1040);
+    if(k==='hud'&&this.scene==='race')this.toast({full:'Instruments on',grip:'Tires · G in replay',slim:'Minimal instruments',off:'Instruments off'}[p.hud],1040);
     if(['volume','muted'].includes(k)){
       this.audio.set(p.volume,p.muted);
       if(k==='muted'){

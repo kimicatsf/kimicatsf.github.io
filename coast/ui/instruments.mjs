@@ -1,4 +1,6 @@
 import { clamp } from '../core/math.mjs';
+import { detailed } from '../core/options.mjs';
+import { Patches, gauges, instrumentFrame } from './grip.mjs';
 import { Dial, shortDial } from './dials.mjs';
 import { Locator, Radar } from './locator.mjs';
 import { thumbs, touches } from './thumbs.mjs';
@@ -25,8 +27,37 @@ function frame(g) {
   const size = Math.min(scale, (right - left - 10) / 395);
   const end = stacked ? right : right - tools.clientWidth - 11 * size;
   const padY = hands.top || bottom;
+  const grips = driving.querySelector('.grips').getBoundingClientRect();
+  const pedals = driving.querySelector('.pedals').getBoundingClientRect();
+  const padTop = Math.min(grips.top, pedals.top) || bottom;
+  const room = (hands.left - grips.right - 16) / 172;
+  const between = room >= 0.6;
+  const dialScale = between ? Math.min(room, scale, 1.51) : Math.min(scale, 0.94);
+  const dialX = between
+    ? clamp((left + right) * 0.5, grips.right + 8 + 86 * dialScale, hands.left - 8 - 86 * dialScale)
+    : (left + right) * 0.5;
+  const dialY = between ? bottom - 36 * dialScale : padTop - 35 * dialScale - 6;
   tools.style.marginTop = stacked ? 100 * size + 'px' : '0px';
-  return { w, h, left, right, top, bottom, narrow, small, wide, scale, size, stacked, end, padY };
+  return {
+    w,
+    h,
+    left,
+    right,
+    top,
+    bottom,
+    narrow,
+    small,
+    wide,
+    scale,
+    size,
+    stacked,
+    end,
+    padY,
+    padTop,
+    dialX,
+    dialY,
+    dialScale,
+  };
 }
 
 export class Instruments {
@@ -37,6 +68,7 @@ export class Instruments {
     this.ctx = instruments.getContext('2d', { alpha: true });
     this.cue = new BrakingCue();
     this.radar = new Radar();
+    this.meter = new Patches();
     driving.innerHTML = thumbs();
     this.marker = trailTag(g);
     this.lever = driving.querySelector('[data-drive="reverse"]');
@@ -82,7 +114,8 @@ export class Instruments {
     const { p, session: s } = g;
     const r = s.race;
     const c = r.player;
-    const full = p.hud === 'full';
+    const full = detailed(p);
+    const tires = p.hud === 'grip';
     const { w, h, left, right, top, bottom, narrow, small, wide, scale: u, size: q, end, padY } = this.view;
     const mid = (left + right) / 2;
     // Show toolbar on mouse movement or tab focus. In a steady run give
@@ -117,16 +150,22 @@ export class Instruments {
     const dash = full && !touch && !small && p.seat !== 'driver';
     if (dash) this.dial.paint(ctx, c, right - 109 * u, bottom - 109 * u, u, p.imperial);
     else if (touch) {
-      const k = clamp(u, 0.66, 1.51);
-      const center = !narrow && w >= 550;
+      const { dialX, dialY, dialScale } = this.view;
       const portrait = w < h * 0.82;
-      if (p.seat !== 'driver' || (!portrait && small))
-        shortDial(ctx, c, mid, center ? bottom - 36 * k : padY - 42 * k, k, p.imperial);
+      if (p.seat !== 'driver' || (!portrait && small)) shortDial(ctx, c, dialX, dialY, dialScale, p.imperial);
     } else if (p.seat !== 'driver' || (small && !narrow))
       shortDial(ctx, c, right - 87 * u, bottom - 35 * u, u, p.imperial);
+    const forces = tires && !following ? instrumentFrame(this.view, touch) : null;
     if (full) {
       const goal = following ? g.album.pin : -1;
-      if (!touch)
+      if (forces) {
+        const f = forces;
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.scale(f.k, f.k);
+        gauges(ctx, c, this.meter, false, f.compact);
+        ctx.restore();
+      } else if (!touch)
         this.locator.render(ctx, s, left, bottom - (wide ? 157 : 123) * u, u, p.imperial, wide, goal);
       else if (h > 570)
         this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false, goal);
@@ -135,13 +174,13 @@ export class Instruments {
     if (!roll && full && r.pack.length > 1) {
       if (touch) {
         const offset = h > 570 ? top + (wide ? 311 : 240) * q : Math.max(top + 146 * u, padY - 196 * u);
-        this.radar.paint(ctx, r, left + 58 * u, offset, u);
+        this.radar.paint(ctx, r, forces?.radarX ?? left + 58 * u, forces?.radarY ?? offset, u);
       } else {
         this.radar.paint(
           ctx,
           r,
           narrow ? left + 61 * u : left + 284 * u,
-          bottom - (narrow ? 177 : 59) * u,
+          bottom - (narrow ? (tires ? 261 : 177) : 59) * u,
           u,
         );
       }

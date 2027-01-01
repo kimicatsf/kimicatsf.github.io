@@ -12,11 +12,13 @@ export const cycles = {
   sky: WEATHER,
   steering: ['sport', 'direct', 'wheel'],
   level: [0, 1, 2],
-  hud: ['full', 'slim', 'off'],
+  hud: ['full', 'grip', 'slim', 'off'],
   touch: ['auto', 'on', 'off'],
   lesson: [0, 1, 2, 3, 4, 5, 6, 7, 8],
   rival: RIVALS,
 };
+export const detailed = (p) => p.hud === 'full' || p.hud === 'grip';
+
 export function advance(list, key, sign = 1) {
   const n = list.length,
     at = list.indexOf(key);

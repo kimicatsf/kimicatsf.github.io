@@ -32,6 +32,14 @@ The course measures 4.113 km in plan. Its 3.212 km of asphalt runs along [the tw
 
 The third timing sector measures the full gravel stretch. Do most of your braking before the surface changes. Each tire crosses the seam separately. Steering hard while braking leaves less grip for either job. A racing line swept by other cars can stop you sooner than an untouched strip beside it. Watch for loose material just outside that line. Each tire takes grit onto the asphalt. Grip returns as the tire rolls and scrubs clean. Open **Lap data → Grip** and zoom in on *Back on the ink* to see the transition.
 
+## Reading the tires
+
+Press **V** once from the full display or choose **Settings → Display → Instruments → Tires**. The circuit map gives way to four rings. Each one shows how hard the road can push on that tire. The dot shows the force the tire delivers. Forward drive points up, braking points down and cornering moves the dot sideways. The arrows below show acceleration across and along the car. A gold wheel on the little coupe means ABS is reducing pressure there.
+
+Try braking hard at Fort Point. As weight transfers forward, the front rings grow and the rear rings shrink. A dot at the edge means that tire has used nearly all its grip. Ease off the brake as you turn so it has room to push sideways. The colors change from green to amber at 84% and red at 96%. A cross means the tire has lost contact. The photo rally keeps its route map when a pin is active.
+
+In **Replay**, select **Tires** or press **G**. Pause with Space, then use the comma and period keys to move one physics tick at a time. Switch drivers with **[** or **]**. On taller screens you can also see percent of grip used, load in kilonewtons, and tread and brake disc temperatures in degrees Celsius. The readings follow the selected car. Press **V** to hide the controls and gauges together.
+
 ## In the rain
 
 Select **Rain** on the title screen or in Events. Weather and lighting are separate. You can drive in rain at any hour. Every event supports both surfaces. Wet times and dry times go in separate tables. In Time Trial a rival has a separate copy of the road. Driving through a ghost’s tracks won’t clear water for you. Racing a lap card switches to the conditions recorded on the card.

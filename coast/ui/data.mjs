@@ -181,6 +181,9 @@ export function deskHelp() {
    <h3>Follow the load</h3>
    <p>Grip shows each axle’s peak cornering coefficient (μ). At 1.0, a tire under 3 kN of load could deliver 3 kN sideways if it wasn’t also accelerating or braking. Used shows the tire closest to its limit on that axle. Scrub is the faster sliding speed under either tire. Grit tracks how much dirt the two treads carry on average.</p>
    <p>Axles compares your front and rear wheels. Tread and brake disc temperatures and tire pressures are averages across each axle. Load adds both tire forces normal to the ground.</p>
+   <h3>See all four tires</h3>
+   <p>Select Watch here, then Tires or G. Each ring shows the force available at one tire. The dot shows how much the tire delivers. Up means drive, down means braking and sideways means cornering. The wheels on the little car turn gold when ABS reduces brake pressure.</p>
+   <p>Follow another driver to see their tires. To use the rings while you drive, select Tires under Settings → Display → Instruments.</p>
    <h3>Read the wind</h3>
    <p>Tailwind and crosswind show how the air moves along and across your car. Negative values mean a headwind or a push to the left. Both fall to zero in Oscar Tunnel.</p>
    <p>In traffic, Draft shows the percentage of drag saved by following another car. A crosswind shifts that pocket of air sideways. Out on your own, Drag shows the force resisting forward motion. Downforce shows how hard the air pushes you into the road.</p>

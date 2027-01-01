@@ -1,6 +1,7 @@
 import { icon, button, bands, action, unit, rate, timer } from './kit.mjs';
 import { sizeButton, muteButton } from './home.mjs';
 import { EVENTS } from '../core/race.mjs';
+import { Patches, gauges, WIDTH, DETAIL, surfaceName } from './grip.mjs';
 import { RATE } from '../core/step.mjs';
 
 function tickMarks(review) {
@@ -79,11 +80,13 @@ export function reel(g) {
  <div class="reel-name"><strong class="eyebrow">${bands}Replay</strong><span>${name}</span></div>
  <div class="reel-actions">
  ${m.mark != null ? button('mark', 'pivot', 'Return to selected sample') : ''}
+ <button class="tool tire-button" data-act="tire-view" aria-label="Tire forces (G)" title="Tire forces (G)" aria-pressed="${!!m.tires}">${icon('graph')}<span>Tires</span></button>
  ${button('photo', 'camera', 'Photo mode (O)')}
  ${button('view', 'eye', 'Hide controls (V)')}
  ${muteButton(g.p)}${sizeButton()}
  </div>
  </header>
+ <div class="tire-panel" ${m.tires ? '' : 'hidden'}><canvas role="img" aria-label="Tire forces"></canvas></div>
  <footer class="reel-deck">
  <div class="reel-status">
  <div class="reel-read"><b></b><em>${unit(g.p.imperial)}</em><strong></strong>
@@ -128,13 +131,14 @@ function toggleButton(m) {
 export function updateReel(g, ms, pack) {
   const m = g.review,
     u = m.ui;
-  if (!m.retake && !m.hidden && m.playing && !m.scrub && !g.nav.active && ms - m.touched > 3350) {
+  if (!m.retake && !m.tires && !m.hidden && m.playing && !m.scrub && !g.nav.active && ms - m.touched > 3350) {
     m.hidden = true;
     m.manual = false;
   }
   visibility(g);
   if (m.hidden) return;
   toggleButton(m);
+  if (m.tires) drawForces(m);
   const c = pack?.[m.focus] ?? m.session.race.pack[m.focus];
   u.range.value = String(Math.round(m.cursor));
   u.rail.style.setProperty('--position', m.fraction * 100 + '%');
@@ -154,6 +158,45 @@ export function updateReel(g, ms, pack) {
   u.gas.style.transform = 'scaleX(' + c.throttle + ')';
   u.brake.style.transform = 'scaleX(' + Math.max(c.brake, c.hand) + ')';
 }
+function drawForces(m) {
+  // The camera interpolates poses. Force measurements are read from
+  // the corresponding solved tick, never from a blended wheel transform.
+  const u = m.ui,
+    c = m.session.race.pack[m.focus];
+  if (!u.meter) {
+    u.canvas.width = 3 * WIDTH;
+    u.canvas.height = 3 * DETAIL;
+    u.ctx = u.canvas.getContext('2d');
+    u.ctx.scale(3, 3);
+    u.meter = new Patches();
+  }
+  if (u.tick === m.session.index && u.car === m.focus && u.playing === u.lastMotion) return;
+  u.tick = m.session.index;
+  u.lastMotion = u.playing;
+  u.car = m.focus;
+  u.ctx.clearRect(0, 0, WIDTH, DETAIL);
+  gauges(u.ctx, c, u.meter, true);
+  if (!m.playing || u.tick % 30 === 0 || !u.labeled) {
+    u.labeled = true;
+    const corners = c.wheels.map((w) =>
+      [
+        w.front ? 'front' : 'rear',
+        w.side < 0 ? 'left' : 'right',
+        Math.round(w.utilization * 100) + '% grip used',
+        (w.load / 1000).toFixed(2) + ' kilonewtons',
+        Math.round(w.temp.tread) + ' degrees tread',
+        Math.round(w.temp.disc) + ' degrees disc',
+        w.abs < 0.975 ? 'ABS' : '',
+      ]
+        .join(' ')
+        .trim(),
+    );
+    u.canvas.setAttribute(
+      'aria-label',
+      [m.subject.name, surfaceName(c), 'Degrees Celsius', ...corners].join(', '),
+    );
+  }
+}
 export function wakeReel(g, auto = false) {
   const m = g.review;
   if (auto && m.manual && m.hidden) return;
@@ -165,6 +208,7 @@ export function setUpReel(g) {
   const m = g.review;
   m.ui = {
     wrap: q('.reel'),
+    canvas: q('.tire-panel canvas'),
     play: q('.reel-play'),
     range: q('[data-input="reel"]'),
     rail: q('.reel-rail'),
@@ -215,6 +259,7 @@ const shortcuts = {
   BracketRight: 'follow',
   KeyX: 'slow',
   KeyO: 'photo',
+  KeyG: 'tire-view',
 };
 export function reelKey(g, e) {
   const action = shortcuts[e.code];
@@ -226,6 +271,15 @@ export function reelKey(g, e) {
 }
 export function reelAction(g, name) {
   const m = g.review;
+  if (name === 'tire-view') {
+    if (m.retake) return;
+    m.tires = !m.tires;
+    m.ui.canvas.parentElement.hidden = !m.tires;
+    m.ui.wrap.querySelector('[data-act="tire-view"]').setAttribute('aria-pressed', String(m.tires));
+    wakeReel(g);
+    updateReel(g, 0);
+    return;
+  }
   if (name === 'view') {
     m.hidden = !m.hidden;
     m.manual = m.hidden;

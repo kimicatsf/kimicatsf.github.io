@@ -60,7 +60,9 @@ const info = {
     (p) =>
       p.hud === 'off'
         ? 'Hides the race display. Touch controls stay available.'
-        : 'Choose how much information you see while driving.',
+        : p.hud === 'grip'
+          ? 'Each dot shows tire force. The ring is the limit. Gold wheels show ABS.'
+          : 'Choose how much information you see while driving.',
   ],
   imperial: ['Units', 'Applies to the dashboard, timing screens and circuit guide.'],
   touch: ['Touch controls', 'Auto shows the pedals and steering pad on touchscreens.'],
@@ -83,7 +85,7 @@ const info = {
 };
 const labels = {
   steering: { sport: 'Sport', direct: 'Direct', wheel: 'Full lock' },
-  hud: { full: 'Full', slim: 'Minimal', off: 'Off' },
+  hud: { full: 'Full', grip: 'Tires', slim: 'Minimal', off: 'Off' },
   auto: { true: 'Automatic', false: 'Manual' },
   imperial: { true: 'mph', false: 'km/h' },
   seat: Object.fromEntries(SEATS.map((s, i) => [s, CAMERA_NAMES[i]])),
