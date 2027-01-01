@@ -6,7 +6,9 @@
 struct Wheel {
   float spin, slip, demand, load;
   float gravel, shoulder, kerb, shock;
-  float wear, phase, pressure, texture;
+  float wear, phase, pressure, temperature;
+  float lateral, valve, swept, flat;
+  float station, advance, velocity, energy;
 };
 struct Vehicle {
   float rpm, load, boost, pedal;
@@ -28,5 +30,8 @@ struct Frame {
   float powered, scenery, delayLeft, delayRight;
   Vehicle car[CARS];
   Wheel wheel[4];
+  float airSpeed, cross, hand, steering;
+  float rightG, forwardG, verticalG, yaw;
+  float leftDisc, rightDisc, traction, staged;
 };
-static_assert(sizeof(Frame) == (32 + 28 * CARS + 12 * 4) * 4);
+static_assert(sizeof(Frame) == (32 + 28 * CARS + 20 * 4 + 12) * 4);

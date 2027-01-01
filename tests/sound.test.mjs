@@ -116,3 +116,71 @@ test('multiple physics ticks retain limiter duty, road contact and the strongest
   assert.equal(b[k + 21], 0);
   assert.equal(b[k + 22], 0);
 });
+
+function tireState({
+  corner = 0,
+  slip = 0,
+  loose = 0,
+  swept = 0,
+  kerb = 0,
+  load = 3700,
+  velocity = 26.1,
+} = {}) {
+  const bus = constant(3000, 0);
+  bus.state[vehicleAt(0) + 16] = 0;
+  bus.state[1] = 0;
+  for (let i = 0; i < 4; i++) bus.state[wheelAt(i) + 3] = 0;
+  const k = wheelAt(corner);
+  bus.state[k] = velocity / 0.326;
+  bus.state[k + 1] = slip;
+  bus.state[k + 2] = Math.min(1, slip / 0.052 / velocity);
+  bus.state[k + 3] = load;
+  bus.state[k + 4] = loose;
+  bus.state[k + 6] = kerb;
+  bus.state[k + 12] = slip;
+  bus.state[k + 14] = swept;
+  bus.state[k + 17] = velocity;
+  bus.state[k + 19] = load * slip;
+  return bus;
+}
+function band(x, lo, hi) {
+  let total = 0;
+  for (let f = lo; f <= hi; f += 9) total += strength(x, f, 48000);
+  return total;
+}
+test('tread resonance follows saturation, disappears at lift-off and gives lateral information', () => {
+  const left = render(tireState({ slip: 5 }));
+  const right = render(tireState({ corner: 3, slip: 5 }));
+  const loose = render(tireState({ slip: 5, loose: 1 }));
+  const lifted = render(tireState({ slip: 5, load: 0 }));
+  const straight = render(tireState());
+  assert.ok(power(left.l) > 1.5 * power(left.r));
+  assert.ok(power(right.r) > 1.5 * power(right.l));
+  const high = band(left.l, 890, 1260);
+  assert.ok(high > band(loose.l, 890, 1260) * 3);
+  assert.ok(high > band(straight.l, 890, 1260) * 17);
+  assert.ok(power(lifted.l) < 1e-10);
+});
+test('fewer stones hit the wheel well on the swept line', () => {
+  const untouched = render(tireState({ loose: 1 }));
+  const cleared = render(tireState({ loose: 1, swept: 1 }));
+  assert.ok(band(untouched.l, 1770, 4470) > band(cleared.l, 1770, 4470) * 2);
+});
+test('rib frequency matches the modeled 87 cm pitch of the kerb', () => {
+  for (const velocity of [26.1, 43.5]) {
+    const strike = render(tireState({ velocity, kerb: 1 })).l;
+    const f = Math.round(velocity / 0.87);
+    assert.ok(strength(strike, 2 * f, 48000) > 20 * strength(strike, 2 * f + 9, 48000));
+  }
+});
+test('a single collision decays even if the graphical frame is held', () => {
+  const bus = tireState({ load: 0 });
+  const at = vehicleAt(0);
+  bus.state[at + 21] = 21;
+  bus.state[at + 24] = 1;
+  bus.state[at + 25] = 3;
+  const { l, r } = render(bus, 1.7);
+  assert.ok(power(r) > power(l));
+  assert.ok(power(r.subarray(0, 4800)) > power(r.subarray(-4800)) * 200);
+  assert.ok(r.every((x) => Math.abs(x) < 1));
+});

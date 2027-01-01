@@ -1,12 +1,28 @@
-import { clamp, sat, smooth } from '../core/math.mjs';
+import { clamp, sat, smooth, TAU } from '../core/math.mjs';
+import { boundary } from '../core/boundary.mjs';
 import { FINAL } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
 import { RATE } from '../core/step.mjs';
 
-export const WORDS = 32 + 28 * 7 + 12 * 4;
+export const DECK = 32 + 28 * 7 + 20 * 4;
+export const WORDS = DECK + 12;
 export const vehicleAt = (i) => 32 + i * 28;
-export const wheelAt = (i) => 32 + 7 * 28 + i * 12;
+export const wheelAt = (i) => 32 + 7 * 28 + i * 20;
 const { abs, max } = Math;
+
+function angle(w) {
+  if (w.temp.flat < 0.000078) return w.rotation;
+  const sectors = w.temp.cut;
+  let worst = 0;
+  for (let s = 1; s < sectors.length; s++) if (sectors[s] > sectors[worst]) worst = s;
+  return w.rotation - (worst * TAU) / sectors.length;
+}
+
+function material(c) {
+  if (!c.wallHit) return c.patch?.peer >= 0 ? 0 : 5;
+  const style = boundary(c.wallFoot?.s ?? c.frame.s, c.wallHit);
+  return style.blocks ? 1 : style.timber ? 2 : style.rails ? 3 : 4;
+}
 
 // Keep the peak contact across physics ticks when rendering at e.g.
 // 30 Hz, and preserve the rev limiter's duty cycle during a launch.
@@ -15,6 +31,7 @@ export class Snapshot {
     this.frame = new Float32Array(WORDS);
     this.hit = new Float32Array(7);
     this.wall = new Float32Array(7);
+    this.plate = new Float32Array(7);
     this.drag = new Float32Array(7);
     this.load = new Float32Array(7);
     this.cut = new Float32Array(7);
@@ -25,6 +42,7 @@ export class Snapshot {
     this.hit.fill(0);
     this.drag.fill(0);
     this.wall.fill(0);
+    this.plate.fill(0);
     this.load.fill(0);
     this.cut.fill(0);
     this.dq.fill(0);
@@ -35,9 +53,11 @@ export class Snapshot {
     for (let i = 0; i < race.pack.length; i++) {
       const c = race.pack[i],
         e = c.engine;
-      if (c.hit > this.hit[i]) {
-        this.hit[i] = c.hit;
-        this.wall[i] = c.wallHit;
+      const impact = c.hit ? Math.sqrt(c.hit * (c.deltaV ?? c.hit)) : 0;
+      if (impact > this.hit[i]) {
+        this.hit[i] = impact;
+        this.wall[i] = c.wallHit || Math.sign(c.patch?.x || 0);
+        this.plate[i] = material(c);
       }
       this.drag[i] = max(c.scrape, this.drag[i]);
       this.load[i] += e.load;
@@ -85,14 +105,22 @@ export class Snapshot {
           a[k++] = w.scrub;
           a[k++] = w.utilization;
           a[k++] = w.load;
-          a[k++] = g.gravel * (1 - 0.53 * (w.swept || 0));
+          a[k++] = g.gravel;
           a[k++] = g.shoulder;
           a[k++] = g.kerb;
           a[k++] = this.dq[j];
           a[k++] = w.temp.wear / RESERVE;
-          a[k++] = w.rotation;
+          a[k++] = angle(w);
           a[k++] = w.temp.pressure;
           a[k++] = w.temp.patch;
+          a[k++] = abs(w.v);
+          a[k++] = 1 - w.abs;
+          a[k++] = w.swept || 0;
+          a[k++] = w.temp.flat;
+          a[k++] = g.s;
+          a[k++] = w.u;
+          a[k++] = w.dq;
+          a[k++] = w.heat;
         }
       }
       let k = vehicleAt(i);
@@ -121,10 +149,29 @@ export class Snapshot {
       a[k++] = this.drag[i];
       a[k++] = stones;
       a[k++] = this.wall[i];
-      a[k++] = 0;
+      a[k++] = this.plate[i];
       a[k++] = e.shifting;
       a[k++] = c.pane?.phase ?? 1;
     }
+    const c = race.player;
+    const windX = 5.32,
+      windZ = 1.53;
+    const drift = windX * c.F.x + windZ * c.F.z;
+    const cross = windX * c.R.x + windZ * c.R.z;
+    const flow = smooth(2426, 2444, c.frame.s) * smooth(2614, 2592, c.frame.s);
+    let k = DECK;
+    a[k++] = c.u - drift * (1 - flow);
+    a[k++] = c.v - cross * (1 - flow);
+    a[k++] = c.hand;
+    a[k++] = c.steer;
+    a[k++] = c.rightG;
+    a[k++] = c.forwardG;
+    a[k++] = c.verticalG;
+    a[k++] = c.wu;
+    a[k++] = c.wheels[0].temp.face;
+    a[k++] = c.wheels[1].temp.face;
+    a[k++] = c.engine.tcCut;
+    a[k++] = c.staged ? 1 : 0;
     this.clear();
     return a;
   }
