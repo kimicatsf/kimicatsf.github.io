@@ -6,7 +6,7 @@ import { bed, Ruts } from './loam.mjs';
 import { contactPrint, Imprint } from './imprint.mjs';
 import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
-import { unit } from './stage.mjs';
+import { roadLayers, unit } from './stage.mjs';
 import { projector } from './projectors.mjs';
 import { boundary, occlusion } from '../world/kerbside.mjs';
 import { START } from '../core/route.mjs';
@@ -37,11 +37,9 @@ const fragment = /* glsl */ `
 ${lighting}
 ${extinction}
 ${contactPrint}
-uniform sampler2D bitumen;
-uniform sampler2D stone;
+uniform highp sampler2DArray surfaceSheets;
 uniform sampler2D coarse;
 uniform sampler2D patina;
-uniform sampler2D traces;
 uniform float startStation;
 uniform float lapLength;
 varying float moisture;
@@ -118,8 +116,8 @@ void main(){
   float chipLine=smoothstep(-3.,.71,edge+.46*border);
   sides=max(sides,sand*smoothstep(-1.15,.98,edge+.94*border)*.76);
   float offset=sin(s*.027)*.22+.48*sin(s*.009);
-  vec3 road=unpackSurface(texture2D(bitumen,p*.242+offset*.04).rgb);
-  vec3 grain=unpackSurface(texture2D(stone,vec2(d*.415,roadDist*1707.)).rgb);
+  vec3 road=unpackSurface(texture(surfaceSheets,vec3(p*.242+offset*.04,0.)).rgb);
+  vec3 grain=unpackSurface(texture(surfaceSheets,vec3(d*.415,roadDist*1707.,1.)).rgb);
   vec3 chips=unpackSurface(texture2D(coarse,wp.xz*.311).rgb);
   float frost=sat(sides+sand*(.42*(1.-wear.z)+.46*chipLine));
   vec3 detail=mix(mix(road,grain,sand),chips,frost);
@@ -141,10 +139,10 @@ void main(){
   float wheel=abs(groove)-.813;
   float track=stripe(wheel,.18,.39+dd);
   float skips=texture2D(patina,vec2(d*1.7,s*.041)).g;
-  float practiced=texture2D(traces,vec2(.5+groove*.101,roadDist*47.)).r;
+  float practiced=texture(surfaceSheets,vec3(.5+groove*.101,roadDist*47.,2.)).r;
   practiced*=1.-smoothstep(3.24,4.95,abs(groove));
   practiced*=sat(.56+zone*1.12+.19*sin(s*.082)+macro.g*.61);
-  float split=texture2D(traces,(wp.xz+offset*.48)*.084).g;
+  float split=texture(surfaceSheets,vec3((wp.xz+offset*.48)*.084,2.)).g;
   float cracks=sat(split*1.26)*sat(.24-smoothstep(.75,1.,zone)*.13+.27*kerb-blotch*1.61+.24*breakup.g);
   float black=(.08+.23*zone)*central+(.026+.165*zone)*track*(.28+skips*.85);
   black+=practiced*(.71+zone*.51+scrape.y)*(.57+.41*zone);
@@ -193,7 +191,7 @@ void main(){
   vec3 curb=mix(vec3(.058,.246,.208),vec3(.82,.775,.633),varied);
   float rumble=kerb*window(edge+shift*1.1,-.04,1.17,.065+dd);
   float notch=mod(s+1.025,2.05)-1.025;
-  float skip=texture2D(traces,vec2(edge*.31+.32,s*.028)).r;
+  float skip=texture(surfaceSheets,vec3(edge*.31+.32,s*.028,2.)).r;
   curb*=clamp(.94+1.72*y+blotch-skip*.53-.46*stripe(notch+shift,.018,ds)-.79*cracks-.34*wearOff-.54*black,.064,1.47);
   curb*=mix(.69,1.,smoothstep(.02,.37,edge));
   tar=mix(tar,curb,rumble);
@@ -419,11 +417,9 @@ export function pave(stage, road, profile, parts = pavement(road, profile)) {
   const imprint = new Imprint(road, stage.compact);
   const uniforms = {
     ...stage.uniforms,
-    bitumen: unit(maps.asphalt),
-    stone: unit(maps.gravel),
+    surfaceSheets: unit((maps.surfaceSheets ??= roadLayers(maps))),
     coarse: unit(maps.scree),
     patina: unit(maps.wear),
-    traces: unit(maps.traces),
     recce: unit(maps.recce),
     cleared: unit(ruts.map),
     roots: unit(ruts.cover),

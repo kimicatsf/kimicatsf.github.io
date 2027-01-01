@@ -38,7 +38,7 @@ test('the game, menu, album, sitemap and sharing artwork agree', () => {
   }
 });
 
-test('one deployable module, one stylesheet and current asset hashes match source', async () => {
+test('the driving module, optional exporter, stylesheet and current asset hashes match source', async () => {
   const { js, css, html, assets } = await files();
   assert.equal(html, text('race.html'), 'Refresh race.html with node tools/coast/bundle.mjs');
   for (const [path, bytes] of [
@@ -57,6 +57,8 @@ test('one deployable module, one stylesheet and current asset hashes match sourc
     assert.equal(version(payload), v);
     assert.ok(js.includes(v));
   }
+  assert.ok(assets['mux.js'] && !html.includes('mux.js'));
+  assert.ok(text('coast/media/mux.js').includes('mediabunny-1.66.8.tgz'));
   assert.ok(assets['audio.wasm'] && assets['compact/coupe.glb'] && assets['coupe.glb']);
 });
 
@@ -64,9 +66,17 @@ test('a single file preserves both art tiers, game data, buttons and notices', a
   const { assets } = await files();
   const html = (await portable()).toString();
   assert.equal(html.split('data-asset=').length - 1, Object.keys(assets).length);
+  assert.equal(
+    (html.match(/<script data-asset="[^"]+" type="application\/octet-stream" data-mime="/g) || []).length,
+    Object.keys(assets).length,
+  );
   assert.ok(html.includes('type="module" id="circuit-app"'));
   assert.ok(html.includes('data:font/woff2;base64,'));
   assert.ok(html.includes('https://kimicatsf.com/race-arcade.html'));
+  assert.ok(
+    html.includes('MEDIABUNNY-LICENSE.txt') &&
+      html.includes('data-asset="mux.js" type="application/octet-stream" data-mime="text/javascript"'),
+  );
   assert.ok(html.includes('MESHOPT-LICENSE.txt') && html.includes('THREE-LICENSE.txt'));
   assert.ok(html.includes('Fraunces-OFL.txt') && html.includes('DMSans-OFL.txt'));
   assert.ok(!html.includes('src="coast/') && !html.includes('src="assets/'));

@@ -32,7 +32,9 @@ import { MOMENTS,momentAt } from './core/moments.mjs';
 import { moments,loadingMoment } from './ui/moments.mjs';
 import { bookMoment,startMoment,retryMoment } from './moments.mjs';
 
-const scenes={moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+import { clips,ClipEditor } from './ui/clips.mjs';
+
+const scenes={clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -134,7 +136,7 @@ class Game{
   }
   refresh(){
     if(this.failed||!this.drive)return;
-    if(this.scene==='cards')return;
+    if(this.scene==='cards'||this.scene==='clips')return;
     if(this.scene==='photo'){this.lab.resize();return}
     if(this.scene==='finder'){this.finder.resize();return}
     this.drive.apply();
@@ -263,6 +265,7 @@ class Game{
     if(this.scene==='photo')this.lab.hook();
     if(this.scene==='finder')this.finder.hook();
     if(this.scene==='cards')this.cards.hook();
+    if(this.scene==='clips')this.editor.hook();
   }
   enter(scene,key=null){
     const old=this.scene;
@@ -271,6 +274,7 @@ class Game{
     if(scene==='hardware'){this.controls.calibrating=true;this.wheels=new WheelSetup(this)}
     if(old==='finder'){this.finder.close();this.finder=null}
     if(scene==='finder')this.finder=new Viewfinder(this);
+    if(old==='clips'){this.editor.close();this.editor=null}
     if(old==='cards'){this.cards.close();this.cards=null}
     if(scene==='cards')this.cards=new Cards(this);
     if(old==='garage')this.studio.clear();
@@ -292,7 +296,7 @@ class Game{
     }
     if(scene==='data'&&this.desk?.source!==this.session)this.desk=new Desk(this.session);
     if(old==='photo'){this.lab.close();this.lab=null}
-    if(old==='replay'&&scene!=='lost'&&scene!=='photo')this.drive.stopWatching();
+    if(old==='replay'&&scene!=='lost'&&scene!=='photo'&&scene!=='clips')this.drive.stopWatching();
     else if(scene==='results')this.drive.podium();
     this.toast('');
     this.render(false,key);
@@ -475,6 +479,7 @@ class Game{
     }
   }
   cycle(k,d=1){
+    if(this.scene==='clips'&&k==='clip-camera')return this.editor.angle(d);
     if(this.scene==='cards'&&k==='postmark')return this.cards.move(d);
     if(this.scene==='replay'&&cycleReel(this,k,d))return;
     if(this.scene==='data'&&cycleData(this,k,d))return;
@@ -499,6 +504,7 @@ class Game{
       this.review.seek(+node.value,this.review.scrub);
     }
     if(this.scene==='photo')return this.lab.input(k,node);
+    if(this.scene==='clips'&&k==='clip-at')return this.editor.point(+node.value);
     if(this.scene==='finder')return this.finder.input(k,node);
     if(this.scene==='data'&&k==='point')movePoint(this,node);
     if(this.scene==='settings')slide(this,k,node);
@@ -546,6 +552,7 @@ class Game{
     if(this.scene==='finder')return this.finder.action(name);
     if(this.scene==='rally')return routeAction(this,name);
     if(name==='rally'&&(this.scene==='paused'||this.scene==='events'))return openBook(this);
+    if(this.scene==='clips')return this.editor.act(name);
     if(this.scene==='photo')return this.lab.action(name);
     if(this.scene==='cards')return this.cards.act(name);
     if(this.scene==='replay'&&this.review.retake){
@@ -558,6 +565,14 @@ class Game{
         return this.resume();
       }
       if(name==='photo'||name==='view')return;
+    }
+    if(name==='clips'&&this.scene==='replay'&&!this.review.retake){
+      if(!globalThis.VideoEncoder||!globalThis.VideoFrame)return this.toast('Video export needs a browser with WebCodecs. Try a recent Chrome or Safari.',3800);
+      if(this.review.duration<.5)return this.toast('Drive for at least half a second to make a clip.');
+      this.review.play(false);
+      this.audio.pause();
+      this.editor=new ClipEditor(this);
+      return this.open('clips',name);
     }
     if(name==='photo'&&(this.scene==='replay'||this.scene==='paused')){
         this.lab=new Lab(this);

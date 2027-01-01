@@ -100,6 +100,7 @@ export class Navigation {
         return;
       }
       if (this.g.scene === 'replay' && reelKey(this.g, e)) return;
+      if (this.g.scene === 'clips' && e.target.tagName === 'VIDEO' && e.code !== 'Escape') return;
       if (this.g.scene === 'finder' && this.g.finder.key(e)) return;
       if (this.g.scene === 'photo' || this.g.scene === 'paused') {
         const name =

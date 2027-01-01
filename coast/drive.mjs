@@ -244,7 +244,7 @@ export class Drive {
   }
   run(ms){
     const {scene,dom}=this.game;
-    if(scene==='moments'||scene==='moment-load')return;
+    if(scene==='moments'||scene==='moment-load'||scene==='clips')return;
     if(scene==='replay')return this.review(ms);
     if(scene==='photo')return this.game.lab.run(ms);
     if(scene==='finder')return this.game.finder.run(ms);

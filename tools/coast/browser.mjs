@@ -59,6 +59,8 @@ export async function visit(run, options = {}) {
     await page.route('**/*', async (request) => {
       const url = new URL(request.request().url());
       if (url.origin !== origin) return request.abort();
+      // Let the browser serve its own recordings and native video icons.
+      if (url.protocol === 'blob:') return request.continue();
       const path = resolve(root, '.' + decodeURIComponent(url.pathname));
       if (!path.startsWith(root + sep)) return request.abort();
       if (html && url.pathname === '/frame.html')

@@ -14,8 +14,8 @@ float standingWater(vec2 p){
 }
 `;
 
-// Read the field and the wet guide in the vertex shader. The opaque
-// material already binds all 16 fragment samplers on WebGL 2 devices.
+// The road uses two vertex lookups for rain and 14 pixel samplers.
+// Keep the combined count within 16 even on the smallest WebGL 2 tier.
 export const roadRain = /*glsl*/ `
 ${runoff}
 uniform float raining;
@@ -42,7 +42,7 @@ export const wetTar = /*glsl*/ `
 const resolve = /*glsl*/ `
 uniform samplerCube surroundings;
 uniform sampler2D patina;
-uniform sampler2D bitumen;
+uniform highp sampler2DArray surfaceSheets;
 uniform float clockSeconds;
 uniform float showGuide;
 uniform int bodies;
@@ -152,7 +152,7 @@ void main(){
   float grit=max(info.z,info.w);
   vec2 stain=textureLod(patina,wp.xz*.113,1.).rg-vec2(.735,.645);
   vec2 scuff=textureLod(patina,wp.xz*.49,1.1).rg-vec2(.735,.645);
-  vec3 small=textureLod(bitumen,wp.xz*.68,1.5).rgb;
+  vec3 small=textureLod(surfaceSheets,vec3(wp.xz*.68,0.),1.5).rgb;
   float grain=dot(small,vec3(.299,.587,.114))-.50;
   float film=mm+stain.x*.38+stain.y*.17+scuff.x*.25-.76*grain;
   float pool=smoothstep(.163,mix(.903,1.53,grit),film);

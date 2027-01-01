@@ -46,6 +46,14 @@ Try braking hard at Fort Point. As weight transfers forward, the front rings gro
 
 In **Replay**, select **Tires** or press **G**. Pause with Space, then use the comma and period keys to move one physics tick at a time. Switch drivers with **[** or **]**. On taller screens you can also see percent of grip used, load in kilonewtons, and tread and brake disc temperatures in degrees Celsius. The readings follow the selected car. Press **V** to hide the controls and gauges together.
 
+## Save a race clip
+
+During **Replay**, pause at a pass or a corner. Use **[** or **]** to follow a driver. Choose **Clip** or press **K**. Set the frame to wide, vertical or square. Drag the marker to choose the middle of the clip. The highlighted range slides at the start and finish so the movie stays inside your recording.
+
+Choose 5, 10 or 15 seconds, or the available length of a shorter replay. **C** changes cameras. **Clean** leaves the picture clear, **Timing** adds speed, gear and pedals, and **Tires** adds the four force gauges. The camera reframes the 3D scene for each shape. Even if you paused in slow motion, the clip plays at normal speed.
+
+Select **Make clip**, keep the tab open, then use **Save MP4** or **Save WebM**. The browser chooses a supported format. The preview starts muted. The audio switch controls the file. The game synthesizes the sound again from the race. It uses no microphone, screen recording or upload. If the device struggles, try 720p at 30 fps, a shorter clip, or turn off game audio. Export requires a browser with WebCodecs. Returning to Replay keeps your original playhead and race intact.
+
 ## In the rain
 
 Select **Rain** on the title screen or in Events. Weather and lighting are separate. You can drive in rain at any hour. Every event supports both surfaces. Wet times and dry times go in separate tables. In Time Trial a rival has a separate copy of the road. Driving through a ghost’s tracks won’t clear water for you. Racing a lap card switches to the conditions recorded on the card.

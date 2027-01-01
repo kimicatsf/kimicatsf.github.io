@@ -13,6 +13,7 @@ const mime = {
   '.bin': 'application/octet-stream',
   '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
+  '.js': 'text/javascript',
 };
 const source = (path) => 'data:' + mime[extname(path)] + ';base64,' + read(path).toString('base64');
 const protect = (s) => s.replace(/<\/script/gi, '<\\/script');
@@ -20,6 +21,7 @@ const licenses = [
   'coast/CREDITS.md',
   'coast/vendor/THREE-LICENSE.txt',
   'coast/vendor/MESHOPT-LICENSE.txt',
+  'coast/vendor/MEDIABUNNY-LICENSE.txt',
   'assets/DMSans-OFL.txt',
   'assets/Fraunces-OFL.txt',
 ];
@@ -46,7 +48,10 @@ function mount() {
           raw = new Uint8Array(str.length);
           for (let i = 0; i < str.length; i++) raw[i] = str.charCodeAt(i);
         }
-        const url = URL.createObjectURL(new Blob([raw], { type: entry.type }));
+        // Keep script assets inert in the HTML. Restore their true MIME
+        // type only after decoding the bytes for a dynamic import.
+        const type = entry.dataset.mime;
+        const url = URL.createObjectURL(new Blob([raw], { type }));
         Object.defineProperty(storage, key, { value: url });
         entry.remove();
         return url;
@@ -57,7 +62,7 @@ function mount() {
 }
 
 export async function portable() {
-  const { html, css, js, assets } = await files();
+  const { html, css, js, assets, mux } = await files();
   const style = css.toString().replace(/url\(([^)]+)\)/g, (_, url) => {
     const path = relative(root, join(root, 'coast/site', url.replace(/['"]/g, '')));
     if (path.startsWith('..') || !mime[extname(path)]) throw Error('Unexpected CSS resource ' + path);
@@ -81,10 +86,10 @@ export async function portable() {
     return (
       '<script data-asset="' +
       name +
-      '" type="' +
+      '" type="application/octet-stream" data-mime="' +
       mime[extname(name)] +
       '">' +
-      read('coast/media/' + name).toString('base64') +
+      (name === 'mux.js' ? mux : read('coast/media/' + name)).toString('base64') +
       '</script>'
     );
   });

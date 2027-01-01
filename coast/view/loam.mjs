@@ -78,7 +78,7 @@ Grit hardPack(vec2 p,vec2 macro,vec2 breakup, vec2 scrape, vec2 stones,vec3 chip
   float turn=s/lapLength;
   float wander=.63*sin(turn*194.77874)+.35*sin(turn*81.68141);
   float lay=d-wander;
-  float trail=texture2D(traces,vec2(.5+.107*lay,turn*227.)).b*(1.-smoothstep(2.74,4.09,abs(lay)));
+  float trail=texture(surfaceSheets,vec3(.5+.107*lay,turn*227.,2.)).b*(1.-smoothstep(2.74,4.09,abs(lay)));
   float channel=abs(abs(lay+roughen)-1.05);
   float twin=1.-smoothstep(.07,.42+dd,channel);
   float rut=(wear.z*.118+.237*twin+.52*trail)*sat(.553+.249*sin(turn*87.9646)+.973*macro.y);

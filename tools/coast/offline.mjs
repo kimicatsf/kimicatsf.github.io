@@ -102,6 +102,35 @@ try {
   await scene('paused');
   await tap('replay');
   await scene('replay');
+  if (process.env.CLIPS) {
+    await tap('clips');
+    await scene('clips');
+    await tap('clip-length-0');
+    await tap('clip-profile-0');
+    await tap('clip-style-2');
+    await tap('clip-make');
+    await page.locator('[data-act="clip-save"]').waitFor({ timeout: 90000 });
+    if (!process.env.QUICK_SAVE) {
+      await page.waitForFunction(() => {
+        const v = document.querySelector('.clip-picture video');
+        return v?.readyState >= 2 || v?.error;
+      });
+      const preview = await page
+        .locator('.clip-picture video')
+        .evaluate((v) => [v.readyState, v.videoWidth, v.videoHeight, v.error?.code]);
+      console.log('Preview', preview);
+      if (!preview[3]) assert.deepEqual(preview.slice(1, 3), [1280, 720]);
+      else assert.ok(await page.isVisible('.clip-picture canvas'));
+    }
+    const saved = page.waitForEvent('download');
+    await tap('clip-save');
+    const file = await saved;
+    assert.match(file.suggestedFilename(), /\.(mp4|webm)$/);
+    assert.equal(await file.failure(), null);
+    console.log('Offline clip', file.suggestedFilename());
+    await back();
+    await scene('replay');
+  }
   await page.keyboard.press('o');
   await scene('photo');
   await back();

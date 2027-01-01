@@ -90,6 +90,7 @@ export function reel(g) {
  <div class="reel-actions">
  ${m.mark != null ? button('mark', 'pivot', 'Return to selected sample') : ''}
  <button class="tool tire-button" data-act="tire-view" aria-label="Tire forces (G)" title="Tire forces (G)" aria-pressed="${!!m.tires}">${icon('graph')}<span>Tires</span></button>
+ <button class="tool tire-button clip-button" data-act="clips" aria-label="Make a video clip (K)" title="Make a video clip (K)">${icon('film')}<span>Clip</span></button>
  ${button('photo', 'camera', 'Photo mode (O)')}
  ${button('view', 'eye', 'Hide controls (V)')}
  ${muteButton(g.p)}${sizeButton()}
@@ -277,6 +278,7 @@ const shortcuts = {
   KeyX: 'slow',
   KeyO: 'photo',
   KeyG: 'tire-view',
+  KeyK: 'clips',
 };
 export function reelKey(g, e) {
   const action = shortcuts[e.code];

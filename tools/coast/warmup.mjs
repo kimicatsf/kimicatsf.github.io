@@ -6,6 +6,10 @@ import { visit } from './browser.mjs';
 import { ready, open, action, wait } from './menu.mjs';
 
 async function test(page) {
+  const units = [];
+  page.on('console', (entry) => {
+    if (entry.text().includes('texture units while this GPU supports only')) units.push(entry.text());
+  });
   await open(page);
   const key = page.keyboard;
   const click = (name) => action(page, name);
@@ -37,6 +41,31 @@ async function test(page) {
       };
     });
   const start = await diagnostic();
+  // Budget both stages together. Some drivers expose only sixteen
+  // fragment slots and the renderer uses one shared slot allocator.
+  const samplers = await page.evaluate(() => {
+    const renderer = window.club.drive.venue.stage.renderer,
+      gl = renderer.getContext();
+    const kinds = new Set([
+      gl.SAMPLER_2D,
+      gl.SAMPLER_CUBE,
+      gl.SAMPLER_3D,
+      gl.SAMPLER_2D_ARRAY,
+      gl.SAMPLER_2D_SHADOW,
+      gl.SAMPLER_CUBE_SHADOW,
+      gl.SAMPLER_2D_ARRAY_SHADOW,
+    ]);
+    return renderer.info.programs.map(({ program }) => {
+      let count = 0;
+      for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+        const u = gl.getActiveUniform(program, i);
+        if (kinds.has(u.type)) count += u.size;
+      }
+      return count;
+    });
+  });
+  assert.ok(Math.max(...samplers) <= 16, 'more than 16 active sampler slots');
+  assert.equal(units.length, 0, units[0]);
   assert.equal(start.phase, 'home');
   assert.equal(start.pending, false);
   assert.equal(start.view, 'fog');

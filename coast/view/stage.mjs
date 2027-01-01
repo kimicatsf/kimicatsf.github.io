@@ -24,6 +24,28 @@ export async function layers(file, across = 4, flip = true, compact = false) {
   const { image } = await new T.TextureLoader().loadAsync(media(plate(file, compact)));
   const w = image.width / across,
     count = (image.height / w) * across;
+  return tiles(w, count, flip, 4, (ctx, i) =>
+    ctx.drawImage(image, (i % across) * w, Math.floor(i / across) * w, w, w, 0, 0, w, w),
+  );
+}
+
+// Keep each material in a separate mip chain while sharing a single
+// sampler. The three road sheets have equal dimensions in both art tiers.
+export function roadLayers(maps) {
+  const names = ['asphalt', 'gravel', 'traces'];
+  const source = names.map((k) => maps[k].image);
+  const w = source[0].width;
+  if (!w || source.some((i) => i.width !== w || i.height !== w)) throw Error('Incompatible road maps');
+  const array = tiles(w, source.length, true, maps.asphalt.anisotropy, (ctx, i) =>
+    ctx.drawImage(source[i], 0, 0),
+  );
+  for (const k of names) {
+    maps[k].dispose();
+    delete maps[k];
+  }
+  return array;
+}
+function tiles(w, count, flip, aniso, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = w;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -34,7 +56,7 @@ export async function layers(file, across = 4, flip = true, compact = false) {
   const pixels = new Uint8Array(w * w * 4 * count);
   for (let i = 0; i < count; i++) {
     ctx.clearRect(0, 0, w, w);
-    ctx.drawImage(image, (i % across) * w, Math.floor(i / across) * w, w, w, 0, 0, w, w);
+    draw(ctx, i);
     pixels.set(ctx.getImageData(0, 0, w, w).data, w * w * i * 4);
   }
   const t = new T.DataArrayTexture(pixels, w, w, count);
@@ -42,7 +64,7 @@ export async function layers(file, across = 4, flip = true, compact = false) {
   t.magFilter = T.LinearFilter;
   t.minFilter = T.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
+  t.anisotropy = aniso;
   t.needsUpdate = true;
   return t;
 }

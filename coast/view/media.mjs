@@ -21,6 +21,7 @@ export function observeTransfer(compact, notify) {
     loaded = 0;
   for (const [name, [, size]] of Object.entries(files)) {
     if (
+      name === 'mux.js' ||
       name.startsWith('moment-') ||
       name.endsWith('-wet.bin') ||
       ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)
