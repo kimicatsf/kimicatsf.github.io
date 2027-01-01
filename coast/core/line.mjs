@@ -4,7 +4,7 @@ import { G, clamp, hypot, mix, spline, wrap } from './math.mjs';
 // A driver's reference. Nothing in the vehicle or collision solver depends
 // on this module. A plan creates steering and pedal requests only.
 export class Line {
-  constructor(road, amplitude = 0.86) {
+  constructor(road, amplitude = 0.86, lane = 0) {
     this.road = road;
     this.length = road.length;
     this.n = 2048;
@@ -19,7 +19,7 @@ export class Line {
       ds = this.ds;
     for (let i = 0; i < n; i++) {
       const s = i * ds,
-        d = offset(s).p;
+        d = offset(s).p + lane;
       const f = road.at(s, d);
       // Don't plan a steering correction for each rut and pebble.
       p.push({ s, d, x: f.px, z: f.pz, y: f.y + d * f.bank, loose: f.gravel, bank: f.bank });

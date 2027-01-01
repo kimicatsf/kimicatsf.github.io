@@ -9,7 +9,7 @@ export class Pilot {
     this.cmd = {};
   }
 
-  run(car, offset = 0, limit = Infinity) {
+  run(car, offset = 0, limit = Infinity, approach = null) {
     const { plan, here, point, target, cmd } = this;
     const { line } = plan;
     const { s } = car.frame,
@@ -27,15 +27,20 @@ export class Pilot {
     const face = Math.atan2(car.F.z, car.F.x);
     const beta = Math.atan2(car.v, Math.max(3, car.u));
     const toward = path - (v > 2 ? velocity : face);
-    const k = (2 * Math.sin(toward)) / Math.max(2, length);
+    const requested = (2 * Math.sin(toward)) / Math.max(2, length);
+    const limitK = (G * mix(1.065, 0.61, here.loose)) / Math.max(v * v, 25);
+    const k = approach ? clamp(requested, -limitK, limitK) : requested;
     const lateral = (v * v * k) / G;
     const slip = 1.371 * k - lateral / (17.3 - 10.95 * here.loose);
     cmd.rack =
       Math.atan(2.575 * k) +
       (0.018 + 0.016 * here.loose) * lateral +
-      0.1 * (v * k + car.wu) +
+      (approach ? 0.157 : 0.1) * (v * k + car.wu) +
       0.84 * (beta - slip) * smooth(3, 9, v);
-    plan.at(s + (0.155 * v) / here.scale, target);
+    if (approach) {
+      target.speed = approach.speed;
+      target.accel = approach.accel;
+    } else plan.at(s + (0.155 * v) / here.scale, target);
     const speed = Math.min(target.speed, limit);
     const demand = clamp(
       1.85 * (speed - v) +
@@ -50,6 +55,20 @@ export class Pilot {
     const power = Math.min(8.92, 156 / Math.max(3, v));
     cmd.throttle = sat((demand + 0.43) / (power + 0.43));
     cmd.brake = sat((-demand - 0.6) / mix(13.7, 10.8, here.loose));
+    if (approach) {
+      // Trail off the brakes as the front wheels take a set. A sustained
+      // mismatch between yaw rate and target curvature calls for less brake
+      // pressure before asking the fronts to catch a slide.
+      const betaError = Math.abs(beta - slip);
+      const yaw = Math.abs(v * k + car.wu);
+      const confidence = 1 - smooth(0.09, 0.325, betaError + 0.17 * yaw);
+      const used = Math.min(1, Math.abs(lateral) / mix(1.13, 0.648, here.loose));
+      const reserve = Math.sqrt(Math.max(0.0625, 1 - used * used));
+      if (v > 6) {
+        cmd.brake = Math.min(cmd.brake, (0.08 + reserve * 0.756) * confidence + 0.027);
+        cmd.throttle = Math.min(cmd.throttle, 0.42 + 0.85 * confidence);
+      }
+    }
     return cmd;
   }
 }

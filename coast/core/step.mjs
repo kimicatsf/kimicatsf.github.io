@@ -1,6 +1,7 @@
 import { clamp, approach, mix, smooth, sat } from './math.mjs';
 import { integrate, synchronize } from './rig.mjs';
 import { walls, cars, skidPlate } from './collision.mjs';
+import { slipstream } from './wake.mjs';
 import { reverse, shift } from './power.mjs';
 
 export const RATE = 120;
@@ -43,6 +44,7 @@ export function controls(c, cmd, dt = DT) {
 // slow screens. Never pass a variable display frame length to the suspension.
 export function step(pack, road, commands, solid = true) {
   const n = pack.length;
+  slipstream(pack, solid);
   for (let i = 0; i < n; i++) {
     const c = pack[i];
     c.hit = c.wallHit = c.scrape = 0;
@@ -54,7 +56,7 @@ export function step(pack, road, commands, solid = true) {
     if (solid) {
       for (let i = 0; i < n - 1; i++)
         for (let k = i + 1; k < n; k++) {
-          if (cars(pack[i], pack[k])) again = true;
+          if (!pack[i].ghost && !pack[k].ghost && cars(pack[i], pack[k])) again = true;
         }
     }
     for (let i = 0; i < n; i++) {
@@ -62,7 +64,8 @@ export function step(pack, road, commands, solid = true) {
       skidPlate(pack[i], road);
     }
     if (again) {
-      for (let i = n - 1; i > 0; i--) for (let k = i - 1; k >= 0; k--) cars(pack[i], pack[k]);
+      for (let i = n - 1; i > 0; i--)
+        for (let k = i - 1; k >= 0; k--) if (!pack[i].ghost && !pack[k].ghost) cars(pack[i], pack[k]);
       for (let i = 0; i < n; i++) {
         walls(pack[i], road);
         skidPlate(pack[i], road);

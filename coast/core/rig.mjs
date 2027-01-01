@@ -1,5 +1,6 @@
 import { hypot, TAU, wrap } from './math.mjs';
 import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, WHEEL_INERTIA, tire } from './tire.mjs';
+import { freshAir } from './wake.mjs';
 import { drive, makeEngine } from './power.mjs';
 
 // Body axes F, U, R form a right-handed frame (forward, up, driver's right).
@@ -117,6 +118,8 @@ export function makeCar(options = {}) {
     hand: 0,
     steer: 0,
     staged: false,
+    wake: 0,
+    trail: freshAir(),
     hit: 0,
     wallHit: 0,
     scrape: 0,
@@ -167,6 +170,8 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   c.vz = c.F.z * speed;
   c.wf = c.wu = c.wr = 0;
   c.engine = makeEngine();
+  c.wake = 0;
+  c.trail.count = c.trail.time = 0;
   c.throttle = c.brake = c.hand = c.steer = c.hit = c.wallHit = c.scrape = 0;
   c.forwardG = c.rightG = 0;
   c.verticalG = 1;
@@ -294,14 +299,16 @@ export function integrate(c, road, dt) {
   m[24] = IR;
   // Air resistance and a rear-biased underfloor/wing combination. Keep the
   // force on the body: it changes suspension travel and tire loads.
-  const drag = -0.5 * 1.21 * 0.862 * abs(c.u) * c.u;
+  // In the disturbed air behind a car, both drag and downforce fall.
+  // The nose loses more than the tail. Balance shifts slightly rearward.
+  const drag = -0.5 * 1.21 * 0.862 * abs(c.u) * c.u * (1 - 0.216 * c.wake);
   const side = -0.5 * 1.21 * 2.78 * abs(c.v) * c.v;
-  let lift = -0.5 * 1.21 * 0.69 * max(0, c.u) ** 2;
+  let lift = -0.5 * 1.21 * 0.69 * max(0, c.u) ** 2 * (1 - 0.267 * c.wake);
   b[0] = drag;
   b[1] = side;
   b[2] = (IU - IR) * wu * wr;
   b[3] = (IR - IF) * wr * wf + 0.17 * side;
-  b[4] = (IF - IU) * wf * wu - 0.25 * lift - 0.068 * drag;
+  b[4] = (IF - IU) * wf * wu - (0.25 + 0.165 * c.wake) * lift - 0.068 * drag;
   for (let i = 0; i < 4; i++) {
     const w = wheels[i],
       l = w.l,
