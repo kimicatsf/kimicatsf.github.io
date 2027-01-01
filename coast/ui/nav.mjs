@@ -77,17 +77,24 @@ export class Navigation {
       'pointerdown',
       (e) => {
         this.highlight(false);
+        if (this.g.scene === 'race') this.g.hud?.wake();
         this.g.gesture(e.pointerType === 'touch' ? 'touch' : null);
       },
       true,
     );
     window.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) this.highlight(false);
+      if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) {
+        this.highlight(false);
+        if (this.g.scene === 'race') this.g.hud?.wake();
+      }
     });
     window.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || e.isComposing) return;
       if (!e.repeat) this.g.gesture('keys');
-      if (this.g.scene === 'race') return;
+      if (this.g.scene === 'race') {
+        if (e.code === 'Tab') this.g.hud?.wake();
+        return;
+      }
       if (this.g.scene === 'inputs' && !['KeyF', 'Enter', 'NumpadEnter', 'Tab', 'Slash'].includes(e.code))
         return;
       if (this.g.starting) {

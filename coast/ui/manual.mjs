@@ -51,7 +51,7 @@ const methods = [
       ['Shift in manual', '− / +'],
       ['Return to track', 'Pause'],
     ],
-    tip: 'Slide down off a pedal to ease up. Stop before selecting reverse. Landscape gives a wider view.',
+    tip: 'Slide down to ease up. Slide across to change pedals. Stop before selecting reverse.',
   },
 ];
 const channels = ['steer', 'brake', 'throttle'];
@@ -66,7 +66,7 @@ const cap = (s, touch) =>
         .join('');
 
 function rig(m) {
-  return `<div class="schematic${m ? '' : ' wired'}">${channels
+  return `<div class="schematic${m ? '' : ' wired'}"${m ? '' : ' data-slide'}>${channels
     .map(
       (id, i) => `
  <div class="channel ${'ch-' + id}" ${m ? '' : `data-drive="${id}"`}>

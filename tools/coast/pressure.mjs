@@ -47,7 +47,7 @@ async function test(page) {
   await page.mouse.move(x, pedal.y + pedal.height * 0.5);
   await page.mouse.down();
   await reading('brake', '100%');
-  await page.mouse.move(x, pedal.y + pedal.height * 1.455);
+  await page.mouse.move(x, pedal.y + pedal.height * 0.9);
   await page.waitForFunction(
     () => Math.abs(parseFloat(document.querySelector('[data-amount="brake"]').textContent) - 50) <= 1,
     null,

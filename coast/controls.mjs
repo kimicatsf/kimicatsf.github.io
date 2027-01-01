@@ -18,6 +18,7 @@ const pedals = new Set([
 ]);
 const events = {
   KeyC: 'camera',
+  KeyF: 'full',
   KeyP: 'pause',
   Escape: 'pause',
   KeyM: 'mute',
@@ -112,28 +113,45 @@ export class Controls {
   bindPanel(panel) {
     const touch = (e, down = false) => {
       const id = e.pointerId;
-      if (!down && !this.pointers.has(id)) return;
-      const button = down ? e.target.closest('[data-drive]') : this.pointers.get(id).button;
+      const held = this.pointers.get(id);
+      if (!down && !held) return;
+      let button = down ? e.target.closest('[data-drive]') : held.button;
       if (!button || !this.live()) return;
-      const name = button.dataset.drive;
       if (down) {
         this.use('touch');
         button.setPointerCapture(id);
-        if (!tracking.has(name)) {
-          this.queue(name);
+        if (!tracking.has(button.dataset.drive)) {
+          this.queue(button.dataset.drive);
           return;
         }
       }
       e.preventDefault();
+      // A thumb can move directly across the gap between the pedals.
+      // Capture stays with the original element until release or cancel.
+      const track = held?.track ?? (button.dataset.drive === 'steer' ? null : button.closest('[data-slide]'));
+      if (!down && track) {
+        for (const pedal of track.children) {
+          if (pedal.dataset.drive !== 'throttle' && pedal.dataset.drive !== 'brake') continue;
+          const r = pedal.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right) {
+            button = pedal;
+            break;
+          }
+        }
+      }
       const rect = button.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
+      const name = button.dataset.drive;
+      const origin = down || held.button !== button ? e.clientY : held.origin;
+      // Initial contact is a full press. Leave room to feather with a
+      // downward drag even when the thumb landed near the screen edge.
+      const stroke = Math.max(8, Math.min(rect.height * 0.8, innerHeight - origin - 3));
       const amount =
         name === 'steer'
-          ? deadzone(axis(2 * x - 1), 0.047, 0.85)
+          ? deadzone(axis((2 * (e.clientX - rect.left)) / rect.width - 1), 0.047, 0.85)
           : name === 'throttle' || name === 'brake'
-            ? clamp(1 - (e.clientY - rect.bottom) / (rect.height * 0.91), 0, 1)
+            ? clamp(1 - (e.clientY - origin) / stroke, 0, 1)
             : 1;
-      this.pointers.set(id, { name, amount, button });
+      this.pointers.set(id, { name, amount, button, track, origin });
       this.paintTouches();
     };
     const end = (e) => {
@@ -154,6 +172,7 @@ export class Controls {
     for (const t of this.pointers.values()) {
       t.button.classList.add('pressed');
       if (t.name === 'steer') wheel = t.amount;
+      else t.button.style.setProperty('--input', t.amount.toFixed(3));
     }
     panel.style.setProperty('--wheel', wheel.toFixed(3));
   }

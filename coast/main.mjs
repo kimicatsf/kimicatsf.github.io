@@ -15,7 +15,7 @@ import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
 import { Turntable } from './ui/turntable.mjs';
 import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
-import { prepare,lost,pause,check,finish,driveButtons } from './ui/sessions.mjs';
+import { prepare,lost,pause,check,finish } from './ui/sessions.mjs';
 
 const scenes={home,events,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -245,6 +245,7 @@ class Game{
     this.toast('');
     this.render(false,key);
     if(scene==='race'){
+      this.hud.controls();
       this.nav.highlight(false);
       dom.game.focus({preventScroll:true});
     }
@@ -276,7 +277,7 @@ class Game{
     this.controls.clear();
     this.audio.pause();
     this.audio.cue('close');
-    this.session=this.report=null;
+    this.hud=this.session=this.report=null;
     this.stack=[];
     this.enter('home');
   }
@@ -356,7 +357,6 @@ class Game{
     this.report=null;
     try{
       this.drive.start(mode,opponent);
-      this.dom.driving.innerHTML=driveButtons();
       this.drive.venue.render(1/60,1,this.drive.drivingView());
       await frame();
       if(turn!==this.turn)return;
@@ -399,6 +399,7 @@ class Game{
     }
     if(k==='seat'&&this.scene==='race')this.toast(CAMERA_NAMES[SEATS.indexOf(p.seat)],1100);
     if(k==='guide'&&this.scene==='race')this.toast(p.guide?'Racing line on':'Racing line off',1100);
+    if(k==='hud'&&this.scene==='race')this.hud.controls();
     if(k==='hud'&&this.scene==='race')this.toast({full:'Instruments on',slim:'Minimal instruments',off:'Instruments off'}[p.hud],1040);
     if(['volume','muted'].includes(k)){
       this.audio.set(p.volume,p.muted);

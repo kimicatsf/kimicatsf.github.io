@@ -347,3 +347,19 @@ Open Garage from the title or Events. Preview any finish. Its button either equi
 Hold **Rev** in Engine, R in the garage or a gamepad’s right trigger to hear the launch limiter. While staged, the parked engine has an open clutch. Its crank and turbo use the same substeps as the driving model. The coloured lines chart the full-boost power and torque curves, each relative to its own peak. The dashed line indicates crank speed. The sheet’s power, torque and mass come from the model.
 
 Use `node --test tests/exhibit.test.mjs` for the orbit and engine checks. With the same browser options as the warmup, `node tools/coast/tour.mjs` checks the garage, a livery selection, starting the sixth timed section and reloading in a temporary browser profile.
+
+### Driving and instrumentation
+
+The same controls power the race and the input test under Controls. Tap A or D to make small course changes, or hold for full input. Use W and S for the two pedals and Space for the hydraulic handbrake. The arrows work too. Use R to select reverse or drive at a stop, Q and E to shift, and Backspace to return to the road at a time cost. C cycles the camera. B looks behind. Z and X look sideways. L toggles the guide. M, F, V and Escape control sound, full screen, the race display and pause. Full screen depends on browser support.
+
+On a touch screen slide left or right to steer. Hold a pedal for a full press and drag down for partial pressure. Crossing horizontally from one pedal to the other keeps the thumb captured. In manual, use the two buttons above steering to change gears. For a standard gamepad see Controls → Controller and check the axis values in Test inputs. Full lock sends the complete analog range to the steering rack at any speed. Sport and Direct adapt the range to the moving car.
+
+The ivory arrow on the route points in the direction of the body, even if the car is sliding. Amber dashes mark the loose link. Live distances to the cars directly ahead and behind use timing distance. The proximity inset shows blind spots in the body frame, in metres scaled to the inset. A ghost is a timing reference, so it has no collision marker. Its delta compares elapsed time with its first arrival at the same station. A negative time means you are ahead.
+
+The two arcs at the base of the tach show hydraulic brake and throttle inputs, including the grid hold and any optional braking assistance. The five shift lamps follow the next gear's torque crossover. Orange warns of active brake, traction or yaw intervention. Neither the visual approach cue nor the racing line issues any commands. Brake coach is separate and times using it go on a different sheet.
+
+Further browser tests use the same settings as warmup.
+
+- `node tools/coast/pressure.mjs` checks the test rig, faders, manual gearbox, pause and storage.
+- `node tools/coast/thumbs.mjs` checks eight display sizes, pressing the throttle, sliding onto the brakes, selecting reverse and cancelling a touch. Chromium exercises two simultaneous touch points. Firefox and WebKit exercise pointer capture.
+- `node tools/coast/endurance.mjs` runs a complete timed lap with the normal browser clock. An automated driver changes the W, A, S and D key states at quarter-second intervals as needed. The test checks the browser finish against a second run in Node and prints frame intervals, elapsed frame count and the number of intervals over 25 ms. Select a quality using `QUALITY=ultra` or leave Auto on. Reported frame rates apply only to the specific device, browser, viewport and workload.

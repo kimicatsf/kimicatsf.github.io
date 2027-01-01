@@ -7,6 +7,7 @@ import { Exhibit } from './view/exhibit.mjs';
 import { Session } from './session.mjs';
 import { Stopwatch } from './core/clock.mjs';
 import { soundView } from './sound/stereo.mjs';
+import {Instruments} from './ui/instruments.mjs';
 import { setup } from './core/options.mjs';
 
 // The menu, race, replay and camera share the context. Switching sessions
@@ -23,7 +24,15 @@ export class Drive {
     this.options={};
     this.liveStep=()=>{
       const {session,controls}=g;
-      if(!session.race.finished||session.race.cooldown<1.9)session.tick(controls.read());
+      const r=session.race;
+      if(!r.finished||r.cooldown<1.9){
+        const input=controls.read();
+        if(input.reverse && !r.finished){
+           if(!r.live || r.recovering)this.game.toast('Wait for the start to change direction.',1320);
+           else if(r.player.speed>1.3)this.game.toast('Stop the car to change direction.',1390);
+        }
+        session.tick(input);
+      }
     };
   }
   async load(){
@@ -113,13 +122,18 @@ export class Drive {
     const {controls,p,journal}=g;
     const options=setup(mode,p,journal.scheme);
     if(mode==='prix'||mode==='sprint')options.seed=(Math.random()*0x100000000)>>>0;
-    if(opponent){options.target=opponent;options.rival=mode==='nine'?2:(typeof p.rival==='number'?p.rival:7)}
+    if(opponent){
+      options.target=opponent;
+      options.versus=mode==='nine'?2:p.rival;
+      options.rival=typeof options.versus==='number'?options.versus:7;
+    }
     const session=new Session(g.road,options);
     session.stepHooks.push(r=>{
       if(g.scene==='race'&&g.session===session&&controls.last==='pad'&&p.vibration)controls.feedback.tick(r.player);
     });
     this.attach(session);
     g.session=session;
+    g.hud=new Instruments(g);
     return session;
   }
   drivingView(){

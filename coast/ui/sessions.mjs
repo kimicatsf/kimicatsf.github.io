@@ -1,7 +1,7 @@
 import { EVENTS, LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
 import { LESSONS } from '../core/lessons.mjs';
-import { action, back, bands, strip, button, timer, safe, link, distance } from './kit.mjs';
+import { action, back, bands, strip, timer, safe, link, distance } from './kit.mjs';
 import { utilities } from './home.mjs';
 
 export const eventName = (m, p) => (m === 'nine' ? LESSONS[p.lesson].name : EVENTS[m].name);
@@ -84,7 +84,4 @@ export function finish(g) {
  ${action('again', 'Drive again', 'data-default')}
  ${strip('abandon', 'home', 'Main menu')}
  </div></section>`;
-}
-export function driveButtons() {
-  return `<div class="track-tools">${button('camera', 'camera', 'Change camera (C)')}${button('pause', 'pause', 'Pause (P)')}</div>`;
 }
