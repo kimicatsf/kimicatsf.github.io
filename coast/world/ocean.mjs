@@ -4,29 +4,20 @@ import { lighting } from '../view/light.mjs';
 import { WEST, NORTH, STEP, COLS, ROWS } from './height.mjs';
 import { chop, littoral } from './swell.mjs';
 import { TAU } from '../core/math.mjs';
+import { seaFunction } from './seaway.mjs';
+import { ferries, whitewater } from './shipping.mjs';
 
 const vertex = /* glsl */ `
 uniform float clockSeconds;
 varying vec3 wp;
 varying vec3 sea;
 varying float surf;
-void swell(inout vec3 p,inout vec2 slope,vec2 d,float L,float a) {
-  float k=6.283185/L;
-  float phase=k*dot(position.xz,d)+k*dot(modelMatrix[3].xz,d)-sqrt(9.80665*k)*clockSeconds;
-  p.y+=a*sin(phase);
-  p.xz+=d*a*cos(phase)*.47;
-  slope+=a*k*cos(phase)*d;
-}
+${seaFunction}
 void main(){
   vec3 p=(modelMatrix*vec4(position,1.)).xyz;
   vec2 slope=vec2(0.);
-  float reach=(1.-smoothstep(160.,920.,length(position.xz)));
-  float openSea=1.-smoothstep(-202.,700.,p.x);
-  float a=reach*(.48+openSea*.58);
-  swell(p,slope,vec2(.964,.266),31.6,.288*a);
-  swell(p,slope,vec2(.912,-.41),19.1,.179*a);
-  swell(p,slope,vec2(.45,.893),14.3,.11*a);
-  swell(p,slope,vec2(.746,.666),7.7,.058*a);
+  float reach=1.-smoothstep(160.,920.,length(position.xz));
+  float openSea=displace(p,slope,reach);
   wp=p;
   sea=vec3(-slope.x,1.,-slope.y);
   surf=openSea;
@@ -36,6 +27,7 @@ void main(){
 
 const fragment = /* glsl */ `
 ${lighting}
+${whitewater}
 uniform sampler2D swells;
 uniform sampler2D shoreline;
 uniform vec4 chart;
@@ -69,6 +61,10 @@ void main(){
   float fetch=smoothstep(98.,546.,range)*(1.-smoothstep(1340.,3970.,range));
   vec2 run=textureLod(swells,(p*twist-advect*2.1)*.00371,1.95+smoothstep(440.,1106.,range)).xy-.5;
   vec2 water=(a.xy*.38+b.yx*.282+c.xy*.2)*(.64+.41*surf+nearShore*.31)+wake+fetch*.274*run;
+  vec3 trail=vec3(0.);
+  vec3 wavelets=vec3(a.z,b.z,c.z);
+  track(p,passageA,spread.x,wavelets,water,trail);
+  track(p,passageB,spread.y,wavelets,water,trail);
   vec3 n=normalize(sea+vec3(water.x,0.,water.y));
   float nv=sat(dot(n,view));
   vec3 r=reflect(-view,n);
@@ -102,7 +98,9 @@ void main(){
     max(dot(n,sun),0.)*sunColor*shade;
   result+=min(shine*(1.-.98*smoothstep(670.,3800.,range))*.96,vec3(8.,7.,4.));
   vec3 bubbles=diffuse(vec3(.82,.88,.873),1.,n,shade);
-  result=mix(result,bubbles,foam);
+  result=mix(result,vec3(.026,.228,.216),sat(.68*trail.y));
+  result=mix(result,bubbles,sat(foam+trail.x));
+  result*=1.-.52*sat(trail.z);
   gl_FragColor=vec4(mix(result,atmosphere(result,wp),.67),0.);
 }
 `;
@@ -193,6 +191,7 @@ class BayMirror {
 export function pacific(stage, terrain) {
   const uniforms = {
     ...stage.uniforms,
+    ...ferries(stage).uniforms,
     swells: unit(map(chop(), 256, 256, true)),
     shoreline: unit(map(littoral(terrain), COLS, ROWS)),
     chart: unit(new T.Vector4(WEST - STEP / 2, NORTH - STEP / 2, 1 / (COLS * STEP), 1 / (ROWS * STEP))),

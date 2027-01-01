@@ -75,6 +75,7 @@ export class Venue {
         'lantern',
         'signals',
         'posts',
+        'shipping',
       ].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);
