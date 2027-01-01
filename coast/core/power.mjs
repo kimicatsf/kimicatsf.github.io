@@ -1,6 +1,6 @@
 import { approach, clamp, mix, sat, smooth, TAU } from './math.mjs';
 import { stability } from './stability.mjs';
-import { WHEEL_INERTIA } from './tire.mjs';
+import { ROLL_RADIUS, WHEEL_INERTIA } from './tire.mjs';
 
 const RAD_TO_RPM = 60 / TAU,
   JE = 0.185;
@@ -16,6 +16,22 @@ export function torqueAt(rpm) {
   const r = clamp(rpm * 0.001, 0, 8.999),
     i = r | 0;
   return mix(curve[i], curve[i + 1], r - i);
+}
+
+// At constant road speed, one gear higher trades multiplication for
+// a different point on the torque curve. Stop early enough to avoid
+// hitting the limiter in first, where the curves do not cross.
+function best(gear) {
+  if (gear <= 0 || gear >= 6) return MAX_RPM;
+  const step = ratioFor(gear + 1) / ratioFor(gear);
+  for (let n = 5900; n < MAX_RPM - 135; n += 5) {
+    if (torqueAt(n) <= step * torqueAt(n * step)) return n;
+  }
+  return MAX_RPM - 135;
+}
+export const shiftPoints = Object.freeze(Array.from({ length: 7 }, (_, i) => best(i)));
+export function shiftPoint(gear) {
+  return shiftPoints[gear] ?? MAX_RPM;
 }
 
 export function makeEngine() {
@@ -37,6 +53,7 @@ export function makeEngine() {
     shiftNumber: 0,
     shiftDirection: 0,
     charge: 0,
+    peakPedal: 0,
     desired: 0,
     esc: 0,
     correction: 0,
@@ -81,7 +98,7 @@ export function shift(car, step) {
   const e = car.engine,
     next = e.gear + step;
   if (e.gear < 0 || next < 1 || next > 6 || e.shifting > 0) return false;
-  if (step < 0 && (car.u * ratioFor(next) * RAD_TO_RPM) / 0.326 > MAX_RPM) return false;
+  if (step < 0 && (car.u * ratioFor(next) * RAD_TO_RPM) / ROLL_RADIUS > MAX_RPM) return false;
   select(e, next);
   return true;
 }
@@ -122,23 +139,38 @@ function manage(car, dt) {
   }
   const traction = car.aids.tc && car.hand < 0.1 && car.throttle > 0.03;
   e.tcCut = approach(e.tcCut, traction ? sat(excess * 4.4) * 0.9 : 0, dt * (excess > 0.02 ? 18 : 4.85));
+  // A brief release on keys or while balancing a corner is not a
+  // request to take two high gears and immediately come back down.
+  e.peakPedal = Math.max(car.throttle, e.peakPedal - 1.42 * dt);
   if (e.lockout > 0 || !car.aids.auto || e.gear < 0) return;
+  const gear = e.gear;
+  const sync = (Math.max(0, car.u) * RAD_TO_RPM) / ROLL_RADIUS;
+  const current = sync * ratioFor(gear);
+  const corner = smooth(0.11, 0.73, Math.abs(car.rightG));
+  const drive = smooth(0.03, 0.85, e.peakPedal);
+  const upper = shiftPoint(gear) - (1 - corner) * (1 - drive) * 1210;
   // Road speed prevents a wheel in the air from prompting an upshift.
-  const sync = (Math.max(0, car.u) * RAD_TO_RPM) / 0.326;
   if (
-    e.gear < 6 &&
-    e.rpm > mix(4350, 7580, car.throttle) &&
-    sync * ratioFor(e.gear) > 0.875 * e.rpm &&
-    car.throttle > 0.06 &&
-    car.brake < 0.1
-  )
-    select(e, e.gear + 1);
-  else if (
-    e.gear > 1 &&
-    sync * ratioFor(e.gear) < 2980 + 1740 * car.throttle + 1500 * car.brake &&
-    sync * ratioFor(e.gear - 1) < 6820
-  )
-    select(e, e.gear - 1);
+    gear < 6 &&
+    car.hand < 0.07 &&
+    e.rpm > upper &&
+    current > 0.875 * e.rpm &&
+    car.throttle > 0.17 &&
+    car.brake < 0.04
+  ) {
+    select(e, gear + 1);
+    return;
+  }
+  if (gear <= 1 || (car.hand >= 0.2 && current >= 2500)) return;
+  // Compare the lower gear's wheel-synchronous speed with the usable
+  // torque band. Select early on the brakes and spare first gear on
+  // slow exits. A paddle shift keeps its independent over-rev check.
+  const brake = smooth(0.035, 0.452, car.brake);
+  const lower = sync * ratioFor(gear - 1);
+  const kick = mix(4375, 5700, smooth(0.13, 0.98, car.throttle));
+  const entry = mix(4375, 6400, brake);
+  const point = (gear === 2 ? 0.844 : 1) * Math.max(kick, entry);
+  if (lower < point) select(e, gear - 1);
 }
 
 function axle(ws, i, torque) {

@@ -54,9 +54,20 @@ test('sector differences sum to the finish, including launch and the unpaved ret
   near(sum('delta'), report.delta);
   assert.equal(report.sections.length, 9);
   assert.equal(report.focus.lesson.id, 8);
-  assert.equal(report.key.lift.change, -23);
-  assert.match(observation(report), /23 m earlier/);
-  assert.match(observation(report, true), /75 ft earlier/);
+  const lift = report.key.lift;
+  // Check the observation against both recorded pedals on either side
+  // of the measured onset, including the lower-speed assisted approach.
+  for (const [trace, d] of [
+    [own, lift.your],
+    [kiki.trace, lift.other],
+  ]) {
+    assert.ok(trace.at(d - 1).brake < 0.095);
+    assert.ok(trace.at(d).brake >= 0.095);
+    assert.ok(trace.at(d + 3).brake >= 0.095);
+  }
+  assert.equal(lift.change, -44);
+  assert.match(observation(report), /44 m earlier/);
+  assert.match(observation(report, true), /144 ft earlier/);
   const self = compare(own, own);
   assert.ok(self.sections.every((x) => x.delta === 0));
   near(self.key.delta, 0);

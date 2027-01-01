@@ -199,7 +199,7 @@ export class Playback {
 
 // Rev the dynamics byte and regenerate the three bundled command streams
 // whenever a physics change makes old inputs describe a different run.
-export const DYNAMICS = 4;
+export const DYNAMICS = 5;
 const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, DYNAMICS];
 const HEADER = SIGNATURE.length;
 export const MAX_GHOST = RATE * 600;

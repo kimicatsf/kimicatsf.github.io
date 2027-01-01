@@ -1,4 +1,4 @@
-import { MAX_RPM, ratioFor, torqueAt } from '../core/power.mjs';
+export { shiftPoints, shiftPoint } from '../core/power.mjs';
 
 // Print coordinates on the 736 × 304 dash insert. Use the car's physical
 // position to light a dot on top of the original print, even off the line.
@@ -6,22 +6,6 @@ export function dashboardPoint(x, z, to = {}) {
   to.x = 338.3 + 0.239 * x;
   to.y = 56.1 + 0.239 * z;
   return to;
-}
-
-// At constant road speed, one gear higher trades multiplication for
-// a different point on the torque curve. Stop early enough to avoid
-// hitting the limiter in first, where the curves do not cross.
-function best(gear) {
-  if (gear <= 0 || gear >= 6) return MAX_RPM;
-  const step = ratioFor(gear + 1) / ratioFor(gear);
-  for (let n = 5900; n < MAX_RPM - 135; n += 5) {
-    if (torqueAt(n) <= step * torqueAt(n * step)) return n;
-  }
-  return MAX_RPM - 135;
-}
-export const shiftPoints = Object.freeze(Array.from({ length: 7 }, (_, i) => best(i)));
-export function shiftPoint(gear) {
-  return shiftPoints[gear] ?? MAX_RPM;
 }
 
 export const flexGlove = /*glsl*/ `

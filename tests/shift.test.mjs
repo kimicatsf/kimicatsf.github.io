@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterfire, makeEngine, shift } from '../coast/core/power.mjs';
+import { rolling } from '../tools/coast/measure.mjs';
+import { testLap } from '../tools/coast/controls.mjs';
+import { RATE } from '../coast/core/step.mjs';
+import { afterfire, makeEngine, shift, shiftPoint, ratioFor, MAX_RPM } from '../coast/core/power.mjs';
 import { Session, Replay } from '../coast/session.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 
@@ -42,4 +45,64 @@ test('interpolation at the start of an upshift never creates an extra pulse', ()
     m.seek(index);
     assert.equal(afterfire(m.sample(0.667)[0].engine), power);
   }
+});
+
+test('at full load the gearbox and the lights agree in all five upshifts', () => {
+  const { c, tick } = rolling();
+  const changes = [];
+  for (let i = 0; i < 18 * RATE; i++) {
+    const { gear, rpm } = c.engine;
+    tick({ throttle: 1 });
+    if (c.engine.gear > gear) {
+      changes.push(gear);
+      assert.ok(Math.abs(shiftPoint(gear) - rpm) < 165, [gear, rpm]);
+    }
+  }
+  assert.deepEqual(changes, [1, 2, 3, 4, 5]);
+});
+test('the automatic blips into the power band on approach without over-revving, even on gravel', () => {
+  for (const gravel of [0, 1]) {
+    const { c, tick } = rolling({ gravel }, 190, 6);
+    const sequence = [];
+    let matches = 0,
+      blipped = false;
+    for (let i = 0; i < 10 * RATE && c.speed > 1; i++) {
+      const gear = c.engine.gear;
+      tick({ brake: i < 4 * RATE ? 0.44 : 1 });
+      const e = c.engine;
+      if (e.gear < gear) {
+        const rev = ((c.u / 0.326) * ratioFor(e.gear) * 30) / Math.PI;
+        assert.ok(rev > 5070 && rev < 6430, [e.gear, c.speed, rev]);
+        sequence.push(e.gear);
+        if (e.gear === 5) assert.ok(c.speed * 3.6 > 151);
+        blipped = false;
+      }
+      if (e.blip > 0.8 && !blipped) {
+        matches++;
+        blipped = true;
+      }
+      assert.ok(e.rpm < MAX_RPM);
+    }
+    assert.deepEqual(sequence, [5, 4, 3, 2, 1]);
+    assert.ok(matches >= 4);
+  }
+});
+test('short key releases on an entire lap rarely reverse an automatic shift', () => {
+  const game = new Session(new Circuit(), { mode: 'trial' });
+  let last = -Infinity,
+    previous = 0,
+    changed = 0,
+    quick = 0;
+  game.stepHooks.push((r) => {
+    const e = r.player.engine;
+    if (e.shiftNumber === changed) return;
+    if (previous !== e.shiftDirection && r.time - last < 1.1) quick++;
+    previous = e.shiftDirection;
+    last = r.time;
+    changed = e.shiftNumber;
+  });
+  const lap = testLap(game.road, { session: game, ticks: 30 });
+  assert.ok(lap.time > 0 && !lap.hit && !lap.off);
+  assert.ok(changed >= 16 && changed <= 32, changed);
+  assert.ok(quick <= 2, quick);
 });
