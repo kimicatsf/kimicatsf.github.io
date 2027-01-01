@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { fixedBounds } from '../view/instances.mjs';
 import { lineWork } from '../view/fine.mjs';
 import { unit } from '../view/stage.mjs';
 import { air, lighting } from '../view/light.mjs';
@@ -178,6 +179,7 @@ export function rails(stage, road) {
     edge.matrixAutoUpdate = false;
     edge.layers.enable(projector.layer);
     group.add(edge);
+    fixedBounds(stage, edge);
     const fence = weave ? mesh(weave) : null;
     if (fence) {
       fence.matrixAutoUpdate = false;

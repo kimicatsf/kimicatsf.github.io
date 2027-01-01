@@ -2,7 +2,7 @@
 // attributes. Preserve both ends of every section at full density so a
 // neighbour can switch detail independently without opening a crack.
 import * as T from '../vendor/engine.mjs';
-import { eachView } from './instances.mjs';
+import { eachView, fixedBounds } from './instances.mjs';
 
 export function sparseRibbon(rows, width) {
   const fine = width === 63;
@@ -47,6 +47,7 @@ export function sparseRibbon(rows, width) {
 }
 
 export function roadDetail(stage, root) {
+  for (const mesh of root.children) fixedBounds(stage, mesh);
   const sections = root.children.map(({ geometry: g }) => {
     const { columns } = g.userData;
     const { array, count } = g.index;

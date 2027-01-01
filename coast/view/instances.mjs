@@ -10,6 +10,13 @@ export class RenderView {
     this.combined = new T.Matrix4();
     this.planes = this.volume.planes;
     this.listeners = [];
+    this.fixed = [];
+    this.hidden = [];
+    this.eye = new T.Vector3();
+    stage.scene.onAfterRender = () => {
+      for (const mesh of this.hidden) mesh.visible = true;
+      this.hidden.length = 0;
+    };
     stage.scene.onBeforeRender = (_r, _s, camera) => this.begin(camera);
   }
   begin(camera) {
@@ -29,6 +36,20 @@ export class RenderView {
     this.detail = stage.quality === 'ultra' ? 1 : stage.quality === 'sport' ? 0.765 : 0.535;
     this.position = stage.origin;
     this.camera = camera;
+    const sight = stage.sight;
+    this.sight = null;
+    if (sight && camera.isPerspectiveCamera && !this.bay) {
+      const p = this.eye.setFromMatrixPosition(camera.matrixWorld);
+      if (sight.set(p.x, p.y, p.z, camera.near)) this.sight = sight;
+    }
+    for (const row of this.fixed) {
+      const { mesh, box, x, y, z, rx, rz } = row;
+      if (!mesh.visible || !mesh.layers.test(camera.layers)) continue;
+      if (!this.volume.intersectsBox(box) || this.sight?.hidden(x, y, z, rx, rz)) {
+        this.hidden.push(mesh);
+        mesh.visible = false;
+      }
+    }
     for (const listen of this.listeners) listen(this);
   }
   sees(x, y, z, r) {
@@ -39,6 +60,19 @@ export class RenderView {
     }
     return true;
   }
+}
+
+// Only for geometry authored in fixed world coordinates, including
+// road sections and terrain patches. Restore visibility after every pass
+// so the next shadow, reflection and mirror can make a fresh decision.
+export function fixedBounds(stage, mesh) {
+  if (!stage.volumes) stage.volumes = new RenderView(stage);
+  const g = mesh.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const box = g.boundingBox;
+  const x = 0.5 * (box.min.x + box.max.x),
+    z = 0.5 * (box.min.z + box.max.z);
+  stage.volumes.fixed.push({ mesh, box, x, y: box.max.y, z, rx: box.max.x - x, rz: box.max.z - z });
 }
 
 export function eachView(stage, listen) {

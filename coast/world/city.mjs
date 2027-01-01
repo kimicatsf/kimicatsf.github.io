@@ -6,7 +6,7 @@ import { crossingLamps } from './gateLight.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
 import { Scoreboard } from './board.mjs';
-import { eachView } from '../view/instances.mjs';
+import { eachView, fixedBounds } from '../view/instances.mjs';
 import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
 import { Crossing, striping } from './commuters.mjs';
@@ -299,6 +299,8 @@ export class City {
       if (water) mesh.layers.enable(5);
       if (flags.horizon && flags.shade !== false) mesh.layers.enable(8);
       this.root.add(mesh);
+      if (!set && !flags.commuters && !flags.sail && !flags.ship && !flags.shuttle && !flags.ride)
+        fixedBounds(this.stage, mesh);
       if (set) this.sets.push(set);
       else if (to < Infinity || from > 0) this.detail.push({ mesh, bounds, from, to, scale });
     }

@@ -248,3 +248,55 @@ test('the physical walls trace both rendered rails continuously through the hair
     assert.deepEqual(edge(road, 0, side).at(0, 0.5), edge(road, road.length, side).at(0, 0.5));
   }
 });
+
+import { Sight } from '../coast/world/sight.mjs';
+import { randomStream } from '../coast/core/math.mjs';
+
+test('every occluded box has solid ground above all four upper corners along each ray', () => {
+  const profile = new Sight(terrain);
+  const rand = randomStream(33219);
+  let hidden = 0,
+    visible = 0;
+  for (let i = 0; i < 1350; i++) {
+    const e = road.frame(road.length * rand());
+    const x0 = e.x,
+      y0 = e.y + 0.83 + rand() * 7.6,
+      z0 = e.z;
+    profile.set(x0, y0, z0);
+    const x = 1548 * rand(),
+      z = -67 + 981 * rand(),
+      y = Math.max(2, terrain.at(x, z) + rand() * 21);
+    const rx = 0.44 + rand() * 41,
+      rz = 0.53 + rand() * 32;
+    if (!profile.hidden(x, y, z, rx, rz)) {
+      visible++;
+      continue;
+    }
+    hidden++;
+    for (const endX of [x - rx, x + rx])
+      for (const endZ of [z - rz, z + rz]) {
+        const dx = endX - x0,
+          dy = y - y0,
+          dz = endZ - z0;
+        const primary = Math.abs(dx) - rx > Math.abs(dz) - rz;
+        // Independently sample both sets of grid crossings on this ray.
+        const ray = (start, length) => {
+          const sign = Math.sign(length);
+          if (sign === 0) return false;
+          for (let p = STEP * Math.round(start / STEP); ; p += sign * STEP) {
+            const f = (p - start) / length;
+            if (f >= 1) break;
+            if (f <= 0) continue;
+            if (terrain.at(x0 + f * dx, z0 + f * dz) > y0 + dy * f + 0.158) return true;
+          }
+          return false;
+        };
+        const yes = primary ? ray(x0, dx) || ray(z0, dz) : ray(z0, dz) || ray(x0, dx);
+        assert.ok(yes, 'uncovered corner at ' + i);
+      }
+  }
+  assert.ok(hidden > 217 && visible > 260, [hidden, visible].join('/'));
+  assert.equal(profile.set(-996, 31, 0), false);
+  assert.equal(profile.set(715, terrain.at(715, 394), 394), false);
+  assert.equal(profile.hidden(50, 3, 27, 2, 1), false);
+});

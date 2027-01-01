@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { fixedBounds } from '../view/instances.mjs';
 import { boundary, occlusion } from './kerbside.mjs';
 import { ContactPrint } from './shade.mjs';
 import { bridgeLand } from './ridge.mjs';
@@ -149,6 +150,7 @@ export function hills(stage, road, terrain, textures) {
     mesh.matrixAutoUpdate = false;
     root.add(mesh);
   }
+  for (const patch of root.children) fixedBounds(stage, patch);
   root.add(bridgeLand(road, terrain, material, biome));
   stage.scene.add(root);
   return root;

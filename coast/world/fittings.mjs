@@ -50,7 +50,8 @@ export class Fittings {
         selected &&
         d < (far + b.radius) ** 2 &&
         (!near || d >= (near + b.radius) ** 2) &&
-        (!view || view.sees(b.center.x, b.center.y, b.center.z, b.radius))
+        (!view || view.sees(b.center.x, b.center.y, b.center.z, b.radius)) &&
+        !view?.sight?.hidden(b.center.x, b.center.y + b.radius, b.center.z, b.radius, b.radius)
       );
       if (active[i] !== draw) {
         dirty = true;

@@ -49,6 +49,10 @@ The geology tool converts six high-resolution scans to three levels of detail ea
 
 At a distance the surface can use a sparse set of triangle indices from `view/ribbon.mjs`. The two ends of each section keep their exact full vertex rows to mate with any neighbour, including the transition to gravel. The running surface near the car always uses the full mesh. This does not change the height queried by the suspension.
 
+### Hills as occluders
+
+`world/sight.mjs` tests fixed objects against cross sections of the rendered terrain every 16 metres along both grid axes. The survey triangles have only axial and diagonal edges, so each section bends only at survey intervals. A table of interval minima gives a lower bound on the ridge between the eye and an object’s entire bounding box. If the whole upper edge lies below a ridge, the pass can omit that object. Sun shadow views and the reflected bay still see the complete horizon. World-space bounds are restored between passes.
+
 ## Compact art
 
 When rebuilding textures, run `node tools/coast/compact.mjs` at the end. Use `node tools/coast/compact.mjs --check` to compare the results with the shipped copies. A venue that starts in Lite loads this set by default. Pass a fourth boolean to the constructor to select it independently. Switching live detail levels keeps the loaded artwork until the next launch.
