@@ -18,18 +18,20 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 - [About Kimi](https://kimicatsf.com/about.html) is a family photo album with Kimi’s markings, his first game of fetch and the story behind 777. Tap his portrait to hear him purr, then try saying goodnight when you reach his bedtime story.
 - [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) connects 820 cats across 29 generations. Meet his parents, Sunny and Kiki Dee, or follow both sides of his family back to [Kabuki of Millwood](https://kimicatsf.com/pedigree.html#trace=kabuki).
 - [Favorite Products](https://kimicatsf.com/favorites.html) lets you explore Kimi’s room, watch him try his toys and compare his ratings with Vivi’s and Joe’s.
-- [Kimi Grand Prix](https://kimicatsf.com/race.html) lets you race car 77 through a miniature San Francisco. The road follows Kimi’s two cheek stripes. Use the left and right arrow keys to steer and Space to pounce, or use the touch controls.
+- [Kimi Coast Circuit](https://kimicatsf.com/race.html) puts you behind the wheel of No. 77 in San Francisco. Asphalt follows Kimi’s cheek stripes. A gravel road connects the open ends. Use W to accelerate, S to brake and A or D to steer. A controller or the touch pedals work too.
 - [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
 
 The [pedigree guide](PEDIGREE.md) explains how to read the family tree, check a source and edit the records. We used AI to help assemble the tree. It hasn’t been independently verified. Please [email Kimi](mailto:kimicatsf@gmail.com) with corrections.
 
 ## Preview and edit
 
-Open [index.html](index.html) locally, or serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [the preview](http://127.0.0.1:8000/). The site uses static HTML, CSS and JavaScript. There is no build step.
+Open [index.html](index.html) locally, or serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [the preview](http://127.0.0.1:8000/). The site serves static HTML, CSS and JavaScript. Use the HTTP preview for the races. The ready-to-serve game files are checked in.
 
 The Seafoam palette lives in [style.css](style.css). Kimi’s name uses deep Sable brown on Milk. The website keeps this warm, light background in either system theme. On GitHub’s dark backgrounds, the README logo keeps his seafoam eyes and switches the lettering to Milk. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
 
-[site.js](site.js) handles the portrait purr. [about.js](about.js) adds the photo viewer and goodnight interaction to [About Kimi](about.html). The 3D race uses WebGL 2 and saves records in the visitor’s browser. The [Grand Prix guide](gp/README.md) covers the controls, how the road follows Kimi’s cheek, testing and making an offline copy. The original [classic game](race-classic.html) runs on a 2D canvas and keeps its own best score. Check the menu and game on a phone and a laptop before publishing.
+[site.js](site.js) handles the portrait purr. [about.js](about.js) adds the photo viewer and goodnight interaction to [About Kimi](about.html). The [Coast Circuit guide](coast/README.md) covers driving, lap cards and the route. The game uses WebGL 2 and saves records in the visitor’s browser. After changing its code or assets, refresh the two files in `coast/site` and the references in `race.html` with [the studio tools](tools/coast/README.md).
+
+Settings → About links to [Kimi Grand Prix](race-arcade.html) and the [2D classic](race-classic.html). Each has separate records. Older Grand Prix challenge links still open their original race. See the [Grand Prix guide](gp/README.md) for the arcade controls and offline build. Check the menu and game on a phone and a laptop before publishing.
 
 The fetch GIF loops automatically on About Kimi. Visitors who prefer reduced motion see the still photo. The podium photo of Kimi Antonelli with Max Verstappen and Lewis Hamilton comes from the [Mercedes-AMG PETRONAS F1 Team’s Mexico City gallery](https://www.mercedesamgf1.com/news/in-pictures-the-best-images-from-mexico-city-2026) (M647491).
 

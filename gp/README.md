@@ -1,6 +1,6 @@
 # Kimi Grand Prix
 
-Race car 77 through a miniature San Francisco drawn on the two stripes on Kimi’s cheek. The [home tile](../index.html) and [Kimi’s story](../about.html) open [race.html](../race.html). The original [classic race](../race-classic.html) is still available through Settings and on devices that cannot start WebGL 2.
+Race car 77 through a miniature San Francisco drawn on the two stripes on Kimi’s cheek. This is the [earlier 3D arcade game](../race-arcade.html). The [home tile](../index.html) now opens [Kimi Coast Circuit](../race.html). The original [classic race](../race-classic.html) is still available through Settings and on devices that cannot start WebGL 2.
 
 ## Play locally
 
@@ -10,7 +10,7 @@ Run the following commands **from the repository root**. The site is static. Ser
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the race](http://127.0.0.1:8000/race.html). For a self-contained version that someone can open from disk, use a recent Node.js release to pack the page, both games, styles, local fonts, graphics, audio and licenses into a new file. Keep that copy outside the published site.
+Open [the race](http://127.0.0.1:8000/race-arcade.html). For a self-contained version that someone can open from disk, use a recent Node.js release to pack the page, both games, styles, local fonts, graphics, audio and licenses into a new file. Keep that copy outside the published site.
 
 ```sh
 node tools/pack-race.mjs ../Play.html
@@ -52,7 +52,7 @@ Settings can reduce motion, show mph, switch to a lighter renderer or mute music
 
 ## Implementation notes
 
-[game.js](game.js) connects the page to the simulation. Scripts run in the order declared in [race.html](../race.html) and share the `KimiGP` namespace.
+[game.js](game.js) connects the page to the simulation. Scripts run in the order declared in [race-arcade.html](../race-arcade.html) and share the `KimiGP` namespace.
 
 - [race.js](race.js) advances exactly 120 steps per simulated second. Steering, collisions, drifting, drafting, jumps, collectibles, opponents and finish timing are independent of WebGL. Finish times are interpolated between steps.
 - [view.js](view.js) builds the districts in stages, batches static shapes, reuses scenery and lowers detail with distance. Auto graphics samples frame times before reducing pixel density. The HUD uses a separate canvas to keep type legible. [steering.js](steering.js) drives the wheel and dashboard from the same state as the HUD and engine.

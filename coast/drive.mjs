@@ -1,4 +1,5 @@
 import { budget } from './view/build.mjs';
+import { observeTransfer } from './view/media.mjs';
 import { warm } from './view/warm.mjs';
 import { Venue } from './view/venue.mjs';
 import { Budget,baseline } from './view/budget.mjs';
@@ -43,7 +44,15 @@ export class Drive {
   }
   async load(){
     const g=this.game;
-    await this.venue.load(x=>g.progress(x*.88),budget());
+    // Count the transfer and the work to unpack the track separately.
+    // Road construction can finish well before the city's last byte.
+    let bytes=0,work=0;
+    const update=()=>g.progress(.044+bytes*.691+work*.115);
+    const observer=observeTransfer(this.budget.compact,x=>{bytes=x;update()});
+    const mark=x=>{work=x;if(observer)update();else g.progress(x*.88)};
+    try{await this.venue.load(mark,budget())}
+    finally{observer?.disconnect()}
+    g.progress(.85);
     this.budget.target=baseline(g.samples);
     this.apply();
     this.showroom();

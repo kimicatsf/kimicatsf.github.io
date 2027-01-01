@@ -110,4 +110,4 @@ async function test(page) {
     gate.programs,
   );
 }
-await visit(test, { file: 'coast.html' });
+await visit(test, { file: 'race.html' });

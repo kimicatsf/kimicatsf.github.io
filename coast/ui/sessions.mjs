@@ -30,7 +30,8 @@ export function lost(g) {
  <p>${safe(g.failText)}</p>
  ${action('retry', 'Try again', 'data-default')}
  ${strip('lite', 'tune', 'Reload in Lite')}
- <a class="link" href="race-arcade.html">Play Kimi Grand Prix</a>
+ <a class="link" href="race-classic.html">Play the 2D classic</a>
+ <a class="link" href="race-arcade.html">Kimi Grand Prix</a>
  <a class="link" href="index.html">Back to Kimi</a>
  </div>
  </section>`;

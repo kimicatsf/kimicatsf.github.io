@@ -142,4 +142,4 @@ async function test(page) {
     'm/s',
   );
 }
-await visit(test, { file: 'coast.html', width: 390, height: 844, context });
+await visit(test, { file: 'race.html', width: 390, height: 844, context });

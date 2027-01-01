@@ -12,6 +12,7 @@ import { Navigation } from './ui/nav.mjs';
 import { diagram } from './ui/map.mjs';
 import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
 import {manual,inputs,meters} from './ui/manual.mjs';
+import { about } from './ui/about.mjs';
 import { settings,settingsAction,slide } from './ui/settings.mjs';
 import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
 import { Turntable } from './ui/turntable.mjs';
@@ -23,7 +24,7 @@ import { cards,Cards,acceptCards } from './ui/cards.mjs';
 import { photo,Lab } from './ui/photo.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,about,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -159,7 +160,7 @@ class Game{
       this.progress(1);
       return !this.failed;
     }catch(err){
-      console.error(err);
+      console.error('Circuit load failed',err?.message||err);
       this.failure('Couldn’t load the circuit','Check your connection and turn on hardware acceleration. This game uses WebGL 2.');
       return false;
     }
@@ -171,6 +172,7 @@ class Game{
     setTimeout(()=>cover.hidden=true,550);
   }
   progress(value){
+    if(value<this.load)return;
     this.load=value;
     const el=this.dom.loading;
     el.hidden=value>=1||this.failed;
@@ -515,6 +517,7 @@ class Game{
     }
     if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
     if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
+    if(this.scene==='about'&&name==='sill')return this.audio.cue('purr');
     if(this.scene==='settings'&&settingsAction(this,name,node))return;
     if(this.scene==='garage'&&garageAction(this,name,node))return;
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;

@@ -201,4 +201,4 @@ async function check(page) {
     id + 1,
   );
 }
-await visit(check, { file: 'coast.html' });
+await visit(check, { file: 'race.html' });

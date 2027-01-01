@@ -459,7 +459,7 @@
     font-size: 13px;
   }
 }
-@media (max-width: 337px) or (aspect-ratio>1.06) and (max-width: 605px) {
+@media (max-width: 337px), (aspect-ratio>1.06) and (max-width: 605px) {
   .decisions .link .icon {
     display: none;
   }

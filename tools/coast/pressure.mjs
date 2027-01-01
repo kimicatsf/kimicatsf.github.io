@@ -131,4 +131,4 @@ async function test(page) {
     'Keyboard, half brake, analog stick and both triggers, pause, reset and saved mobile settings passed.',
   );
 }
-await visit(test, { file: 'coast.html' });
+await visit(test, { file: 'race.html' });

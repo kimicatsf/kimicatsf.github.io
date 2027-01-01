@@ -1,6 +1,23 @@
 # Coast Circuit studio
 
-The game uses static files. Use a loopback HTTP server from the repository root. Development tools are only needed to change the art, rebuild the library bundle or run tests.
+## Play or build
+
+Start `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and visit [race.html](http://127.0.0.1:8000/race.html). GitHub Pages serves the same static files. The game needs no development dependencies to play. Read the [driver’s guide](../../coast/README.md) and [art credits](../../coast/CREDITS.md).
+
+Run these commands from the root after editing the game.
+
+```sh
+npm ci --prefix tools/coast
+node tools/coast/bundle.mjs
+node tools/coast/bundle.mjs --check
+node --test tests/*.test.*
+```
+
+Edit the source modules in `coast/` and the styles under `coast/ui/`. The bundle command joins the JavaScript and CSS, inserts a content version for every asset and updates the two URLs in `race.html`. Keep that page and the generated `coast/site/code.js` and `coast/site/style.css` in the same commit. The game loads just one tier of the car and texture maps. Time Trial opponents load on demand. The visible progress bar combines completed transfers and scene preparation.
+
+With a local Chrome installation, run `CHANNEL=chrome node tools/coast/house.mjs` to follow the site links, play an old shared GP77 link, and try both fallback routes. `CHANNEL=chrome node tools/coast/warmup.mjs` tests acceleration, braking and sound. The harness intercepts requests with Playwright and uses the checkout as a static server. Use `BROWSER=webkit` or `BROWSER=firefox` for the Playwright builds of those browsers. Install test browsers with the local Playwright CLI if needed.
+
+For a desktop copy, run `node tools/coast/pack.mjs /tmp/Play.html` with a new output path. Open the resulting file directly. It holds both tiers, the same simulation, audio worklet, art and licenses. The logo and links to the website open externally when chosen. Verify the exact file with `CHANNEL=chrome node tools/coast/offline.mjs /tmp/Play.html` and optionally pass an original lap card PNG as the next argument. This checks startup, sound, local playback, challenge selection, racing, replay and photography with external requests blocked and counted. To update the 1200 × 630 sharing photograph, run `CHANNEL=chrome node tools/coast/share.mjs`.
 
 ## Vehicle
 

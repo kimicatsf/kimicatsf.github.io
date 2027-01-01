@@ -122,4 +122,4 @@ async function check(page) {
   assert.equal(await g(() => window.club.drive.venue.stage.renderer.getContext().getError()), 0);
   console.log({ quality, wide, normal, depth, restored });
 }
-await visit(check, { file: 'coast.html', width: 1280, height: 720 });
+await visit(check, { file: 'race.html', width: 1280, height: 720 });

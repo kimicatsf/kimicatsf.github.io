@@ -264,7 +264,7 @@ test('the wheel, speedometer and race stats agree across units and gear changes'
 });
 
 test('the static page loads every game module once and bundles its renderer dependencies', () => {
-  const html = text('race.html');
+  const html = text('race-arcade.html');
   const scripts = Array.from(html.matchAll(/<script src="(gp\/[^"?]+)(?:\?[^"]*)?" defer>/g), (m) => m[1]);
   const files = fs
     .readdirSync(path.resolve(__dirname, '../gp'))

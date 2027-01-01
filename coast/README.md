@@ -1,0 +1,51 @@
+# Kimi Coast Circuit
+
+[Race No. 77](../race.html) through a San Francisco drawn on Kimi’s cheek. Press **Start Sprint** or Enter. Hold the throttle while the red lights come on. The grid holds your car until the lights go out. Tap left through the first bend. Start braking in a straight line on the approach to Fort Point, ease off as you turn right and add power as you straighten the wheel.
+
+## Driving
+
+| Action | Keyboard | Standard controller |
+| --- | --- | --- |
+| Accelerate | W or ↑ | Right trigger |
+| Brake | S or ↓ | Left trigger |
+| Steer | A and D or ← and → | Left stick or D-pad |
+| Handbrake | Space | A |
+| Select reverse or drive after stopping | R | Y |
+| Shift down or up | Q or E | Left or right bumper |
+| Look left, right or back | Z, X or B | Right stick or B |
+| Change view | C | X |
+| Return to the road | Backspace | View |
+| Pause | Esc or P | Menu |
+
+Open **Controls → Test inputs** to check a controller. On a touchscreen, drag sideways on the steering pad, hold either pedal and slide down to reduce pressure. Slide across to swap pedals. In a race, L toggles the guide and V cycles the instruments. M mutes sound and F toggles full screen where supported.
+
+The guide shows the line and where to brake. It leaves both pedals and steering in your hands. For help, turn on **Settings → Driving → Brake coach**. Assisted times have a separate record. You can also change steering sensitivity, shift manually, or disable anti-lock braking, traction control and stability control. The clutch is automatic. Returning to the road costs time and invalidates a Time Trial or Nine Lives run.
+
+## The route
+
+The course measures 4.113 km in plan. Its 3.212 km of asphalt runs along [the two ink strokes](../assets/kimi-cheek-tile.svg). A 901 m loose road carries the car around the headlands and joins the open ends. Click the small map on the title screen to compare it with the original art. The landmarks and hills have been rearranged for this fictional course.
+
+The third timing sector measures the full gravel stretch. Do most of your braking before the surface changes. Each tire crosses the seam separately. Steering hard while braking leaves less grip for either job. A racing line swept by other cars can stop you sooner than an untouched strip beside it. Watch for loose material just outside that line.
+
+## Find a race
+
+- **Sprint** puts you sixth on the grid for one lap. **Grand Prix** gives seven cars three laps on the same tires. Both have Rookie, Club and Pro grids.
+- **Nine Lives** divides the lap into nine timed runs. Try *The missing stripe* to rehearse the gravel entry. Earn medals with clean finishes.
+- **Time Trial** lets you chase Sunny, Kiki Dee, Oscar, your own best or a visiting ghost. A negative gap means you’re ahead at the same point on the road.
+- **Free Drive** leaves the course to you. Stop at the Ferry Building and check the clock. Back in the Garage, turn the car around, look inside and try petting the co-driver.
+
+After a run, open **Lap data** to compare speed, pedals and steering, or **Replay** to follow a pass from another car. Open **Photo mode** from a pause or replay. The camera can expose moving wheels over a shutter interval or freeze a moment. It saves a PNG on your device.
+
+Finish a clean Time Trial and open **Lap cards** to save your run as a picture. Send the original PNG as a file. A screenshot or an app that recompresses it loses the recording. Drop a friend’s file on the title screen or open it in **Events → Lap cards**. The game repeats the commands to measure the time before offering a race. It sends nothing to a leaderboard. Settings, records, unlocks and best runs live in browser storage when available.
+
+## How the car works
+
+No. 77 is a fictional 1,260 kg all-wheel-drive coupe. Steering, throttle and brake commands are sampled 120 times a second. Each sample advances the body and wheels in three smaller steps. Gravity, spring and damper forces, wheel spin, tire slip, aerodynamic loads, engine torque, gearing, differentials and brakes determine the path. The opponents drive the same vehicle model. The track guide and the replay cameras never place the player on a prescribed path.
+
+Tire grip depends on load, combined braking and cornering, heat, wear, material and the surface beneath each wheel. The model approximates these effects with selected parameters. It has no measured tire data for a real car. The physical road and gravel response are shared across the four lighting choices. Fog changes visibility. It doesn’t make the pavement wet.
+
+## Browser and files
+
+Use a current browser with hardware acceleration and WebGL 2. **Settings → Display** includes Lite graphics, units and reduced motion. Sound starts after an interaction. Settings has an information button on the title screen for the family story, the [earlier Grand Prix](../race-arcade.html) and the [classic race](../race-classic.html).
+
+The website uses a static HTTP server. For direct opening from disk, use the portable edition. See the [studio instructions](../tools/coast/README.md) for building and verification, and the [credits](CREDITS.md) for the software, lettering, textures and audio.

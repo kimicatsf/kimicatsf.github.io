@@ -21,8 +21,8 @@ export function sizeButton() {
     ? button('full', isFull() ? 'small' : 'full', isFull() ? 'Exit full screen (F)' : 'Full screen (F)')
     : '';
 }
-export function utilities(p, settings = true) {
-  return `<nav class="tools" aria-label="Options">${muteButton(p)}${settings ? button('settings', 'tune', 'Settings') : ''}${sizeButton()}</nav>`;
+export function utilities(p, settings = true, extra = '') {
+  return `<nav class="tools" aria-label="Options">${extra}${muteButton(p)}${settings ? button('settings', 'tune', 'Settings') : ''}${sizeButton()}</nav>`;
 }
 export function homeHints(g) {
   const mobile = g.device === 'touch',

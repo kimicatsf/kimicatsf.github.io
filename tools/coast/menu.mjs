@@ -1,7 +1,7 @@
 export const ready = () => window.club.load >= 1 || window.club.failed;
 export async function open(page) {
   await page.evaluate(async () => {
-    window.club = (await import('/coast/main.mjs')).game;
+    window.club = (await import(document.querySelector('#circuit-app').src)).game;
   });
 }
 export async function action(page, which) {

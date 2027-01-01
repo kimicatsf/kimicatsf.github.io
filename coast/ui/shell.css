@@ -4,6 +4,7 @@
 @import './atlas.css';
 @import './garage.css';
 @import './book.css';
+@import './about.css';
 @import './manual.css';
 @import './track.css';
 @import './podium.css';
@@ -158,13 +159,29 @@ body {
 .screen {
   pointer-events: auto;
 }
+#unavailable a,
+noscript a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--honey);
+  padding: 0.55em 0;
+}
+#unavailable p,
+noscript p {
+  max-width: 33rem;
+  line-height: 1.5;
+  margin: 1em 0;
+}
+#unavailable,
 noscript {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
   padding: 24px;
-  background: rgb(29 25 24/0.8);
+  overflow: auto;
+  align-content: safe center;
+  background: rgb(29 25 24/0.88);
 }
 button,
 input,

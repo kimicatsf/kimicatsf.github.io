@@ -1,5 +1,45 @@
-export const media = (name) =>
-  globalThis.COAST_MEDIA?.[name] ?? new URL('../media/' + name, import.meta.url).href;
+/* global COAST_ASSETS */
+// Native imports during development, a version per asset for GitHub Pages,
+// and lazy object URLs for the offline copy. Only the selected texture set
+// and coupe are requested. Compute transfer progress before decoding.
+const files = typeof COAST_ASSETS === 'undefined' ? {} : COAST_ASSETS;
+export function media(name) {
+  const offline = globalThis.COAST_MEDIA?.[name];
+  if (offline) return offline;
+  const tag = files[name]?.[0];
+  return new URL('../media/' + name + (tag ? '?v=' + tag : ''), import.meta.url).href;
+}
+export function observeTransfer(compact, notify) {
+  if (
+    globalThis.COAST_MEDIA ||
+    !globalThis.PerformanceObserver ||
+    !globalThis.PerformanceObserver.supportedEntryTypes?.includes('resource')
+  )
+    return null;
+  const waiting = new Map();
+  let total = 0,
+    loaded = 0;
+  for (const [name, [, size]] of Object.entries(files)) {
+    if (['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)) continue;
+    if (compact ? files['compact/' + name] : name.startsWith('compact/')) continue;
+    waiting.set(media(name), size);
+    total += size;
+  }
+  if (!total) return null;
+  const observer = new globalThis.PerformanceObserver((list) => {
+    let changed = false;
+    for (const e of list.getEntries()) {
+      const size = waiting.get(e.name);
+      if (!size) continue;
+      loaded += size;
+      waiting.delete(e.name);
+      changed = true;
+    }
+    if (changed) notify(loaded / total);
+  });
+  observer.observe({ type: 'resource', buffered: true });
+  return observer;
+}
 
 // Compressed bytes are part of the asset so embedded and HTTP builds
 // exercise the same decoder and the same corruption checks.

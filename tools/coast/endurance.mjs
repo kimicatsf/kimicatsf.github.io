@@ -141,7 +141,7 @@ async function trial(page) {
   assert.equal(end.err, 0);
 }
 await visit(trial, {
-  file: 'coast.html',
+  file: 'race.html',
   width: Number(process.env.W) || 1920,
   height: Number(process.env.H) || 1080,
 });

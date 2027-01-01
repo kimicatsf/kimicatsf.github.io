@@ -58,4 +58,4 @@ async function record(page) {
     }
   }
 }
-await visit(record, { file: 'coast.html', width: options.width, height: options.height });
+await visit(record, { file: 'race.html', width: options.width, height: options.height });

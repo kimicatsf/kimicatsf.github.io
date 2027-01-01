@@ -8,7 +8,7 @@ import {
   CAMERA_NAMES,
   SEATS,
 } from '../core/options.mjs';
-import { back, icon, link } from './kit.mjs';
+import { back, button, icon, link } from './kit.mjs';
 import { utilities } from './home.mjs';
 
 const pages = [
@@ -107,7 +107,9 @@ export function navTabs(list, id, code) {
  </nav>`;
 }
 export function head(g, title) {
-  return `<header class="bar">${back()}<h2>${title}</h2>${utilities(g.p, false)}</header>`;
+  const about =
+    title === 'Settings' && !g.session ? button('about', 'info', 'About the game and earlier races') : '';
+  return `<header class="bar">${back()}<h2>${title}</h2>${utilities(g.p, false, about)}</header>`;
 }
 function range(p, k, label, note) {
   const percent = settingName(k, p);

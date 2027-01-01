@@ -97,4 +97,4 @@ async function test(page) {
     'second target. Selection saved.',
   );
 }
-await visit(test, { file: 'coast.html' });
+await visit(test, { file: 'race.html' });

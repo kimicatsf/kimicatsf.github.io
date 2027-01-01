@@ -143,4 +143,4 @@ async function verify(page) {
   assert.equal(result.time, t);
 }
 
-await visit(verify, { file: 'coast.html', width: 1320, height: 780 });
+await visit(verify, { file: 'race.html', width: 1320, height: 780 });
