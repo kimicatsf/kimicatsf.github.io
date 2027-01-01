@@ -10,6 +10,8 @@ import { connectSprays } from '../coast/world/growth.mjs';
 import { ContactPrint } from '../coast/world/shade.mjs';
 import { roof } from '../coast/world/ridge.mjs';
 import { habitat, STRIDE } from '../coast/world/habitat.mjs';
+import { coastline } from '../coast/world/shore.mjs';
+import { ledges } from '../tools/coast/garden/substrate.mjs';
 import { clears } from '../tools/coast/garden/clearance.mjs';
 
 const file = (name) => gunzipSync(readFileSync(new URL('../coast/media/' + name + '.bin', import.meta.url)));
@@ -24,6 +26,12 @@ test('no branch, card or stem hangs into the car and camera envelope', () => {
     assert.ok(p.y > 2 && p.y <= lid.at(p.x, p.z) + 0.061, 'exposed stem at ' + p.x + ' ' + p.z);
     assert.ok(clears(road, models, p, 0.82, 4.68), 'road crossed at ' + p.x + ' ' + p.z);
   }
+});
+test('no trunk starts beneath a large outcrop at any level of detail', async () => {
+  const road = new Circuit(),
+    terrain = decodeTerrain(file('headlands'));
+  const sample = ledges(coastline(road, terrain), await unpack(file('outcrops')));
+  for (const { x, y, z } of plants) assert.ok(sample(x, z, y) - y < 1.2, 'rock at ' + x + ' ' + z);
 });
 test('each detailed specimen can continuously reach its second silhouette', () => {
   connectSprays(models);

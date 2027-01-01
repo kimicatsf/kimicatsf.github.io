@@ -6,6 +6,8 @@ import { decodeTerrain } from '../../../coast/world/height.mjs';
 import { unpack } from '../../../coast/world/parcels.mjs';
 import { FIELD, decodePlants } from '../../../coast/world/planting.mjs';
 import { media } from './ink.mjs';
+import { coastline } from '../../../coast/world/shore.mjs';
+import { ledges, transplant } from './substrate.mjs';
 import { clears } from './clearance.mjs';
 import { planting } from './planting.mjs';
 
@@ -14,6 +16,8 @@ const land = decodeTerrain(load('headlands')),
   road = new Circuit();
 const models = await unpack(load('garden'));
 const plan = planting(road, land);
+const at = ledges(coastline(road, land), await unpack(load('outcrops')));
+console.log('Outcrop clearance', transplant(plan, road, land, at));
 function record(p) {
   const buf = Buffer.alloc(FIELD);
   const values = [
@@ -38,6 +42,7 @@ function record(p) {
 const result = [];
 let changed = 0;
 for (const p of plan) {
+  if (p.gap) continue;
   let found = false;
   for (const scale of [1, 0.829]) {
     if (found) break;
