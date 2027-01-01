@@ -22,7 +22,7 @@ attribute vec4 finish;
 attribute vec4 surface;
 varying vec3 wp;
 varying vec4 axis;
-varying vec4 base;
+centroid varying vec4 base;
 mat2 rot(float a){float c=cos(a), s=sin(a);return mat2(c,s,-s,c);}
 void main(){
   vec3 v=position;
@@ -122,7 +122,7 @@ const fragment = /*glsl*/ `
 ${lighting}
 varying vec3 wp;
 varying vec4 axis;
-varying vec4 base;
+centroid varying vec4 base;
 uniform sampler2D cloth;
 #endif
 void main(){
@@ -130,10 +130,13 @@ void main(){
  vec3 n=normalize(axis.xyz);
  vec3 v=normalize(cameraPosition-wp);
  float shaded=visibility(wp,n);
- float ao=axis.w;
+ float ao=clamp(axis.w,0.,1.);
  float slot=base.w;
  float sunward=max(0.,dot(n,sun));
- vec3 clothColour=base.rgb;
+ // A pixel centre can be outside a subpixel triangle at MSAA edges.
+ // Interpolate on the covered portion and bound the albedo before
+ // computing fabric transmission, which takes its square root.
+ vec3 clothColour=clamp(base.rgb,0.,1.);
  vec3 light=ambient(n)*ao*1.04+sunColor*sunward*shaded;
  vec3 c=clothColour*light;
  float rim=pow5(1.-abs(dot(v,n)));
@@ -149,11 +152,11 @@ void main(){
    }else{
      float weave=texture2D(cloth,wp.xy*5.29+wp.zy*3.32).r-.69;
      c*=1.+weave*.245;
-     c+=sunColor*shaded*(.13+.87*rim)*.071*sqrt(base.rgb)*(.27+.73*sunward);
+     c+=sunColor*shaded*(.13+.87*rim)*.071*sqrt(clothColour)*(.27+.73*sunward);
    }
  }
  // Fill from the light passing through the linen roof.
- c+=base.rgb*vec3(.079,.061,.045)*ao;
+ c+=clothColour*vec3(.079,.061,.045)*ao;
  c+=ao*lanterns(wp,n,v,clothColour,vec3(.026),slot>5.5?.434:.804);
  gl_FragColor=vec4(atmosphere(c,wp),0.);
  #else

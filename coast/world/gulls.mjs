@@ -18,7 +18,7 @@ attribute vec4 cycle;
 attribute vec4 joints;
 attribute vec4 posture;
 varying vec3 wp;
-varying vec3 albedo;
+centroid varying vec3 albedo;
 varying vec3 norm;
 varying float flight;
 mat2 rot(float angle){
@@ -108,15 +108,16 @@ const fragment = /*glsl*/ `
 #ifndef SHADOW
 ${lighting}
 varying vec3 wp;
-varying vec3 albedo;
+centroid varying vec3 albedo;
 varying vec3 norm;
 varying float flight;
 #endif
 void main(){
  #ifndef SHADOW
  vec3 dp=cross(dFdx(wp),dFdy(wp));
- vec3 n=normalize(flight>.51?dp:norm);
- vec3 base=albedo;
+ vec3 n=normalize(flight>.51&&dot(dp,dp)>1.e-20?dp:norm);
+ // Tiny feather triangles need a covered sample for transmission.
+ vec3 base=clamp(albedo,0.,1.);
  float lit=visibility(wp,n);
  float transmission=0.;
  if(flight>.51){
