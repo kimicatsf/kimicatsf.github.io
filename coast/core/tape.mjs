@@ -63,6 +63,7 @@ function state(r) {
   const order = r.order.map((row) => r.reports.indexOf(row));
   return {
     surface: r.sweep.checkpoint(),
+    marks: r.transfer.checkpoint(),
     cars: structuredClone({
       ticks,
       pack,
@@ -80,6 +81,7 @@ function state(r) {
 }
 function restore(r, stamp) {
   r.sweep.restore(stamp.surface);
+  r.transfer.restore(stamp.marks);
   const { reports, order, drivers, ...live } = structuredClone(stamp.cars);
   Object.assign(r, live);
   r.player = r.pack[0];

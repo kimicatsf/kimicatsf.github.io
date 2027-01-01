@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { bed, Ruts } from './loam.mjs';
+import { contactPrint, Imprint } from './imprint.mjs';
 import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { unit } from './stage.mjs';
@@ -28,6 +29,7 @@ void main(){
 const fragment = /* glsl */ `
 ${lighting}
 ${extinction}
+${contactPrint}
 uniform sampler2D bitumen;
 uniform sampler2D stone;
 uniform sampler2D coarse;
@@ -206,6 +208,19 @@ void main(){
     ao*=mix(1.,g.occluded,dirt);
     nm=normalize(nm+side*(g.rim*dirt));
   }
+  // Small grooves carry a little dirt away from the unpaved section.
+  // A sliding tire can print a dark band on top of existing paint.
+  if(range<147.&&sand<.999&&lightPass<.5){
+    float dry=readMarks(s,d)*(1.-smoothstep(77.,147.,range))*(1.-sand);
+    float deposit=max(0.,dry);
+    float dust=max(0.,-dry);
+    float teeth=clamp(1.04+.52*y+.75*scrape.x+.44*stones.x,.47,1.16);
+    float stripe=sat(deposit*teeth);
+    base=mix(base,vec3(.017,.014,.015)*(.92+breakup.x*.7),stripe*.92);
+    base=mix(base,vec3(.239,.162,.095),sat(dust*(teeth+.97*stones.y+.433*blotch)));
+    rough=mix(rough,.473,.75*deposit);
+    rough=mix(rough,.92,dust);
+  }
   // Diffuse contact and gravel accumulation at the base of the wall.
   // The true edge is wider than the paint at the pit wall and hairpin.
   float clearance=tangent.z-a;
@@ -365,6 +380,7 @@ export function pavement(road, profile) {
 export function pave(stage, road, profile) {
   const { maps } = stage;
   const ruts = new Ruts(road);
+  const imprint = new Imprint(road);
   const uniforms = {
     ...stage.uniforms,
     bitumen: unit(maps.asphalt),
@@ -376,6 +392,8 @@ export function pave(stage, road, profile) {
     cleared: unit(ruts.map),
     roots: unit(ruts.cover),
     strip: unit(ruts.layout),
+    marks: unit(imprint.map),
+    printLayout: unit(imprint.layout),
     startStation: unit(START),
     lapLength: unit(road.length),
     showGuide: unit(0),
@@ -390,5 +408,5 @@ export function pave(stage, road, profile) {
     root.add(mesh);
   }
   stage.scene.add(root);
-  return { material, root, uniforms, ruts };
+  return { material, root, uniforms, ruts, imprint };
 }

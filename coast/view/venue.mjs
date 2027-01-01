@@ -151,6 +151,7 @@ export class Venue {
     fleet.ghost(session.ghost);
     this.crowd.race = session.race;
     floor.ruts.sync(session.race.sweep);
+    floor.imprint.sync(session.race.transfer);
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
     this.clouds.time = this.fragments.time = time;

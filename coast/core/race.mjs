@@ -1,5 +1,6 @@
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
+import { Transfer } from './transfer.mjs';
 import { Sweep } from './sweep.mjs';
 import { RATE, DT, step } from './step.mjs';
 import { timingLoops, rank, Transponder } from './timing.mjs';
@@ -69,6 +70,7 @@ export class Race {
   constructor(road, options = {}) {
     this.road = road;
     this.sweep = new Sweep(road);
+    this.transfer = new Transfer(road);
     this.mode = options.mode ?? 'sprint';
     const event = EVENTS[this.mode];
     if (!event) throw Error('Unknown event');
@@ -188,6 +190,7 @@ export class Race {
     for (let i = 0; i < pack.length; i++) {
       const c = pack[i];
       condition(c);
+      if (!c.staged && !c.ghost) for (const wheel of c.wheels) this.transfer.contact(wheel);
       const split = reports[i].sample(c, tick);
       if (!split) continue;
       const finish = !!reports[i].finish;
