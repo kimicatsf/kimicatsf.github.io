@@ -5,6 +5,7 @@ import * as T from '../vendor/engine.mjs';
 import { randomStream, smooth, mix, sat, TAU } from '../core/math.mjs';
 import { noise } from './noise.mjs';
 import { eachView, Stream, shaderPair } from '../view/instances.mjs';
+import { projectors } from '../view/projectors.mjs';
 import { lighting } from '../view/light.mjs';
 import { unit } from '../view/stage.mjs';
 
@@ -220,6 +221,7 @@ void main(){
 const fs = /*glsl*/ `
 #ifndef SHADOW
 ${lighting}
+${projectors}
 uniform sampler2D flecks;
 varying vec3 wp;
 varying vec3 wall;
@@ -234,6 +236,7 @@ void main(){
     float ao=.272+.689*tone.w;
     n=normalize(n+vec3(fleck.r,.1*fleck.b,fleck.g)*.89);
     vec3 c=groundLight(tone.rgb*clamp(1.+fleck.g*1.52,.42,1.46),.818,ao,n,normalize(cameraPosition-wp),visibility(wp,n));
+    if(skyLight.y>.5)c+=tone.rgb*ao*runningLights(wp,n,.0)*.74;
     gl_FragColor=vec4(atmosphere(c,wp),0.);
   #else
     gl_FragColor=vec4(1.);

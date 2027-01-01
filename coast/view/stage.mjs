@@ -1,6 +1,7 @@
 import * as T from '../vendor/engine.mjs';
 import { air } from './light.mjs';
 import { setSky, advectSky } from './weather.mjs';
+import { Headlights } from './projectors.mjs';
 import { Film } from './post.mjs';
 
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -176,6 +177,7 @@ export class Stage {
     this.setQuality(quality);
     this.prepare = [];
     this.auxiliary = [];
+    this.headlights = new Headlights(this);
     this.count = 0;
   }
   climate(key) {

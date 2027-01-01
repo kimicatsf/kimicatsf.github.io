@@ -1,3 +1,4 @@
+import { projectors } from '../view/projectors.mjs';
 import { lighting } from '../view/light.mjs';
 import { naturalRock } from './earth.mjs';
 
@@ -39,6 +40,7 @@ export const stoneFragment = /* glsl */ `
 void main(){gl_FragColor=vec4(1.);}
 #else
 ${lighting}
+${projectors}
 ${naturalRock}
 varying vec3 wp;
 varying vec4 plane;
@@ -127,6 +129,7 @@ void main(){
  base*=1.-.693*damp;
  float glint=mix(roughness,.278,damp*.938);
  vec3 c=groundLight(base,glint,ao,bump,v,shade);
+ if(skyLight.y>.5&&d<163.)c+=base*ao*runningLights(wp,bump,.0)*.888;
  gl_FragColor=vec4(atmosphere(c,wp),0.);
 }
 #endif

@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
+import { projectors } from '../view/projectors.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
 import { Scoreboard } from './board.mjs';
@@ -45,6 +46,7 @@ void main(){
 
 const fragment = /* glsl */ `
 ${lighting}
+${projectors}
 ${roomView}
 ${striping}
 uniform highp sampler2DArray substrates;
@@ -168,6 +170,10 @@ void main(){
     float diode=1.-smoothstep(.377,.511,length(fract(st*dim)-.5));
     float resolved=1.-smoothstep(.119,.544,max(d.x,d.y));
     c+=texture2D(classification,st).rgb*mix(2.615,4.1*diode,resolved);
+  }
+  if(skyLight.y>.5&&range<154.){
+    float returnAmount=style>47.5?.091:.01;
+    c+=base*ao*runningLights(wp,nm,returnAmount)*(.559-.24*metal);
   }
   c+=energy*(style>47.5?base:albedo.rgb);
   gl_FragColor=vec4(atmosphere(c,wp),0.);

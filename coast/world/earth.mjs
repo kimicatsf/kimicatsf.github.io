@@ -1,4 +1,5 @@
 import { readShade } from './shade.mjs';
+import { projectors } from '../view/projectors.mjs';
 import { lighting } from '../view/light.mjs';
 
 export const earthVertex = /* glsl */ `
@@ -55,6 +56,7 @@ vec3 rocks(vec3 p,vec3 n,vec3 v,float moisture,float cavity,vec4 r,float shade){
 
 export const earthFragment = /* glsl */ `
 ${lighting}
+${projectors}
 ${naturalRock}
 ${readShade}
 varying vec3 wp;
@@ -103,6 +105,7 @@ void main(){
       c=mix(grass,rocks(wp,n,v,bare,ao,r,shade),cliff);
     }
   }
+  if(skyLight.y>.5&&distance(wp,cameraPosition)<158.)c+=vegetation*ao*runningLights(wp,n,.0);
   gl_FragColor=vec4(atmosphere(c,wp),0.);
 }
 `;

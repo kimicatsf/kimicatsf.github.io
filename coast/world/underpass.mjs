@@ -1,6 +1,7 @@
 // Geometry and photometry use the same two continuous rows of lamps.
 // The longitudinal coordinate follows the closed centreline. The local
 // cross-section is lateral distance and height above the crown in metres.
+import { projectors } from '../view/projectors.mjs';
 export const PORTALS = [2425, 2615];
 export const RADIUS = 11.18,
   RISE = 7.54,
@@ -70,14 +71,12 @@ vec3 coverLight(vec3 base,float rough,vec3 specular,float ao,vec3 n,vec3 v,
 `;
 
 export const wash = /* glsl */ `
-uniform vec4 footprint[8];
-uniform vec4 beams[8];
-uniform vec4 optics[8];
-uniform int bodies;
+${projectors}
 // Projector cut-off and soft paired spots. The chassis heading and
 // pitch come from the interpolated pose, so the beam follows heave,
 // dive, reverse turns and drifting across the side wall.
 vec3 movingLights(vec3 p,vec3 n) {
+ if(skyLight.y>.5)return runningLights(p,n,0.);
  vec3 light=vec3(0.);
  for(int i=0;i<8;i++){
   if(i>=bodies)break;

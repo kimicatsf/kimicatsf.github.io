@@ -4,6 +4,7 @@ import { contactPrint, Imprint } from './imprint.mjs';
 import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { unit } from './stage.mjs';
+import { projector } from './projectors.mjs';
 import { boundary, occlusion } from '../world/kerbside.mjs';
 import { START } from '../core/route.mjs';
 import { fluorescent, wash } from '../world/underpass.mjs';
@@ -236,7 +237,11 @@ void main(){
   if(spill>.001){
     vec3 interior=coverLight(base,max(.296,rough*.68),vec3(.044),ao,nm,v,vec3(s,d,.0),along);
     outCol=mix(outCol,interior,indoor);
-    outCol+=base*ao*movingLights(wp,nm)*spill;
+    if(skyLight.y<.5)outCol+=base*ao*movingLights(wp,nm)*spill;
+  }
+  if(skyLight.y>.5&&range<211.){
+    float beads=(1.-sand)*sat((prime+gold)*scuff)*.057;
+    outCol+=base*ao*runningLights(wp,nm,beads)*mix(1.,.653,sand);
   }
   if(activePipes>.0&&range<98.){
     for(int i=0;i<8;i++){
@@ -422,6 +427,7 @@ export function pave(stage, road, profile) {
   for (const geometry of pavement(road, profile)) {
     const mesh = new T.Mesh(geometry, material);
     mesh.layers.set(1);
+    mesh.layers.enable(projector.layer);
     root.add(mesh);
   }
   stage.scene.add(root);

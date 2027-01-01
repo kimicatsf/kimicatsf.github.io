@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { projectors } from '../view/projectors.mjs';
 import { lighting } from '../view/light.mjs';
 import { unit } from '../view/stage.mjs';
 import { shaderPair } from '../view/instances.mjs';
@@ -80,6 +81,7 @@ vec3 foliage(vec3 albedo,vec3 n,vec3 v,float ao,float light,float translucence){
 `;
 const treeFragment = /*glsl*/ `
 ${lighting}
+${projectors}
 ${dissolve}
 ${leafLighting}
 uniform highp sampler2DArray sprays;
@@ -133,6 +135,7 @@ void main(){
    color=diffuse(tint,ao,n,shade);
    color+=sunColor*ggx(vec3(.027),.82,n,v)*sat(dot(n,sun))*shade;
   }
+  if(skyLight.y>.5&&distance(wp,cameraPosition)<132.)color+=tint*ao*runningLights(wp,n,.0)*.72;
   gl_FragColor=vec4(atmosphere(color,wp),0.);
   #endif
 }
@@ -168,6 +171,7 @@ void main(){
 `;
 const groveFragment = /*glsl*/ `
 ${lighting}
+${projectors}
 ${dissolve}
 ${leafLighting}
 uniform sampler2D canopy;

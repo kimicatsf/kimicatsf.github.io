@@ -9,6 +9,7 @@ const js = await build({
     contents: `export * as T from '../../coast/vendor/engine.mjs';
  export {Film} from '../../coast/view/post.mjs';
  export {shell} from '../../coast/view/airlight.mjs';
+ export {Headlights,projectors,projector} from '../../coast/view/projectors.mjs';
  export {banks} from '../../coast/view/marine.mjs';`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
   },
@@ -213,9 +214,55 @@ function room([w, h, quality]) {
     lit[8] > 0 &&
     empty.every((v) => v === 0) &&
     lit.every((v, i) => v >= 0 && v <= 1 && (i % 8 === 0 || v >= lit[i - 1]) && (i < 8 || v <= lit[i - 8]));
+  // Check independent sources, a completely blacked-out beam behind a
+  // wall and a partial shadow on a road target 22 m ahead.
+  const { Headlights, projectors, projector } = window.coast;
+  const rows = () => Array.from({ length: 8 }, () => new T.Vector4());
+  const sources = {
+    skyLight: v(new T.Vector3(0, 1, 0)),
+    bodies: v(1),
+    footprint: v(rows()),
+    optics: v(rows()),
+    beams: v(rows()),
+  };
+  sources.footprint.value[0].set(0, 0, 1, 0);
+  sources.optics.value[0].set(1, 1, 1, 1);
+  sources.beams.value[0].set(0.617, 0, 1, 1);
+  const dark = new T.Scene(),
+    stage = {
+      scene: dark,
+      depthMat: new T.MeshDepthMaterial({ side: T.DoubleSide }),
+      origin: new T.Vector3(),
+      auxiliary: [],
+      renderer,
+      quality,
+      uniforms: sources,
+    };
+  const beams = new Headlights(stage);
+  const gate = new T.Mesh(new T.PlaneGeometry(6, 3), finish);
+  gate.rotation.y = Math.PI / 2;
+  gate.layers.set(projector.layer);
+  dark.add(gate);
+  const plate = new T.ShaderMaterial({
+    uniforms: sources,
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:
+      projectors +
+      '\n void main(){ vec3 c=runningLights(vec3(22.,0.,0.),vec3(0.,1.,0.),0.);gl_FragColor=vec4(c,1.);}',
+  });
+  const reading = (z, left = 1, right = 1) => {
+    gate.position.set(12, 1, z);
+    sources.optics.value[0].set(left, right, 1, 1);
+    beams.draw();
+    film.quad.material = plate;
+    renderer.setRenderTarget(film.frame);
+    renderer.render(film.quad, film.eye);
+    return samplePixel(film.frame, 3, 3)[0];
+  };
+  const power = [reading(16), reading(16, 0), reading(16, 1, 0), reading(0), reading(3), reading(-3)];
   const clean = renderer.getContext().getError() === 0;
   renderer.dispose();
-  return { plane, joint, airError, fieldError, solar, bankError, consistent, clean };
+  return { plane, joint, airError, fieldError, solar, bankError, consistent, power, clean };
 }
 for (const type of [chromium, firefox, webkit]) {
   const options =
@@ -247,6 +294,11 @@ for (const type of [chromium, firefox, webkit]) {
       assert.equal(result.solar[3], 0);
       assert.ok(result.bankError < 0.001);
       assert.ok(result.consistent);
+      const [pair, left, right, dark, one, two] = result.power;
+      assert.ok(pair > 0.1 && left > 0 && right > 0 && dark < 0.001);
+      assert.ok(Math.abs(left + right - pair) < 0.002);
+      assert.ok(Math.abs(one + two - pair) < 0.009);
+      assert.ok(one > 0 && two > 0);
       const { plane, joint } = result;
       assert.ok(Math.max(...plane) < 0.012);
       assert.ok(joint[0] > 0.22 && joint[0] < 0.57);

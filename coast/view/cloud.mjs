@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { layers, unit } from './stage.mjs';
 import { Stream } from './instances.mjs';
 import { extinction, Veil, variation } from './veil.mjs';
+import { projectors } from './projectors.mjs';
 import { lighting } from './light.mjs';
 import { Eddies } from './emission.mjs';
 
@@ -47,6 +48,7 @@ void main(){
 
 const fragmentShader = /* glsl */ `
 ${lighting}
+${projectors}
 ${extinction}
 uniform highp sampler3D fleck;
 uniform highp sampler2DArray densityMap;
@@ -96,6 +98,10 @@ void main(){
   vec3 ambientAir=vec3(.263,.307,.385)*upLight*fill*skyFill;
   float through=.082+.918*exp(-.87*blocking);
   vec3 energy=ambientAir+sunColor*(phase*sunlit*(.034+.379*scattered)*through);
+  if(skyLight.y>.5){
+    vec3 spill=runningLights(point,vec3(0.,1.,0.),.012);
+    energy+=spill*(.088+.104*tr)*through;
+  }
   vec3 color=atmosphere(energy*pigment,point);
   gl_FragColor=vec4(color,opacity);
 }

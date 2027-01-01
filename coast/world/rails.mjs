@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { lineWork } from '../view/fine.mjs';
 import { unit } from '../view/stage.mjs';
 import { air, lighting } from '../view/light.mjs';
+import { projector } from '../view/projectors.mjs';
 import { wash } from './underpass.mjs';
 import { kerbMeshes } from './rail-geometry.mjs';
 
@@ -43,7 +44,9 @@ void main(){
   float ao=frame.w;
   float shade=visibility(wp,n);
   if(lightPass>.5){
-    gl_FragColor=vec4(atmosphere(diffuse(color,ao,n,1.),wp),0.);
+    vec3 shadePass=diffuse(color,ao,n,shade);
+    if(skyLight.y>.5&&distance(wp,cameraPosition)<136.)shadePass+=color*ao*runningLights(wp,n,0.);
+    gl_FragColor=vec4(atmosphere(shadePass,wp),0.);
     return;
   }
   float s=st.x,h=st.y;
@@ -122,6 +125,11 @@ void main(){
     vec3 lamps=mix(vec3(.101,.134,.163),vec3(.176,.135,.091),smoothstep(-.2,.2,n.z));
     c=mix(c,(lamps+movingLights(wp,n))*color*ao,cover);
   }
+  if(skyLight.y>.5&&kind<7.5&&distance(wp,cameraPosition)<193.){
+    float reflector=kind>4.5&&kind<5.5?3.12:.035;
+    c+=color*ao*runningLights(wp,surface,reflector);
+    glint*=.19;
+  }
   c+=glint*base;
   gl_FragColor=vec4(atmosphere(c,wp),0.);
 }`;
@@ -148,7 +156,7 @@ void shadeLine(){
   vec3 n=normalize(frame.xyz);
   float shine=abs(dot(n,sun));
   float gap=distance(cameraPosition,wp);
-  vec3 strandColor=mix(vec3(.058,.053,.052),vec3(.43,.34,.245),shine*(.68+.28*cable));
+  vec3 strandColor=skyFill*mix(vec3(.058,.053,.052),vec3(.43,.34,.245),shine*(.68+.28*cable));
   gl_FragColor=vec4(atmosphere(strandColor,wp),alpha*.86*(1.-smoothstep(88.,324.,gap)));
 }`;
 export function rails(stage, road) {
@@ -164,6 +172,7 @@ export function rails(stage, road) {
   const tiles = kerbMeshes(road).map(({ metal, weave }) => {
     const edge = new T.Mesh(metal, material);
     edge.matrixAutoUpdate = false;
+    edge.layers.enable(projector.layer);
     group.add(edge);
     const fence = weave ? mesh(weave) : null;
     if (fence) {

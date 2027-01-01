@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 import { cabinMaterial, flexGlove } from './instruments.mjs';
 import { FINISH } from './swatches.mjs';
+import { projectors } from './projectors.mjs';
 import { fluorescent } from '../world/underpass.mjs';
 import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
@@ -52,6 +53,7 @@ void main(){
 
 export const fragment = /* glsl */ `
 ${lighting}
+${projectors}
 ${extinction}
 uniform sampler2D table;
 uniform samplerCube surroundings;
@@ -265,6 +267,10 @@ void main() {
       float bounce=.052*(1.-smoothstep(.063,.112,pos.x));
       c+=bounce*iron(disc.x);
     }
+  }
+  if(skyLight.y>.5&&spectral<.001){
+    vec3 spill=runningLights(wp,n,.018);
+    c+=spill*ao*(base*(1.-metal*.89)*.364+f*.083);
   }
   float lamp=pos.z<0.?(pos.x<0.?bulbs.x:bulbs.y):(pos.x<0.?bulbs.z:bulbs.w);
   if(abs(pos.x)<.194)lamp=1.;

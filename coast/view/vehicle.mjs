@@ -1,3 +1,4 @@
+import { projector } from './projectors.mjs';
 import { afterfire } from '../core/power.mjs';
 import { impressions } from './creases.mjs';
 import { loadPatch } from './casing.mjs';
@@ -115,6 +116,14 @@ export class Fleet {
     this.models = players.map((id, i) => (i ? rival(stage, data, id) : makeModel(stage, data, id)));
     stage.film.actors = this.models.map((model) => model.car);
     this.player = this.models[0];
+    // A low-detail silhouette for each moving pair of projector shadows.
+    // Ghosts are deliberately excluded so their lap cannot darken yours.
+    this.models.forEach((model, i) => {
+      const proxy = new T.Mesh(data.entries[players[i]].distant, stage.depthMat);
+      proxy.name = 'Dipped beam silhouette';
+      proxy.layers.set(projector.layer);
+      model.car.add(proxy);
+    });
     this.exhaust = new Exhaust(stage, this.models, roadMaterial);
     this.rotary = new Rotary(stage, this.models);
     this.jacket = new Sleeves(this.player);
@@ -152,6 +161,8 @@ export class Fleet {
         u.activePipes.value += model.uniforms.exhaust.value;
         u.clearances.value[n].set(gap(car, 0), gap(car, 1), gap(car, 2), gap(car, 3));
         u.optics.value[n].copy(model.uniforms.bulbs.value);
+        u.lampUp.value[n].set(car.U.x, car.U.y, car.U.z, 0);
+        if (u.skyLight.value.y > 0.5) model.uniforms.lights.value = 1;
         u.beams.value[n].set(
           car.y + 0.103,
           car.F.y,
