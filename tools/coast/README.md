@@ -171,7 +171,21 @@ The public [California Street roster](https://www.cablecarmuseum.org/archive/car
 
 `node tools/coast/city.mjs uptown` lays out the remaining blocks behind California Street. Straight building fronts follow chords across the curved street survey. The overlap test takes the actual rectangle orientation into account. Rebuild `node tools/coast/garden/layout.mjs` whenever a block, curb, stair or tree well moves.
 
-`node tools/coast/city.mjs square` builds the park, planting and the sculpture *One Shelf*. The cat, bear, books and enamel are original geometry. The story and the two trios of freckles come from Kimi’s identity guide. The modelling tool combines rounded volumes with cuts for ears and eyes. It extracts a shared vertex for each straddling cell and simplifies the contours using surface normals as an additional error metric. The two glints and iris follow the same curved enamel surface. Only the compressed, lit meshes ship.
+`node tools/coast/city.mjs square` builds the park, planting and the sculpture *One Shelf*. The bear and Kimi’s body start as volumes. The builder extracts a shared vertex for each cell crossed by the skin, then simplifies the contours with normal error in the cost. For each of the two forelegs `scene/inlay.mjs` projects a different set of paths from [the paw drawing](../../assets/kimi-icon-paws.svg). Subdividing longer edges before projection keeps the curls above the bronze.
+
+### Kimi’s face
+
+The sculpture, spectators, cable car operators and lighthouse keepers share a head pattern in `scene/snow.mjs`. It reads [the primary artwork](../../assets/kimi-primary-color.svg) from disk. If path order or coordinates change, register the eye lenses, two glints in each eye, six bridge dots and heart-shaped nose against the original. The sides carry the two ink curves without the gravel. Each ear has a separate swivel and the eyelids move with the glints. The shader evaluates those gestures on the audience. The monument uses a fixed pose and enamel inlays.
+
+Rebuild affected models and textures from the root.
+
+```sh
+node tools/coast/brush.mjs
+node tools/coast/city.mjs fans shipping lantern california square
+node --test tests/crowd.test.mjs
+```
+
+`brush.mjs` creates a seamless 256 × 256 hair pattern. Use FFmpeg with `libwebp`. The texture unwrap runs from the muzzle to the nape. After baking, the audience packer drops unused fabric coordinates, then welds corners only when all the remaining bytes agree. Reordering faces by material or assuming all vertices at one position are interchangeable can break the arm joints, wardrobe changes or seam. The tests examine the decoded meshes, including the number of separate glints and freckles at both nearest distances.
 
 ## Starting straight
 

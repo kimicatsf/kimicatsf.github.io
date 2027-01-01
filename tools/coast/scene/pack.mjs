@@ -2,8 +2,34 @@ import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { MeshoptEncoder as encoder } from 'meshoptimizer';
 
+// Polygon builders give every face its own corners for projection and
+// ambient occlusion. Only share after both are baked and quantized. The
+// key includes every byte consumed by the shader, including joint, variant,
+// color and AO. Keep triangle order and winding intact.
+function share(coords, color, indices) {
+  const a = Buffer.from(coords.buffer);
+  const b = Buffer.from(color.buffer);
+  const seen = new Map();
+  const remap = new Uint32Array(coords.length / 6);
+  for (let i = 0; i < remap.length; i++) {
+    const p = i * 12;
+    const id = a.toString('latin1', p, p + 12) + b.toString('latin1', p, p + 12);
+    let target = seen.get(id);
+    if (target == null) {
+      target = seen.size;
+      seen.set(id, target);
+      if (target < i) {
+        a.copyWithin(target * 12, p, p + 12);
+        b.copyWithin(target * 12, p, p + 12);
+      }
+    }
+    remap[i] = target;
+  }
+  return { count: seen.size, triangles: Uint32Array.from(indices, (i) => remap[i]) };
+}
+
 function encodeBatch({ name, p, n, uv, ink, indices, flags }, payload) {
-  const count = p.length / 3;
+  let count = p.length / 3;
   if (n.length !== count * 3 || ink.length !== count * 9 || uv.length !== count * 2)
     throw Error('Bad attributes in ' + name);
   const min = [Infinity, Infinity, Infinity, Infinity, Infinity],
@@ -32,8 +58,13 @@ function encodeBatch({ name, p, n, uv, ink, indices, flags }, payload) {
     color[i * 12 + 3] = ink[9 * i + 8];
     for (let j = 0; j < 8; j++) color[i * 12 + 4 + j] = ink[9 * i + j];
   }
-  const geometry = encoder.encodeVertexBuffer(new Uint8Array(coords.buffer), count, 12);
-  const surface = encoder.encodeVertexBuffer(color, count, 12);
+  if (flags.rig === 'seat' || flags.rig === 'crew') {
+    const result = share(coords, color, indices);
+    count = result.count;
+    indices = result.triangles;
+  }
+  const geometry = encoder.encodeVertexBuffer(new Uint8Array(coords.buffer, 0, count * 12), count, 12);
+  const surface = encoder.encodeVertexBuffer(color.subarray(0, count * 12), count, 12);
   const faces = encoder.encodeIndexBuffer(
     new Uint8Array(Uint32Array.from(indices).buffer),
     indices.length,
@@ -59,7 +90,7 @@ export async function pack(town, path) {
   size.writeUInt32LE(encoded.length);
   const data = gzipSync(Buffer.concat([size, encoded, ...payload]), { level: 9 });
   writeFileSync(path, data);
-  const vertices = used.reduce((s, v) => s + v.p.length / 3, 0);
+  const vertices = groups.reduce((s, v) => s + v.sizes[0], 0);
   const faces = used.reduce((s, v) => s + v.indices.length / 3, 0);
   console.log(groups.length, 'batches', vertices, 'vertices', faces, 'triangles', data.length, 'bytes');
 }

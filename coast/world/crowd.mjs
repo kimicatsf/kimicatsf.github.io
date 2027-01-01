@@ -10,6 +10,7 @@ import { eachView, Stream, shaderPair } from '../view/instances.mjs';
 import { clamp, randomStream, smooth, mix, TAU } from '../core/math.mjs';
 
 const vertex = /*glsl*/ `
+uniform float clockSeconds;
 attribute vec4 place;
 attribute vec4 wardrobe;
 attribute vec4 jacket;
@@ -23,6 +24,7 @@ attribute vec4 surface;
 varying vec3 wp;
 varying vec4 axis;
 centroid varying vec4 base;
+centroid varying vec3 fiber;
 mat2 rot(float a){float c=cos(a), s=sin(a);return mat2(c,s,-s,c);}
 void main(){
   vec3 v=position;
@@ -38,6 +40,37 @@ void main(){
     }
   }
   float slot=floor(surface.y*255.+.5);
+  // The eye lenses follow an upward arc as they close. Keep a narrow
+  // sable edge at full blink, with the catchlights tucked under the lid.
+  float blink=wardrobe.w;
+  bool lens=joint==2.&&variant==0.&&slot>5.5&&slot<9.5;
+  if(lens&&blink>.0){
+    float u=(abs(v.z)-.093)/.044;
+    float shut=1.141-.011*u*u;
+    v.y=mix(v.y,shut,blink*.948);
+    v.x-=blink*(.006+.033*abs(v.y-shut));
+  }
+  if(slot>10.5&&slot<13.5){
+    // Each pinna turns on its own hinge and springs back. Leave room
+    // for a headset. The head turn supplies the phase for each side.
+    float signZ=sign(v.z);
+    float t=clockSeconds*(1.6+.27*signZ)+wardrobe.y*13.+look.x*signZ;
+    float f=smoothstep(.78,1.,cos(t))*(.109*sin(t*4.)+.072);
+    float k=f*smoothstep(1.224,1.33,v.y);
+    mat2 turn=rot(k*signZ);
+    vec2 tip=vec2(1.22,.144*signZ);
+    v.yz=turn*(v.yz-tip)+tip;
+    n.yz=turn*n.yz;
+    slot=slot==11.?1.:0.;
+  }
+  if(joint==0.&&(slot==1.||slot==5.)&&v.x>.114){
+    float swing=.46*smoothstep(.113,.64,v.x);
+    float t=clockSeconds*2.496+11.98*wardrobe.y;
+    float reach=sin(t-v.x*1.7)+.169*sin(t*2.57);
+    mat2 wag=rot(reach*swing);
+    v.xz=wag*(v.xz-vec2(.114,0.))+vec2(.114,0.);
+    n.xz=wag*n.xz;
+  }
   float width=1.+.09*(wardrobe.y-.5);
   float size=1.-.108*(wardrobe.y-.5);
   if(joint>.5){
@@ -86,13 +119,18 @@ void main(){
   wp=v*jacket.w+place.xyz+vec3(.0,baseHeight,.0);
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
   #ifndef SHADOW
+    float nap=joint==2.&&(slot==1.||slot==5.)?1.:0.;
+    fiber=vec3(nap>.5?uv:position.xy*5.29+position.zy*3.32,nap);
     vec3 c=finish.rgb*finish.rgb;
     vec3 wool=jacket.rgb;
     vec3 fur=coat.rgb;
     if(slot>.5&&slot<1.5){
-      if(joint==2. && wardrobe.y>.74){
-        float stripe=smoothstep(-.204,-.043,position.x+abs(position.z)*.43);
-        fur=mix(vec3(.873,.796,.654),fur,stripe);
+      if(joint==2.){
+        float chin=1.-smoothstep(1.078,1.15,position.y);
+        float cheek=1.-smoothstep(.005,.19,abs(position.z));
+        float cream=smoothstep(.077,.17,-position.x)*(.57+.43*cheek)*(.021+.979*chin);
+        float ruff=1.-smoothstep(1.012,1.07,position.y);
+        fur=mix(fur,vec3(1.,.964,.921),max(cream,.86*ruff));
       }
       c*=fur;
     }
@@ -106,17 +144,15 @@ void main(){
     }
     else if(slot>2.5&&slot<3.5)c*=mix(vec3(.85,.755,.641),vec3(.088,.062,.038),smoothstep(.27,.85,dot(wool,vec3(.75))));
     else if(slot>3.5&&slot<4.5)c*=mix(fur,vec3(1.),.589);
-    else if(slot>4.5&&slot<5.5)c=mix(c*.47,vec3(.966),step(.513,wardrobe.y))*fur;
-    else if(slot>6.5&&slot<7.5)c=mix(c,vec3(.596,.259,.05),step(.224,wool.g));
+    else if(slot>4.5&&slot<5.5)c*=mix(vec3(1.),fur,.37);
+    else if(slot>6.5&&slot<7.5)c*=vec3(.91,1.,1.)*(1.-.24*smoothstep(1.108,1.18,position.y));
     if(wardrobe.z<=-6.&&joint<.5&&slot<.5&&position.y>-.09){
       vec3 denim=mix(vec3(.044,.071,.107),vec3(.32,.209,.118),step(.808,wardrobe.y));
       c=wardrobe.y<.236?c:denim*(.61+dot(c,vec3(2.93)));
     }
-    if(slot>5.5&&slot<9.5&&wardrobe.w>0.&&variant!=6.){
-      float dy=abs(position.y-1.134);
-      float shut=smoothstep(.001,.043,wardrobe.w*.113+dy-.049);
-      c=mix(c,fur*.824,shut);
-      if(shut>.5)slot=1.;
+    if(lens){
+      c=mix(c,vec3(.038,.022,.014),smoothstep(.53,.90,blink));
+      if(blink>.82)slot=0.;
     }
     axis=vec4(n,axisAO.w);
     base=vec4(c,slot);
@@ -128,7 +164,9 @@ ${lighting}
 varying vec3 wp;
 varying vec4 axis;
 centroid varying vec4 base;
+centroid varying vec3 fiber;
 uniform sampler2D cloth;
+uniform sampler2D brush;
 #endif
 void main(){
  #ifndef SHADOW
@@ -137,6 +175,7 @@ void main(){
  float shaded=visibility(wp,n);
  float ao=clamp(axis.w,0.,1.);
  float slot=base.w;
+ vec2 tuftDx=dFdx(fiber.xy),tuftDy=dFdy(fiber.xy);
  float sunward=max(0.,dot(n,sun));
  // A pixel centre can be outside a subpixel triangle at MSAA edges.
  // Interpolate on the covered portion and bound the albedo before
@@ -147,15 +186,32 @@ void main(){
  float rim=pow5(1.-abs(dot(v,n)));
  if(lightPass<.5){
    if(slot>5.5){
-     c+=ggx(vec3(.043),.244,n,v)*sunColor*sunward*shaded;
-     c+=ambient(n)*(.065+rim*.22);
+     if(slot<9.5){
+       c=clothColour*(.61*light+ao*vec3(.363,.445,.518));
+       c+=ggx(vec3(.005),.457,n,v)*sunColor*sunward*shaded;
+       c+=ambient(n)*(.023+rim*.24);
+     }else{
+       c+=ggx(vec3(.043),.244,n,v)*sunColor*sunward*shaded;
+       c+=ambient(n)*(.065+rim*.22);
+     }
      if(slot>7.5&&slot<8.5)c+=vec3(1.1);
      if(slot>9.5){
        vec3 r=reflect(-v,n);
        c+=skyRadiance(r,3.)*mix(.039,.006,smoothstep(.06,.32,r.y)*.3)+vec3(.0,.023,.031);
      }
+   }else if(fiber.z>.5){
+     vec3 fibreLight=vec3(.977,1.012,1.081)*mix(light,ambient(n)*ao+.47,.279);
+     float pile=1.-smoothstep(3.2,8.4,length(cameraPosition-wp));
+     if(pile>.002){
+        vec2 uv=fiber.xy;
+        float nap=textureGrad(brush,uv,tuftDx,tuftDy).r-.5;
+        float under=textureGrad(brush,uv*.353+.35,tuftDx*.353,tuftDy*.353).r-.5;
+        fibreLight*=1.+pile*(.583*nap+.231*under);
+     }
+     c=clothColour*fibreLight;
+     c+=sqrt(clothColour)*(.042+.25*rim)*(.461*ambient(n)+.402*sunColor*shaded)*ao;
    }else{
-     float weave=texture2D(cloth,wp.xy*5.29+wp.zy*3.32).r-.69;
+     float weave=textureGrad(cloth,fiber.xy,tuftDx,tuftDy).r-.69;
      c*=1.+weave*.245;
      c+=sunColor*shaded*(.13+.87*rim)*.071*sqrt(clothColour)*(.27+.73*sunward);
    }
@@ -168,50 +224,52 @@ void main(){
  gl_FragColor=vec4(1.);
  #endif
 }`;
+// One Snow Bengal family in warm and cool daylight, with more variety
+// in the scarves than the markings. The first six are the club colours.
 const shades = [
-  '633722',
-  'ffca88',
-  'acaca6',
-  'c49c7f',
-  '6d6673',
-  'cd6d2e',
-  'ede3d0',
-  '96664c',
-  'e6ddca',
-  '432d29',
-  'a68068',
-  'f1af72',
-  '707170',
+  'ecd2ac',
+  'f2dfba',
+  'e4ba98',
+  'efd9bb',
+  'ddd0be',
+  'd7b08d',
+  'f4e2c9',
+  'f3cfaa',
+  'd8bd9f',
+  'e8c6a0',
+  'dac5aa',
+  'f6d5ae',
+  'e3c9ab',
   'f9e8c1',
-  '826544',
+  'eccba7',
 ];
 const fans = [
-  '8e4432',
-  'f8ead2',
-  '8dbfb1',
-  '347378',
-  'bfd8b7',
-  '754c42',
-  'b64b40',
-  '5a676c',
-  '96a9c2',
-  '483941',
-  '7b442e',
-  '516a84',
-  'f4b656',
-  '8ca12c',
-  'db765f',
-  '329475',
-  'f69577',
-  'e0b07b',
+  '32241b',
+  'fff6e5',
+  'a5cfbd',
+  'efa2af',
+  'f0b650',
+  '785337',
+  'a5cfbd',
+  'fff6e5',
+  'dfa0a7',
+  'a5cfbd',
+  '78a99a',
+  '855c4a',
+  'f0b650',
+  '3a3730',
+  'eb9273',
+  '76ab97',
+  'efabaf',
+  'c59a6f',
   '475652',
   '997663',
   'eedad2',
-  'd85436',
-  'f6aa9b',
-  '2e2927',
+  'c57a68',
+  'eeafa2',
+  '362826',
   '626047',
-  'faf1c8',
+  'faf1dc',
   '4a3c36',
   'f5e4dc',
   '657477',
@@ -414,7 +472,7 @@ export class Crowd {
     const rng = randomStream(747739);
     this.sections = [];
     const { material, shadow } = shaderPair({
-      uniforms: { ...stage.uniforms, cloth: { value: stage.maps.wear } },
+      uniforms: { ...stage.uniforms, cloth: { value: stage.maps.wear }, brush: { value: stage.maps.brush } },
       vertexShader: vertex,
       fragmentShader: fragment,
     });

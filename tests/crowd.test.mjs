@@ -198,3 +198,76 @@ test('the California crowd clears the cable slot and both paws stay on the sign 
   }
   assert.deepEqual(counts, [3, 2, 1, 2]);
 });
+
+// Count connected pieces of the actual audience geometry after packing.
+// A disconnected highlight on each eye is easy to lose in a simpler LOD.
+function islands(batch, channel, rgb) {
+  const g = batch.geometry;
+  const { surface, position, finish } = g.attributes;
+  const index = g.index.array;
+  const pieces = new Map();
+  const byte = (x) => Math.round(255 * x);
+  const key = (i) => [position.getX(i), position.getY(i), position.getZ(i)].join(',');
+  for (let k = 0; k < index.length; k += 3) {
+    const i = index[k];
+    if (byte(surface.getX(i)) !== 2 || byte(surface.getY(i)) !== channel || byte(surface.getZ(i)) !== 0)
+      continue;
+    if (rgb && byte(finish.getX(i)) * 65536 + byte(finish.getY(i)) * 256 + byte(finish.getZ(i)) !== rgb)
+      continue;
+    const ends = [key(i), key(index[k + 1]), key(index[k + 2])];
+    const group = new Set(ends);
+    for (const e of ends) for (const item of pieces.get(e) ?? []) group.add(item);
+    for (const item of group) pieces.set(item, group);
+  }
+  return Array.from(new Set(pieces.values()), (g) => Array.from(g, (v) => v.split(',').map(Number)));
+}
+
+test("Kimi's eyes, bridge freckles and rounded ears survive the compressed crowd meshes", () => {
+  for (const group of [seats.batches, seats.crew]) {
+    for (const [i, b] of group.entries()) {
+      assert.equal(islands(b, 9).length, 2);
+      assert.equal(islands(b, 12).length, 2);
+      if (i >= 2) continue;
+      assert.equal(islands(b, 7).length, 2);
+      const glints = islands(b, 8),
+        dots = islands(b, 0, 0x785337);
+      assert.equal(glints.length, 4);
+      assert.equal(dots.length, 6);
+      for (const sign of [-1, 1]) {
+        assert.equal(glints.filter((shape) => sign * shape[0][2] > 0).length, 2);
+        const half = dots.filter((shape) => sign * shape[0][2] > 0);
+        assert.equal(half.length, 3);
+        const y = half
+          .map((points) => points.reduce((t, q) => t + q[1], 0) / points.length)
+          .sort((a, b) => a - b);
+        assert.ok(y[0] > 1.085 && y[1] - y[0] > 0.005 && y[2] - y[1] < 0.003);
+      }
+    }
+  }
+});
+
+test('instanced fan meshes reuse shaded corners without collapsing joint or cap boundaries', () => {
+  let total = 0;
+  for (const list of [seats.batches, seats.crew]) {
+    const {
+      attributes: { position, surface },
+      index,
+    } = list[0].geometry;
+    total += position.count;
+    assert.ok(position.count < index.count / 3);
+    const masks = new Set();
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i);
+      const variant = surface.getZ(a);
+      masks.add(variant);
+      for (let k = i + 1; k < i + 3; k++) {
+        const b = index.getX(k);
+        assert.equal(surface.getX(a), surface.getX(b));
+        assert.equal(variant, surface.getZ(b));
+      }
+    }
+    assert.ok(masks.size >= 4);
+  }
+  assert.ok(total < 25000);
+  assert.ok(readFileSync(new URL('../coast/media/fans.bin', import.meta.url)).length < 245760);
+});

@@ -84,5 +84,16 @@ export function crowd(town) {
     const q = town.batch('Pit crew ' + i, { rig: 'crew', origin, level: i, ambient: 0.719, smooth: true });
     paddockCat(q.pivot(...origin), i);
   }
+  // Only the skull meshes read artist UVs. The other fabrics use
+  // a bind-space weave. Discard face-projected unused coordinates so
+  // the packer can share their smooth edges and stitch adjacent faces.
+  for (const { flags, ink, uv } of town.batches) {
+    if (flags.rig !== 'seat' && flags.rig !== 'crew') continue;
+    for (let i = 0; i < ink.length / 9; i++) {
+      const joint = ink[i * 9 + 4],
+        slot = ink[i * 9 + 5];
+      if (joint !== 2 || ![1, 5, 11].includes(slot)) uv[2 * i] = uv[2 * i + 1] = 0;
+    }
+  }
   placards(town);
 }

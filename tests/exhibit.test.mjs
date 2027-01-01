@@ -155,3 +155,18 @@ test('a preview does not alter the active finish or unlock a race reward', () =>
     assert.equal(journal.scheme, 0);
   }
 });
+
+test('the garage identifies the Formula drivetrain that the player actually drives', () => {
+  for (const imperial of [false, true]) {
+    const screen = garage({
+      journal: new Journal(null),
+      p: { sky: 'day', muted: true, imperial },
+      look: 0,
+      technical: true,
+      paint: 0,
+    });
+    assert.match(screen, /Rear-wheel drive/);
+    assert.match(screen, /6-speed sequential/);
+    for (const x of Object.values(figures(imperial))) assert.ok(screen.includes(x));
+  }
+});

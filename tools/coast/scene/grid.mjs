@@ -1,5 +1,5 @@
 // The timing gantry is centred 23.5 m past the line. Keeping the lower
-// LED rows down at 5.6 m gives a seated view past the windshield header
+// LED rows down at 5.6 m gives a seated view past the halo
 // from every box. See Appendix H 2.5.6 for sight lines and siting.
 import { paint, tint, glow, STEEL, CONCRETE } from './kit.mjs';
 import { cast, relief } from './letters.mjs';

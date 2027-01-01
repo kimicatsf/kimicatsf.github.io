@@ -1,6 +1,6 @@
-# Kimi Coast Circuit
+# Kimi Coast Circuit · Formula 77
 
-[Race No. 77](../race.html) through a San Francisco drawn on Kimi’s cheek. Press **Start Sprint** or Enter. Hold the throttle while the red lights come on. The grid holds your car until the lights go out. Tap left through the first bend. Start braking in a straight line on the approach to Fort Point, ease off as you turn right and add power as you straighten the wheel.
+[Drive the No. 77 single-seater](../race.html) through a San Francisco drawn on Kimi’s cheek. Press **Start Sprint** or Enter. Hold the throttle while the red lights come on. The grid holds your car until the lights go out. Tap left through the first bend. Start braking in a straight line on the approach to Fort Point, ease off as you turn right and add power as you straighten the wheel.
 
 ## Driving
 
@@ -28,7 +28,7 @@ To retry a corner, press **T** during a run or choose **Pause → Rewind**. Pick
 
 ## Take the wheel
 
-Choose **Events → Moments**. Try [passing Sunny on the final climb](../race.html#drive=sprint.7428), [turning onto gravel in the rain](../race.html#drive=wet.5184) or [braking under the bridge to catch Oscar](../race.html#drive=onboard.840). These runs use the original steering, throttle and brake inputs. The traffic, tires and road are already in motion when you join.
+Choose **Events → Moments**. Try [passing Sunny on the final climb](../race.html#drive=sprint.7896), [turning onto gravel in the rain](../race.html#drive=wet.5382) or [braking under the bridge to catch Oscar](../race.html#drive=onboard.840). These runs use the original steering, throttle and brake inputs. The traffic, tires and road are already in motion when you join.
 
 Move the timeline anywhere from lights out to half a second before the finish. Space previews the approach. The gold marker takes you back to the selected moment. Press C to choose a driving view. Select **Drive from here** and set your steering and pedals during the two-second countdown. Choose **Pause → Retry moment** for another try at the same spot. All three runs are practice, so your records and rewards stay as they are.
 
@@ -40,7 +40,7 @@ The third timing sector measures the full gravel stretch. Do most of your brakin
 
 ## Reading the tires
 
-Press **V** once from the full display or choose **Settings → Display → Instruments → Tires**. The circuit map gives way to four rings. Each one shows how hard the road can push on that tire. The dot shows the force the tire delivers. Forward drive points up, braking points down and cornering moves the dot sideways. The arrows below show acceleration across and along the car. A gold wheel on the little coupe means ABS is reducing pressure there.
+Press **V** once from the full display or choose **Settings → Display → Instruments → Tires**. The circuit map gives way to four rings. Each one shows how hard the road can push on that tire. The dot shows the force the tire delivers. Forward drive points up, braking points down and cornering moves the dot sideways. The arrows below show acceleration across and along the car. A gold wheel on the car diagram means ABS is reducing brake pressure there.
 
 Try braking hard at Fort Point. As weight transfers forward, the front rings grow and the rear rings shrink. A dot at the edge means that tire has used nearly all its grip. Ease off the brake as you turn so it has room to push sideways. The colors change from green to amber at 84% and red at 96%. A cross means the tire has lost contact. The photo rally keeps its route map when a pin is active.
 
@@ -60,6 +60,8 @@ Select **Rain** on the title screen or in Events. Weather and lighting are separ
 
 Start braking earlier, release the brake smoothly before turning and feed the power in as you straighten up. The dark paths through standing water are where the previous cars pushed water aside. A tire on the polished line can still slide. Take care on the white paint and in the dips on the uphill gravel. The bridge and Oscar Tunnel keep rain off the road. Your tires still carry moisture in with you.
 
+In the cockpit, spray beads on your visor. Grit sticks. When the steering straightens and you ease off the brake, the driver can pull a dirty film off the visor. There are eight films per run. You can see the strip peel away from the helmet in Replay. Changing cameras leaves the visor as you found it.
+
 Open **Lap data → Rain** after a wet lap. The solid line follows the front axle and the dashed line follows the rear. Zoom in on *Oscar in the dark*. Water drops as the car passes under cover. Damp shows how the tread dries over the next few metres. Lift estimates how much of the load water supports under the more affected tire on each axle. Grip loss shows the reduction in peak cornering grip due to water. Save the CSV for depth under all four wheels.
 
 ## Find a race
@@ -77,7 +79,11 @@ Finish a clean Time Trial and open **Lap cards** to save your run as a picture. 
 
 ## How the car works
 
-No. 77 is a fictional 1,260 kg all-wheel-drive coupe. Steering, throttle and brake commands are sampled 120 times a second. Each sample advances the body and wheels in three smaller steps. Gravity, spring and damper forces, wheel spin, tire slip, aerodynamic loads, engine torque, gearing, differentials and brakes determine the path. The opponents drive the same vehicle model. The track guide and the replay cameras never place the player on a prescribed path.
+No. 77 is a fictional 690 kg open-wheel racer. A turbocharged four-cylinder engine drives the rear wheels through a six-speed sequential gearbox and a limited-slip differential. The front tires are narrower. They do the steering and take most of the braking force. Open **Garage → Engine** to see the power curve. Hold the throttle there to hear the launch limiter.
+
+Steering, throttle and brake commands are sampled 120 times a second. Each sample advances the body and wheels in three smaller steps. Gravity, spring and damper forces, wheel spin, tire slip, aerodynamic loads, engine torque, gearing, the differential and brakes determine the path. The opponents drive the same vehicle model. The track guide and the replay cameras never place the player on a prescribed path.
+
+Downforce increases with airspeed. In a long braking zone, ease off as speed falls. The wings have less air passing over them, so the tires have less load to work with. The gravel section adds a different challenge. Brake before the loose surface, give yourself a longer run to the corner and unwind the steering before asking the rear tires to accelerate hard.
 
 Tire grip depends on load, combined braking and cornering, heat, wear, material and the surface beneath each wheel. The model approximates these effects with selected parameters. It has no measured tire data for a real car. Lighting affects visibility. The Rain switch changes the surface under the tires.
 

@@ -44,8 +44,8 @@ export function figures(imperial) {
 function sheet(g) {
   const { hp, twist, mass } = figures(g.p.imperial);
   return `<div class="sheet">
- <h3>Turbo flat-four</h3>
- <p class="driveline">6-speed sequential <i></i> All-wheel drive</p>
+ <h3>2.0 L turbo four</h3>
+ <p class="driveline">6-speed sequential <i></i> Rear-wheel drive</p>
  <div class="plot" title="Power and torque as a percentage of peak at full boost">${graph}</div>
  <dl>
  <div><dt>Power</dt><dd>${hp}</dd><small>${spec.peak.rpm} RPM</small></div>

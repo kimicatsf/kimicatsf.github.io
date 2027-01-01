@@ -1,15 +1,12 @@
 // A small piece of character sculpture. The forepaws meet the grip
 // lever and the back of the uniform stays clear of the rear platform.
-import { paint, STUCCO, STEEL, normal } from './kit.mjs';
+import { stroke } from './sculpt.mjs';
+import { snowHead } from './snow.mjs';
+import { Frame, mul, paint, STUCCO, STEEL, normal } from './kit.mjs';
 import { TAU } from '../../../coast/core/math.mjs';
-const coat = paint('d9c4aa', STUCCO, 0.86, 0.177);
-const snow = paint('fff4da', STUCCO, 0.811, 0.146);
-const warm = paint('a65a2c', STUCCO, 0.849, 0.143);
-const tabby = paint('6a4e3c', STUCCO, 0.783, 0.192);
-const sable = paint('35271e', STUCCO, 0.82, 0.172);
-const iris = paint('7ac8a5', STUCCO, 0.248, 0.073);
+const coat = paint('efd4ae', STUCCO, 0.81, 0.079);
+const warm = paint('e0bd94', STUCCO, 0.84, 0.07);
 const pupil = paint('0e1014', STEEL, 0.206, 0.023, 0.146);
-const rose = paint('de8e91', STUCCO, 0.735, 0.196);
 const cloth = paint('263844', STUCCO, 0.831, 0.159);
 const cuff = paint('29313c', STUCCO, 0.743, 0.15);
 const button = paint('ecb859', STEEL, 0.396, 0.151, 0.411);
@@ -42,47 +39,82 @@ export function egg(p, x, y, z, a, b, c, finish, n = 10, k = 6) {
   }
 }
 export function kitten(p, colour = 0, hat = false) {
-  const fur = [coat, warm, snow, tabby, sable][colour % 5];
-  const dark = colour === 1 ? sable : tabby;
-  egg(p, 0, 0, 0, 0.153, 0.152, 0.173, fur, 14, 8);
-  for (const s of sides) {
-    const a = [-0.089, 0.061, s * 0.078],
-      b = [-0.039, 0.253, s * 0.176],
-      c = [-0.017, 0.025, s * 0.159],
-      back = [0.101, 0.075, s * 0.096];
-    const face = (v, m) => p.face(s > 0 ? v : v.reverse(), m);
-    face([a, c, b], fur);
-    face([a, b, back], fur);
-    face([back, b, c], dark);
-    face(
-      [
-        [-0.104, 0.095, s * 0.088],
-        [-0.047, 0.051, s * 0.149],
-        [-0.052, 0.221, s * 0.16],
-      ],
-      rose,
-    );
-    egg(p, -0.128, 0.019, s * 0.072, 0.031, 0.035, 0.034, iris, 9, 4);
-    egg(p, -0.146, 0.022, s * 0.069, 0.019, 0.03, 0.023, pupil, 8, 4);
-    egg(p, -0.161, 0.032, s * 0.063, 0.007, 0.007, 0.008, snow, 5, 3);
-    egg(p, -0.129, -0.052, s * 0.044, 0.059, 0.046, 0.057, snow, 10, 5);
-    for (const [x, y] of [
-      [-0.092, -0.014],
-      [-0.088, -0.046],
-    ]) {
-      p.tube([x, y, s * 0.139], [0.033, y - 0.027, s * 0.165], 0.012, dark, 5, 0.003);
+  const scale = colour % 2 === 0 ? 0.878 : 0.832;
+  const local = new Frame(p.data, p.o, ...[p.F, p.U, p.R].map((axis) => mul(axis, scale)));
+  snowHead(local, 1);
+  if (hat) uniformCap(local);
+}
+function uniformCap(p) {
+  // Worn a little forward, just between the ears. A rolling reed
+  // supports the upper edge. The peak and gold piping share a seam.
+  const foot = paint(0x17242e, STEEL, 0.33, 0.014, 0.18);
+  const rings = [
+    [0.089, 0.134, 0.177, -0.009, foot],
+    [0.104, 0.137, 0.18, -0.009, cuff],
+    [0.11, 0.139, 0.182, -0.009, button],
+    [0.133, 0.139, 0.181, -0.008, cuff],
+    [0.166, 0.14, 0.199, -0.013, cloth],
+    [0.193, 0.137, 0.204, -0.021, cloth],
+    [0.201, 0.134, 0.198, -0.021, foot],
+    [0.211, 0.121, 0.175, -0.018, cloth],
+    [0.215, 0.071, 0.099, -0.012, cloth],
+    [0.219, 0.009, 0.011, -0.008, cloth],
+  ];
+  const n = 24;
+  const pt = (j, k) => {
+    const [h, r, l, x] = rings[j];
+    const a = (k * TAU) / n;
+    return [x - l * Math.cos(a), h + (0.015 * Math.cos(a) - 0.01) * Math.min(1, j / 5), Math.sin(a) * r];
+  };
+  for (let j = 1; j < rings.length; j++) {
+    for (let i = 0; i < n; i++) {
+      p.face([pt(j - 1, i), pt(j - 1, i + 1), pt(j, i + 1), pt(j, i)], rings[j][4]);
     }
-    p.tube([-0.115, 0.087, s * 0.048], [-0.036, 0.143, s * 0.056], 0.011, dark, 5, 0.028);
   }
-  egg(p, -0.178, -0.034, 0, 0.016, 0.019, 0.027, rose, 7, 4);
-  if (hat) {
-    p.tube([0, 0.094, 0], [0, 0.152, 0], 0.119, cuff, 12, 0.143);
-    p.tube([0, 0.143, 0], [0.023, 0.192, 0], 0.155, cloth, 12, 0.107);
-    p.tube([0, 0.098, 0], [0, 0.113, 0], 0.129, button, 12);
-    egg(p, -0.103, 0.108, 0, 0.119, 0.013, 0.129, pupil, 12, 4);
-    p.tube([-0.123, 0.15, 0], [-0.146, 0.15, 0], 0.029, button, 8, 0.026);
+  p.face(
+    Array.from({ length: n }, (_, i) => pt(rings.length - 1, i)),
+    cloth,
+  );
+  p.face(
+    Array.from({ length: n }, (_, i) => pt(0, -i)),
+    cuff,
+  );
+  const peak = (t, q, k) => {
+    const a = t * 0.5 * Math.PI;
+    const arc = Math.cos(a);
+    return [
+      -0.073 - arc * (0.061 + q * 0.153),
+      0.082 + 0.014 * arc - 0.017 * q * q * arc - 0.009 * k,
+      0.144 * Math.sin(a),
+    ];
+  };
+  const band = [];
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 8 - 1;
+    band.push(peak(t, 1, 0.35));
+    if (!i) continue;
+    const last = t - 0.125;
+    p.face([peak(last, 1, 0), peak(last, 1, 1), peak(t, 1, 1), peak(t, 1, 0)], foot);
+    for (let k = 0; k < 2; k++) {
+      let pts = [peak(last, 0, k), peak(last, 1, k), peak(t, 1, k), peak(t, 0, k)];
+      if (i === 1) pts.shift();
+      if (i === 16) pts.pop();
+      if (k) pts.reverse();
+      p.face(pts, foot);
+    }
+  }
+  stroke(p, band, 0.0026, button, { segments: 5, steps: 1 });
+  const crest = p.pivot(-0.218, 0.158, 0, 0, 0.318);
+  crest.tube([0.039, 0, 0], [-0.012, 0, 0], 0.032, button, 16, 0.03);
+  crest.tube([-0.012, 0, 0], [-0.016, 0, 0], 0.024, cloth, 16, 0.024);
+  // A little brass paw badge.
+  for (const side of sides) {
+    egg(crest, -0.016, -0.007, 0.004 * side, 0.004, 0.008, 0.009, button, 6, 4);
+    for (let j = 0; j < 2; j++)
+      egg(crest, -0.018, 0.013 - j * 0.006, (0.005 + j * 0.009) * side, 0.003, 0.0055, 0.0039, button, 6, 4);
   }
 }
+
 export function operator(p, id) {
   const fur = id === 77 ? coat : warm;
   egg(p, 0.039, 0.429, 0, 0.164, 0.36, 0.18, cuff);

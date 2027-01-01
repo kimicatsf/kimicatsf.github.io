@@ -1,7 +1,9 @@
 // "One shelf" at Alamo Square. The figure is a new sculpture of the
 // family anecdote in the identity book, with enamel eyes and rubbed noses.
 import { Clay, stroke } from './sculpt.mjs';
-import { paint, STEEL, STUCCO, CONCRETE, normal, cross } from './kit.mjs';
+import { foreleg } from './inlay.mjs';
+import { snowHead } from './snow.mjs';
+import { paint, Frame, mul, STEEL, STUCCO, CONCRETE, normal, cross } from './kit.mjs';
 import { TAU, sat, mix } from '../../../coast/core/math.mjs';
 import { noise } from '../../../coast/world/noise.mjs';
 import { egg } from './crew.mjs';
@@ -132,140 +134,27 @@ function teddy(p) {
   egg(p, -0.776, 1.742, 0, 0.128, 0.145, 0.197, gold, 15, 9);
 }
 
-// One continuous enamel lens, so the pupil cannot cut through the
-// iris at grazing angles. Both pupils share a line of sight.
-function glassEye(p, side) {
-  const n = 24;
-  const delta = (r, degree) => {
-    const h = (0.126 - 0.12 * r) * degree;
-    const out = [];
-    for (let j = 0; j < n; j++) {
-      const t = (TAU * j) / n,
-        u = r * Math.sin(t),
-        v = r * Math.cos(t);
-      const y = u + h,
-        z = v - side * 0.61 * h;
-      const x = -Math.sqrt(Math.max(0.001, 1 - y * y - z * z));
-      const coords = [0.012 + x * 0.166, y * 0.158 + z * side * 0.027, z * 0.188];
-      out.push([coords, normal([x / 0.166, y / 0.158, z / 0.188])]);
-    }
-    return out;
-  };
-  const rings = [
-    [0, 1],
-    [0.24, 1],
-    [0.449, 1],
-    [0.646, 2],
-    [0.781, 0.493],
-    [0.887, 0],
-    [0.969, 0],
-    [0.998, 0],
-  ];
-  const colours = [enamel, enamel, enamel, sea, sea, nearBlack, nearBlack];
-  let ring = delta(...rings[0]);
-  for (let i = 1; i < rings.length; i++) {
-    const next = delta(...rings[i]);
-    for (let k = 0; k < n; k++) {
-      const w = (k + 1) % n;
-      const edge = [ring[k], next[k], next[w]];
-      if (i > 1) edge.push(ring[w]);
-      p.face(
-        edge.map((x) => x[0]),
-        colours[i - 1],
-        { normals: edge.map((x) => x[1]) },
-      );
-    }
-    ring = next;
-  }
-  egg(p, 0.037, 0.004, 0, 0.067, 0.154, 0.185, nearBlack, 18, 9);
-  for (const [u, v, r] of [
-    [0.364, -0.218, 0.022],
-    [-0.102, 0.259, 0.011],
-  ]) {
-    const x = 0.012 - 0.166 * Math.sqrt(1 - u * u - v * v);
-    egg(p, x - 0.004, 0.158 * u + 0.027 * side * v, 0.188 * v, r, r, r, polished, 10, 6);
-  }
-}
-
+// The eyes and cheek inlays use the same drawing as the little figures
+// on the pit wall. Cast the head at monument scale. Pink copper replaces
+// the brass where his ears and nose have been polished by touch.
+const copper = paint('ce836b', STEEL, 0.308, 0.172, 0.55);
 function littleOne(p) {
-  const frame = p.pivot(0.168, 3.531, -0.047, -0.061, -0.087);
-  const cranium = new Clay([-0.953, -0.901, -0.941], [0.783, 0.974, 0.941], 0.014);
-  cranium
-    .bulb([0, 0.036, 0], [0.59, 0.536, 0.688])
-    .bulb([-0.15, -0.168, 0], [0.512, 0.309, 0.567], 0.124)
-    .bulb([-0.588, -0.162, 0], [0.149, 0.187, 0.228], 0.081)
-    .bulb([-0.576, -0.259, 0], [0.167, 0.116, 0.152], 0.063);
-  for (const s of signs) {
-    cranium
-      .bulb([-0.482, -0.196, 0.194 * s], [0.231, 0.181, 0.243], 0.043)
-      .bulb([-0.189, -0.129, 0.411 * s], [0.327, 0.232, 0.244], 0.067)
-      .bulb([-0.004, 0.461, s * 0.513], [0.197, 0.326, 0.187], 0.088, { basis: axes(0.209, 0.4 * s) })
-      .cable(
-        [
-          [-0.041, 0.371, s * 0.553, 0.188],
-          [0.051, 0.644, 0.609 * s, 0.112],
-          [0.069, 0.741, s * 0.664, 0.068],
-        ],
-        0.046,
-      )
-      .bulb([-0.136, 0.546, s * 0.546], [0.151, 0.206, 0.133], 0.022, {
-        basis: axes(0.361, s * 0.451),
-        cut: true,
-      })
-      .bulb([-0.503, 0.006, s * 0.302], [0.196, 0.172, 0.203], 0.027, { cut: true });
-  }
-  cranium.render(frame, patina(fur, 0.365), 7220, 0.013, 0.023);
-  // The small ears tip forward. Each eye has two glints. The six dots
-  // sit across the bridge, well above the roots of the whiskers.
-  for (const s of signs) {
-    const ear = frame.pivot(-0.006, 0.563, s * 0.54, -s * 0.251, -0.268, s * -0.372);
-    egg(ear, 0, 0, 0, 0.047, 0.164, 0.109, lining, 12, 7);
-    const socket = frame.pivot(-0.493, 0.004, s * 0.301, -s * 0.271);
-    glassEye(socket, s);
-    for (const [y, z] of [
-      [-0.078, 0.046],
-      [-0.056, 0.091],
-      [-0.042, 0.132],
-    ]) {
-      const x = cranium.front(y, z * s);
-      egg(frame, x - 0.003, y, z * s, 0.018, 0.019, 0.018, dark, 10, 6);
-    }
-    const lid = [
-      [-0.519, 0.078, 0.173 * s],
-      [-0.473, 0.152, 0.273 * s],
-      [-0.395, 0.169, 0.38 * s],
-      [-0.368, 0.123, 0.481 * s],
-    ];
-    stroke(frame, lid, (t) => 0.003 + 0.021 * Math.sin(Math.PI * t), bronze, { segments: 7 });
-    const stripe = [
-      [-0.418, -0.034, s * 0.466],
-      [-0.299, 0.019, s * 0.588],
-      [-0.118, 0.051, s * 0.676],
-      [0.127, 0.034, s * 0.677],
-      [0.339, 0.09, s * 0.568],
-    ];
-    const hook = [
-      [-0.264, -0.129, s * 0.594],
-      [-0.128, -0.151, s * 0.651],
-      [0.018, -0.124, s * 0.657],
-      [0.173, -0.05, s * 0.648],
-      [0.339, 0.09, s * 0.568],
-    ];
-    for (const line of [stripe, hook])
-      stroke(frame, line, (t) => 0.007 + 0.028 * Math.sin(Math.PI * t * 0.94), bronze, { segments: 8 });
-    stroke(
-      frame,
-      [
-        [-0.743, -0.211, 0],
-        [-0.724, -0.258, 0.073 * s],
-        [-0.708, -0.253, 0.153 * s],
-      ],
-      0.012,
-      dark,
-      { segments: 6 },
-    );
-  }
-  egg(frame, -0.749, -0.171, 0, 0.044, 0.05, 0.082, lining, 12, 7);
+  const frame = p.pivot(0.148, 3.583, -0.047, -0.123, 0.084, -0.13);
+  const local = new Frame(frame.data, frame.o, ...[frame.F, frame.U, frame.R].map((axis) => mul(axis, 3.31)));
+  snowHead(local, 0, null, {
+    fur,
+    snow: polished,
+    stripe: dark,
+    honey: bronze,
+    lip: dark,
+    dot: dark,
+    iris: sea,
+    eye: nearBlack,
+    rim: enamel,
+    glint: polished,
+    pink: copper,
+    whisker: gold,
+  });
   // Back, haunch and the narrow forelegs passing the bear's ears.
   const body = new Clay([-0.941, -0.163, -1.586], [2.051, 3.948, 1.814], 0.023);
   body
@@ -286,24 +175,25 @@ function littleOne(p) {
     [-0.621, 2.584, 1.571],
     [-0.649, 2.69, 1.636],
   ];
-  stroke(p, curve, (t) => 0.157 - 0.068 * t, fur, { steps: 8, segments: 14 });
+  stroke(
+    p,
+    curve,
+    (t) => 0.157 - 0.068 * t,
+    (t) => (t > 0.943 ? brass : (t * 5.63 + 0.42) % 1 > 0.638 ? bronze : fur),
+    { steps: 11, segments: 14 },
+  );
   egg(p, ...curve.at(-1), 0.093, 0.087, 0.09, brass, 12, 9);
   for (const s of signs) {
-    const left = s < 0;
-    const x = left ? -0.638 : -0.492,
-      y = left ? 3.036 : 3.127;
+    const side = s < 0 ? -0.421 : 0.459;
     body.cable(
       [
         [0.664, 3.101, 0.331 * s, 0.174],
-        [0.136, 3.199, 0.45 * s, 0.143],
-        [-0.237, 3.201, 0.428 * s, 0.137],
-        [x, y, 0.446 * s, 0.146],
+        [0.364, 3.214, side, 0.154],
+        [0.041, 3.29, side, 0.145],
       ],
-      0.072,
+      0.075,
     );
-    body.bulb([x, y, 0.433 * s], [0.182, 0.136, 0.181], 0.05);
-    for (let j = -1; j <= 1; j++)
-      body.bulb([x - 0.121, y - 0.038, 0.444 * s + j * 0.091], [0.091, 0.091, 0.065], 0.031);
+    foreleg(p, s, fur, dark);
   }
   body.render(p, patina(fur, 0.413), 4232, 0.014, 0.022);
 }

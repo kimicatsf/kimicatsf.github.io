@@ -297,6 +297,7 @@ export class Stage {
   async load() {
     const keys = [
       'lamps',
+      'brush',
       'stratus',
       'corona',
       'pacific',

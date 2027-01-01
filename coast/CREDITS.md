@@ -1,6 +1,8 @@
 # Kimi Coast Circuit
 
-The No. 77 rally coupe and the course are original work for this site. The [cheek](../assets/kimi-cheek-tile.svg), the [two sevens](../assets/kimi-single-seater.svg), [face](../assets/kimi-small-color.svg) and [wordmark](../assets/kimi-primary-color.svg) come from Kimi’s artwork. The family entries follow the [pedigree](../pedigree-data.js). Race numbers and car specifications are fictional.
+The No. 77 Formula car and the course are original work for this site. The [cheek](../assets/kimi-cheek-tile.svg), the [two sevens](../assets/kimi-single-seater.svg), [face](../assets/kimi-small-color.svg) and [wordmark](../assets/kimi-primary-color.svg) come from Kimi’s artwork. The family entries follow the [pedigree](../pedigree-data.js). The two sevens on Kimi’s car come from his July 7 birthday. The other race numbers and the car specifications are fictional.
+
+The crowd, cable car crews, and the porcelain kitten in the cockpit use the curves of the eyes, nose and freckles in the [primary artwork](../assets/kimi-primary-color.svg). The two forelegs on *One Shelf* carry the separate markings in the [paw illustration](../assets/kimi-icon-paws.svg). The [profile photograph](../assets/about/tattoo.webp) shows the faint return used to complete the track. The car, drivers and scenery are original models.
 
 ## Software and lettering
 

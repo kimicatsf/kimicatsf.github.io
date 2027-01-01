@@ -277,7 +277,7 @@ export function stroke(p, anchors, r, finish, { segments = 8, closed = false, st
       const patch = [a[j], a[m], b[m], b[j]];
       p.face(
         patch.map((e) => e[0]),
-        finish,
+        typeof finish === 'function' ? finish((k + 0.5) / (rings.length - (closed ? 0 : 1))) : finish,
         { normals: patch.map((e) => e[1]) },
       );
     }
