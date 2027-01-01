@@ -7,6 +7,8 @@
 @import './manual.css';
 @import './track.css';
 @import './podium.css';
+@import './data.css';
+@import './reel.css';
 
 @font-face {
   font-family: DM;

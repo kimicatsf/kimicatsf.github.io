@@ -1,0 +1,205 @@
+import { icon, button, bands, unit, rate, timer } from './kit.mjs';
+import { sizeButton, muteButton } from './home.mjs';
+import { EVENTS } from '../core/race.mjs';
+import { RATE } from '../core/step.mjs';
+
+function tickMarks(review) {
+  const { from, end, mark, source } = review;
+  const { duration, you, loops } = source.race;
+  const label = (at, name) =>
+    at > from && at < end
+      ? `<i class="${name}" style="left:${((at - from) * 100) / (end - from)}%"></i>`
+      : '';
+  return (
+    label(duration, 'lights-out') +
+    you.splits
+      .map((s) => label(duration + s.at * RATE, s.sector === loops.length - 1 ? 'line' : ''))
+      .join('') +
+    label(mark, 'anchor')
+  );
+}
+
+function dial(name, glyph, title, value) {
+  return `<button class="reel-dial" data-act="${name}" data-step="${name}" title="${title}" aria-label="${title}, ${value}">
+ ${glyph}<span>${value}</span>${icon('right')}</button>`;
+}
+function carChoice(review) {
+  const car = review.subject;
+  const badge = `<b style="--color:#${car.colors[0]}">${car.no}</b>`;
+  if (review.drivers.length > 1) return dial('follow', badge, 'Follow next driver ( [ or ] )', car.name);
+  if (review.source.target)
+    return `<button class="reel-dial" data-act="ghost" data-step="ghost" aria-pressed="${!review.hideGhost}" title="Toggle reference car">
+ ${icon('ghost')}<span>Ghost</span><strong>${review.hideGhost ? 'Off' : 'On'}</strong></button>`;
+  return `<p class="reel-dial">${badge}${car.name}</p>`;
+}
+function skip(name, sign) {
+  const previous = sign < 0;
+  const direction = previous ? 'Back' : 'Forward';
+  return `<button class="tool jump" data-act="${name}" aria-label="${direction} five seconds" title="${direction} 5 s (${previous ? 'J' : 'L'})">
+ <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+ <path transform="${previous ? '' : 'translate(32) scale(-1 1)'}" d="M9.5 7.25h7a10.7 10.7 0 1 1-10.3 7.5m7.6-12-4.5 4.5 4.5 4.5"/></svg>
+ <span>5</span></button>`;
+}
+export function reel(g) {
+  const m = g.review;
+  const r = m.source.race;
+  const name = r.leg?.name ?? EVENTS[r.mode].name;
+  return `<section class="screen reel" aria-label="Replay">
+ <header class="reel-top">
+ ${button('back', 'back', 'Leave replay (Esc)')}
+ <div class="reel-name"><strong class="eyebrow">${bands}Replay</strong><span>${name}</span></div>
+ <div class="reel-actions">
+ ${m.mark != null ? button('mark', 'pivot', 'Return to selected sample') : ''}
+ ${button('view', 'eye', 'Hide controls (V)')}
+ ${muteButton(g.p)}${sizeButton()}
+ </div>
+ </header>
+ <footer class="reel-deck">
+ <div class="reel-status">
+ <div class="reel-read"><b></b><em>${unit(g.p.imperial)}</em><strong></strong>
+ <i aria-hidden="true"></i><i aria-hidden="true"></i></div>
+ <span class="reel-clock"><b></b><span>/</span>${timer(m.duration)}</span>
+ </div>
+ <div class="reel-line">
+ <div class="reel-rail">${tickMarks(m)}<u></u></div>
+ <input type="range" aria-label="Replay position" min="${m.from}" max="${m.end}" step="1" value="${Math.round(m.cursor)}" data-input="reel"/>
+ </div>
+ <div class="reel-bank">
+ ${dial('angle', icon('lens'), 'Change camera (C)', m.name)}
+ <div class="shuttle">
+ ${button('tick-back', 'previous', 'One tick back (,)')}
+ ${skip('rewind', -1)}
+ ${button('play', 'play', 'Play replay (Space)', 'reel-play', 'data-default')}
+ ${skip('forward', 1)}
+ ${button('tick-next', 'next', 'One tick forward (.)')}
+ <button class="reel-rate" data-step="slow" data-act="slow" title="Playback speed (X)" aria-label="Playback speed, ${1 / m.slow} times">${['1', '½', null, '¼'][m.slow - 1]}×</button>
+ </div>
+ ${carChoice(m)}
+ </div>
+ </footer>
+ </section>`;
+}
+function visibility(g) {
+  const m = g.review;
+  m.ui.wrap.classList.toggle('film-only', m.hidden);
+}
+function toggleButton(m) {
+  const { play } = m.ui;
+  if (m.ui.playing === m.playing && m.ui.atEnd === m.atEnd) return;
+  m.ui.playing = m.playing;
+  m.ui.atEnd = m.atEnd;
+  const title = (m.playing ? 'Pause' : m.atEnd ? 'Replay from start' : 'Play') + ' (Space)';
+  play.innerHTML = icon(m.playing ? 'pause' : m.atEnd ? 'replay' : 'play');
+  play.title = title;
+  play.setAttribute('aria-label', title);
+}
+export function updateReel(g, ms, pack) {
+  const m = g.review,
+    u = m.ui;
+  if (!m.hidden && m.playing && !m.scrub && !g.nav.active && ms - m.touched > 3350) {
+    m.hidden = true;
+    m.manual = false;
+  }
+  visibility(g);
+  if (m.hidden) return;
+  toggleButton(m);
+  const c = pack?.[m.focus] ?? m.session.race.pack[m.focus];
+  u.range.value = String(Math.round(m.cursor));
+  u.rail.style.setProperty('--position', m.fraction * 100 + '%');
+  const at = timer(m.elapsed);
+  u.range.setAttribute('aria-valuetext', at + ' of ' + timer(m.duration));
+  u.time.textContent = at;
+  u.speed.textContent = String(rate(c.speed, g.p.imperial));
+  u.gear.textContent = c.engine.gear < 0 ? 'R' : c.engine.gear || 'N';
+  u.gas.style.transform = 'scaleX(' + c.throttle + ')';
+  u.brake.style.transform = 'scaleX(' + Math.max(c.brake, c.hand) + ')';
+}
+export function wakeReel(g, auto = false) {
+  const m = g.review;
+  if (auto && m.manual && m.hidden) return;
+  m.wake();
+  visibility(g);
+}
+export function setUpReel(g) {
+  const q = (k) => g.dom.surface.querySelector(k);
+  const m = g.review;
+  m.ui = {
+    wrap: q('.reel'),
+    play: q('.reel-play'),
+    range: q('[data-input="reel"]'),
+    rail: q('.reel-rail'),
+    time: q('.reel-clock b'),
+    speed: q('.reel-read b'),
+    gear: q('.reel-read strong'),
+    gas: q('.reel-read i'),
+    brake: q('.reel-read i+i'),
+  };
+  const { range, wrap } = m.ui;
+  wrap.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) wakeReel(g, true);
+  });
+  wrap.addEventListener('pointerdown', (e) => {
+    if (m.hidden) {
+      wakeReel(g);
+      return;
+    }
+    m.wake();
+    if (e.target === range) {
+      m.scrub = true;
+      range.setPointerCapture(e.pointerId);
+    }
+  });
+  range.addEventListener('lostpointercapture', () => {
+    if (m.scrub) {
+      m.scrub = false;
+      m.cut();
+    }
+  });
+  m.wake();
+  updateReel(g, 0);
+}
+export function cycleReel(g, k, sign) {
+  const m = g.review;
+  if (!m.select(k, sign)) return false;
+  g.audio.cue('tick');
+  g.render();
+  return true;
+}
+const shortcuts = {
+  Space: 'play',
+  Comma: 'tick-back',
+  Period: 'tick-next',
+  KeyJ: 'rewind',
+  KeyL: 'forward',
+  BracketLeft: 'previous-driver',
+  BracketRight: 'follow',
+  KeyX: 'slow',
+};
+export function reelKey(g, e) {
+  const action = shortcuts[e.code];
+  if (e.code !== 'KeyV') wakeReel(g);
+  if (!action) return false;
+  e.preventDefault();
+  if (!e.repeat || action.startsWith('tick')) g.act(action);
+  return true;
+}
+export function reelAction(g, name) {
+  const m = g.review;
+  if (name === 'view') {
+    m.hidden = !m.hidden;
+    m.manual = m.hidden;
+    if (!m.hidden) m.wake();
+    visibility(g);
+    return;
+  }
+  if (name === 'play' || name === 'pause') m.play();
+  else if (name === 'rewind' || name === 'forward') m.seek(m.cursor + (name === 'rewind' ? -5 : 5) * RATE);
+  else if (name === 'tick-back' || name === 'tick-next') m.step(name === 'tick-back' ? -1 : 1);
+  else if (name === 'mark' && m.mark != null) {
+    m.play(false);
+    m.seek(m.mark);
+  } else if (name === 'camera') return cycleReel(g, 'angle', 1);
+  else if (name === 'previous-driver') return cycleReel(g, 'follow', -1);
+  else return cycleReel(g, name, 1);
+  updateReel(g, 0);
+}

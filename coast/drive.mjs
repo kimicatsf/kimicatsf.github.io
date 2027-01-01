@@ -10,6 +10,8 @@ import { soundView } from './sound/stereo.mjs';
 import {Instruments} from './ui/instruments.mjs';
 import { setup } from './core/options.mjs';
 
+import {Review} from './view/review.mjs';
+import {updateReel} from './ui/reel.mjs';
 import { FinishPhoto } from './view/finish.mjs';
 import { Standings } from './core/standings.mjs';
 import { updateTimes } from './ui/podium.mjs';
@@ -69,6 +71,38 @@ export class Drive {
     this.budget.reset();
     this.clock.reset();
     this.refresh();
+  }
+  watch(mark=null){
+    const g=this.game;
+    const m=g.review=new Review(g.session,{mark,recent:g.scene==='paused',seat:g.p.seat});
+    this.director=null;
+    this.attach(m.session);
+  }
+  stopWatching(){
+    const g=this.game;
+    g.review=null;
+    if(g.report)this.podium();
+    else{
+      this.attach(g.session);
+      this.refreshFrame=12;
+    }
+  }
+  review(ms){
+    const g=this.game;
+    const {audio,review:m,p}=g;
+    const {venue}=this;
+    const dt=this.clock.measure(ms);
+    if(m.changed)this.settle=12;
+    if(!m.playing&&!this.settle&&!m.changed)return;
+    if(m.playing&&!m.scrub&&!m.changed&&this.budget.measure(dt)){
+      this.budget.fit(venue.stage,g.dom.game.clientWidth,g.dom.game.clientHeight,devicePixelRatio);
+    }
+    this.settle=Math.max(0,this.settle-1);
+    const delta=m.advance(ms);
+    const pack=venue.render(delta,m.alpha,{seat:m.seat,director:m,imperial:p.imperial,reduced:p.reduced,blur:p.blur});
+    if(m.playing&&!m.scrub)audio.update(soundView(venue,p,{slow:m.slow,seat:m.seat,external:!!venue.shot.external,cut:venue.lens.last}));
+    else if(audio.playing)audio.pause();
+    updateReel(g,ms,pack);
   }
   podium(){
     const {session:live}=this.game;
@@ -186,8 +220,9 @@ export class Drive {
   }
   run(ms){
     const {scene,dom}=this.game;
+    if(scene==='replay')return this.review(ms);
     if(scene==='results'&&this.table?.pending&&this.table.advance())updateTimes(this.game);
-    if(scene==='course'||scene==='nine'){
+    if(['course','nine','data','practice','read-desk'].includes(scene)){
       if(this.game.audio.playing)this.game.audio.pause();
       this.preview=-Infinity;
       return;

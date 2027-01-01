@@ -13,7 +13,7 @@ export function lead(m, p) {
   return (laps === 1 ? '1 lap' : laps + ' laps') + '  ·  ' + count + ' cars  ·  ' + LEVELS[p.level];
 }
 export function prepare(g) {
-  const { p, mode } = g;
+  const { p, preparing: mode = g.mode } = g;
   return `<section class="screen prepare">
  <header class="bar">${back('Cancel')}</header>
  <div class="tune-in"><p class="eyebrow">${bands} ${conditions[p.sky].name}</p><h2>${eventName(mode, p)}</h2>
@@ -53,6 +53,8 @@ export function pause(g) {
  <div class="service">
  ${r.live ? link('recover', 'reset', 'Return to road') : ''}
  ${link('restart', 'restart', 'Restart')}
+ ${session.tape.count > session.tape.first ? link('replay', 'replay', 'Replay') : ''}
+ ${session.log.laps.some((l) => l.duration > 0) ? link('data', 'graph', 'Lap data') : ''}
  ${link('controls', 'wheel', 'Controls')}
  ${link('settings', 'tune', 'Settings')}
  ${link('quit', 'exit', 'Leave event')}

@@ -1,3 +1,4 @@
+import { reelKey, wakeReel } from './reel.mjs';
 // Use native focus, Enter, Tab and range inputs. Directional movement
 // looks at rendered positions, so a column can fold below another one
 // without changing the order in which a gamepad visits it.
@@ -95,6 +96,7 @@ export class Navigation {
         if (e.code === 'Tab') this.g.hud?.wake();
         return;
       }
+      if (this.g.scene === 'replay' && reelKey(this.g, e)) return;
       if (this.g.scene === 'inputs' && !['KeyF', 'Enter', 'NumpadEnter', 'Tab', 'Slash'].includes(e.code))
         return;
       if (this.g.starting) {
@@ -180,6 +182,7 @@ export class Navigation {
   }
   move(code) {
     const { g } = this;
+    if (g.scene === 'replay' && code !== 'view') wakeReel(g);
     const selected = this.choice(),
       now = selected || this.prefer();
     if (code === 'accept') {

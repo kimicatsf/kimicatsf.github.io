@@ -1,6 +1,8 @@
 import { Circuit } from './core/ground.mjs';
 import { Controls } from './controls.mjs';
 import { challenge } from './core/tape.mjs';
+import { Desk } from './core/desk.mjs';
+import { data,stageAsk,deskHelp,setUpDesk,movePoint,cycleData,dataAction } from './ui/data.mjs';
 import { Journal,storage } from './saves.mjs';
 import { tune,preferences,advance,cycles,SEATS,CAMERA_NAMES } from './core/options.mjs';
 import { conditions } from './view/weather.mjs';
@@ -16,9 +18,10 @@ import { Turntable } from './ui/turntable.mjs';
 import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
 import { prepare,lost,pause,check } from './ui/sessions.mjs';
+import {reel,setUpReel,cycleReel,reelAction} from './ui/reel.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,events,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,events,data,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -77,6 +80,7 @@ class Game{
     const {dom}=this;
     const hidden=()=>{
       if(this.scene==='race')this.pause();
+      if(this.scene==='replay')this.review.play(false);
       this.audio.hide();
       this.studio.clear();
       this.controls.clear();
@@ -87,6 +91,7 @@ class Game{
     });
     window.addEventListener('blur',()=>{
       if(this.scene==='race')this.pause();
+      if(this.scene==='replay')this.review.play(false);
       this.audio.pause();
     });
     window.addEventListener('pagehide',hidden);
@@ -219,9 +224,13 @@ class Game{
     this.dom.game.dataset.motion=this.p.reduced?'off':'on';
   }
   render(keep=true,key=null){
+    this.plotSize?.disconnect();
+    this.plotSize=null;
     const build=scenes[this.scene];
     this.nav.draw(build?build(this):'',{keep,key});
     if(this.scene==='garage')this.studio.release();
+    if(this.scene==='data')setUpDesk(this);
+    if(this.scene==='replay')setUpReel(this);
   }
   enter(scene,key=null){
     const old=this.scene;
@@ -243,7 +252,9 @@ class Game{
       this.loadWorld();
       if(scene==='events'&&this.event==='trial')target(this);
     }
-    if(scene==='results')this.drive.podium();
+    if(scene==='data'&&this.desk?.source!==this.session)this.desk=new Desk(this.session);
+    if(old==='replay'&&scene!=='lost')this.drive.stopWatching();
+    else if(scene==='results')this.drive.podium();
     this.toast('');
     this.render(false,key);
     if(scene==='race'){
@@ -279,7 +290,7 @@ class Game{
     this.controls.clear();
     this.audio.pause();
     this.audio.cue('close');
-    this.hud=this.session=this.report=null;
+    this.hud=this.session=this.report=this.desk=null;
     this.stack=[];
     this.enter('home');
   }
@@ -329,7 +340,7 @@ class Game{
     return this.library.get(key);
   }
   async launch(mode,seed){
-    this.mode=mode;
+    this.preparing=mode;
     const {p,dom}=this;
     const turn=++this.turn;
     if(mode==='trial'&&p.rival==='best'&&!this.journal.readLap(p.braking))p.rival='solo';
@@ -363,7 +374,8 @@ class Game{
     if(turn!==this.turn)return;
     this.locked=true;
     this.stack=[];
-    this.report=null;
+    this.report=this.desk=null;
+    this.mode=mode;
     try{
       this.drive.start(mode,opponent,seed);
       this.drive.venue.render(1/60,1,this.drive.drivingView());
@@ -420,6 +432,8 @@ class Game{
     }
   }
   cycle(k,d=1){
+    if(this.scene==='replay')return cycleReel(this,k,d);
+    if(this.scene==='data'&&cycleData(this,k,d))return;
     if(k==='look'&&this.scene==='garage')return lookAt(this,d);
     if(!Object.hasOwn(this.p,k))return;
     if(k==='rival')cycleRival(this,d);
@@ -436,6 +450,8 @@ class Game{
     if(this.scene==='events'&&node?.dataset?.event&&node.dataset.event!==this.event)select(this,node.dataset.event,false);
   }
   input(k,node){
+    if(this.scene==='replay'&&k==='reel')this.review.seek(+node.value,this.review.scrub);
+    if(this.scene==='data'&&k==='point')movePoint(this,node);
     if(this.scene==='settings')slide(this,k,node);
   }
   act(name,node){
@@ -467,6 +483,12 @@ class Game{
       return location.reload();
     }
     if(this.failed||this.starting)return;
+    if(this.scene==='replay')return reelAction(this,name);
+    if((name==='watch-section'&&this.scene==='data'&&this.desk.canWatch)||
+        (name==='replay'&&(this.scene==='results'||this.scene==='paused'))){
+      this.drive.watch(name==='watch-section'?this.desk.indexAtPoint:null);
+      return this.open('replay',name);
+    }
     if(name==='pause'||name==='resume'){
       if(this.scene==='paused')return this.resume();
       if(this.scene==='home')return this.launch('sprint');
@@ -479,6 +501,12 @@ class Game{
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
     if(this.scene==='events'&&eventAction(this,name,node))return;
     if(this.scene==='results'&&resultAction(this,name))return;
+    if(this.scene==='data'&&dataAction(this,name))return;
+    if(this.scene==='practice'&&name==='run-section'){
+      this.p.lesson=this.desk.lesson.id;
+      this.write();
+      return this.launch('nine');
+    }
     if(name==='sprint')return this.launch('sprint');
     if(name==='again'){
       if(this.session?.race.leg)this.p.lesson=this.session.race.leg.id;

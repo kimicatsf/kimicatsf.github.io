@@ -110,6 +110,8 @@ function buttons(g) {
   return `<div class="decisions">
    ${action(advance ? 'next-run' : 'again', advance ? 'Next run' : again, 'data-default')}
    ${advance ? link('again', 'restart', 'Retry') : ''}
+   ${link('replay', 'replay', 'Replay')}
+   ${link('data', 'graph', 'Lap data')}
    ${link(leg ? 'choose-run' : 'choose-event', 'race', leg ? 'Nine Lives' : 'Events')}
   </div>`;
 }
