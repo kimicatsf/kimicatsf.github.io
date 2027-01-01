@@ -24,7 +24,7 @@ struct Change {
     boom.tune(110, 1.25f);
     shortTail = relax(dt / .00153f);
     longTail = relax(dt / .00275f);
-    snap = relax(dt / .0101f);
+    snap = relax(dt / .0131f);
     ringing = relax(dt / .0233f);
     jet = poleHz(3650);
     padding = poleHz(905);
@@ -37,6 +37,12 @@ struct Change {
       const float advance = greater(0, (v.direction < 0 ? .121f : .106f) - v.shifter - .0075f);
       const float heat = .782f + .202f * sine(wrap(v.shifts * (5.76f / TAU) + 1.38f / TAU + .25f));
       charge = heat * v.charge;
+      // Shot duration and the relative level of the two flashes vary
+      // with load and temperature at the moment of cut.
+      shortTail = relax(dt / (.00114f + .00077f * charge + .00031f * gas.noise()));
+      longTail = relax(dt / (.00275f + .00114f * gas.noise()));
+      snap = relax(dt / (.0093f + .00475f * charge + .0034f * gas.noise()));
+      ringing = relax(dt / (.022f + .0093f * gas.noise()));
       delay = greater(dt, .028f - advance);
       seat = greater(dt, (v.direction < 0 ? .084f : .071f) - advance);
       thump = 1;
@@ -57,15 +63,15 @@ struct Change {
   // smaller ignition can occur in the opposite tailpipe.
   float burn(float noise) {
     if (delay > 0 && (delay -= dt) <= 0) {
-      pulse1 = 2.79f * charge;
-      dust = .983f * charge;
+      pulse1 = 2.19f * charge;
+      dust = .731f * charge;
       wave = charge;
       bow.t = 0;
       age = .0408f;
     }
     if (age > 0 && (age -= dt) <= 0) {
-      pulse2 = 1.21f * charge;
-      dust = .406f * charge;
+      pulse2 = (1.21f + .493f * gas.noise()) * charge;
+      dust = (.381f + .197f * gas.noise()) * charge;
       wave += .177f * charge;
     }
     const float shot = pulse1 + pulse2;

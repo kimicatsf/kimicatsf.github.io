@@ -388,3 +388,42 @@ test('the start signal changes at lights out and never sounds on a camera cut', 
   assert.ok(strength(go, 1197, 48000) > 0.0013);
   assert.ok(power(render(bus, 0.083).r.subarray(950)) < 0.000001);
 });
+
+test('seven loaded engines share headroom through a shift without folding the stereo image', () => {
+  const race = new Race(new Circuit(), { mode: 'prix' });
+  for (const c of race.pack) {
+    c.engine.rpm = 7440;
+    c.throttle = c.engine.load = c.engine.boost = 1;
+  }
+  const snap = new Snapshot();
+  const state = snap.take(race, { climate: 'fog' });
+  for (let i = 0; i < 7; i++) {
+    const k = vehicleAt(i);
+    state[k + 16] = 1.2;
+    state[k + 18] = 5 + i * 0.25;
+    state[k + 17] = i % 2 ? -0.74 : 0.85;
+    state[k + 21] = 11;
+  }
+  const snapFrame = state.slice();
+  for (let i = 0; i < 7; i++) {
+    const k = vehicleAt(i);
+    state[k + 4] = 4;
+    state[k + 5] = 1;
+    state[k + 6] = state[k + 7] = 1;
+    state[k + 26] = 0.093;
+  }
+  for (const rate of [16000, 44100, 96000]) {
+    const bus = new Motor(code, rate, samples);
+    bus.state.set(snapFrame);
+    const first = render(bus, 0.34);
+    bus.state.set(state);
+    const shot = render(bus, 1.21);
+    for (const { l, r } of [first, shot]) {
+      assert.ok(power(l) > 0.001 && power(r) > 0.001);
+      assert.ok(power(l.map((v, i) => v - r[i])) > 0.0001);
+      for (const signal of [l, r]) assert.ok(signal.every((x) => Math.abs(x) < 0.945));
+    }
+    bus.state[0] = 0;
+    assert.equal(power(render(bus, 0.05).l), 0);
+  }
+});

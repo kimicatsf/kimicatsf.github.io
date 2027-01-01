@@ -1,6 +1,7 @@
 #pragma once
 #include "air.h"
 #include "note.h"
+#include "mount.h"
 
 struct Box {
   Phase pinion, mesh, ring;
@@ -45,6 +46,7 @@ struct Box {
 struct Powertrain {
   Pulse cycle;
   Note note;
+  Cradle cradle;
   Exhaust exhaust;
   Change shift;
   Turbo turbo;
@@ -55,6 +57,7 @@ struct Powertrain {
   void init(int index) {
     cycle.init(index);
     note.init();
+    cradle.init();
     shift.init();
     box.init();
     breeze.seed = 0x7b6c125du + unsigned(index) * 4953u;
@@ -67,6 +70,7 @@ struct Powertrain {
     turbo.set(v, cycle, n);
     shift.set(v);
     box.set(v, n);
+    cradle.set(v, n);
   }
   void sample() {
     const float wind = breeze.noise();
@@ -78,8 +82,9 @@ struct Powertrain {
     const float gears = box.sample(wind);
     const float lever = shift.dogbox(breeze.noise());
     const float texture = note.sample(cycle, breeze.noise(), port);
-    tail = .376f * port + .311f * shift.crack + shift.force + texture;
+    const float frame = cradle.sample(pressure, wind);
+    tail = .361f * port + .244f * shift.crack + .947f * shift.force + texture + .459f * frame;
     inlet = .42f * draw + 1.41f * hiss + .19f * texture;
-    mechanics = 1.16f * gears + 1.27f * lever;
+    mechanics = 1.22f * gears + 1.27f * lever + .801f * frame;
   }
 };

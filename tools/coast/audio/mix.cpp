@@ -6,6 +6,7 @@
 #include "field.h"
 #include "echo.h"
 #include "harbour.h"
+#include "master.h"
 
 struct Bus {
   Powertrain engine;
@@ -16,6 +17,7 @@ struct Bus {
   Impact crunch;
   Room room;
   Bay bay;
+  Master master;
   Neighbours traffic;
   Travel exterior;
   Knob mounted;
@@ -31,6 +33,7 @@ struct Bus {
     traffic.init();
     room.init();
     bay.init();
+    master.init();
     first = true;
   }
   void play(const Frame &f, float *l, float *r, int n) {
@@ -75,8 +78,9 @@ struct Bus {
       room.add(out);
       if (f.scenery)
         bay.line.add(out, f.effects);
-      l[i] = f.game * .95f * soft(out.l);
-      r[i] = f.game * .95f * soft(out.r);
+      master.sum(out);
+      l[i] = f.game * out.l;
+      r[i] = f.game * out.r;
     }
   }
 };

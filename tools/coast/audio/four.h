@@ -2,7 +2,8 @@
 #include "frame.h"
 
 // Four-stroke opposed four. Each half-revolution opens one exhaust valve.
-// The order here is the firing order, not the physical bank numbering.
+// Fire adjacent cylinders on the left, then on the right (1,3,2,4).
+// The longer branch crosses under the block to reach the collector.
 // The feed pipes have unequal lengths and a finite propagation time.
 // Individual pressure fronts keep their release rate at the time of firing.
 struct Port {
@@ -74,13 +75,13 @@ struct Pulse {
     // Runner lengths in metres, speed of sound in hot gases.
     const float perMetre = hz / air;
     const float shortLeg = .484f + .026f * voice;
-    const float longLeg = shortLeg + .328f * spread;
+    const float longLeg = shortLeg + .353f * spread;
     travel[0] = perMetre * shortLeg;
-    travel[1] = perMetre * (longLeg + .019f);
-    travel[2] = perMetre * (shortLeg + .061f);
+    travel[1] = perMetre * (shortLeg + .108f);
+    travel[2] = perMetre * (longLeg + .089f);
     travel[3] = perMetre * (longLeg - .028f);
-    runner[0] = travel[0] + travel[2];
-    runner[1] = travel[1] + travel[3];
+    runner[0] = travel[0] + travel[1];
+    runner[1] = travel[2] + travel[3];
     damp = poleHz(1680);
     // Blowdown has a short, pressure-dependent attack. Its tail
     // extends for about forty degrees of crank rotation.
@@ -94,7 +95,7 @@ struct Pulse {
     flow.toward(.4f * at + .6f * power, 31, t);
     const float stop = unburnt.toward(v.pedal * v.cut * boost.x, 63, t);
     clatter = .26f * stop;
-    swell = .116f + .246f * (1 - power) + .261f * idle + .54f * stop;
+    swell = .19f + .196f * (1 - power) + .261f * idle + .54f * stop;
     volume = .237f + .168f * at + .197f * idle + (.75f + .37f * at) * combustion + .126f * stop;
   }
 
@@ -108,14 +109,14 @@ struct Pulse {
       periodic = 1 + crankVariation * (rng.noise() + .22f * (c == 0 ? 1 : c == 2 ? -1 : 0));
       const float gain[4] = {1.058f, .935f, .978f, 1.025f};
       const float hot = volume * gain[c] * greater(.09f, 1 + swell * rng.noise());
-      const float jitter = .000104f * hz * rng.noise() * (1 + 3 * clatter);
+      const float jitter = .000128f * hz * rng.noise() * (1 + 3 * clatter);
       valve[c].open(travel[c] + jitter - phase * (30 * hz / speed), hot, release);
       cylinder = (c + 1) & 3;
       ignition++;
     }
     const float turbulence = white * .074f + slow.to(white, dt * 3950) * .33f;
-    const float a = valve[0].fire(bank[0].release) + valve[2].fire(bank[0].release);
-    const float b = valve[1].fire(bank[1].release) + valve[3].fire(bank[1].release);
+    const float a = valve[0].fire(bank[0].release) + valve[1].fire(bank[0].release);
+    const float b = valve[2].fire(bank[1].release) + valve[3].fire(bank[1].release);
     const float x = bank[0].collect(a, rise, runner[0], damp, turbulence);
     const float y = bank[1].collect(b, rise, runner[1], damp, turbulence);
     return x + y;
@@ -128,10 +129,10 @@ struct Exhaust {
   Duct<2048> down;
   Duct<1024> shell;
   Duct<512> tip;
-  Knob filter, high, low, temperature, shear;
+  Knob filter, high, low, temperature, shear, gas, jet;
   Ring body, air;
   Mode skin, port;
-  float back, box, exit, roll, wall, cutoff, focus, bend, mouth, texture, spill;
+  float back, box, exit, roll, wall, cutoff, focus, bend, mouth, texture, spill, drive, rush, cut;
   void set(const Pulse &p, int n) {
     const float heat = temperature.toward(.19f + .81f * p.portHeat.x, .91f, itof(n) * dt);
     const float bias = 1 + .077f * p.voice;
@@ -147,7 +148,10 @@ struct Exhaust {
     mouth = poleHz(2100);
     texture = .17f + .11f * p.torque.x;
     spill = .047f + .21f * p.torque.x;
-    skin.tune(193 / bias, 1.73f);
+    drive = .68f + 1.12f * p.torque.x;
+    rush = poleHz(1640);
+    cut = poleHz(91);
+    skin.tune(193 / bias, 1.45f);
     port.tune(345 / bias, 5.26f);
   }
   float sample(float pressure, float shot, float white) {
@@ -161,6 +165,10 @@ struct Exhaust {
     const float flow = high.hp(z, focus);
     const float airNoise = shear.to(white, mouth) * absVal(flow) * texture;
     const float resonant = .54f * body.band(flow, skin) + .78f * air.band(flow, port);
-    return .918f * low.to(flow, bend) + resonant + airNoise + .122f * flow;
+    // Compression of the peaks leaves the rarefaction less affected.
+    const float q = gas.to(flow, rush);
+    const float limited = soft(drive * (q + .081f));
+    const float bark = jet.hp(limited, cut);
+    return .672f * low.to(flow, bend) + .841f * resonant + airNoise + .168f * flow + .348f * bark;
   }
 };
