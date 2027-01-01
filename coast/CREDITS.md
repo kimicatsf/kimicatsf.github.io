@@ -4,6 +4,8 @@ The No. 77 Formula car and the course are original work for this site. The [chee
 
 The menus use Kimi’s [compact signature](../assets/kimi-compact-dark.svg), [small-screen wordmark](../assets/kimi-wordmark-dark.svg), [77 badge](../assets/kimi-77.svg), [two paws](../assets/kimi-paws.svg) and [ink icons](ui/identity.mjs) from the Seafoam Edition 2.0 identity kit.
 
+The Photo rally postcards pair the driver’s own prints with seven photographs from @kimicatsf on this site. See [the bag](../assets/bag-540.webp), [sunshine](../assets/about/sunshine.webp), [eyes](../assets/about/eyes.webp), [the rainbow toy](../assets/products/cat-dancer-kimi.webp), [goodnight](../assets/about/goodnight.webp), [the window](../assets/profile-600.webp) and [paws](../assets/about/paws.webp). Each stamp features a color icon from the same kit. The poster uses the [cheek repeat](../assets/kimi-cheek-tile.svg) and [Kimi on the sill](../assets/kimi-on-the-sill.svg).
+
 The crowd, cable car crews, and the porcelain kitten in the cockpit use the curves of the eyes, nose and freckles in the [primary artwork](../assets/kimi-primary-color.svg). The two forelegs on *One Shelf* carry the separate markings in the [paw illustration](../assets/kimi-icon-paws.svg). The [profile photograph](../assets/about/tattoo.webp) shows the faint return used to complete the track. The car, drivers and scenery are original models.
 
 ## Software and lettering

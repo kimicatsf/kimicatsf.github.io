@@ -78,13 +78,11 @@ export function rally(g) {
   const show = src && !a.chart;
   const after = nextStop(a.photos, idx);
   const saved = !a.local ? 'This visit only' : a.full ? 'Album complete' : a.count + ' / 7 photos';
-  const hint = a.recent
-    ? a.full
-      ? 'All seven photographs are in the album.'
-      : 'Next up · ' + sights[after].place
-    : session
-      ? 'Tap the camera marker when it turns green.'
-      : 'Drive to each clue. Tap the green marker to open the camera.';
+  let hint = session
+    ? 'Tap the camera marker when it turns green.'
+    : 'Drive to each clue. Tap the green marker to open the camera.';
+  if (show) hint = 'Tap your photo to open Kimi’s postcard.';
+  if (a.recent && !a.full) hint = 'Next up · ' + sights[after].place;
   return `<section class="screen fieldbook">
  <header class="bar">${back(session ? 'Pause menu' : 'Events')}
  <div class="rally-tools">
@@ -98,7 +96,8 @@ export function rally(g) {
    <div class="folio-title"><h2>Photo rally</h2><small>${bands} San Francisco</small></div>
    <div class="field-window"><figure class="exhibit-print${show ? ' in-print' : ''}">
     ${show ? `<img alt="${site.caption}" width="1080" height="720" src="${src}">` : fieldMap(g, idx, !!session)}
-    <figcaption><span>${show ? site.caption : 'Coast Circuit'}</span><span>${show ? 'No. ' + two(idx + 1) : distance(g.road.length, g.p.imperial, 3)}</span></figcaption>
+    <figcaption><span>${show ? site.caption : 'Coast Circuit'}</span>${show ? '' : `<span>${distance(g.road.length, g.p.imperial, 3)}</span>`}</figcaption>
+    ${show ? `<button class="open-postcard" data-act="postcard" aria-label="Open ${site.caption} postcard"><span>${icon('cards')}Postcard</span></button>` : ''}
    </figure></div>
    <div class="field-copy" aria-live="polite">
     <p class="eyebrow">No. ${two(idx + 1)} &nbsp; / &nbsp; ${site.place}</p>
@@ -125,6 +124,9 @@ export function routeAction(g, name) {
     a.chart = !a.chart;
     g.audio.cue('tick');
     g.render(true, name);
+  } else if (name === 'postcard' && a.photos[a.selected]) {
+    g.post = a.selected;
+    g.open('postcard', name);
   } else if (name === 'print-album') {
     souvenir(g, fieldMap(g));
   } else if (name === 'stop-route') {

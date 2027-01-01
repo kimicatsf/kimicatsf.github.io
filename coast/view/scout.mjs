@@ -4,7 +4,7 @@ import { clamp, wrap, turn, TAU } from '../core/math.mjs';
 import { HEADLAND, pointXZ } from '../world/headland.mjs';
 import { Moment } from './moment.mjs';
 
-const { atan2, cos, sin, atan, hypot, abs, max, min } = Math;
+const { atan2, cos, sin, atan, hypot, abs, max } = Math;
 const rad = Math.PI / 180;
 const add = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z];
 
@@ -138,7 +138,9 @@ export class Scout {
   locate() {
     this.yaw = this.centre.yaw;
     this.pitch = this.centre.pitch;
-    this.lens(min(this.mm, this.ideal));
+    // Centre and frame. The tallest tower needs almost the entire zoom
+    // range before it is recognisable. Keep light and occlusion checks.
+    this.lens(this.ideal);
   }
   frame(lens, pack, time, dt) {
     lens.start('scout', dt, time);

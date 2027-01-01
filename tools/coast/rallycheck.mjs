@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { visit } from './browser.mjs';
 import { open, action, wait, ready } from './menu.mjs';
+import { notes } from '../../coast/ui/stationery.mjs';
 import { sights } from '../../coast/core/sights.mjs';
 
 async function check(page) {
@@ -15,6 +16,13 @@ async function check(page) {
   };
   const aim = async (i, fill) => {
     await tap('hint');
+    await page.waitForFunction(() => window.club.finder.status === 'ready', null, { timeout: 5200 });
+    assert.ok(
+      await page.evaluate(() => {
+        const p = window.club.finder.photo;
+        return Math.abs(p.mm - p.ideal) < 0.01;
+      }),
+    );
     await page.evaluate((fill) => {
       const mm = window.club.finder.photo.ideal * fill;
       const slider = document.querySelector('[data-input="glass"]');
@@ -34,6 +42,14 @@ async function check(page) {
     console.log('Stop', i + 1, ...summary);
     assert.equal(summary[1], 'ready');
   };
+  const seen = new Set();
+  const primed = () => page.locator('.post-office canvas.developed').waitFor({ timeout: 6500 });
+  const saveable = () =>
+    page.locator('[data-act="save-postcard"]:not([aria-disabled])').waitFor({ timeout: 6500 });
+  page.on('request', (r) => {
+    const src = new URL(r.url()).pathname.slice(1);
+    if (Object.values(notes).some((n) => n.portrait === src)) seen.add(src);
+  });
   await open(page);
   await page.waitForFunction(ready);
   await page.evaluate(() => {
@@ -50,6 +66,7 @@ async function check(page) {
   await page.waitForFunction(() => window.club.session.tape.count >= 4);
   await page.keyboard.press('KeyH');
   const controls = process.env.STILLS;
+  const cards = [];
   const skies = ['sunrise', 'day', 'dusk', 'sunrise', 'day', 'fog', 'sunrise'];
   for (const [i, site] of sights.entries()) {
     if (i) {
@@ -119,6 +136,64 @@ async function check(page) {
     await tap('toggle-chart');
     await tap('toggle-chart');
     if (controls) await page.screenshot({ path: controls + '-album-' + i + '.jpg' });
+    assert.equal(seen.size, i, 'Portrait fetched before the card opened');
+    await tap('postcard');
+    await scene('postcard');
+    await primed();
+    assert.equal(seen.size, i + 1);
+    assert.ok(seen.has(notes[site.id].portrait));
+    assert.equal(await page.locator('.mail-picker strong').textContent(), site.caption);
+    assert.equal(await page.locator('[data-act=next-letter]').isDisabled(), i === 0);
+    assert.equal(await page.locator('.mail-stamps button').count(), i + 1);
+    const canvas = page.locator('.post-office canvas');
+    assert.ok((await canvas.getAttribute('aria-label')).includes(notes[site.id].alt));
+    await saveable();
+    const saved = page.waitForEvent('download', { timeout: 8500 });
+    await tap('save-postcard');
+    const png = await saved;
+    assert.equal(png.suggestedFilename(), `Kimi_0${i + 1}_${site.caption.replaceAll(' ', '_')}.png`);
+    const bytes = await readFile(await png.path());
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1350]);
+    if (controls) await png.saveAs(controls + '-mail-' + i + '.png');
+    if (i === 4) {
+      // Wrap past the last two unearned stamps, then swipe back.
+      await tap('next-letter');
+      await primed();
+      assert.equal(await page.evaluate(() => window.club.post), 0);
+      const { x, y, width, height } = await canvas.boundingBox();
+      await page.mouse.move(x + width * 0.2, y + height * 0.5);
+      await page.mouse.down();
+      await page.mouse.move(x + width * 0.8, y + height * 0.5, { steps: 5 });
+      await page.mouse.up();
+      await primed();
+      assert.equal(await page.evaluate(() => window.club.post), 4);
+    }
+    if (i === 6) {
+      // Rendering and PNG export are asynchronous. The last click wins.
+      await page.evaluate(() => {
+        for (const k of [0, 5, 3, 2]) document.querySelector('[data-act=letter-' + k + ']').click();
+        document.querySelector('[data-act=save-postcard]').focus();
+      });
+      await saveable();
+      assert.equal(await page.evaluate(() => window.club.post), 2);
+      await page.keyboard.press('ArrowRight');
+      await primed();
+      assert.equal(await page.evaluate(() => window.club.post), 3);
+      const last = page.waitForEvent('download', { timeout: 8500 });
+      await saveable();
+      await tap('save-postcard');
+      assert.deepEqual(await readFile(await (await last).path()), cards[3]);
+    }
+    cards.push(bytes);
+    await page.keyboard.press('Escape');
+    await scene('rally');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const g = window.club;
+        return [g.album.selected, g.album.pin, g.session.tape.count, g.album.count];
+      }),
+      [i, state[2], before, i + 1],
+    );
   }
   const download = page.waitForEvent('download', { timeout: 9500 });
   await tap('print-album');
@@ -142,7 +217,7 @@ async function check(page) {
   await scene('race');
   assert.ok(await page.locator('.route-marker').isHidden());
   console.log(
-    'Seven prints, camera controls, time freeze, lighting restore, reload and normal Free Drive OK',
+    'Seven photos, seven paired postcards, swipe, keyboard, poster, pause, reload and Free Drive OK',
   );
 }
 

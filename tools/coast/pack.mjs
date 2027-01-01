@@ -69,7 +69,10 @@ export async function portable() {
     if (path.startsWith('..') || !mime[extname(path)]) throw Error('Unexpected CSS resource ' + path);
     return 'url(' + source(path) + ')';
   });
-  const app = links(js.toString()).replace(/assets\/(?:about\/tattoo\.webp|[\w.-]+\.(?:png|svg))/g, source);
+  const app = links(js.toString()).replace(
+    /assets\/(?:(?:about|products)\/)?[\w.-]+\.(?:png|svg|webp)/g,
+    source,
+  );
   const head = html.slice(0, html.indexOf('<link rel="canonical"'));
   const title =
     '<title>Kimi Coast Circuit | Offline</title>\n<link rel="icon" href="' +

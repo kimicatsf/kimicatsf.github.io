@@ -25,6 +25,7 @@ import {reel,setUpReel,cycleReel,reelAction} from './ui/reel.mjs';
 import { cards,Cards,acceptCards } from './ui/cards.mjs';
 import { photo,Lab } from './ui/photo.mjs';
 import { Album } from './core/sights.mjs';
+import { postcard,preparePost,postAction,turnPage } from './ui/mail.mjs';
 import { rally,openBook,routeAction } from './ui/rally.mjs';
 import { finder,Viewfinder } from './ui/finder.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
@@ -35,7 +36,7 @@ import { bookMoment,startMoment,retryMoment } from './moments.mjs';
 
 import { clips,ClipEditor } from './ui/clips.mjs';
 
-const scenes={clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={postcard,clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -265,6 +266,7 @@ class Game{
     if(this.scene==='replay')setUpReel(this);
     if(this.scene==='photo')this.lab.hook();
     if(this.scene==='finder')this.finder.hook();
+    if(this.scene==='postcard')preparePost(this);
     if(this.scene==='cards')this.cards.hook();
     if(this.scene==='clips')this.editor.hook();
   }
@@ -481,6 +483,7 @@ class Game{
   }
   cycle(k,d=1){
     if(this.scene==='clips'&&k==='clip-camera')return this.editor.angle(d);
+    if(this.scene==='postcard'&&k==='postcard')return turnPage(this,d);
     if(this.scene==='cards'&&k==='postmark')return this.cards.move(d);
     if(this.scene==='replay'&&cycleReel(this,k,d))return;
     if(this.scene==='data'&&cycleData(this,k,d))return;
@@ -551,6 +554,7 @@ class Game{
     }
     if(this.failed||this.starting)return;
     if(this.scene==='finder')return this.finder.action(name);
+    if(this.scene==='postcard')return postAction(this,name);
     if(this.scene==='rally')return routeAction(this,name);
     if(name==='rally'&&(this.scene==='paused'||this.scene==='events'))return openBook(this);
     if(this.scene==='clips')return this.editor.act(name);
