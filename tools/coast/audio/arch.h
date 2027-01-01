@@ -22,15 +22,16 @@ struct Ding {
   }
 };
 
-// Individual wheel wells. A grain leaves the surface with a tangential
-// velocity related to wheel speed. The rate and energy distribution fall
-// on the swept line. An unloaded corner cannot keep firing stones.
+// Separate strikes on the exposed floor at each corner. A grain leaves the surface with a
+// tangential velocity related to wheel speed. The rate and energy distribution fall on the swept
+// line. An unloaded corner cannot keep firing stones.
 struct Scatter {
   Random toss;
   Knob activity, bed, chips, liner, stone, high, bottom;
   Ding tick, plate, bolt;
-  float sharp, tail, knock, cavity, energy, busy, dense, cut, bump, floor;
+  float radius, sharp, tail, knock, cavity, energy, busy, dense, cut, bump, floor;
   void init(int i) {
+    radius = nominalRadius(i);
     toss.seed = 0x008c0ae5u + unsigned(i) * 0x592f2831u;
     sharp = relax(dt / .00085f);
     tail = relax(dt / .0049f);
@@ -41,7 +42,7 @@ struct Scatter {
   }
   void set(const Wheel &w, float elapsed) {
     const float grit = sat(w.gravel * (1 - .82f * w.swept) + w.shoulder * .481f);
-    const float speed = absVal(w.spin) * .326f;
+    const float speed = absVal(w.spin) * radius;
     const float spin = sat(speed * .022f);
     const float load = root(sat(w.load / 3840));
     const float slip = sat(w.slip * .124f);
@@ -155,8 +156,9 @@ struct Shock {
     float hit = 0;
     if (rail.x > .0001f) {
       const float bump = joint.tone(rate.to(run, lock));
-      const float block = .48f * bump + .62f * sine(wrap(2 * joint.t)) + .412f * sine(wrap(3 * joint.t)) +
-                          .284f * sine(wrap(5 * joint.t)) + .159f * sine(wrap(7 * joint.t));
+      const float block = .48f * bump + .62f * sine(wrap(2 * joint.t)) +
+                          .412f * sine(wrap(3 * joint.t)) + .284f * sine(wrap(5 * joint.t)) +
+                          .159f * sine(wrap(7 * joint.t));
       const float chatter = pressure.to(noise, grain) * square(bump);
       hit += rail.x * (.148f * block + .316f * chatter);
     }
@@ -165,7 +167,7 @@ struct Shock {
       const float bend = square(sat(1 - absVal(wrap(centre + .5f) - .5f) * 11));
       hit += mark.x * bend * (tick.to(noise, step) * .57f + .13f);
     }
-    return piston.tick() + dome.tick() + knuckle.tick() + pump.tick() + hit + .046f * force + .426f * beat +
-           .946f * thud;
+    return piston.tick() + dome.tick() + knuckle.tick() + pump.tick() + hit + .046f * force +
+           .426f * beat + .946f * thud;
   }
 };

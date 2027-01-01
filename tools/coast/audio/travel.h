@@ -20,7 +20,7 @@ struct Slip {
     // Displaced air washes over a nearby microphone slightly later
     // than the front of a passing car. In a close fight also let
     // the wake on the exposed side of the cockpit be heard.
-    // The door mic is already in the slipstream. Save the sharp gust
+    // The sidepod mic is already in the slipstream. Save the sharp gust
     // for a car crossing the mic, including a roadside fly-by.
     const float passing = sat((v.speed - 7) * .0174f) * sat(v.relative / greater(9, v.speed));
     const float near = square(sat(1 - v.distance / 16));
@@ -77,7 +77,8 @@ struct Travel {
     const float height = side.toward(v.pan, 89, seconds);
     const float front = balance.toward(v.front, 76, seconds);
     const float shade = cover.toward(v.blocked, 29, seconds);
-    const float gain = level.toward(v.gain, 48, seconds) * (1 - .823f * shade) * (1 - .34f * f.cabin);
+    const float gain =
+        level.toward(v.gain, 48, seconds) * (1 - .823f * shade) * (1 - .34f * f.cabin);
     gainL = gain * root(1 - .672f * height);
     gainR = gain * root(1 + .672f * height);
     const float range = limit(v.distance, 0, 232);

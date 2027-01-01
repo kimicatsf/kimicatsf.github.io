@@ -1,6 +1,6 @@
 import { V } from './stage.mjs';
 import { clamp, smooth, mix, turn } from '../core/math.mjs';
-import { JIG } from '../core/cell.mjs';
+import { JIG, MOUNTS } from '../core/cell.mjs';
 import { METRICS } from '../core/rig.mjs';
 
 const { sin, cos, atan2, atan, abs, max, min, exp } = Math;
@@ -174,11 +174,9 @@ export class Lens {
     u.crossVectors(r, f).normalize();
     r.crossVectors(f, u);
     const portrait = smooth(1.42, 0.65, aspect);
-    const back = (low ? 5.48 : 6.24) + motion * (0.235 * push - 0.067 * speed) + 0.19 * portrait;
-    const lift =
-      (low ? 1.41 : 1.938) +
-      motion * (0.074 * speed + 0.041 * push + 0.021 * this.vertical) +
-      0.622 * portrait;
+    const [, station, height] = (low ? MOUNTS.low : MOUNTS.chase).at;
+    const back = -station + motion * (0.235 * push - 0.067 * speed) + 0.19 * portrait;
+    const lift = height + motion * (0.074 * speed + 0.041 * push + 0.021 * this.vertical) + 0.622 * portrait;
     pos
       .set(c.x, c.y, c.z)
       .addScaledVector(f, -back)
@@ -266,8 +264,9 @@ export class Lens {
     } else {
       // From the rear grid slots the car ahead can mask the lower lamps
       // at splitter height. Ease down from a higher launch view.
-      const height = hood ? 1.121 : 0.325 + 0.68 * smooth(2.35, 0.26, time);
-      pos.addScaledVector(f, hood ? -0.029 : 2.649).addScaledVector(c.U, height + stagger);
+      const [, station, base] = (hood ? MOUNTS.hood : MOUNTS.bumper).at;
+      const height = base + (hood ? 0 : 0.68 * smooth(2.35, 0.26, time));
+      pos.addScaledVector(f, station).addScaledVector(c.U, height + stagger);
       aim
         .copy(pos)
         .addScaledVector(f, 1)

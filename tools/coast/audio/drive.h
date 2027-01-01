@@ -1,45 +1,60 @@
 #pragma once
 #include "air.h"
-#include "note.h"
 #include "mount.h"
+#include "note.h"
 
+// Rotation of the gearbox output shaft, in turns. Every gear stays in
+// mesh even while its dog ring is disengaged. Crossfade the energy in
+// the old and new tooth trains rather than sweeping a fictitious gear.
 struct Box {
-  Phase pinion, mesh, ring;
-  Knob shaft, gear, engage, moment, roll;
-  Ring case1, case2;
-  Mode bell, transfer;
-  float chosen, cut, step, reverse;
+  Phase mesh;
+  Knob shaft, engage, moment, roll, fade, coast;
+  Ring case1, case2, bell;
+  Mode casing, transfer, shaftMode;
+  float chosen, previous, step, reverse, change;
   void init() {
-    // A lightweight case transmits the selected straight-cut pair,
-    // plus a lower whine from the two final drives.
-    bell.tune(2172, 3);
-    transfer.tune(953, 2.34f);
-    step = relax(dt / .00985f);
-    cut = relax(dt / .026f);
+    casing.tune(2689, 2.6f);
+    transfer.tune(1252, 2.34f);
+    shaftMode.tune(3690, 3.76f);
+    step = relax(dt / .0046f);
+    change = relax(dt / .0092f);
   }
   void set(const Vehicle &v, int n) {
     const float elapsed = dt * itof(n);
-    // Teeth on the output gears. Effective ratios in core/power
-    // include more precision than the voice needs at engagement.
-    const float teeth[] = {50, 43, 43, 39, 41, 34, 30};
-    chosen = teeth[int(limit(v.gear, 0, 6))];
-    shaft.toward(absVal(v.shaft) / TAU, 64, elapsed);
-    reverse = v.gear < 0 ? 2.35f : 1;
-    moment.toward(sat(absVal(v.clutch) * .00273f), 47, elapsed);
-    engage.toward(v.shifter > .017f ? 0 : 1, 63, elapsed);
+    const float teeth[] = {OUTPUT_TEETH};
+    static_assert(sizeof(teeth) / sizeof(float) == 7);
+    const float next = teeth[int(limit(v.gear, 0, 6))];
+    if (chosen != next) {
+      previous = chosen ? chosen : next;
+      chosen = next;
+      fade.x = 0;
+    }
+    shaft.toward(absVal(v.shaft) / TAU, 93, elapsed);
+    reverse = v.gear < 0 ? 1.95f : 1;
+    moment.toward(sat(absVal(v.clutch) / 346), 72, elapsed);
+    coast.toward(sat(-v.clutch * .023f), 36, elapsed);
+    engage.toward(v.shifter > .026f ? .068f : 1, 81, elapsed);
+  }
+  float tooth(float rotation, float count, float speed) const {
+    // Ease the last few kHz out before the device's Nyquist limit.
+    const float energy = sat((.45f - speed * count * dt) * 8.33f);
+    return energy * sine(wrap(count * rotation));
   }
   float sample(float white) {
     const float freq = roll.to(shaft.x, step);
-    const float count = gear.to(chosen, cut);
-    const float tooth = mesh.take(freq * dt);
-    const float wobble = sine(tooth) + .17f * white;
-    const float a = pinion.tone(freq * (count + .134f * wobble));
-    const float b = ring.tone(freq * (14 + .085f * wobble));
-    const float g = .8f + .19f * wobble;
-    const float pin = g * a + .91f * case1.band(a, bell);
-    const float axle = b + .77f * case2.band(b, transfer);
-    const float gain = (.41f + .59f * moment.x) * sat(freq * .046f);
-    return gain * (.0081f * engage.x * reverse * pin + .0104f * axle);
+    const float rev = mesh.take(freq * dt);
+    const float wobble = sine(rev);
+    const float scatter = rev + .00116f * wobble + .00071f * white;
+    const float amount = fade.to(1, change);
+    const float a = blend(tooth(scatter, previous, freq), tooth(scatter, chosen, freq), amount);
+    const float b = tooth(scatter, FINAL_PINION, freq);
+    const float pin =
+        (.82f + .14f * wobble) * a + .94f * case1.band(a, casing) + .33f * bell.band(a, shaftMode);
+    const float axle = b + .83f * case2.band(b, transfer);
+    const float pull = .231f + .769f * moment.x + .252f * coast.x;
+    const float drive = pull * sat(freq * .032f);
+    const float power = engage.x * reverse;
+    return drive * (.0122f * power * pin + .0101f * axle);
   }
 };
 

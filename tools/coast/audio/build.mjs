@@ -1,11 +1,17 @@
 // A freestanding module. Zig provides a portable LLVM WebAssembly target.
 // ZIG=/path/to/zig or run in a venv with ziglang 0.14.1.
+import { FRONT, REAR } from '../../../coast/core/formula.mjs';
+import { pickups } from './pickups.mjs';
+import { rainBands } from '../storm.mjs';
+import { TEETH, PINION, GEARS } from '../../../coast/core/power.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const decimal = (n) => n.toFixed(9) + 'f';
+const rows = (data) => data.map((b) => '{' + b.map(decimal).join(',') + '}').join(',');
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const binary = new URL('../../../coast/media/audio.wasm', import.meta.url);
 const tmp = mkdtempSync(join(tmpdir(), 'kimidsp-'));
@@ -24,6 +30,13 @@ try {
       '-fno-rtti',
       '-ffp-contract=off',
       '-std=c++17',
+      '-DPICKUPS=' + rows(pickups()),
+      '-DRAIN_BANDS=' + rows(rainBands()),
+      '-DFRONT_ROLL=' + decimal(FRONT.roll),
+      '-DREAR_ROLL=' + decimal(REAR.roll),
+      '-DOUTPUT_TEETH=' + TEETH.join(','),
+      '-DFINAL_PINION=' + PINION,
+      '-DRATIO_MAGNITUDES=' + GEARS.map((n) => decimal(Math.abs(n))).join(','),
       '-O3',
       '-mbulk-memory',
       '-Wall',

@@ -31,6 +31,33 @@ await visit(
         return Math.abs(0.5 * (camera.projectionMatrix.elements[9] + 1) - (pivot ?? 0.49)) < 0.003;
       });
     const centered = () => until(() => Math.abs(window.club.drive.exhibit.test.car.steer) < 0.0001);
+    // The lap chart and the garage have different scales. The three
+    // interior RPM labels sit on the 2k, 4k and 6k vertical grid lines.
+    const axis = async () => {
+      const issues = await page.evaluate(() => {
+        const box = (s) => document.querySelector(s).getBoundingClientRect();
+        const chart = box('.sheet .plot svg');
+        const tier = box('.sheet dl');
+        const prev = box('[data-act=back]');
+        const tab = box('[data-act=tech]');
+        const rev = box('[data-act=rev]');
+        const labels = [...document.querySelectorAll('.rpm-axis span')];
+        const errors = [];
+        if (labels.length !== 5 || chart.width < 1) errors.push('missing chart');
+        let end = chart.left - 2;
+        for (let i = 0; i < labels.length; i++) {
+          const r = labels[i].getBoundingClientRect();
+          const centre = chart.left + chart.width * (i / 4);
+          if (r.left < end || r.right > chart.right + 1) errors.push('label spacing ' + i);
+          if (r.top < chart.bottom - 2 || r.bottom > tier.top + 1) errors.push('baseline ' + i);
+          if (i && i < 4 && Math.abs(r.left + r.width / 2 - centre) > 1) errors.push('tick ' + i);
+          end = r.right;
+        }
+        if (prev.bottom > tab.top || rev.bottom > innerHeight) errors.push('controls');
+        return errors;
+      });
+      assert.deepEqual(issues, []);
+    };
     const hand = () =>
       page.evaluate(() => {
         const { drive, studio } = window.club;
@@ -71,21 +98,25 @@ await visit(
     const initial = await hand();
     assert.equal(initial.look, 1);
     await page.keyboard.down('a');
-    await until(() => window.club.drive.exhibit.test.car.steer < -0.355);
+    // At .355 radians the column may still be two degrees short of
+    // the stop. Wait for the actual mechanical limit on both sides.
+    await until((lock) => window.club.drive.exhibit.test.car.steer === -lock, METRICS.rack);
     const left = await hand();
     assert.ok(left.left < left.right && left.right < 0);
     assert.equal(left.text, 'L 159°');
     await page.keyboard.up('a');
     await centered();
     await click('tech');
+    await axis();
     for (let i = 0; i < 3; i++) await click('next-look');
     assert.equal((await hand()).look, 4);
     await page.keyboard.down('r');
     await page.keyboard.down('d');
     await until(
-      () =>
+      (lock) =>
         window.club.drive.exhibit.test.car.engine.rpm > 3950 &&
-        window.club.drive.exhibit.test.car.steer > 0.355,
+        window.club.drive.exhibit.test.car.steer === lock,
+      METRICS.rack,
     );
     const right = await hand();
     assert.ok(right.right > right.left && right.left > 0);
@@ -120,6 +151,10 @@ await visit(
     await page.mouse.up();
     await centered();
 
+    await page.setViewportSize({ width: 560, height: 301 });
+    const larger = await page.addStyleTag({ content: ':root { font-size: calc(var(--base) * 1.2) }' });
+    await axis();
+    await larger.evaluate((el) => el.remove());
     await page.setViewportSize({ width: 390, height: 844 });
     await until(() => window.club.drive.venue.stage.camera.aspect < 0.5);
     await click('coats');

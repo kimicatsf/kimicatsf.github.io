@@ -28,7 +28,7 @@ const graph = `<svg viewBox="0 0 320 88" preserveAspectRatio="none" aria-label="
  <circle fill="var(--foam)" r="3.6" cx="${plotX(spec.peak.rpm)}" cy="6"/>
  <path data-needle d="M0 2V83" stroke="var(--milk)" opacity=".84" stroke-width="1.2" stroke-dasharray="3 2"/>
  </svg>
- <div class="ruler"><span>RPM</span>${[2, 4, 6, 8].map((i) => `<span>${i}000</span>`).join('')}</div>`;
+ <div class="rpm-axis"><span>RPM</span>${[2, 4, 6, 8].map((i) => `<span>${i}000</span>`).join('')}</div>`;
 
 export function figures(imperial) {
   const { peak, boost } = spec;
@@ -44,7 +44,7 @@ export function figures(imperial) {
 function sheet(g) {
   const { hp, twist, mass } = figures(g.p.imperial);
   return `<div class="sheet">
- <h3>2.0 L turbo four</h3>
+ <h3>2.0 L turbo inline-four</h3>
  <p class="driveline">6-speed sequential <i></i> Rear-wheel drive</p>
  <div class="plot" title="Power and torque as a percentage of peak at full boost">${graph}</div>
  <dl>
@@ -95,7 +95,7 @@ function gestures(g) {
   }
   const label = look === KITTEN ? 'Pet Kimi' : turns(look) ? text : '';
   return `<div class="gestures">
- ${look === KITTEN ? `<button class="link" data-act="pet" aria-label="Pet Kimi">${icon('volume')}<span>${label}</span></button>` : turns(look) ? `<small>${label}</small>${button('straighten', 'restart', 'Reset camera')}` : ''}
+ ${look === KITTEN ? `<button class="link" data-act="pet" aria-label="Pet Kimi">${icon('paws')}<span>${label}</span></button>` : turns(look) ? `<small>${label}</small>${button('straighten', 'restart', 'Reset camera')}` : ''}
  </div>`;
 }
 

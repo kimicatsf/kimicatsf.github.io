@@ -1,6 +1,7 @@
 import { clamp, sat, smooth, TAU } from '../core/math.mjs';
 import { bridge, exposed } from '../core/canopy.mjs';
 import { boundary } from '../core/boundary.mjs';
+import { MOUNTS } from '../core/cell.mjs';
 import { FINAL } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
 import { RATE } from '../core/step.mjs';
@@ -91,8 +92,7 @@ export class Snapshot {
     a[5] = race.lights;
     a[6] = +race.finished;
     a[7] = race.pack.length;
-    a[8] =
-      view.front ?? (view.back ? 0.78 : view.seat === 'hood' || view.seat === 'bumper' ? 1 : a[3] * 0.63);
+    a[8] = view.front ?? (view.back ? 0.78 : (MOUNTS[view.seat]?.lead ?? MOUNTS.chase.lead));
     a[9] = clamp(view.look ?? 0, -1, 1);
     this.space.tick(race);
     const m = this.space.mic.set(race, view);
@@ -112,13 +112,11 @@ export class Snapshot {
       const c = race.pack[i],
         e = c.engine;
       let slide = 0,
-        stones = 0,
-        shaft = 0;
+        stones = 0;
       for (let j = 0; j < 4; j++) {
         const w = c.wheels[j],
           g = w.ground;
         const loose = sat(g.shoulder + g.gravel);
-        shaft += w.spin;
         if (race.wet) {
           const depth = (w.water || 0) * smooth(82, 1360, w.load);
           if (!i) a[WEATHER + 3 + j] = depth;
@@ -167,7 +165,9 @@ export class Snapshot {
       a[k++] = e.charge;
       a[k++] = this.count ? this.cut[i] / this.count : +e.revCut;
       a[k++] = e.clutch;
-      a[k++] = shaft * FINAL * 0.25;
+      // A rear differential follows the average of its two half shafts.
+      // Keep the tooth frequency independent of a locked front wheel.
+      a[k++] = (c.wheels[2].spin + c.wheels[3].spin) * FINAL * 0.5;
       a[k++] = c.brake;
       a[k++] = c.speed;
       a[k++] = c.wake;

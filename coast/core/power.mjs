@@ -4,8 +4,13 @@ import { METRICS, REAR } from './formula.mjs';
 
 const RAD_TO_RPM = 60 / TAU,
   JE = 0.117;
-export const FINAL = 3.6;
-export const GEARS = Object.freeze([-3.38, 33 / 12, 32 / 15, 30 / 18, 28 / 21, 25 / 23, 21 / 23]);
+// Gearbox output teeth drive the ratios here and the tooth passing
+// frequencies in the mixer. Reverse uses an effective ratio with an idler.
+export const PINION = 15;
+export const FINAL = 54 / PINION;
+export const TEETH = Object.freeze([44, 33, 32, 30, 28, 25, 21]);
+const input = [0, 12, 15, 18, 21, 23, 23];
+export const GEARS = Object.freeze(TEETH.map((n, i) => (i ? n / input[i] : -3.38)));
 export const MAX_RPM = 7700;
 export const IDLE = 1280;
 export const LAUNCH_RPM = 4210;

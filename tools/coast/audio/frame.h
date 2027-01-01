@@ -3,6 +3,7 @@
 
 // Fixed memory interface shared with coast/sound/snapshot.mjs.
 // Metric units, except rpm and unitless blend factors.
+inline float nominalRadius(int i) { return i < 2 ? FRONT_ROLL : REAR_ROLL; }
 struct Wheel {
   float spin, slip, demand, load;
   float gravel, shoulder, kerb, shock;
@@ -40,5 +41,4 @@ struct Frame {
   float wet, rainfall, mist;
   float film[4], water[CARS];
 };
-static_assert(sizeof(Frame) ==
-              (32 + 29 * CARS + 20 * 4 + 12 + 11 + 7 + CARS) * 4);
+static_assert(sizeof(Frame) == (32 + 29 * CARS + 20 * 4 + 12 + 11 + 7 + CARS) * 4);

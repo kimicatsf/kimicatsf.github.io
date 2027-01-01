@@ -204,23 +204,26 @@
   min-height: 42px;
 }
 .plot svg {
+  display: block;
   width: 100%;
   height: calc(100% - 1rem);
 }
-.ruler {
+.rpm-axis {
   height: 1rem;
   display: grid;
-  grid-template-columns: 1fr 2fr 2fr 2fr 1fr;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 2fr)) minmax(0, 1fr);
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
   color: var(--ghost);
   font-size: clamp(10px, 0.74rem, 16px);
   text-align: center;
   align-items: center;
 }
-.ruler span:first-child {
-  text-align: left;
+.rpm-axis span:first-child {
+  justify-self: start;
 }
-.ruler span:last-child {
-  text-align: right;
+.rpm-axis span:last-child {
+  justify-self: end;
 }
 .graticule {
   stroke: var(--rule);
@@ -347,6 +350,9 @@
 .gestures .link {
   padding-inline: 1.25em;
 }
+.gestures .link .icon {
+  color: var(--foam);
+}
 .choose-view .tool svg {
   width: 1.01em;
 }
@@ -385,7 +391,7 @@
 }
 @media (aspect-ratio > 53/50) and (max-width: 998px) {
   .shop {
-    --block: min(32.3vw, 310px);
+    --block: clamp(217px, 32.3vw, 310px);
     --side: 3.5vw;
     --l: max(var(--side), env(safe-area-inset-left));
     --r: max(var(--side), env(safe-area-inset-right));
@@ -558,6 +564,18 @@
     font-size: 11px;
   }
 }
+@media (aspect-ratio > 53/50) and (max-height: 336px) {
+  .shop {
+    --lo: 6px;
+    --hi: 5px;
+  }
+  .shop .requirements {
+    gap: 7px;
+  }
+  .shop .requirements small {
+    font-size: 12px;
+  }
+}
 @media (aspect-ratio > 53/50) and (max-width: 710px) {
   .shop .climate [data-act='sky'] span,
   .shop .tools [data-act='full'] {
@@ -579,6 +597,23 @@
   }
   .shop .action {
     font-size: 14px;
+  }
+}
+@media (aspect-ratio > 53/50) and (min-width: 560px) and (max-width: 665px) {
+  .shop .show-tools {
+    gap: 8px;
+    max-width: calc(100% - var(--l) - var(--r) - var(--block) - 10px);
+  }
+  .shop .choose-view .look {
+    font-size: 13px;
+  }
+  .shop .gestures .link,
+  .shop .gestures .rack {
+    font-size: 14px;
+    padding-inline: 0.55em;
+    gap: 0.34em;
+    white-space: nowrap;
+    width: auto;
   }
 }
 @media (max-aspect-ratio: 53/50) {
@@ -926,7 +961,7 @@
   .shop .plot svg {
     height: 100%;
   }
-  .shop .ruler {
+  .shop .rpm-axis {
     display: none;
   }
   .shop .rev [data-reading] {

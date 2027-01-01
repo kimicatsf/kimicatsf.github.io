@@ -34,8 +34,8 @@ struct Sing {
     rub.toward(loaded * shear * sat(w.slip * .59f), 23, elapsed);
     // Tread becomes thinner as material wears off. Keep the change
     // small because the carcass and backing still have thickness.
-    const float elastic =
-        1 + .191f * w.wear + .036f * (w.pressure - 2.06f) - .00051f * limit(w.temperature - 61, -40, 132);
+    const float elastic = 1 + .191f * w.wear + .036f * (w.pressure - 2.06f) -
+                          .00051f * limit(w.temperature - 61, -40, 132);
     const float bite = bend.toward(grip, 21, elapsed);
     const float hook = (844 + 264 * bite + 29 * lateral - 53 * (mass - 1) - 89 * locked);
     const float f = pitch.toward(hook * variation * elastic, 37, elapsed);
@@ -63,13 +63,14 @@ struct Roll {
   Ring cavity, tone, grit;
   Mode chamber, pattern, texture;
   Knob tread, mud, load, rumble;
-  float volume, rattle, roar, fine, travel;
+  float volume, rattle, roar, fine, travel, radius;
   void init(int i) {
+    radius = nominalRadius(i);
     travel = i < 2 ? 59 : 63;
     chamber.tune(i < 2 ? 214 : 207, 3.81f);
   }
   void set(const Wheel &w, float elapsed) {
-    const float speed = lesser(81, greater(absVal(w.advance), absVal(w.spin) * .308f));
+    const float speed = lesser(81, greater(absVal(w.advance), absVal(w.spin) * radius));
     const float contact = sat(w.load / 1300) * root(sat(w.load / 6581));
     const float dirt = sat(w.gravel * (1 - .49f * w.swept) + .46f * w.shoulder);
     const float speedGain = sat(speed * .0156f);
@@ -107,7 +108,7 @@ struct Rubber {
     roll.init(i);
     hub.init(i);
     stones.init(i);
-    felt = poleHz(1560);
+    felt = poleHz(2030);
     tread.seed = 0x465e01d1u + 0xa426a301u * unsigned(i);
   }
   void set(const Wheel &w, float elapsed, float cab) {
@@ -126,7 +127,7 @@ struct Rubber {
     const float suspension = hub.sample(tread.noise());
     const float air = roll.sample(a, b) + sing.sample(c, d) + gravel * .72f;
     const float cab = shield.to(air, felt);
-    return blend(air, cab, inside * .78f) + suspension * (1.06f + .66f * inside);
+    return blend(air, cab, inside * .59f) + suspension * (1.06f + .66f * inside);
   }
 };
 

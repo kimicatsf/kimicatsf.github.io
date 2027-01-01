@@ -53,6 +53,6 @@ The bridge uses the Golden Gate district’s [published dimensions](https://www.
 
 ## Sound
 
-The engine follows crank speed, boost and individual exhaust pulses. Its quieter texture comes from [Kimi’s purr](../assets/kimi-purr.mp3). The transmission, tires, debris, collisions, wind, breakers, signals, horns and bells use original real-time synthesis. Two short effects in `ambience.bin` use edited crowd and gull sounds made for this track with OpenAI Sound.
+The engine follows crank speed, boost and individual exhaust pulses. Its quieter texture comes from [Kimi’s purr](../assets/kimi-purr.mp3). The transmission, tires, debris, collisions, wind, rain, breakers, signals, horns and bells use original real-time synthesis. Two short effects in `ambience.bin` use edited crowd and gull sounds made for this track with OpenAI Sound.
 
 The [Golden Gate Bridge District](https://www.goldengate.org/bridge/history-research/bridge-features/foghorns-beacons/) gives the locations and the separate timing patterns for the south tower and midspan horns. The horn pitches approximate [local descriptions](https://www.sfgate.com/news/article/Are-you-shore-3075838.php). The [SFMTA account of the cable car bells](https://www.sfmta.com/blog/bells-behind-cable-car-bell-ringing-contest) describes the grip operator’s brass warning bell.

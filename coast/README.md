@@ -83,7 +83,9 @@ Finish a clean Time Trial and open **Lap cards** to save your run as a picture. 
 
 ## How the car works
 
-No. 77 is a fictional 690 kg open-wheel racer. A turbocharged four-cylinder engine drives the rear wheels through a six-speed sequential gearbox and a limited-slip differential. The front tires are narrower. They do the steering and take most of the braking force. Open **Garage → Engine** to see the power curve. Hold the throttle there to hear the launch limiter.
+No. 77 is a fictional 690 kg open-wheel racer. A 2.0 L turbocharged inline-four drives the rear wheels through a six-speed sequential gearbox and a limited-slip differential. The front tires are narrower. They do the steering and take most of the braking force. Open **Garage → Engine** to see the power curve. Hold the throttle there to hear the launch limiter.
+
+Switch from **Chase** to **T-cam** to hear the intake above the driver. In **Cockpit**, listen for the gearbox under the engine note. A downshift changes its pitch even if the road speed barely changes. Idle in the garage and listen for Kimi’s purr.
 
 Steering, throttle and brake commands are sampled 120 times a second. Each sample advances the body and wheels in three smaller steps. Gravity, spring and damper forces, wheel spin, tire slip, aerodynamic loads, engine torque, gearing, the differential and brakes determine the path. The opponents drive the same vehicle model. The track guide and the replay cameras never place the player on a prescribed path.
 

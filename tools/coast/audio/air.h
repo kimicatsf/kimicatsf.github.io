@@ -13,7 +13,7 @@ struct Change {
   Mode dog, shell, boom;
   Random gas;
   Knob fuel;
-  float chargeLoss, hot, spit, previousPower;
+  float chargeLoss, hot, spit, previousPower, previousTorque, contact;
   bool cut;
   float shortTail, longTail, snap, ringing, jet, padding, hiss, linkage;
   bool ready;
@@ -45,9 +45,22 @@ struct Change {
       ringing = relax(dt / (.022f + .0093f * gas.noise()));
       delay = greater(dt, .028f - advance);
       seat = greater(dt, (v.direction < 0 ? .084f : .071f) - advance);
-      thump = 1;
-      arm = .72f;
+      // First unload the previous dogs. The load on the previous
+      // shaft controls the weight of the release, even on a lift.
+      const float release = sat(previousTorque / 316);
+      thump = .49f + .45f * release;
+      arm = .468f + .29f * release;
     }
+    const float torque = absVal(v.clutch);
+    if (seat > 0) {
+      // Rev matching determines how hard the dogs meet. Track the
+      // mismatch until engagement so a good blip softens the click.
+      const float ratios[] = {RATIO_MAGNITUDES};
+      const float ratio = ratios[int(limit(v.gear, 0, 6))];
+      const float slip = absVal(v.rpm * (TAU / 60) - absVal(v.shaft) * ratio);
+      contact = .456f + .371f * sat(slip / 93) + .281f * sat(torque / 290);
+    }
+    previousTorque = torque;
     // Brief turbulent sputter after the limiter interrupts a firing
     // cycle, weaker and more irregular than ignition during a shift.
     if (!cut && v.cut > .01f && v.pedal > .48f)
@@ -59,8 +72,8 @@ struct Change {
     previous = count;
     ready = true;
   }
-  // Abrupt pressure step with two different decay constants. A second,
-  // smaller ignition can occur in the opposite tailpipe.
+  // Abrupt pressure step with two different decay constants. The
+  // second ignition coincides with the smaller flash at the same tip.
   float burn(float noise) {
     if (delay > 0 && (delay -= dt) <= 0) {
       pulse1 = 2.19f * charge;
@@ -93,8 +106,8 @@ struct Change {
   }
   float dogbox(float noise) {
     if (seat > 0 && (seat -= dt) <= 0) {
-      thump = .69f;
-      arm = 1.18f;
+      thump = .712f * contact;
+      arm = 1.173f * contact;
     }
     const float hit = noise * thump;
     const float mass = noise * arm;
@@ -117,7 +130,7 @@ struct Turbo {
   float flow, open, closed, base, airLoss;
   void set(const Vehicle &v, const Pulse &p, int n) {
     const float t = itof(n) * dt;
-    const float speed = sat(p.speed / 8050);
+    const float speed = sat(p.speed / 7700);
     const float spin = sat(.056f + .242f * speed + .694f * root(v.boost));
     wheel.toward(spin, spin > wheel.x ? 13 : 5.62f, t);
     load.toward(v.pedal, 103, t);
@@ -154,53 +167,73 @@ struct Turbo {
 
 struct Induction {
   Duct<512> trunk;
-  Ring surge, block, cover;
-  Mode chamber, mount, tappet, rail;
-  Ring strut;
-  Knob lap, drawing, suction, mechanical, vacuum, duct;
+  Ring surge, block, cover, strut, chest;
+  Mode runner, mount, tappet, rail, airbox;
+  Knob lap, drawing, suction, mechanical, vacuum, duct, head, flex;
   float bounce, load, rush, gas, low, fast, air, bleed, rate, impact, fill;
+  float mixture, scatter, heat, lip, vent, response;
   unsigned event;
   void set(const Pulse &p) {
-    const float tune = 1 + p.voice * .037f;
-    chamber.tune(328 * tune, 3.1f);
+    const float tune = 1 + p.voice * .026f;
+    // Effective plenum volume 3.8 L, circular neck of 68 mm, effective
+    // length 154 mm including end corrections. Tune this cavity and the
+    // shorter valve runners separately. All lengths are in metres.
+    const float sound = 345 + 18 * p.portHeat.x;
+    const float helmholtz = sound * root(PI * square(.034f) / (.0038f * .154f)) / TAU;
+    airbox.tune(helmholtz / tune, 2.43f);
+    runner.tune(sound / (4 * .214f * tune), 3.76f);
     mount.tune(555 * tune, 2.36f);
     tappet.tune(2280 * tune, 2.56f);
-    rail.tune(427 * tune, 4.98f);
-    load = .19f + .81f * p.torque.x;
-    bounce = 2 * hz * .426f * tune / 355;
-    rush = poleHz(850);
-    gas = poleHz(1340);
-    low = poleHz(68);
-    fast = poleHz(3440);
-    air = poleHz(1470);
-    bleed = relax(dt / .00095f);
-    rate = relax(dt / (.00029f + 30.f / p.speed * .183f));
-    fill = sat((p.speed - 673) / 7180);
+    rail.tune(742 * tune, 3.79f);
+    fill = sat((p.speed - 673) / 7027);
+    const float power = p.torque.x;
+    load = .256f + .7f * power;
+    bounce = 2 * hz * .291f * tune / sound;
+    rush = poleHz(1580);
+    gas = poleHz(1830);
+    low = poleHz(89);
+    fast = poleHz(3890);
+    air = poleHz(1860);
+    lip = poleHz(760);
+    bleed = relax(dt / .00089f);
+    rate = relax(dt / (.00024f + 30.f / p.speed * .146f));
+    heat = .23f + .69f * power;
+    // Partial throttle leaves a narrow jet through the butterfly.
+    // Full load brings out the resonance of the open bellmouth.
+    vent = .209f + 1.96f * power * (1 - power) + .17f * power;
+    scatter = .175f + .205f * (1 - power) + .168f * p.clatter;
+    response = relax(dt / .00043f);
   }
   float sample(const Pulse &p, float noise) {
-    if (event != p.ignition) {
-      impact = 1 + .296f * noise;
+    if (event != p.ignition || mixture == 0) {
+      impact = 1 + .318f * noise;
+      mixture = 1 + scatter * noise;
       event = p.ignition;
     }
-    // Volumetric draw peaks out of phase with the exhaust front.
-    // Valve train impacts put much less energy into the flexible lid.
-    const float q = sat(1 - absVal(p.phase - .51f) * 2.32f);
-    const float gulp = square(q) * (3 - 2 * q);
-    const float aperture = gulp * (.73f + .27f * gulp);
-    const float throat = suction.to(aperture * (1 + .32f * noise), gas);
+    // The finite rod length gives the piston a faster pull just after
+    // top centre. Return smoothly to zero between intake strokes.
+    const float s = sine(.5f * p.phase);
+    const float v = s * (1 + .291f * sine(wrap(.5f * p.phase + .25f)));
+    const float draw = v * (.41f + .59f * s) * mixture;
+    const float throat = suction.to(draw * (1 + .31f * noise), gas);
     const float vibration = lap.hp(throat, low);
-    const float resonance = trunk.bounce(vibration, bounce, -.415f, rush);
-    const float inlet = surge.band(resonance, chamber);
+    const float resonance = trunk.bounce(vibration, bounce, -.364f, rush);
+    const float inlet = surge.band(resonance, runner);
+    const float scoop = chest.band(vibration, airbox);
+    const float pressure = drawing.to(vibration + .81f * inlet, air);
+    const float breath = vacuum.to(noise * draw, rate);
+    const float transfer = strut.band(vibration, rail);
+    const float bell = head.hp(throat, lip);
+    const float ripple = flex.to(breath, response);
+    const float pump = load * (.176f * pressure + .204f * resonance + .196f * transfer +
+                               .167f * scoop + .46f * heat * bell);
+    const float hiss = (.53f * breath + .42f * ripple) * vent * (.24f + .76f * fill);
     const float pulse = mechanical.to(impact, fast);
-    const float clack = (pulse + noise * impact * .57f);
+    const float clack = pulse + noise * impact * .59f;
     impact -= impact * bleed;
     const float hum = block.band(clack, mount);
     const float tick = cover.band(clack, tappet);
-    const float draw = drawing.to(vibration + .85f * inlet, air);
-    const float breath = vacuum.to(noise * gulp, rate);
-    const float transfer = strut.band(vibration, rail);
     const float valves = duct.to(tick, gas);
-    return load * (.337f * draw + .253f * resonance + .57f * breath + .233f * transfer) +
-           (.55f + .32f * fill) * (.271f * hum + .093f * tick + .13f * valves);
+    return pump + hiss + (.55f + .35f * fill) * (.278f * hum + .102f * tick + .143f * valves);
   }
 };

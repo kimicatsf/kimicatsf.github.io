@@ -52,6 +52,7 @@ struct Bus {
     }
     const float blendTime = relax(dt / .012f);
     engine.set(f.car[0], n);
+    mic.set(f, n);
     rubber.set(f, n);
     shower.set(f, n);
     gale.set(f, dt * itof(n));

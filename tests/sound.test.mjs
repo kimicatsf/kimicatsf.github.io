@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Bay, blast } from '../coast/sound/bay.mjs';
+import { FRONT, REAR } from '../coast/core/formula.mjs';
+import { FINAL, TEETH, PINION } from '../coast/core/power.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Stream } from '../coast/sound/stream.mjs';
 import { switchSound } from '../coast/sound/switches.mjs';
 import { Motor } from '../coast/sound/kernel.mjs';
-import { Snapshot, SOUNDS, WEATHER, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
+import { Snapshot, DECK, SOUNDS, WEATHER, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
 
 const code = new WebAssembly.Module(readFileSync(new URL('../coast/media/audio.wasm', import.meta.url)));
 const newBus = (rate = 48000) => new Motor(code, rate);
@@ -77,13 +79,48 @@ test('valve timing in audio follows actual crank speed across output formats', (
     }
   }
 });
+test('the final drive and selected pair follow rear wheel speed even if the fronts lock', () => {
+  // A bench test at fixed crank rpm. Split rear wheel speed across
+  // the differential, then stop the rears and turn just the fronts.
+  // Subtracting the runs isolates the two mesh tones in the final mix.
+  const shaft = 67;
+  const measure = (rate, gear, rear, front = 0) => {
+    const race = new Race(new Circuit(), { mode: 'trial' });
+    const c = race.player;
+    Object.assign(c.engine, { rpm: 5630, gear, load: 1, boost: 1, clutch: 330 });
+    c.throttle = 1;
+    const spin = (shaft * 2 * Math.PI) / FINAL;
+    const wheel = [front, front, 0.84 * rear, 1.16 * rear];
+    for (let i = 0; i < wheel.length; i++) c.wheels[i].spin = wheel[i] * spin;
+    const bus = newBus(rate);
+    bus.state.set(new Snapshot().take(race, { seat: 'driver', effects: 0, ambient: 0 }));
+    assert.ok(Math.abs(bus.state[vehicleAt(0) + 10] - shaft * rear * 2 * Math.PI) < 0.00005);
+    return render(bus).l.subarray(rate / 2);
+  };
+  for (const rate of [16000, 48000]) {
+    for (const gear of [-1, 1, 4, 6]) {
+      const car = measure(rate, gear, 1);
+      const fromFront = measure(rate, gear, 0, 1);
+      const only = car.map((v, i) => v - fromFront[i]);
+      for (const teeth of [TEETH[Math.max(gear, 0)], PINION]) {
+        const f = teeth * shaft;
+        const powerAt = (f) => strength(only, f, rate);
+        const peak = powerAt(f);
+        const others = Math.max(powerAt(f + 6), powerAt(f - 6), powerAt(f + 10), powerAt(f - 10));
+        assert.ok(peak > power(car) * 0.00019 && peak > others * 100, `gear ${gear}, ${f} Hz at ${rate}`);
+      }
+    }
+  }
+});
 test('a closed throttle at the same rpm changes the combustion sound', () => {
   const coast = render(constant(6240, 0)).l;
   const driven = render(constant(6240)).l;
   assert.ok(power(driven) > power(coast) * 4);
 });
-test('the two ears and three microphone perspectives stay distinct', () => {
-  const tracks = ['chase', 'hood', 'driver'].map((seat) => render(constant(5740, 1, 48000, { seat })));
+test('the two ears and all five driving perspectives stay distinct', () => {
+  const tracks = ['chase', 'low', 'hood', 'bumper', 'driver'].map((seat) =>
+    render(constant(5740, 1, 48000, { seat })),
+  );
   for (const { l, r } of tracks) {
     assert.ok(power(l.map((a, i) => a - r[i])) > power(l) * 0.0009);
   }
@@ -135,7 +172,7 @@ function tireState({
   bus.state[1] = 0;
   for (let i = 0; i < 4; i++) bus.state[wheelAt(i) + 3] = 0;
   const k = wheelAt(corner);
-  bus.state[k] = velocity / 0.326;
+  bus.state[k] = velocity / (corner < 2 ? FRONT : REAR).roll;
   bus.state[k + 1] = slip;
   bus.state[k + 2] = Math.min(1, slip / 0.052 / velocity);
   bus.state[k + 3] = load;
@@ -165,7 +202,7 @@ test('tread resonance follows saturation, disappears at lift-off and gives later
   assert.ok(high > band(straight.l, 890, 1260) * 17);
   assert.ok(power(lifted.l) < 1e-10);
 });
-test('fewer stones hit the wheel well on the swept line', () => {
+test('fewer stones strike the floor on the swept line', () => {
   const untouched = render(tireState({ loose: 1 }));
   const cleared = render(tireState({ loose: 1, swept: 1 }));
   assert.ok(band(untouched.l, 1770, 4470) > band(cleared.l, 1770, 4470) * 2);
@@ -617,7 +654,7 @@ test('radial and propeller share the shaft speed and the scenery fader', () => {
   }
 });
 
-test('Rain is stereo and local to the camera. The underpass stops roof impacts and ambience scales the sky', () => {
+test('Rain is stereo and local to the camera. The underpass stops helmet impacts and ambience scales the sky', () => {
   const rain = (rate, ambient = 1, opening = 1) => {
     const bus = constant(0, 0, rate, { seat: 'driver', engine: 0, effects: 0, ambient });
     bus.state[WEATHER] = 1;
@@ -633,6 +670,29 @@ test('Rain is stereo and local to the camera. The underpass stops roof impacts a
   assert.equal(power(rain(48000, 0).l), 0);
   assert.equal(power(rain(48000, 1, 0).l), 0);
 });
+test('wind moves the impact sound to the windward ear while a fixed microphone only hears the rain bed', () => {
+  function tapping(side, flow = 0, onboard = 1, rate = 48000) {
+    const bus = constant(0, 0, rate, { seat: 'driver', engine: 0, effects: 0, ambient: 1 });
+    const f = bus.state;
+    f[WEATHER] = 1;
+    f[WEATHER + 1] = 1;
+    f[10] = onboard;
+    f[DECK] = flow;
+    f[DECK + 1] = side;
+    const { l, r } = render(bus, 1.22);
+    return [l, r].map((x) => power(x.subarray(rate / 4)));
+  }
+  for (const rate of [16000, 48000]) {
+    const [left, right] = tapping(-14, 0, 1, rate);
+    const [l, r] = tapping(14, 0, 1, rate);
+    assert.ok(left > right * 1.46 && r > l * 1.46);
+    const near = tapping(0, 44, 1, rate);
+    const far = tapping(0, 44, 0, rate);
+    assert.ok(near.every((v, i) => v > far[i] * 6));
+    assert.deepEqual(far, tapping(0, 0, 0, rate));
+  }
+});
+
 test('Each loaded wheel displaces water. Airborne tires and stationary tread do not hiss', () => {
   const race = new Race(new Circuit(), { mode: 'free', wet: true });
   const snap = new Snapshot();
@@ -650,7 +710,7 @@ test('Each loaded wheel displaces water. Airborne tires and stationary tread do 
       a[WEATHER] = 1;
       a[WEATHER + 3] = wet;
       a[wheelAt(0) + 17] = velocity;
-      a[wheelAt(0)] = velocity / 0.326;
+      a[wheelAt(0)] = velocity / FRONT.roll;
       return render(bus, 0.41);
     };
     const a = run(mm),

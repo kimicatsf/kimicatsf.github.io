@@ -1,6 +1,7 @@
 // Approximate shallow sheet flow on the same crown, kerbs and gravel
 // channels used for wheel contact. Run offline. Units are metres and seconds.
 import { writeFileSync } from 'node:fs';
+import { MILLIMETRES_PER_HOUR } from './storm.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { band, smooth, mix, clamp } from '../../coast/core/math.mjs';
 import { bridge, exposed } from '../../coast/core/canopy.mjs';
@@ -15,7 +16,7 @@ const dx = 1 / 3,
   dz = road.length / H;
 const dt = 0.75,
   duration = 600,
-  intensity = 22 / 3600000; // 22 mm/h
+  intensity = MILLIMETRES_PER_HOUR / 3600000;
 const field = () => new Float64Array(N);
 const height = field(),
   sources = field(),

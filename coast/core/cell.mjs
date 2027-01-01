@@ -41,3 +41,14 @@ export const JIG = Object.freeze({
   cab: 0.874,
   wing: [0.547, -1.804, 0.905],
 });
+
+// Rest positions before suspension, stabilization, screen framing and
+// speed offsets. Lead is also the front/rear blend for the wheel mics.
+// Keep the point order used by both the Blender jig and the audio rig.
+export const MOUNTS = Object.freeze({
+  chase: { at: [0, -6.24, 1.938], lead: 0 },
+  low: { at: [0, -5.48, 1.41], lead: 0.14 },
+  hood: { at: [0, -0.029, 1.121], lead: 0.53 },
+  driver: { at: JIG.eyes, lead: 0.63 },
+  bumper: { at: [0, 2.649, 0.325], lead: 1 },
+});

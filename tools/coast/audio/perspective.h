@@ -1,93 +1,198 @@
 #pragma once
 #include "drive.h"
 
-// The cabin is short, hard and asymmetric. Early returns follow the
-// effective width, ceiling and firewall rather than a large room preset.
-struct Interior {
-  Line<2048> left, right;
-  Knob glassL, glassR, front, footwell;
-  Mode cavity, frame;
-  Ring body, bulkhead;
-  int l, r, roof, dash, pillar;
-  float dark, silk, open;
+// Velocity and wake modulate the sound reaching an open microphone.
+// Use a slow flutter and a faster turbulent component. Sample the field
+// just once for both ears so it never wanders across the stereo image.
+struct Buffeting {
+  Random eddy;
+  Knob intensity, slow, rapid, bleed;
+  float fast, strain, volume, envelope, gust, crown;
+  void init() {
+    eddy.seed = 0x693ab15c;
+    envelope = poleHz(3.4f);
+    crown = root(hz / 48000);
+  }
+  void set(const Frame &f, int n) {
+    // Fluctuating flow in the helmet/headrest gap and the separated
+    // stream behind the car ahead. This shapes timbre, never crank speed.
+    const float speed = sat(root(square(f.airSpeed) + square(f.cross)) / 53);
+    const float flow = speed * sat(f.car[0].speed / 9);
+    const float load = intensity.toward(flow, 15, dt * itof(n));
+    const float wake = sat(f.car[0].wake);
+    gust = poleHz(8 + 19 * load);
+    fast = poleHz(17 + 391 * load);
+    strain = load * (.406f + .154f * wake + .049f * absVal(f.across));
+    volume = load * (.16f + .073f * wake);
+  }
+
+  float sample() {
+    const float wave = eddy.noise() * crown;
+    const float flutter = soft(29 * bleed.hp(rapid.to(wave, gust), envelope));
+    const float ripple = soft(6 * slow.to(wave, fast));
+    return strain * flutter + volume * ripple;
+  }
+};
+
+// An open single-seater. A short path leads from the dorsal intake to
+// the helmet, with one return from the side of the tub. The tailpipe is
+// behind the engine. Mount vibrations reach the seat through the frame.
+// Distances are effective acoustic lengths in metres for this car.
+struct Cockpit {
+  Knob fairing, shell, leftPad, rightPad, head;
+  Ring chest, bulkhead, skirt;
+  Mode tub, frame, lining;
+  float reach, forward, left, right, dark, silk, screen, opening, bias;
+  float fade, collar;
+  Knob earpieceL, earpieceR;
   void init() {
     const float m = hz / 343;
-    l = int(m * 1.318f);
-    r = int(m * 1.699f);
-    roof = int(m * 1.943f);
-    dash = int(m * 2.934f);
-    pillar = int(m * 3.840f);
-    cavity.tune(132, 2.66f);
-    frame.tune(286, 3.67f);
-    dark = poleHz(1030);
-    silk = poleHz(1580);
-    open = poleHz(3062);
+    reach = m * 2.081f;
+    forward = m * .296f;
+    left = m * .729f;
+    right = m * .808f;
+    bias = m * .086f;
+    tub.tune(127, 1.68f);
+    frame.tune(438, 2.96f);
+    lining.tune(717, 2.13f);
+    dark = poleHz(1110);
+    silk = poleHz(1732);
+    screen = poleHz(1320);
+    opening = poleHz(3150);
+    fade = relax(dt / .016f);
+    collar = poleHz(289);
   }
-  Pair sample(float exhaust, float intake, float box, float look) {
-    const float trans = footwell.to(.74f * exhaust + .46f * intake, dark);
-    const float hum = body.band(trans, cavity);
-    const float nose = front.to(intake, silk);
-    const float live = bulkhead.band(nose, frame);
-    const float fired = .76f * trans + .316f * nose + .159f * intake;
-    const float mounts = .531f * hum + .38f * live;
-    const float center = fired + mounts + .87f * box + .21f * (exhaust - trans);
-    const float a = .54f * left.tap(l) + .19f * right.tap(roof) - .21f * left.tap(dash);
-    const float b = .53f * right.tap(r) + .209f * left.tap(pillar) - .26f * right.tap(roof);
-    left.put(.74f * center + glassL.to(.46f * a + .27f * b, open));
-    right.put(.74f * center + glassR.to(.46f * b - .27f * a, open));
-    const float turn = .115f * look * (intake + .85f * box - exhaust);
-    const float leftMic = 1.03f * center + .436f * a - .089f * box + turn;
-    const float rightMic = .951f * center + .392f * b + .089f * box - turn;
-    return {leftMic, rightMic};
+  Pair sample(const Line<2048> &tail, const Line<2048> &inlet, float box, float look,
+              float exposure) {
+    const float turn = head.to(look, fade);
+    const float shift = bias * sine(wrap(turn * (1.063f / TAU)));
+    const float weight = 1 + 1.309f * exposure;
+    const float intake = inlet.at(forward);
+    const float exhaust = tail.at(reach);
+    const float muted = fairing.to(exhaust, dark);
+    const float cover = shell.to(intake, silk);
+    const float low = chest.band(muted + .58f * box, tub);
+    const float rest = bulkhead.band(cover, frame);
+    const float neck = skirt.band(intake, lining);
+    const float direct = (.418f * muted + .153f * exhaust + .279f * cover + .323f * low +
+                          .245f * rest + .148f * neck) *
+                         weight;
+    const float mass = .921f * box;
+    const float a = .39f * inlet.at(forward + shift) + .191f * tail.at(reach + shift) +
+                    .191f * inlet.at(left + shift);
+    const float b = .39f * inlet.at(forward - shift) + .191f * tail.at(reach - shift) +
+                    .191f * inlet.at(right - shift);
+    const float l = leftPad.to(a, blend(opening, screen, sat(turn)));
+    const float r = rightPad.to(b, blend(opening, screen, sat(-turn)));
+    const Pair phones = {direct + .932f * mass + (l * (1 - .179f * turn) + .147f * a) * weight,
+                         direct + 1.068f * mass + (r * (1 + .179f * turn) + .147f * b) * weight};
+    // Ear padding attenuates the buzz while retaining the mechanical attack.
+    return {.718f * phones.l + .421f * earpieceL.to(phones.l, collar),
+            .718f * phones.r + .421f * earpieceR.to(phones.r, collar)};
+  }
+};
+
+// Fixed paths from the exhaust, airbox and transmission to each
+// camera. Crossfade microphones rather than sweeping delays on a cut.
+struct Camera {
+  struct Path {
+    float lead, tip, scoop, dogs, ground, near, far;
+  };
+  struct Gains {
+    float exhaust, intake, structure, bounce, edge, tone;
+  };
+  static constexpr Path paths[] = {PICKUPS};
+  static constexpr Gains levels[] = {
+      {.826f, .366f, .37f, .267f, .16f, 7400},    // chase
+      {.967f, .31f, .391f, .169f, .181f, 8620},   // close
+      {.661f, 1.132f, .783f, .189f, .263f, 2470}, // T-cam
+      {.434f, .792f, .676f, .164f, .215f, 1290}   // nose
+  };
+  static constexpr unsigned count = sizeof(paths) / sizeof(Path);
+  static_assert(sizeof(levels) / sizeof(Gains) == count);
+  Knob volume, body, ground;
+  Path path;
+  Gains amp;
+  float road, step, target;
+  void init(unsigned i) {
+    const float m = hz / 343;
+    path = paths[i];
+    path.tip *= m;
+    path.scoop *= m;
+    path.dogs *= m;
+    path.ground *= m;
+    path.near *= m;
+    path.far *= m;
+    amp = levels[i];
+    amp.tone = poleHz(amp.tone);
+    road = poleHz(1960);
+    step = relax(dt / .016f);
+  }
+  void sample(Pair &out, const Line<2048> &tail, const Line<2048> &inlet, const Line<2048> &gear,
+              float across) {
+    const float k = volume.to(target, step);
+    if (k < .00001f)
+      return;
+    const float pipe = body.to(tail.at(path.tip), amp.tone);
+    const float draw = inlet.at(path.scoop);
+    const float motor = gear.at(path.dogs);
+    const float floor = ground.to(tail.at(path.ground), road);
+    const float main = amp.exhaust * pipe + amp.intake * draw + amp.structure * motor;
+    const float spill = across * .129f * (draw - pipe);
+    const float left = 1.191f * amp.bounce * floor + .864f * amp.edge * inlet.at(path.near);
+    const float right = .809f * amp.bounce * floor + 1.136f * amp.edge * inlet.at(path.far);
+    out.add(k * (main + left + spill), k * (main + right - spill));
   }
 };
 
 struct Pickup {
-  Line<2048> engine, tailpipe;
-  Knob earthL, earthR, boot, nose, cabin, position, look;
-  Interior interior;
-  int nearL, nearR, deck, inlet, distant, cross;
-  float wall, tarmac, change;
+  Line<2048> engine, tailpipe, box;
+  Knob cabin, look;
+  Cockpit cockpit;
+  Buffeting wind;
+  Camera rig[Camera::count];
+  float change;
   bool fresh;
   void init() {
-    interior.init();
-    const float m = hz / 343;
-    nearL = int(m * .184f);
-    nearR = int(m * .314f);
-    deck = int(m * 1.319f);
-    inlet = int(m * 2.52f);
-    distant = int(m * 3.176f);
-    cross = int(m * .449f);
-    wall = poleHz(855);
-    tarmac = poleHz(1629);
-    change = relax(dt / .021f);
+    cockpit.init();
+    wind.init();
+    for (unsigned i = 0; i < Camera::count; i++)
+      rig[i].init(i);
+    change = relax(dt / .016f);
     fresh = true;
   }
-  Pair sample(const Frame &f, const Powertrain &e) {
+  void set(const Frame &f, int n) {
+    wind.set(f, n);
+    unsigned chosen = 0;
+    for (unsigned i = 1; i < Camera::count; i++)
+      if (absVal(f.lead - rig[i].path.lead) < absVal(f.lead - rig[chosen].path.lead))
+        chosen = i;
+    for (unsigned i = 0; i < Camera::count; i++) {
+      Camera &r = rig[i];
+      r.target = i == chosen ? 1 - f.cabin : 0;
+      if (fresh)
+        r.volume.x = r.target;
+    }
     if (fresh) {
       cabin.x = f.cabin;
-      position.x = f.lead;
       look.x = f.across;
       fresh = false;
     }
-    const float forward = position.to(f.lead, change);
-    const float inside = cabin.to(f.cabin, change);
-    const float across = look.to(f.across, change);
+  }
+  Pair sample(const Frame &f, const Powertrain &e) {
     engine.put(e.inlet);
     tailpipe.put(e.tail);
-    // The undertray and the ground return some of the exhaust at
-    // different delays to either side. Keep the dry attack centred.
-    const float x = earthL.to(tailpipe.tap(nearL), tarmac);
-    const float y = earthR.to(tailpipe.tap(nearR), tarmac);
-    const float through = boot.to(tailpipe.tap(distant), wall);
-    const float rear = .89f * e.tail + .339f * engine.tap(inlet) + .427f * e.mechanics;
-    const float front =
-        1.18f * e.inlet + .515f * through + .719f * e.mechanics + .186f * tailpipe.tap(inlet);
-    const float grille = nose.to(engine.tap(cross), tarmac);
-    const float spill = across * .149f * (e.inlet - e.tail);
-    const float l = blend(rear + .29f * x, front + .358f * grille, forward);
-    const float r = blend(rear + .324f * y, front + .246f * engine.tap(deck), forward);
-    const Pair cab = interior.sample(tailpipe.tap(deck), e.inlet, e.mechanics, across);
-    return {blend(l + spill, cab.l, inside), blend(r - spill, cab.r, inside)};
+    box.put(e.mechanics);
+    const float inside = cabin.to(f.cabin, change);
+    const float across = look.to(f.across, change);
+    const float exposure = wind.sample();
+    const Pair cab = cockpit.sample(tailpipe, engine, e.mechanics, across, exposure);
+    Pair out = {inside * cab.l, inside * cab.r};
+    Pair body = {};
+    for (auto &r : rig)
+      r.sample(body, tailpipe, engine, box, across);
+    const float wash = 1 + 1.036f * exposure;
+    out.add(body.l * wash, body.r * wash);
+    return out;
   }
 };
