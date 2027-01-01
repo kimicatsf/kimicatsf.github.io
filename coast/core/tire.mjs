@@ -1,0 +1,106 @@
+import { clamp, hypot, mix, smooth, softZero } from './math.mjs';
+
+// A compliant, combined-slip brush. Deflections are in metres. At speed a
+// tread element relaxes over a distance. At rest it acts like a shear spring,
+// so the brakes can hold on a hill without a minimum-speed hack.
+export const ROLL_RADIUS = 0.326;
+export const FREE_RADIUS = 0.339;
+export const TIRE_RATE = 233000;
+export const TIRE_DAMPING = 710;
+export const WHEEL_INERTIA = 1.34; // kg m², including disc and half-shaft
+const R = ROLL_RADIUS;
+
+export function compound(wheel) {
+  const { gravel, shoulder, kerb, rut } = wheel.ground;
+  const load = wheel.load;
+  // These are design parameters for a fictional, warm mixed-surface tire.
+  // The shoulder is softer than the hard-pack. Raised paint is smoother too.
+  const sensitivity = clamp((Math.max(740, load) / 3050) ** (-0.093 + 0.043 * gravel), 0.81, 1.14);
+  const base = sensitivity * (1 - 0.19 * kerb);
+  wheel.adhesionX = base * mix(mix(1.165, 0.724 + 0.025 * rut, gravel), 0.5, shoulder);
+  wheel.adhesionY = base * mix(mix(1.175, 0.646 + 0.034 * rut, gravel), 0.45, shoulder);
+  const stiffness = clamp((Math.max(650, load) / 3050) ** -0.16, 0.76, 1.21);
+  wheel.stiffX = stiffness * load * mix(mix(26.4, 10.8, gravel), 6.8, shoulder);
+  wheel.stiffY = stiffness * load * mix(mix(17.3, 6.35, gravel), 4.75, shoulder);
+  wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
+}
+
+export function brushScale(q) {
+  return q >= 3 ? 1 / q : 1 - q / 3 + (q * q) / 27;
+}
+
+// One signed wheel. Solve the wheel inertia and the contact shear together.
+// Starting with the locked solution chooses the brake direction even through
+// zero speed. No brake can spin a stationary wheel backwards.
+export function tire(w, dt) {
+  compound(w);
+  const dtJ = dt / WHEEL_INERTIA,
+    load = w.load;
+  const brake = (w.brakeTorque + R * load * w.rolling) * dtJ;
+  const free = w.spin + w.driveTorque * dtJ;
+  const speed = Math.abs(w.u);
+  if (load < 3) {
+    w.spin = softZero(free, brake);
+    w.fx = w.fy = w.ex = w.ey = w.slip = w.angle = w.utilization = w.scrub = w.heat = 0;
+    return;
+  }
+  const xPeak = load * w.adhesionX,
+    yPeak = load * w.adhesionY;
+  const loose = w.ground.gravel,
+    lx = 0.25 + 0.11 * loose,
+    ly = 0.39 + 0.1 * loose;
+  const flow = Math.max(speed, 0.35 * Math.abs(w.spin * R));
+  const ax = 1 / (1 + (dt * flow) / lx),
+    ay = 1 / (1 + (dt * flow) / ly);
+  const kx = w.stiffX / lx,
+    ky = w.stiffY / ly;
+  const viscous = (1 - smooth(0.5, 4, flow)) * Math.min(1, load / 2700);
+  const bx = kx * dt * ax + 15400 * viscous;
+  const by = ky * dt * ay + 10400 * viscous;
+  const zeroX = (kx * ax * w.ex - bx * w.u) / xPeak;
+  const demandY = (ky * ay * w.ey - by * w.v) / yPeak;
+  const gain = (bx * R) / xPeak,
+    react = R * dtJ * xPeak;
+  let factor = 1,
+    omega = 0,
+    demandX = 0,
+    q = 0;
+  // A scalar reduction of the brush stiffness enforces a friction ellipse.
+  // For fixed factor, the implicit longitudinal solve is linear on each
+  // side of the disk brake's static interval.
+  for (let i = 0; i < 4; i++) {
+    omega = softZero(free - react * factor * zeroX, brake) / (1 + react * factor * gain);
+    demandX = zeroX + gain * omega;
+    q = hypot(demandX, demandY);
+    const kinetic =
+      hypot((w.stiffX * (R * omega - w.u)) / xPeak, (w.stiffY * w.v) / yPeak) / Math.max(speed, 0.65);
+    factor =
+      brushScale(q) * (1 - (0.158 - 0.086 * loose) * smooth(2.45, 6.55, kinetic) * smooth(1.55, 2.5, q));
+  }
+  let x = demandX * factor,
+    y = demandY * factor;
+  const dv = R * omega - w.u;
+  const slide = hypot(dv, w.v);
+  if (q > 2.25 && slide > 0.55) {
+    // Locked or spinning tread tends towards kinetic friction opposite the
+    // patch velocity. Weight by the two coefficients on loose ground.
+    const v = softZero(omega * R, 0.0001) - w.u;
+    const mag = hypot(x, y) / Math.max(0.05, hypot(v * xPeak, w.v * yPeak));
+    const t = smooth(2.25, 5.25, q) * smooth(0.55, 2.35, slide);
+    x = mix(x, mag * v * xPeak, t);
+    y = mix(y, -mag * w.v * yPeak, t);
+  }
+  w.fx = x * xPeak;
+  w.fy = y * yPeak;
+  w.spin = softZero(free - R * dtJ * w.fx, brake);
+  // Project the internal spring back after sustained sliding, so unloading
+  // the brake releases an actual wheel, not a store of unbounded strain.
+  const plastic = Math.min(1, (1.24 + 1.95 * smooth(0.4, 3.2, flow)) / Math.max(0.0001, q));
+  w.ex = (w.ex + dt * (R * w.spin - w.u)) * ax * plastic;
+  w.ey = (w.ey - dt * w.v) * ay * plastic;
+  w.slip = (R * w.spin - w.u) / Math.max(2, speed);
+  w.angle = Math.atan2(w.v, Math.max(0.35, speed));
+  w.utilization = hypot(x, y);
+  w.scrub = hypot(R * w.spin - w.u, w.v);
+  w.heat = Math.max(0, (R * w.spin - w.u) * w.fx - w.v * w.fy);
+}
