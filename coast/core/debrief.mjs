@@ -102,7 +102,7 @@ function analyse(lap, rival, area, sign) {
   };
 }
 
-export function compare(lap, rival = null) {
+export function compare(lap, rival = null, selected = null) {
   if (!lap?.duration) throw Error('Finish a timed run first');
   if (rival && (rival.from !== lap.from || abs(lap.length - rival.length) > 0.001 || !rival.duration))
     throw Error('The runs have different start or finish points');
@@ -122,25 +122,53 @@ export function compare(lap, rival = null) {
     const worst = sections.reduce((a, b) => (a.delta > b.delta ? a : b));
     focus = worst.delta > 0.049 ? worst : best;
   }
+  const alarm = lap.issue ? focus : null;
+  if (selected != null) {
+    focus = sections.find((s) => s.lesson.id === selected);
+    if (!focus) throw Error('Outside the timed section');
+  }
   if (focus.delta < 0) sign = -1;
   const key = rival ? analyse(lap, rival, focus, sign) : null;
-  const here = lap.issue ? lap.incidentAt : (key?.where ?? lap.topAt);
+  const issue = alarm === focus ? lap.issue : '';
+  let here = issue ? lap.incidentAt : (key?.where ?? lap.topAt);
+  if (!rival && !issue && selected != null) {
+    // With no comparison lap, use the strongest brake application here.
+    const p = {};
+    let peak = 0.09;
+    here = (focus.start + focus.end) / 2;
+    for (let d = focus.start; d < focus.end; d++) {
+      const b = lap.at(d, p).brake;
+      if (b <= peak) continue;
+      peak = b;
+      here = d;
+    }
+  }
   const point = clamp(here, 0, lap.length);
-  if (!rival && !lap.issue) focus = sections.find((s) => point <= s.end) ?? sections.at(-1);
-  return { lap, rival, sections, focus, key, point, delta: rival ? lap.duration - rival.duration : null };
+  if (!rival && !lap.issue && selected == null)
+    focus = sections.find((s) => point <= s.end) ?? sections.at(-1);
+  return {
+    lap,
+    rival,
+    sections,
+    focus,
+    key,
+    point,
+    issue,
+    delta: rival ? lap.duration - rival.duration : null,
+  };
 }
 
 // A short, driver-facing observation. Do not infer causality from the
 // comparison or call a brake point optimal because one driver used it.
 export function observation(result, imperial = false) {
-  const { lap, key, focus } = result;
-  if (lap.issue)
+  const { key, focus, issue } = result;
+  if (issue)
     return {
       Recovery: 'Recoveries keep the clock running. Try the section again for a clean time.',
       Barrier: 'You touched a barrier. Check the line just before contact.',
       Contact: 'There was contact. Watch the replay for the space on entry.',
       'Track limits': 'All four tires left the course. Keep a tire on the road or the kerb.',
-    }[lap.issue];
+    }[issue];
   if (!key) return focus.lesson.tip;
   const measurements = imperial ? 3.28084 : 1;
   const velocity = (v) => Math.round(v * (imperial ? 2.2369363 : 3.6));

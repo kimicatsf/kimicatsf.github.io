@@ -36,6 +36,9 @@ const paths = {
   play: 'M7 4v16l13-8Z',
   info: 'M2.5 12a9.5 9.5 0 1 0 19 0 9.5 9.5 0 1 0-19 0ZM12 11v5.5m0-9V8',
   reset: 'M5 17h14v3h2v-7l-1.6-2.1-2.5-6H7.1l-2.5 6L3 13v7h2ZM6 14h2m8 0h2M4.6 10.9h14.8M4 8H2m20 0h-2',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  zoom: 'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0ZM15.4 15.4 21 21M7 10h6m-3-3v6',
+  shrink: 'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0ZM15.4 15.4 21 21M7 10h6',
   graph: 'M3 4v16h18M6 15l3-6 4 4 6-9',
   add: 'M5 12h14M12 5v14',
   remove: 'M5 12h14',
@@ -77,7 +80,9 @@ export function timer(seconds, compact = false) {
   return compact && !minutes ? s + '.' + f : minutes + ':' + s + '.' + f;
 }
 export function gap(delta, places = 3) {
-  return Number.isFinite(delta) ? (delta < 0 ? '−' : '+') + Math.abs(delta).toFixed(places) : '—';
+  if (!Number.isFinite(delta)) return '—';
+  const time = Math.abs(delta).toFixed(places);
+  return Number(time) === 0 ? time : (delta < 0 ? '−' : '+') + time;
 }
 export function safe(text) {
   return String(text).replace(

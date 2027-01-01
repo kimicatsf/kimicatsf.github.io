@@ -21,6 +21,14 @@ export const channels = [
   'tc',
   'esc',
   'dirt',
+  'frontTread',
+  'rearTread',
+  'frontPressure',
+  'rearPressure',
+  'frontDisc',
+  'rearDisc',
+  'frontLoad',
+  'rearLoad',
 ];
 const stride = channels.length;
 const { min, max, abs } = Math;
@@ -113,6 +121,17 @@ export class Lap {
     v[i++] = e.tcCut;
     v[i++] = e.esc;
     v[i++] = dirt;
+    // Axle means for temperature and pressure. The normal load is
+    // the sum of the contact forces on the two tires, in newtons.
+    const [fl, fr, rl, rr] = c.wheels;
+    v[i++] = (fl.temp.tread + fr.temp.tread) * 0.5;
+    v[i++] = (rl.temp.tread + rr.temp.tread) * 0.5;
+    v[i++] = (fl.temp.pressure + fr.temp.pressure) * 0.5;
+    v[i++] = (rl.temp.pressure + rr.temp.pressure) * 0.5;
+    v[i++] = (fl.temp.disc + fr.temp.disc) * 0.5;
+    v[i++] = (rl.temp.disc + rr.temp.disc) * 0.5;
+    v[i++] = fl.load + fr.load;
+    v[i++] = rl.load + rr.load;
   }
   invalidate(what, d) {
     if (!this.issue) {

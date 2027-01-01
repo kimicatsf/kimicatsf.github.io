@@ -1,0 +1,109 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { challenge } from '../coast/core/tape.mjs';
+import { Circuit } from '../coast/core/ground.mjs';
+import { Desk, timingCSV } from '../coast/core/desk.mjs';
+import { compare } from '../coast/core/debrief.mjs';
+import { Session, Replay } from '../coast/session.mjs';
+import { testLap } from '../tools/coast/controls.mjs';
+import { lines, portion, digits } from '../coast/ui/traces.mjs';
+import { gap } from '../coast/ui/kit.mjs';
+import { delta } from '../coast/core/math.mjs';
+const road = new Circuit(),
+  kiki = await challenge(road, gunzipSync(readFileSync(new URL('../coast/media/kiki.bin', import.meta.url))));
+const live = new Session(road, { mode: 'trial', target: kiki, rival: 2 });
+testLap(road, { session: live, ticks: 30 });
+const close = (a, b, eps = 0.0001) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b);
+test('station cursor, zoom, marker and simulation tick agree across all nine runs', () => {
+  const desk = new Desk(live);
+  const replay = new Replay(live);
+  const start = desk.lesson;
+  assert.equal(desk.highlight.focus.lesson, start);
+  desk.zoom = true;
+  for (let i = 0; i < 9; i++) {
+    const s = desk.section;
+    assert.ok(desk.d >= s.start && desk.d <= s.end);
+    for (const f of [0, 0.108, 0.66, 1]) {
+      desk.slide(f);
+      assert.equal(desk.section, s);
+      close(desk.position, f);
+      const { p, delta: gap } = desk.metrics;
+      close(gap, p.time - kiki.trace.timeAt(desk.d));
+      replay.seek(desk.indexAtPoint);
+      assert.ok(desk.canWatch);
+      close(delta(replay.race.player.frame.s, p.s, road.length), 0, 0.27);
+    }
+    desk.turn(1);
+  }
+  assert.equal(desk.lesson, start);
+  assert.equal(desk.d, desk.highlight.point);
+  desk.zoom = false;
+  desk.locate(300);
+  assert.equal(desk.lesson.id, 8);
+  desk.locate(4041);
+  assert.equal(desk.lesson.id, 7);
+  assert.throws(() => compare(live.log.now, kiki.trace, 10));
+});
+test('all data views include the measured range and match both endpoints', () => {
+  const d = new Desk(live);
+  for (const imperial of [false, true])
+    for (d.channel = 0; d.channel <= 2; d.channel++) {
+      for (d.zoom of [false, true]) {
+        const { list, n, start, end, loose } = lines(d, imperial, 721);
+        assert.ok(loose.includes(1) || d.zoom);
+        for (const row of list) {
+          assert.ok(row.top > row.bottom);
+          close(portion(row, row.top), 0);
+          close(portion(row, row.bottom), 1);
+          assert.ok(row.values.every((x) => x <= row.top + 0.0001 && x >= row.bottom - 0.0001));
+          if (row.overlay)
+            assert.ok(row.overlay.every((x) => x <= row.top + 0.0001 && x >= row.bottom - 0.0001));
+          if (row.key === 'gap') {
+            close(row.values[n], d.lap.at(end).time - d.reference.at(end).time);
+            assert.equal(digits(row, -0.0000001), '0.000');
+          } else {
+            close(row.values[n], row.convert(d.lap.at(end)[row.key]));
+            close(row.values[0], row.convert(d.lap.at(start)[row.key]));
+          }
+        }
+      }
+    }
+  assert.equal(gap(-1e-9), '0.000');
+});
+test('contact loads, pressure, bulk brake temperatures and tread measurements have physical units', () => {
+  const r = live.race;
+  const p = live.log.now.at(road.length);
+  for (const [name, index] of [
+    ['front', 0],
+    ['rear', 2],
+  ]) {
+    const one = r.player.wheels[index],
+      two = r.player.wheels[index + 1];
+    close(p[name + 'Tread'], 0.5 * (one.temp.tread + two.temp.tread));
+    close(p[name + 'Pressure'], 0.5 * (one.temp.pressure + two.temp.pressure));
+    close(p[name + 'Disc'], 0.5 * (one.temp.disc + two.temp.disc));
+    close(p[name + 'Load'], one.load + two.load, 0.002);
+  }
+  const text = timingCSV(live.log.now);
+  const [labels, ...rows] = text.trim().split('\r\n');
+  assert.equal(rows.length, live.log.now.count);
+  assert.ok(rows.every((r) => r.split(',').length === labels.split(',').length));
+  const last = rows.at(-1).split(',').map(Number);
+  close(last[0], road.length);
+  close(last[1], r.you.finish);
+  close(last[3], p.speed * 3.6);
+  close(last.at(-1), p.rearLoad);
+});
+test('rolling load and partial circuit share one reference, including the zero-distance wrap', () => {
+  const leg = new Session(road, { mode: 'nine', lesson: 7, target: kiki });
+  testLap(road, { session: leg, ticks: 24 });
+  const d = new Desk(leg);
+  assert.ok(d.locate(21) && d.locate(4085));
+  assert.ok(!d.locate(500));
+  d.turn(1);
+  assert.equal(d.lesson.id, 7);
+  d.slide(1);
+  close(d.metrics.delta, leg.race.you.finish - leg.practice.duration);
+});
