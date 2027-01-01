@@ -516,3 +516,38 @@ test('short switch cues taper at both ends and reproduce exactly', () => {
   assert.equal(purr.at(-1), 128);
   assert.ok(purr.length > 7200);
 });
+
+test('replay transport resamples both channels continuously across unequal block boundaries', () => {
+  for (const ratio of [2, 4]) {
+    let counter = 0;
+    const stream = new Stream({
+      rate: 48000,
+      state: new Float32Array(3),
+      play(l, r, from = 0, to = l.length) {
+        for (let i = from; i < to; i++) {
+          l[i] = ++counter;
+          r[i] = -counter * 2;
+        }
+      },
+    });
+    stream.read(ratio);
+    let at = 0;
+    for (const n of [1, 128, 1, 337, 1024, 3, 8195, 1, 2, 3, 1]) {
+      const l = new Float32Array(n),
+        r = l.slice();
+      stream.render(l, r);
+      for (let i = 0; i < n; i++) {
+        const x = ++at / ratio;
+        assert.equal(l[i], x);
+        assert.equal(r[i], -2 * x);
+      }
+      assert.equal(counter, Math.ceil(at / ratio));
+    }
+    stream.read(1);
+    const prev = counter,
+      l = new Float32Array(128);
+    stream.render(l, l.slice());
+    assert.equal(l[0], prev + 1);
+    assert.equal(l.at(-1), prev + 128);
+  }
+});

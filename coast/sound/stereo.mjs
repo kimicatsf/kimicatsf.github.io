@@ -176,6 +176,7 @@ export class Stereo {
   reset() {
     this.snapshot.reset();
     this.output?.(0);
+    this.ratio = null;
     this.playing = false;
   }
   pause() {
@@ -195,6 +196,12 @@ export class Stereo {
       return;
     }
     this.playing = true;
+    const ratio = view.slow ?? 1;
+    if (ratio !== this.ratio || this.lastOutput !== this.output) {
+      this.output(ratio);
+      this.ratio = ratio;
+      this.lastOutput = this.output;
+    }
     this.output(this.snapshot.take(this.session.race, view));
   }
   cue(which) {

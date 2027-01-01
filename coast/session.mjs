@@ -99,13 +99,17 @@ export class Replay extends Session {
   tick() {
     this.seek(this.index + 1);
   }
-  seek(index) {
+  seek(index, preview = false) {
     const at = clamp(Math.round(index), this.tape.first, this.tape.count);
     const difference = at - this.index;
-    if (!difference) return;
+    // While the scrubber is held, rebuild a short trail. Once released,
+    // restore the entire spray, exhaust and acoustic history at that tick.
+    const rebuild = this.preview && !preview;
+    this.preview = preview;
+    if (!difference && !rebuild) return;
     this.to = at;
-    if (difference < 0 || difference > RATE * 0.25) {
-      this.head.seek(Math.max(this.tape.first, at - Math.round(RATE * 2.75)));
+    if (rebuild || difference < 0 || difference > RATE * 0.25) {
+      this.head.seek(Math.max(this.tape.first, at - Math.round(RATE * (preview ? 0.1 : 2.75))));
       this.discontinuity();
     }
     if (at === this.head.at + 1) this.poses.save(this.race);
