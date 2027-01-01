@@ -1,13 +1,14 @@
 // The lamps share a shadow atlas, with independent sources to either
 // side of the nose. A right or left lamp can fail independently.
-// Model coordinates are the centres of the three front projector cups.
+// Model coordinates are the centres of the two pairs of front-wing lamps.
 import * as T from '../vendor/engine.mjs';
+import { JIG } from '../core/cell.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 
 export const projector = {
-  forward: 2.012,
-  half: 0.568,
-  elevation: 0.582 - CAR.sprungHeight,
+  forward: JIG.headlamp[1],
+  half: JIG.headlamp[0],
+  elevation: JIG.headlamp[2] - CAR.sprungHeight,
   near: 0.27,
   far: 104,
   horizontal: 0.765,
@@ -40,7 +41,7 @@ export function aimProjector(cam, pose, beam, up, side) {
   cam.up.copy(up);
   right.crossVectors(optic, cam.up);
   cam.position
-    .set(pose.x, beam.x - 0.103, pose.y)
+    .set(pose.x, beam.x, pose.y)
     .addScaledVector(optic, L.forward)
     .addScaledVector(up, L.elevation)
     .addScaledVector(right, L.half * side);
@@ -131,11 +132,11 @@ float headShadow(vec3 q,float slot, float blend,vec3 n){
  return mix(1.,light,(1.-smoothstep(.943,.984,edge))*blend);
 }
 float reflector(float horizontal,float vertical,float dist){
- float cutoff=mix(-.011,.011,smoothstep(-.02,.147,horizontal));
+ float cutoff=mix(-.002,.019,smoothstep(-.02,.147,horizontal));
  float spread=.015+(.059/max(1.,dist));
  float edge=1.-.956*smoothstep(cutoff-spread,cutoff+spread,vertical);
  float dotH=horizontal-.024;
- float spot=exp(-51.9*dotH*dotH-397.*(vertical+.016)*(vertical+.016));
+ float spot=exp(-51.9*dotH*dotH-1130.*(vertical+.003)*(vertical+.003));
  float washout=exp(-8.71*horizontal*horizontal-43.*(vertical+.081)*(vertical+.081));
  float broad=exp(-5.87*horizontal*horizontal-13.*(vertical+.194)*(vertical+.194));
  float taper=1.-smoothstep(.608,.75,abs(horizontal));
@@ -145,8 +146,8 @@ vec3 localCar(vec3 offset,vec3 f,vec3 u){
  return vec3(dot(offset,f),dot(offset,u),dot(offset,cross(f,u)));
 }
 #ifdef ROAD_RECEIVER
-// A source on a pole sees two convex parts of each car. Test the ray
-// against the silhouette of both rounded boxes by separating axes. The
+// Test the shadow ray from a pole against the cockpit, flanks, wings
+// and exposed wheels of a single-seater by separating axes. The
 // penumbra widens with distance from the receiver to the occluder.
 float edgeOfBody(vec3 pos,vec3 dir,vec3 halfExtent,vec3 scale,float extent){
   vec3 d=abs(dir);
@@ -159,22 +160,27 @@ float carTransmission(vec3 p,vec3 dir,float extent,float spread){
  for(int k=0;k<8;k++){
   if(k>=bodies)break;
   vec4 f=footprint[k],b=beams[k];
-  vec3 q=p-vec3(f.x,b.x-.103,f.y);
+  vec3 q=p-vec3(f.x,b.x,f.y);
   if(dot(q,q)>111.)continue;
   float t=-dot(q,dir);
   vec3 gap=q+dir*t;
-  if(t< -2.32||t>extent+2.32||dot(gap,gap)>8.)continue;
+  if(t< -2.85||t>extent+2.85||dot(gap,gap)>9.)continue;
   vec3 forward=vec3(f.z,b.y,f.w),up=lampUp[k].xyz;
   vec3 local=localCar(q,forward,up);
   vec3 d=localCar(dir,forward,up);
   vec3 scale=inversesqrt(max(vec3(.00001),1.-d*d));
-  float floorpan=edgeOfBody(local+vec3(.043,.031,0.),d,vec3(1.899,.216,.793),scale,extent)-.147;
-  float canopy=edgeOfBody(local-vec3(-.294,.476,0.),d,vec3(.973,.173,.622),scale,extent)-.19;
-  float wing=edgeOfBody(local-vec3(-1.946,.542,0.),d,vec3(.109,.018,.953),scale,extent)-.037;
-  float width=.048+max(.18,t)*spread;
-  float sdf=min(floorpan,canopy);
+  float base=edgeOfBody(local-vec3(-.365,-.035,0.),d,vec3(1.12,.059,.557),scale,extent)-.118;
+  float nose=edgeOfBody(local-vec3(.553,.046,0.),d,vec3(1.77,.052,.122),scale,extent)-.106;
+  float tub=edgeOfBody(local-vec3(-.236,.225,0.),d,vec3(.87,.191,.13),scale,extent)-.124;
+  float tail=edgeOfBody(local-vec3(-1.874,.512,0.),d,vec3(.184,.064,.498),scale,extent)-.04;
+  float bow=edgeOfBody(local-vec3(2.39,-.177,0.),d,vec3(.227,.023,.789),scale,extent)-.041;
+  float side=sign(local.z+t*d.z);
+  float front=edgeOfBody(local-vec3(${CAR.front},-.028,side*${CAR.frontTrack * 0.5}),d,vec3(.218,.211,.058),scale,extent)-.072;
+  float rear=edgeOfBody(local-vec3(-${CAR.back},-.018,side*${CAR.rearTrack * 0.5}),d,vec3(.221,.213,.067),scale,extent)-.086;
+  float width=.041+max(.18,t)*spread;
+  float sdf=min(min(base,nose),min(tub,min(front,rear)));
   float block=1.-smoothstep(-width,width,sdf);
-  block=max(block,(1.-smoothstep(-width,width,wing))*min(1.,.143/width));
+  block=max(block,(1.-smoothstep(-width,width,min(bow,tail)))*min(1.,.146/width));
   coverage=max(coverage,block);
  }
  return 1.-.928*coverage;
@@ -188,23 +194,24 @@ vec3 runningLights(vec3 p,vec3 n,float beads){
  for(int i=0;i<8;i++){
   if(i>=bodies)break;
   vec4 f=footprint[i],b=beams[i],up=lampUp[i];
-  vec3 offset=p-vec3(f.x,b.x-.103,f.y);
+  vec3 offset=p-vec3(f.x,b.x,f.y);
   if(dot(offset,offset)>10816.)continue;
   vec3 ahead=vec3(f.z,b.y,f.w);
   vec3 pos=localCar(offset,ahead,up.xyz);
   if(pos.x<-2.04){
     if(pos.x<-10.||abs(pos.z)>4.4)continue;
-    float halo=.171+1.97*b.w;
-    float x=pos.x+2.233;
-    float z=abs(pos.z)-.649;
+    float x=pos.x+2.21;
+    float z=abs(pos.z)-${JIG.taillamp[0]};
     float tail=mix(optics[i].z,optics[i].w,smoothstep(-.51,.51,pos.z));
     float facing=max(0.,dot(n,ahead));
-    halo*=smoothstep(2.076,2.431,-pos.x)*(.496+.818*facing);
-    light+=vec3(1.,.016,.003)*halo*tail*exp(-1.67*z*z-.266*x*x-1.072*pos.y*pos.y);
+    float gain=smoothstep(2.059,2.39,-pos.x)*(.456+.783*facing);
+    float marker=(.192+2.18*b.w)*tail*exp(-2.65*z*z-1.92*pow(abs(pos.y-.516),2.));
+    float center=(.018+2.2*b.w+.741*shower)*exp(-4.7*pos.z*pos.z-2.88*pos.y*pos.y);
+    light+=vec3(1.,.016,.003)*gain*(marker+center)*exp(-.296*x*x);
     continue;
   }
   pos.xy-=vec2(${L.forward},${L.elevation});
-  if(pos.x<.282||abs(pos.z)>.674+.763*pos.x||pos.y>.19*pos.x||pos.y<-.54*pos.x)continue;
+  if(pos.x<.282||abs(pos.z)>${L.half}+.763*pos.x||pos.y>.19*pos.x||pos.y<-.54*pos.x)continue;
   vec3 normalLocal=localCar(n,ahead,up.xyz);
   float vertical=pos.y/pos.x;
   float faded=smoothstep(.31,.961,pos.x)*(1.-smoothstep(71.,101.,pos.x));

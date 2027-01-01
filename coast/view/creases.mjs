@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { JIG } from '../core/cell.mjs';
 import { CAPACITY } from '../core/scars.mjs';
 import { smooth } from '../core/math.mjs';
 import { FIELD } from '../core/field.mjs';
@@ -18,11 +19,11 @@ export function scarUniforms() {
 function exposure(d, x, z, h) {
   const dx = x - d.x,
     dz = z - d.z;
-  const s = (dz * d.nx - dx * d.nz) / (0.148 + d.radius * 0.92);
-  const l = (dx * d.nx + dz * d.nz) / (0.15 + 0.95 * d.depth);
-  const y = (h - d.height) / 0.298;
+  const s = (dz * d.nx - dx * d.nz) / (0.178 + d.radius * 1.125);
+  const l = (dx * d.nx + dz * d.nz) / (0.238 + 1.127 * d.depth);
+  const y = (h - d.height) / 0.251;
   const near = 1 - smooth(0.037, 1.76, s * s + l * l + y * y);
-  return smooth(0.022, 0.085, d.depth * near);
+  return smooth(0.015, 0.068, d.depth * near);
 }
 export function impressions(u, scars, playerPaint = competitor[0]) {
   const lamp = u.bulbs.value.set(1, 1, 1, 1);
@@ -44,8 +45,8 @@ export function impressions(u, scars, playerPaint = competitor[0]) {
     const color = d.peer < 0 ? barrier[-1 - d.peer] : d.peer === 0 ? playerPaint : competitor[d.peer];
     color.toArray(c, j);
     for (let k = 0; k < 4; k++) {
-      const front = k < 2;
-      const broken = exposure(d, k % 2 ? 0.683 : -0.683, front ? -1.959 : 2.041, front ? 0.601 : 0.705);
+      const [x, y, h] = k < 2 ? JIG.headlamp : JIG.taillamp;
+      const broken = exposure(d, k % 2 ? x : -x, -y, h);
       lamp.setComponent(k, Math.min(lamp.getComponent(k), 1 - 0.968 * broken));
     }
     c[j + 3] = d.peer === -4 ? -d.ink : d.ink;
@@ -92,19 +93,19 @@ void wrinkle(inout vec3 p, inout vec3 n) {
    vec3 slope=grad*depth - u*(1.072*a.w*amp*(1.+fold));
    offset+=N*depth*(1.+fold);
    tilt-=dot(n,N)*(T*slope.x+vec3(0.,slope.y,0.)+N*slope.z);
-   // The bumper kinks where the rail ends, and the hinged bonnet
-   // folds across it. The two meet at the fasteners.
-   if(b.y>.4){
-     float h1=clamp((p.y-.501)*6.,0.,1.);
-     float edge=s+.23;
-     float join=l-.342+.108*s-.165*abs(edge);
-     float span=sqrt(join*join+.00077);
-     float lift=a.w*b.y*amp;
-     float lip=max(0.,1.04-2.86*span);
-     float across=.38+(.31-.637*s)*(.69+.31*w.y);
-     float roll=clamp(1.8*s+.28,-.68,.65);
-     offset.y+=lift*(h1*lip*across+roll*.29*(1.-h1));
-     if(lip>0.)tilt+=n.y*(lift*h1*2.86*across*join/span)*(N+(.108-.165*sign(edge))*T);
+   // The leading edge curls upward. Collapse follows the spars and
+   // fades before it reaches the open-wheel suspension.
+   if(p.z< -1.81){
+     float tip=smoothstep(1.93,2.62,-p.z);
+     float twist=clamp(.34+.216*b.y+.663*b.x*s,.06,1.03);
+     float curl=depth*tip*twist;
+     offset.y+=curl;
+     tilt+=N*(.38*curl*n.y)+T*(.31*curl*sign(s)*n.z);
+   }else if(p.z>1.66){
+     float lift=smoothstep(.343,.876,p.y);
+     float twist=clamp(.519+.729*b.x*s,.12,.774);
+     offset.y-=lift*twist*depth;
+     tilt.y-=lift*twist*depth;
    }
  }
  p+=offset*min(1.,.207/max(.001,length(offset)));
@@ -117,14 +118,14 @@ export const abrade = /*glsl*/ `
 ${patch}
 uniform vec4 residue[LIMIT];
 float glassLines(vec3 p,float aa) {
- if(aa>.006)return 0.;
+ if(aa>.004)return 0.;
  // Short branching fissures close to the outer mounting screw.
  bool rear=p.z>0.;
- vec2 q=vec2(abs(p.x)+.76*(2.12-abs(p.z)),p.y)-vec2(rear?.813:.747,rear?.734:.585);
+ vec2 q=vec2(abs(p.x),p.y)-(rear?vec2(${JIG.taillamp[0]},${JIG.taillamp[2]}):vec2(${JIG.headlamp[0]},${JIG.headlamp[2]}));
  q.y+=.14*q.x+.002*abs(fract(q.x*58.)-.5);
  q.x+=.003*abs(fract(q.y*93.)-.5)+.0048*abs(fract(q.y*36.)-.5);
  float r=length(q);
- if(r>.224)return 0.;
+ if(r>.084)return 0.;
  float a=atan(q.y,q.x+.000001);
  float bend=a+.083*sin(3.*a+1.77)+.026*sin(7.*a)+.048*abs(fract(r*43.)-.5);
  float spokes=abs(fract(bend*1.11408)-.5)*r*.91;

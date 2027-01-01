@@ -17,7 +17,7 @@ struct Vehicle {
   float speed, wake, radial, sliding;
   float gain, pan, distance, front;
   float blocked, thump, scrape, stones;
-  float wall, plate, shifter, wiper;
+  float wall, plate, shifter, film;
   float relative;
 };
 struct Frame {
@@ -40,4 +40,5 @@ struct Frame {
   float wet, rainfall, mist;
   float film[4], water[CARS];
 };
-static_assert(sizeof(Frame) == (32 + 29 * CARS + 20 * 4 + 12 + 11 + 7 + CARS) * 4);
+static_assert(sizeof(Frame) ==
+              (32 + 29 * CARS + 20 * 4 + 12 + 11 + 7 + CARS) * 4);

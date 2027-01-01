@@ -14,7 +14,7 @@ varying vec2 st;
 void main(){
   // Integrate a 32-sample sunflower pattern over the projected disc.
   // The sky leaves depth untouched. Keep the actual glass transmission
-  // of the windscreen and the smoke between it and the light.
+  // of the visor and the smoke between it and the light.
   float amount=0.;
   vec2 sampleAxis=vec2(0.,1.);
   mat2 turn=mat2(-.73736888,.6754903,-.6754903,-.73736888);

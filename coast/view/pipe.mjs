@@ -1,8 +1,9 @@
 import * as T from '../vendor/engine.mjs';
+import { JIG } from '../core/cell.mjs';
 import { unit } from './stage.mjs';
 import { variation } from './veil.mjs';
 
-// Integrate emissivity within a small volume at the two outlet lips.
+// Integrate emissivity within a small volume at the Inconel bell.
 // Milliseconds follow the torque interruption, including in slow replay.
 const vertexShader = /*glsl*/ `
 varying vec3 hit;
@@ -22,8 +23,7 @@ varying vec3 hit;
 varying vec3 ray;
 
 vec3 jet(vec3 p){
- float side=sign(p.x);
- float t=phase+(side>.0?1.87:0.);
+ float t=phase;
  float heat=min(1.,exhaust*(.811+.304*sin(t*2.1)));
  float reach=.039+.336*heat;
  float z=p.z/reach;
@@ -34,8 +34,8 @@ vec3 jet(vec3 p){
  float small=texture(eddy,(q*3.27+large+.8*t)/48.).r-.5;
  float fire=texture(eddy,(q*6.59+small)/48.).r-.5;
  float tumble=large+.57*small+.27*fire;
- float radius=.039+spread*(.017+.046*heat);
- vec2 center=vec2(side*(.081+.015*spread),.023*z*z-.013*spread);
+ float radius=.058+spread*(.014+.041*heat);
+ vec2 center=vec2(.0,.032*z*z+.009*spread);
  center+=spread*vec2(.086*large,.091*tumble);
  float r=length(p.xy-center)/radius;
  float gas=clamp(.933-r*r-z*.916+spread*tumble*1.87,0.,1.);
@@ -82,8 +82,8 @@ export class Exhaust {
       });
       const jet = new T.Mesh(source, program);
       jet.visible = false;
-      jet.name = 'Twin tips';
-      jet.position.set(0, 0.316, 2.211);
+      jet.name = 'Tailpipe';
+      jet.position.set(JIG.exhaust[0], JIG.exhaust[2], -JIG.exhaust[1]);
       jet.layers.set(3);
       jet.renderOrder = 5;
       model.car.add(jet);

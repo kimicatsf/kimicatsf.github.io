@@ -1,3 +1,4 @@
+import { METRICS } from '../core/formula.mjs';
 import { RATE } from '../core/step.mjs';
 import { clamp, smooth, mix, sat, wrap, delta } from '../core/math.mjs';
 import { mountList, startList } from './locations.mjs';
@@ -62,7 +63,7 @@ const stationary = Object.freeze({ x: 0, y: 0, z: 0 });
 
 // Is there room for the chase truck? Project a narrow beam from the
 // subject to the eye against every other driver's oriented outline.
-// The camera can change to a roof mount, the cars never change lane.
+// A blocked camera cuts to a view over the wing. Cars stay on their lines.
 function blocked(road, c, pack, pos) {
   const edge = road.contact(pos.x, pos.z, c.frame.s);
   if (
@@ -79,13 +80,19 @@ function blocked(road, c, pack, pos) {
       const k = j / 12;
       const x = mix(c.x, pos.x, k) - other.x,
         z = mix(c.z, pos.z, k) - other.z;
-      if (mix(c.y + 0.169, pos.y, k) > other.y + 1.06) continue;
-      if (abs(x * other.F.x + z * other.F.z) < 2.36 && abs(x * other.R.x + z * other.R.z) < 1.16) return true;
+      if (mix(c.y + 0.169, pos.y, k) > other.y + 0.913) continue;
+      const along = x * other.F.x + z * other.F.z;
+      if (
+        along > -METRICS.tail - 0.096 &&
+        along < METRICS.nose + 0.096 &&
+        abs(x * other.R.x + z * other.R.z) < 0.5 * METRICS.width + 0.213
+      )
+        return true;
     }
   }
   return false;
 }
-function roof(lens, c) {
+function gantry(lens, c) {
   mounted(lens.pos, c, -1.841, -0.282, 1.24);
   mounted(lens.aim, c, 2.91, 0.09, 0.44);
   lens.u.copy(c.U);
@@ -119,7 +126,7 @@ function chase(lens, c, shot, p, options) {
   const plane = compose(
     lens,
     clamp(field, 8, 105),
-    lerp(shot.x ?? 0.5, p),
+    lerp(shot.x ?? 0.5, p) + (shot.panPortrait ?? 0) * portrait,
     lerp(shot.y ?? 0.531, p),
     options.reduced ? 0 : lerp(shot.roll ?? 0, p),
     0.044,
@@ -138,19 +145,52 @@ export function pick(road, s, list = mountList) {
   return { shot, p: sat(wrap(s - shot.s, road.length) / length) };
 }
 export const onCar = {
-  roof: { name: 'Roof', roof: true },
+  roof: { name: 'Rear deck', roof: true },
   tail: {
     name: 'Wing',
-    eye: [-0.948, 0.28, 1.17],
-    aim: [-5.81, 0.081, 0.39],
-    width: 8.06,
+    eye: [-0.829, 0.02, 1.029],
+    aim: [-5.72, 0.035, 0.015],
+    width: 7.04,
+    y: 0.51,
+    fixed: true,
+    pull: 0,
+    stop: 0,
+  },
+  helmet: {
+    name: 'Helmet',
+    eye: [0.819, 0.278, 0.477],
+    aim: [0.25, 0.087, 0.442],
+    width: 1.05,
+    y: 0.51,
+    fixed: true,
+    playerOnly: true,
+    pull: 0,
+    stop: 0,
+  },
+  shoulder: {
+    name: 'Shoulder',
+    eye: [-0.557, 0.696, 0.732],
+    aim: [1.31, 0.03, 0.282],
+    width: 2.534,
+    panPortrait: 0.195,
+    y: 0.51,
+    fixed: true,
+    playerOnly: true,
+    pull: 0,
+    stop: 0,
+  },
+  upright: {
+    name: 'Front tire',
+    eye: [0.775, 0.546, 0.163],
+    aim: [1.57, 0.549, 0.05],
+    width: 1.446,
     y: 0.51,
     fixed: true,
     pull: 0,
     stop: 0,
   },
   sill: {
-    name: 'Side',
+    name: 'Sidepod',
     eye: [-0.823, -1.087, 0.154],
     aim: [1.25, -0.966, -0.028],
     width: 3.52,
@@ -210,7 +250,7 @@ export class Broadcast {
     if (shot.eye) {
       details = chase(lens, c, shot, p, options);
       const obstructed = blocked(this.road, c, pack, lens.pos);
-      // A door camera should come back after a close pass. In the
+      // Restore a sidepod camera after a close pass. In the
       // automatic edit stick to one angle until the next planned cut.
       if (obstructed) this.clearAt = time + 1.18;
       else if (this.arm && mode !== 'cinema' && time >= this.clearAt) {
@@ -220,10 +260,16 @@ export class Broadcast {
       if (this.arm === 'roof' || obstructed) {
         if (!this.arm) lens.stage.film.cut = true;
         this.arm = 'roof';
-        details = roof(lens, c);
+        details = gantry(lens, c);
       }
-    } else if (shot.roof) details = roof(lens, c);
+    } else if (shot.roof) details = gantry(lens, c);
     else details = outside(lens, c, shot, p, options);
-    return { ...details, external: true, focus, cameraKey: this.arm ? key + '-' + this.arm : key };
+    return {
+      ...details,
+      overShoulder: !this.arm && mode === 'shoulder',
+      external: true,
+      focus,
+      cameraKey: this.arm ? key + '-' + this.arm : key,
+    };
   }
 }

@@ -31,7 +31,7 @@ test('pan and tilt put the hero on the specified point including roll and an off
   }
 });
 
-test('the default orbit keeps the coupe clear of the controls from phone to ultrawide', () => {
+test('the default orbit keeps the single-seater clear of the controls from phone to ultrawide', () => {
   const exhibit = new Exhibit(road);
   const cars = exhibit.session.sample();
   let shift = 0,
@@ -105,8 +105,8 @@ import { FINISHES } from '../coast/core/club.mjs';
 
 test('the engine sheet is derived from torque at the crank and the actual mass', () => {
   const { peak, boost, trace } = curves();
-  assert.equal(peak.rpm, 7000);
-  assert.equal(boost.rpm, 4000);
+  assert.equal(peak.rpm, 6151);
+  assert.equal(boost.rpm, 5000);
   assert.equal(trace[0].rpm, IDLE);
   assert.equal(trace.at(-1).rpm, MAX_RPM);
   for (let n = IDLE; n <= MAX_RPM; n++) {
@@ -114,8 +114,8 @@ test('the engine sheet is derived from torque at the crank and the actual mass',
     assert.ok(t <= boost.torque);
     assert.ok(t * n * (Math.PI / 30) <= peak.watts + 0.0001);
   }
-  assert.deepEqual(figures(true), { hp: '346 hp', twist: '303 lb-ft', mass: '2,778 lb' });
-  assert.deepEqual(figures(false), { hp: '258 kW', twist: '411 Nm', mass: '1,260 kg' });
+  assert.deepEqual(figures(true), { hp: '282 hp', twist: '260 lb-ft', mass: '1,521 lb' });
+  assert.deepEqual(figures(false), { hp: '210 kW', twist: '352 Nm', mass: '690 kg' });
 });
 test('garage revs match a car on the grid at every tick, then wind down without moving the display car', () => {
   const e = new Exhibit(road);

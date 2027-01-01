@@ -1,108 +1,245 @@
-"""Eighteen-inch split-spoke rim, tread blocks, brake and hub."""
-from shape import *
-from finish import *
+"""Staggered mixed-surface tyres, split-spoke rims and inboard calipers."""
+
+from jig import *
+
+O = (0, 0, 0)
 
 
-def radial(radius, angle, depth):
-    return V((depth,radius*cos(angle),radius*sin(angle)))
+def radial(r, angle, x):
+    return V((x, r * cos(angle), r * sin(angle)))
 
 
-def hoop(name,mat,radius,depth,r,n=72,m=5):
-    section=[(radius+r*cos(theta),depth+r*sin(theta)) for theta in seq(m,0,tau)]
-    lathe(name,mat,(0,0,0),X,section,n)
+def ring(name, mat, r, x, g, n=64, m=5):
+    lathe(name, mat, O, X, [(r + g * cos(t), x + g * sin(t)) for t in seq(m, 0, tau)], n)
 
 
-def spoke(angle,sign,root=False):
-    # Hollowed Y spokes with a chamfer on each edge. A small twist gives
-    # each outside face a moving highlight as the rim rotates.
-    if root:
-        guide=[(.053,0,.093,.023),(.085,.014,.091,.016),(.124,.045,.102,.013)]
+def tire(ax):
+    half = ax.width * 0.5
+    r = ax.free
+    # A shallow crown flowing into the rounded shoulder. Channels are
+    # cut into the casing instead of popping outside its free radius.
+    wall = [
+        (0.17, -0.834),
+        (0.18, -0.927),
+        (0.197, -0.973),
+        (0.222, -0.987),
+        (r - 0.055, -1),
+        (r - 0.036, -0.985),
+        (r - 0.021, -0.95),
+        (r - 0.01, -0.895),
+        (r - 0.0045, -0.812),
+        (r - 0.003, -0.754),
+    ]
+    groove = []
+    for x in [-0.443, 0, 0.443]:
+        g = 0.0046 / half
+        h = r - 0.0035 * x * x
+        groove.extend(
+            [
+                (h, x - g * 1.15),
+                (h - 0.00089, x - g),
+                (h - 0.0059, x - g * 0.652),
+                (h - 0.0059, x + g * 0.652),
+                (h - 0.00089, x + g),
+                (h, x + g * 1.15),
+            ]
+        )
+    lathe(
+        "K-14 casing",
+        TIRE,
+        O,
+        X,
+        [(h, half * t) for h, t in wall + groove + [(h, -t) for h, t in wall[::-1]]],
+        64,
+    )
+    ring("Bead protector", TIRE, 0.193, half * 0.965, 0.00231, 64, 4)
+    ring("Mould line", TIRE, r - 0.033, half * 0.982, 0.00173, 64, 4)
+    ring("Component trace", MINT, 0.201, half * 0.979, 0.00195, 72, 4)
+    # Asymmetric edge sipes break up the moving silhouette. More subtle
+    # at speed once the rolling shutter integrates several orientations.
+    for j in range(34):
+        for side in (-1, 1):
+            t = (j + 0.218 * side) * tau / 34
+
+            def mark(u, v):
+                z = 0.492 + 0.259 * v
+                return radial(
+                    r + 0.00065 - 0.00357 * z * z, t + 0.033 * v * side + 0.0048 * (u - 0.5), half * side * z
+                )
+
+            surface("Sipe", SEAL, mark, 1, 3, face=radial(1, t, 0), occlude=False)
+    for i in range(14):
+        p = radial(r - 0.032, (i + 0.5) * tau / 14, half * 0.984)
+        circle("Depth gauge", BLACK, p + 0.0017 * X, X, 0.0026, 5)
+
+
+def spoke(ax, angle, arm, style=0):
+    # Relief tapers to a Y joint. Keep the number and toe of each fork
+    # distinct on the rivals. The six-fork version follows the brand car.
+    h = ax.width * 0.5 - 0.013
+    if arm == 0:
+        stations = [
+            (0.037, 0, h - 0.012, 0.015),
+            (0.053, 0, h - 0.023, 0.014),
+            (0.083, 0.029 * (style == 1), h - 0.019, 0.011),
+            (0.096, 0.044 * (style == 1), h - 0.014, 0.009),
+        ]
     else:
-        guide=[(.095,.025,.083,.013),(.13,.054+.09*sign,.089,.0095),
-               (.175,.068+.151*sign,.1,.0075),(.208,.075+.165*sign,.109,.0095),
-               (.218,.08+.158*sign,.105,.014)]
-    bevel=[(-1,-.023),(-1,-.003),(-.68,0),(.63,.0008),(1,-.003),(1,-.021),(.79,-.027),(-.81,-.027),(-1,-.023)]
-    def form(t,j):
-        r,b,d,w=guide[j]
-        h,z=bevel[t]
-        return radial(r,angle+b+h*w/r,d+z)
-    surface('Forged spoke',RIM,form,list(range(len(bevel))),list(range(len(guide))),loop_u=True,flip=True)
+        sweep = [0.223, 0.104, 0.173, 0.154][style] * arm
+        curve0 = [0, 0.179, -0.121, 0.051][style]
+        stations = [
+            (0.076, 0.018 * arm + 0.034 * (style == 1), h - 0.026, 0.0073),
+            (0.097, 0.061 * arm + curve0 * 0.337, h - 0.015, 0.0075),
+            (0.141, 0.785 * sweep + curve0 * 0.68, h - 0.007, 0.0058),
+            (0.16, sweep + curve0, h - 0.004, 0.0053),
+            (0.169, sweep + curve0, h - 0.004, 0.009),
+        ]
+    shape = [
+        (-1, -0.016),
+        (-1, -0.002),
+        (-0.61, 0),
+        (0.642, 0.0005),
+        (1, -0.002),
+        (1, -0.016),
+        (0.671, -0.021),
+        (-0.72, -0.021),
+    ]
+
+    def face(i, j):
+        r, t, x, w = stations[j]
+        a, d = shape[i]
+        return radial(r, angle + t + a * w / r, x + d)
+
+    surface(
+        "Forged spoke",
+        RIM,
+        face,
+        list(range(len(shape) + 1)),
+        list(range(len(stations))),
+        loop_u=True,
+        flip=True,
+    )
 
 
-def tire():
-    # Groove floor is below the tread. Shoulders blend into two moulded
-    # sidewall ribs and a bead that is captured behind the rim.
-    profile=[(.216,-.099),(.224,-.11),(.286,-.119),(.315,-.115),(.329,-.105),
-             (.333,-.088),(.334,0),(.333,.086),(.33,.103),(.317,.114),
-             (.294,.12),(.273,.121),(.245,.118),(.224,.114),(.22,.106)]
-    lathe('Mixed compound',TIRE,(0,0,0),X,profile,72)
-    hoop('Sidewall rib',TIRE,.239,.118,.0028,72,4)
-    hoop('Shoulder cord',TIRE,.302,.119,.002,72,4)
-    # Left and right blocks run in opposite directions and alternate in
-    # length, with continuous channels for water and loose material.
-    count=53
-    for j in range(count):
-        for lane in range(4):
-            outside=lane in (0,3)
-            side=1 if lane>=2 else -1
-            mid=.080 if outside else .027
-            phase=tau*(j+.42*(lane%2))/count
-            pts=[]
-            for r in [.331,.339]:
-                for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]:
-                    a=phase+(u*.045+v*.012*side)
-                    z=side*mid+v*(.024 if outside else .0215)
-                    rr=r-(.004 if abs(z)>.093 else 0)
-                    pts.append(radial(rr,a,z))
-            patch('Tread',TIRE,pts,[(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
-    for j in range(20):
-        a=tau*j/20
-        p=radial(.309,a,.116)
-        cylinder('Mould dimple',SEAL,p,p+X*.0018,.0024,5,closed=False)
+def spider(ax, style=0):
+    for i in range([6, 5, 7, 8][style]):
+        t = tau * i / [6, 5, 7, 8][style]
+        for j in (0, -1, 1):
+            spoke(ax, t, j, style)
 
 
-def brake():
-    batch('Brake')
-    # The upright and caliper steer but do not spin with the rotor.
-    cylinder('Carrier',BUCKLE,(-.18,0,0),(.012,0,0),.056,n=16)
-    block('Caliper',CALIPER,(.038,-.146,.014),(.082,.058,.164),.017,steps=2,
-          rotation=Matrix.Rotation(-.09,3,'X'))
-    for z in (.055,-.026):
-        cylinder('Caliper chamber',RED,(.049,-.142,z),(.082,-.142,z),.026,n=12,bevel=.005)
-        cylinder('Bleed nipple',TI,(.079,-.142,z),(.084,-.142,z),.006,n=6)
+def wheel(ax):
+    h = ax.width * 0.5 - 0.013
+    # Inner bead and outer bead capture the carcass. A contrasting line
+    # of machining runs around the edge of the dark barrel.
+    lathe(
+        "Barrel",
+        BLACK,
+        O,
+        X,
+        [
+            (0.166, h - 0.002),
+            (0.161, h - 0.022),
+            (0.16, 0.022),
+            (0.162, -h + 0.011),
+            (0.166, -h - 0.003),
+            (0.175, -h - 0.003),
+        ],
+        48,
+    )
+    lathe(
+        "Bead seat",
+        RIM,
+        O,
+        X,
+        [
+            (0.172, h - 0.024),
+            (0.18, h - 0.008),
+            (0.183, h - 0.002),
+            (0.182, h + 0.003),
+            (0.177, h + 0.005),
+            (0.17, h + 0.004),
+            (0.166, h + 0.001),
+            (0.164, h - 0.009),
+            (0.167, h - 0.02),
+        ],
+        64,
+    )
+    ring("Turned lip", AL, 0.178, h + 0.004, 0.00177)
+    ring("Enamel lip", SABLE, 0.172, h + 0.004, 0.00212)
+    ring("Garter", AL, 0.176, -h - 0.001, 0.0031, 48, 4)
+    # Only the wheel and swept friction surface rotate. A centre locking
+    # nut, keyed drive pegs, stem and safety pin finish the outside face.
+    t = ax.width * 0.5 - 0.093
+    face = t + CAR.rotorWidth * 0.5
+    cylinder(
+        "Vented rotor", DISC, (t - CAR.rotorWidth * 0.5, 0, 0), (face, 0, 0), CAR.rotor * 0.5, 56, 0.0017
+    )
+    for k in range(2):
+        ring("Rotor score", TI, 0.103 + 0.026 * k, face, 0.00062, 44, 3)
+    for j in range(13):
+        for k in range(2):
+            p = radial(0.096 + 0.027 * k, tau * (j + 0.23 * k) / 13, face + 0.0007)
+            circle("Through drilling", BLACK, p, X, 0.0033, 6)
+    cylinder("Rotor hat", BUCKLE, (face - 0.001, 0, 0), (face + 0.009, 0, 0), 0.084, 28, 0.002)
+    for j in range(9):
+        p = radial(0.069, j * tau / 9, face + 0.011)
+        circle("Bobbin", TI, p, X, 0.006, 7)
+    cylinder("Spider boss", RIM, (face + 0.008, 0, 0), (h - 0.009, 0, 0), 0.049, 28, 0.005)
+    cylinder("Centre seat", BLACK, (h - 0.011, 0, 0), (h - 0.004, 0, 0), 0.038, 24)
+    cylinder("Wheel nut", BRONZE, (h - 0.005, 0, 0), (h + 0.004, 0, 0), 0.031, 12, 0.0016)
+    circle("Axle hole", SEAL, (h + 0.0047, 0, 0), X, 0.021, 18)
+    ring("Nut retainer", MINT, 0.0234, h + 0.005, 0.00198, 24, 5)
+    cylinder("Safety pin", TI, (h + 0.006, -0.008, -0.024), (h + 0.006, 0.008, 0.024), 0.002, 6)
+    stem = radial(0.164, 2.893, h - 0.006)
+    cylinder("Stem", BLACK, stem, stem + X * 0.007, 0.005, 8)
+    spider(ax)
 
 
-def wheels():
-    batch('Wheel')
-    tire()
-    # Machined lip and the deep, darker barrel.
-    lathe('Barrel',TI,(0,0,0),X,[(.209,.103),(.208,.075),(.205,.012),(.211,-.055),(.214,-.111)],64)
-    lathe('Rim',RIM,(0,0,0),X,[(.215,.078),(.226,.098),(.23,.107),(.229,.114),
-          (.224,.117),(.219,.115),(.213,.112),(.208,.102),(.207,.077)],72)
-    hoop('Cut lip',AL,.227,.1155,.002,72,5)
-    hoop('Pinstripe',MINT,.215,.112,.0026,72,4)
-    for i in range(6):
-        angle=i*tau/6
-        spoke(angle,0,True)
-        for branch in (-1,1):spoke(angle,branch)
-    # Rotor, grooved swept surface, drillings and the bolted hat.
-    cylinder('Vented rotor',DISC,(.014,0,0),(.042,0,0),.172,48,.002)
-    for i in range(4):
-        hoop('Rotor score',TI,.11+i*.016,.042,.001,42,3)
-    for j in range(14):
-        for i in range(3):
-            p=radial(.118+i*.019,tau*(j+.183*i)/14,.0426)
-            circle('Drilling',BLACK,p,X,.0042,6)
-    cylinder('Floating bell',BUCKLE,(.04,0,0),(.062,0,0),.096,32,.005)
-    cylinder('Hub',RIM,(.06,0,0),(.098,0,0),.0635,32,.008)
-    for i in range(6):
-        p=radial(.049,(i+.48)*tau/6,.098)
-        circle('Stud pocket',BLACK,p,X,.0105,10)
-        cylinder('Lug',TI,p,p+X*.007,.0072,6)
-    cylinder('Retainer',BRONZE,(.096,0,0),(.111,0,0),.035,12,.003)
-    cylinder('Centre cap',SABLE,(.111,0,0),(.114,0,0),.027,24)
-    hoop('Cap accent',MINT,.018,.114,.0028,24,4)
-    p=radial(.209,2.82,.09)
-    cylinder('Valve',BLACK,p,p-.013*Y,.0045,6)
-    brake()
-    batch('Body')
+def brake(ax):
+    t = ax.width * 0.5 - 0.093
+    cylinder("Hub carrier", BUCKLE, (-ax.width * 0.5 - 0.042, 0, 0), (t - 0.004, 0, 0), 0.054, 16)
+    block("Outer upright", TI, (-ax.width * 0.5 - 0.016, 0, 0), (0.044, 0.081, 0.252), 0.013)
+    pos = -1 if ax == FRONT else 1
+    # A radial caliper with a pair of pistons, pad pins, stainless hard
+    # line and a cold-air collector cantilevered off the upright.
+    spin = Matrix.Rotation(-0.12 * pos, 3, "X")
+    q = V((t, pos * 0.116, 0.012))
+    block("Caliper", CALIPER, q, (0.069, 0.056, 0.132), 0.015, 2, rotation=spin)
+    for j in [-1, 1]:
+        p = q + V((0.032, -pos * 0.006, 0.037 * j))
+        cylinder("Piston", RED, p, p + 0.007 * X, 0.018, 12, 0.002)
+        cylinder("Bleeder", TI, p + 0.007 * X, p + 0.012 * X, 0.004, 6)
+    p = q + V((-0.018, 0, 0.043))
+    run(
+        "Hard line",
+        BRONZE,
+        [p, p + Z * 0.036, p + V((-0.055, -0.011, 0.051)), (-0.138, 0.024, 0.083)],
+        0.0035,
+        n=5,
+    )
+    x = -ax.width * 0.5 - 0.057
+    h = 0.019 if ax == FRONT else -0.034
+    block("Brake scoop", CARBON, (x, 0.072, h), (0.071, 0.096, 0.088), 0.015, 2)
+    block("Duct", GRILLE, (x, 0.12, h), (0.057, 0.003, 0.071), 0.0012)
+    for j in (-1, 0, 1):
+        rib(
+            "Splitter",
+            TI,
+            (x - 0.024, 0.122, h + 0.018 * j),
+            (x + 0.024, 0.122, h + 0.018 * j),
+            0.004,
+            0.0011,
+            6,
+        )
+    rib("Brake outlet", BLACK, (x, 0.063, h), (-0.066, 0.031, 0), 0.044, 0.039, 12)
+
+
+def build():
+    for ax, spin, carrier in [(FRONT, "Wheel", "Brake"), (REAR, "Drive", "DriveBrake")]:
+        batch(spin)
+        tire(ax)
+        wheel(ax)
+        batch(carrier)
+        brake(ax)
+    batch("Body")

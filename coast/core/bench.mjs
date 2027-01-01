@@ -12,7 +12,7 @@ export function curves() {
   const trace = [];
   let boost = sample(IDLE),
     peak = boost;
-  for (let n = IDLE; n <= MAX_RPM; n += 5) {
+  for (let n = IDLE; n <= MAX_RPM; n += 1) {
     const p = sample(n);
     if (p.torque > boost.torque) boost = p;
     if (p.watts > peak.watts) peak = p;

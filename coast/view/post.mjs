@@ -201,7 +201,7 @@ export class Film {
     const radiance = this.indirect.draw(cam, lighting);
     this.road?.draw(cam, radiance);
     if (this.fine.enabled) this.fine.draw(cam);
-    this.glass?.draw(cam, radiance);
+    this.visor?.draw(cam, radiance);
     const recorded = this.temporal.integrate(dt, radiance);
     const f = this.aperture.apply(cam, recorded, options.focus, options.stop);
     u.source.value = f.texture;

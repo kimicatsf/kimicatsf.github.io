@@ -52,7 +52,7 @@ function crane(lens, c, pack, { yaw, height, reach }) {
   const high = max(height, 0.162);
   let h = point.h + high;
   // Maintain a little distance from a wall and the car, then raise
-  // the lens over the painted roof of an adjacent driver when needed.
+  // the lens over the roll structure of an adjacent driver when needed.
   h = max(h, c.y - 0.86 + 4.63 * smooth(4.98, 0.35, far));
   const px = c.x + x * far,
     pz = c.z + z * far;
@@ -192,7 +192,7 @@ export class Photograph {
       } else {
         shot = { ...lens.drive(pack[this.focus], seat, time, dt, options), focus: this.focus };
         if (shot.cockpit) shot.plane = 14;
-        else if (shot.bonnet) shot.plane = 7;
+        else if (shot.forwardMount) shot.plane = 7;
         else shot.plane = max(0.85, lens.pos.distanceTo(pack[this.focus]) - 1.19);
       }
     }

@@ -1,6 +1,6 @@
-// Reflectors for the parked coupe alone. Card coordinates are measured
+// Reflectors for the parked single-seater alone. Card coordinates are measured
 // from the middle of the car on the road plane. The strip boxes beside
-// the sills use narrower diffusers than the large one above the hood.
+// the sills use narrower diffusers than the large one above the cockpit.
 export const boxes = /* glsl */ `
 uniform vec4 wheels;
 uniform float showroom;
@@ -32,7 +32,7 @@ void bounce(inout vec3 skyImage,inout vec3 fill,vec3 n,vec3 r,vec3 p,float ao,fl
  float back=card(-o,-d,4.57,vec2(.68,-2.21),vec2(2.28,1.14),w);
  vec3 soft=vec3(.912,.974,1.065);
  vec3 white=vec3(1.,.937,.819);
- // The shaded lower portions of the doors retain contrast, as though
+ // The shaded lower portions of the sidepods retain contrast, as though
  // the light stands had a black skirt below the bottom of the boxes.
  float skirt=card(a,face,3.54,vec2(-.86,.348),vec2(5.2,.27),w+.038);
  vec3 glint=(.561*line+1.23*shoulder+.613*high)*soft+(.836*front+.927*back)*white;

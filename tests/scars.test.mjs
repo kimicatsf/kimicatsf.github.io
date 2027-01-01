@@ -34,7 +34,8 @@ test('steel folds print twin tracks. Compression and side slip drive independent
   assert.ok(a.depth > c.depth && c.depth > b.depth);
   assert.ok(Math.abs(a.x) < 1e-6 && a.z < -2 && a.nz > 0.9999);
   assert.ok(a.radius > 1 && b.radius < 0.6 && Math.abs(a.drag) < 1e-5);
-  assert.ok(b.x < -0.9 && b.drag > 1 && b.z < -1.77);
+  assert.ok(Math.abs(b.x + 0.867) < 1e-5 && b.drag > 0.9 && Math.abs(b.z + 2.613) < 1e-5);
+  assert.ok(Math.abs(b.height - 0.166) < 0.001);
   const u = scarUniforms();
   impressions(u, hard.scars);
   assert.ok(u.bulbs.value.x < 0.1 && u.bulbs.value.y < 0.1);
@@ -53,6 +54,14 @@ test('an oblique front impact can darken only one lamp', () => {
   assert.equal(u.bulbs.value.y, 1);
   assert.equal(u.bulbs.value.z, 1);
   assert.equal(u.bulbs.value.w, 1);
+});
+
+test('A strike on the left rear end plate leaves the opposite LED strip lit', () => {
+  const c = impact(921, 1.55, -26, -1.09);
+  const u = scarUniforms();
+  impressions(u, c.scars);
+  assert.ok(u.bulbs.value.z < 0.2);
+  assert.deepEqual([u.bulbs.value.w, u.bulbs.value.x, u.bulbs.value.y], [1, 1, 1]);
 });
 
 test('a hit between cars deposits the other entry’s paint on the contacted panel', () => {

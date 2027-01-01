@@ -9,7 +9,7 @@ import { METRICS as CAR } from '../core/rig.mjs';
 import { clamp, smooth } from '../core/math.mjs';
 import { incidentAt } from './cabinLight.mjs';
 import { V } from './stage.mjs';
-import { Washer } from './wiper.mjs';
+import { Visor } from './visor.mjs';
 import { makeModel, refinish } from './paint.mjs';
 import { Cluster, Sleeves, driver } from './cabin.mjs';
 import { Mirror, Probe } from './probe.mjs';
@@ -18,6 +18,7 @@ import { Mirror, Probe } from './probe.mjs';
 // below the sprung mass. Do not floor the body or wheels by sampling the road
 // a second time. That would hide flight, braking dive, roll and wheel travel.
 const basis = new T.Matrix4();
+const inner = V();
 // Plane fitted to the four current contact heights. The car can roll,
 // dive, or leave the road independently of the plane.
 export function grounding(plane, c) {
@@ -41,7 +42,7 @@ export function grounding(plane, c) {
 
 function gap(c, i) {
   const w = c.wheels[i];
-  return Math.max(0, w.hub.y - w.ground.h - CAR.radius * c.U.y);
+  return Math.max(0, w.hub.y - w.ground.h - w.freeRadius * c.U.y);
 }
 
 export function pose(model, c, reduced = false) {
@@ -62,6 +63,12 @@ export function pose(model, c, reduced = false) {
     h.upright.position.y = CAR.sprungHeight + w.rest + w.q;
     h.upright.rotation.y = -w.steer;
     h.upright.rotation.z = -w.camber;
+    // Bind the outer joints to the same steering, camber and
+    // suspension transform. The inboard pivots stay on the tub.
+    const joint = uniforms.upright.value[i];
+    joint.makeRotationFromQuaternion(h.upright.quaternion);
+    inner.copy(h.bind).applyMatrix4(joint).negate().add(h.upright.position);
+    joint.setPosition(inner);
     h.rim.rotation.x = -w.rotation;
     h.speed = w.spin;
     uniforms.treadGrit.value.setComponent(i, w.temp.coverage || 0);
@@ -138,14 +145,24 @@ export class Fleet {
     this.jacket = new Sleeves(this.player);
     this.mirror = new Mirror(this.probe, this.player);
     this.cluster = new Cluster(this.player);
-    this.washer = new Washer(stage, this.player);
+    this.visor = new Visor(stage, this.player);
     this.center = V();
   }
   refinish(id) {
     refinish(this.player, id);
     this.stage.film.cut = true;
   }
-  place(pack, { cockpit = false, reduced = false, imperial = false, focus = 0, bonnet = false } = {}) {
+  place(
+    pack,
+    {
+      cockpit = false,
+      reduced = false,
+      imperial = false,
+      focus = 0,
+      forwardMount = false,
+      overShoulder = false,
+    } = {},
+  ) {
     const { models, stage, player, probe, roadMaterial } = this;
     const { camera } = stage;
     const u = roadMaterial.uniforms;
@@ -184,25 +201,22 @@ export class Fleet {
         u.optics.value[n].copy(model.uniforms.bulbs.value);
         u.lampUp.value[n].set(car.U.x, car.U.y, car.U.z, 0);
         if (u.skyLight.value.y > 0.5) model.uniforms.lights.value = 1;
-        u.beams.value[n].set(
-          car.y + 0.103,
-          car.F.y,
-          model.uniforms.lights.value,
-          model.uniforms.braking.value,
-        );
+        u.beams.value[n].set(car.y, car.F.y, model.uniforms.lights.value, model.uniforms.braking.value);
         u.footprint.value[n++].set(car.x, car.z, car.F.x, car.F.z);
       }
     }
     u.bodies.value = n;
     const eye = cockpit && focus === 0;
-    this.cluster.screen.visible = eye;
+    this.cluster.screen.visible = eye || (overShoulder && !focus);
     this.mirror.visible = eye;
-    this.washer.update(pack[0]?.pane, eye, reduced);
+    this.visor.update(pack[0]?.pane, eye, reduced);
     player.nodes.Helmet.visible = !eye;
-    player.nodes.Glass.visible = !eye && !bonnet;
+    // A close halo upright sits outside the useful binocular field.
+    player.nodes.Pillar.visible = !eye;
+    player.nodes.Glass.visible = !eye && !forwardMount;
     this.jacket.body.visible = player.car.visible;
     if (player.car.visible) this.jacket.update();
-    if (eye) this.cluster.update(pack[0], imperial);
+    if (this.cluster.screen.visible) this.cluster.update(pack[0], imperial);
   }
   setGhost(entry) {
     if (entry === this.targetEntry) return;
@@ -217,7 +231,7 @@ export class Fleet {
     this.targetEntry = entry;
     if (entry == null) return;
     const other = (this.target = rival(this.stage, this.data, entry));
-    // A depth prepass on the exact same transforms keeps the far door,
+    // A depth prepass on the exact same transforms keeps the far wing,
     // brake discs and seats from accumulating through a translucent body.
     const paint = other.paint;
     paint.transparent = true;
@@ -262,7 +276,7 @@ export class Fleet {
     this.probe.dispose();
     this.rotary.dispose();
     this.cluster.dispose();
-    this.washer.dispose();
+    this.visor.dispose();
     this.jacket.dispose();
     for (const model of this.models) {
       model.car.removeFromParent();

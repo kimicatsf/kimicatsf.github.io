@@ -17,7 +17,7 @@ export class Pilot {
     const { s } = car.frame,
       v = car.speed;
     line.at(s, here);
-    // Aim with the velocity vector, not just the bonnet. The slip expected
+    // Aim along the direction of travel. The slip expected
     // at a loaded rear axle is a feedforward reference for countersteering.
     const preview = clamp(5 + 0.42 * v, 5, 22);
     line.at(s + preview / here.scale, point);

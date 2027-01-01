@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { figurine, rock, MAX_LEAN } from '../coast/core/bobble.mjs';
+import { JIG } from '../coast/core/cell.mjs';
 import { DT } from '../coast/core/step.mjs';
 import { Session, Replay } from '../coast/session.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
@@ -30,7 +31,8 @@ test('dash ornament settles under combined acceleration, then rings down', () =>
     min = Math.min(min, s.pitch);
   }
   // Static torque balance in the small-angle regime.
-  const ratio = (0.019 * 0.034) / (0.031 - 9.80665 * 0.019 * 0.034);
+  const massArm = 0.019 * 0.034 * JIG.charmScale ** 3;
+  const ratio = massArm / (0.0366 * JIG.charmScale ** 4 - 9.80665 * massArm);
   assert.ok(Math.abs(s.pitch + 5 * ratio) < 1e-6);
   assert.ok(Math.abs(s.roll - 3 * ratio) < 1e-6);
   assert.ok(min < 1.28 * s.pitch);
@@ -73,7 +75,8 @@ test('replay restores the spring, including a seek through recovery', () => {
     trace.push({ ...a.race.player.lucky });
   }
   assert.ok(trace[485].roll > 0.04);
-  assert.ok(trace[600].pitch < -0.28);
+  assert.ok(Math.min(...trace.slice(584, 607).map((s) => s.pitch)) < -0.312, 'dives under sustained braking');
+  assert.ok(trace[600].pitch < -0.265);
   assert.equal(trace[900].pitch, 0);
   const b = new Replay(a);
   for (let i of [1058, 258, 940, 432, 899, 900, 901]) {

@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { V } from './stage.mjs';
+import { JIG } from '../core/cell.mjs';
 import { clamp } from '../core/math.mjs';
 
 // Bend the long fabric cuff, not the palm holding the rim. The two
@@ -11,7 +12,7 @@ const length = 0.051;
 export class Wrist {
   constructor(hand, sign) {
     this.hand = hand;
-    this.pivot = V(0.183 * sign, -0.012, 0.081);
+    this.pivot = V((JIG.grip + 0.013) * sign, -0.012, 0.081);
     this.rest = V(0.006 * sign, -0.023, 0.09).normalize();
     const base = (this.source = hand.geometry);
     const g = (hand.geometry = base.clone());

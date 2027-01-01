@@ -1,7 +1,7 @@
 /* global COAST_ASSETS */
 // Native imports during development, a version per asset for GitHub Pages,
 // and lazy object URLs for the offline copy. Only the selected texture set
-// and coupe are requested. Compute transfer progress before decoding.
+// and formula are requested. Compute transfer progress before decoding.
 const files = typeof COAST_ASSETS === 'undefined' ? {} : COAST_ASSETS;
 export function media(name) {
   const offline = globalThis.COAST_MEDIA?.[name];

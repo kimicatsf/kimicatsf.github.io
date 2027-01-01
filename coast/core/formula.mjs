@@ -44,7 +44,7 @@ export const METRICS = Object.freeze({
   rotor: 0.278,
   rotorWidth: 0.022,
   rack: 0.36,
-  steeringRatio: 9.4,
+  steeringRatio: 7.7, // column angle / central rack angle
   floor: 0.067,
   wingHeight: 0.105,
   bias: 0.565,

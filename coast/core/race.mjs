@@ -6,7 +6,7 @@ import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
 import { resting, reachFor } from './reach.mjs';
 import { figurine, rock } from './bobble.mjs';
-import { clearScreen, spray } from './windscreen.mjs';
+import { clearScreen, spray } from './visor.mjs';
 import { markContact } from './scars.mjs';
 import { Transfer } from './transfer.mjs';
 import { roosts, disturb } from './roosts.mjs';

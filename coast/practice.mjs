@@ -34,7 +34,7 @@ export function rehearse(r, source) {
     r.you.distance = r.you.start = delta(leg.from, car.frame.s, road.length);
     r.sweep.restore(lead.sweep.checkpoint());
     // Preserve elapsed runoff time and the tracks left by the lead-in
-    // along with the car's wet tread, glass and wiper angle.
+    // along with the car's wet tread, visor and tear-off phase.
     if (r.wet) r.sweep.water.restore(lead.sweep.water.checkpoint());
     r.transfer.restore(lead.transfer.checkpoint());
     r.flyby = lead.flyby - offset;

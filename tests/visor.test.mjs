@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearScreen, spray, actuation, INTERVAL, TRAVEL, PARK } from '../coast/core/windscreen.mjs';
+import { clearScreen, spray, INTERVAL, FILMS } from '../coast/core/visor.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { Tape } from '../coast/core/tape.mjs';
 import { DT } from '../coast/core/step.mjs';
@@ -33,7 +33,7 @@ test('Dust responds to distance, surface, tyre contact and following a rival', (
   assert.equal(travel(car(0), 150).cycles, 0);
 });
 
-test('A wash waits for turn exit, preserves the fringe and collects new grit during the stroke', () => {
+test('A tear-off waits for turn exit, preserves the fringe and collects grit on the fresh film', () => {
   const p = { ...clearScreen(), grime: 0.62, edge: 0.44 };
   const c = car(1);
   travel({ ...c, rightG: 0.72 }, 1, p);
@@ -46,7 +46,7 @@ test('A wash waits for turn exit, preserves the fringe and collects new grit dur
   assert.equal(p.cycles, 1);
   const clean = p.clean;
   travel(c, INTERVAL - 0.04, p);
-  assert.ok(p.phase > 0.93 && p.phase < 1 && p.grime > 0.62);
+  assert.ok(p.phase > 0.92 && p.phase < 1 && p.grime > 0.62);
   travel(c, 0.06, p);
   assert.equal(p.phase, 1);
   assert.ok(p.grime > clean && p.grime < 0.1 && p.edge > 0.44);
@@ -54,21 +54,27 @@ test('A wash waits for turn exit, preserves the fringe and collects new grit dur
   assert.equal(p.cycles, 1);
 });
 
-test('The direct drive pauses at each end and never rotates through the seal', () => {
-  let prev = PARK;
-  for (let i = 0; i <= 1000; i++) {
-    const phase = i / 1000,
-      angle = actuation(phase);
-    assert.ok(angle >= PARK && angle <= PARK + TRAVEL);
-    assert.ok(phase <= 0.524 ? angle >= prev : angle <= prev);
-    prev = angle;
-  }
-  assert.equal(actuation(0.043), PARK);
-  assert.equal(actuation(0.532), PARK + TRAVEL);
-  assert.equal(actuation(1), PARK);
+test('A driver cannot pull an infinite supply of fresh films', () => {
+  const p = travel(car(1, 1), 100);
+  assert.equal(p.cycles, FILMS);
+  assert.equal(p.phase, 1);
+  assert.equal(p.grime, 1);
 });
 
-test('Arbitrary seeks across a wash restore the exact actuator, grime and drying state', () => {
+test('A stationary car never starts a tear and the outer layer takes the rain with it', () => {
+  const p = { ...clearScreen(), grime: 0.95 };
+  const c = car(0);
+  travel({ ...c, u: 0 }, 20, p);
+  assert.equal(p.cycles, 0);
+  for (let i = 0; i < 240; i++) spray(p, { ...c, u: 0 }, DT, 1);
+  for (let i = 0; i < 45; i++) spray(p, c, DT, 1);
+  assert.equal(p.cycles, 1);
+  assert.ok(p.phase > 0.54 && p.lifted > 0.7 && p.burden < 0.15);
+  travel(c, 1, p);
+  assert.ok(p.grime < 0.01);
+});
+
+test('Arbitrary seeks across a pull restore the exact film, grime and drying state', () => {
   const road = new Circuit(),
     race = new Race(road, { mode: 'free' });
   place(race.player, road, 3270, 0, 19);
@@ -80,26 +86,25 @@ test('Arbitrary seeks across a wash restore the exact actuator, grime and drying
     tape.advance(race, { throttle: 0.21 });
     frames.push({ ...race.player.pane });
   }
-  assert.ok(frames[76].phase > 0.1 && frames[76].phase < 1);
+  assert.ok(frames[42].phase > 0.1 && frames[42].phase < 1);
   const play = tape.player();
   for (const i of [113, 15, 212, 439, 25, 1, 85, 555, 70]) {
     assert.deepEqual(play.seek(i).player.pane, frames[i - 1]);
   }
 });
 
-test('The blade sweeps the collected water one sector at a time and parks inside the tunnel', () => {
+test('Shelter stops new impacts but run-off continues, with spray from a car ahead', () => {
   const p = clearScreen(),
     c = car(0);
   c.u = 0;
   for (let i = 0; i < 240; i++) spray(p, c, DT, 1);
-  assert.ok(p.total > 0.97 && p.cycles === 1);
-  assert.ok(p.wipe[0] > 0 && p.wipe.at(-1) === 0);
-  const total = p.total;
-  for (let i = 0; i < 750; i++) spray(p, c, DT, 0);
+  assert.ok(p.total > 0.97 && p.burden > 0.65);
+  const { total, travel: old } = p;
+  c.u = 47;
+  for (let i = 0; i < 515; i++) spray(p, c, DT, 0);
   assert.equal(p.total, total);
-  assert.equal(p.cycles, 1);
-  assert.equal(p.phase, 1);
-  assert.ok(p.wipe.every((t) => Math.abs(t - total) < 0.00001));
+  assert.ok(p.travel > old + 2 && p.burden < 0.001);
+  assert.equal(p.cycles, 0);
   const count = (velocity, wake) => {
     const p = clearScreen(),
       c = car(0, wake);
@@ -111,11 +116,11 @@ test('The blade sweeps the collected water one sector at a time and parks inside
   const still = count(0, 0),
     run = count(39, 0),
     following = count(39, 0.26);
-  assert.ok(run.cycles > still.cycles);
+  assert.ok(run.burden < still.burden && following.burden > run.burden);
   assert.ok(following.total > run.total && run.total > still.total);
 });
 
-test('A seek in the rain restores each droplet clock even on opposite strokes', () => {
+test('A seek in the rain restores each droplet clock even while leaving the grid', () => {
   const race = new Race(new Circuit(), { mode: 'sprint', wet: true, seed: 77 });
   const tape = new Tape(race);
   const checks = [58, 121, 179, 217, 245, 529, 590, 723];

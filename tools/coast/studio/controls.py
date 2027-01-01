@@ -1,120 +1,120 @@
-"""Replaceable printed trim, physical shift lamps and the hydraulic pull."""
-from shape import *
-from finish import *
+"""Printed trim, physical shift lamps, screen and rotary selectors."""
 
-NUMBER77=(812,297,190,108)
-WORDMARK=(743,5,274,94)
-SIGIL=(750,103,264,177)
-LABEL=(0,405,482,102)
-BRAKE=(520,408,240,97)
-CAST=(770,407,235,100)
-CHART=(0,0,736,304)
+from jig import *
 
-
-def print_layer(name,cell,point,normal,us=1,vs=1,material=TEXTILE,reverse=False):
-    x,y,w,h=cell
-    def ink(t,v):
-        return ((x+(1-t if reverse else t)*w)/1024,1-(y+v*h)/512)
-    surface(name,material,point,us,vs,face=normal,uv=ink,occlude=False)
+NUMBER77 = (812, 297, 190, 108)
+WORDMARK = (743, 5, 274, 94)
+SIGIL = (750, 103, 264, 177)
+LABEL = (0, 405, 482, 102)
+BRAKE = (520, 408, 240, 97)
+CAST = (770, 407, 235, 100)
+CHART = (0, 0, 736, 304)
 
 
-def transfer(name,cell,p,w,h,reverse=False):
-    print_layer(name,cell,lambda u,v:V(p)+V((w*(u-.5),0,h*(.5-v))),-Y,reverse=reverse)
+def print_layer(name, cell, point, normal, us=1, vs=1, material=TEXTILE, reverse=False):
+    x, y, w, h = cell
+
+    def ink(t, v):
+        return ((x + (1 - t if reverse else t) * w) / 1024, 1 - (y + v * h) / 512)
+
+    surface(name, material, point, us, vs, face=normal, uv=ink, occlude=False)
 
 
-def icon(name,index,p,size):
-    transfer(name,(4+80*index,320,64,64),p,size,size)
+def transfer(name, cell, p, w, h, reverse=False):
+    print_layer(name, cell, lambda u, v: V(p) + V((w * (u - 0.5), 0, h * (0.5 - v))), -Y, reverse=reverse)
 
 
-def bolt(p,r=.003,axis=-Y):
-    p=V(p)
-    cylinder('Screw',TI,p,p+axis*r*.48,r,10)
-    circle('Socket',SEAL,p+axis*r*.54,axis,r*.56,6)
+def icon(name, index, p, size):
+    transfer(name, (4 + 80 * index, 320, 64, 64), p, size, size)
 
 
-def instruments(x):
-    # Compact ten-lamp shift strip with two independent warning pairs,
-    # angled forward on a carbon shade to clear the steering rim.
-    y=.265
-    z=1.0136
-    block('LED rail',CARBON,(x,y,z),(.209,.027,.023),.005,2)
-    block('Lens gasket',SEAL,(x,y-.014,z),(.179,.0034,.0168),.0016)
-    for sign in (-1,1):
-        bolt((x+.0962*sign,y-.0137,z))
+def bolt(p, r=0.003, axis=-Y):
+    p = V(p)
+    cylinder("Screw", TI, p, p + axis * r * 0.48, r, 10)
+    circle("Socket", SEAL, p + axis * r * 0.54, axis, r * 0.56, 6)
+
+
+def instruments():
+    centre = V(jig.screen)
+    w, h = jig.display
+    block("TFT case", CARBON, centre + Y * 0.012, (w + 0.012, 0.021, h + 0.010), 0.004, 3)
+    block("Screen seal", SEAL, centre + Y * 0.0045, (w + 0.005, 0.007, h + 0.005), 0.002)
+    block("Bonded glass", LENS, centre + Y * 0.003, (w, 0.004, h), 0.0013)
+    # Inset outside the display glass. The game fits a live
+    # 16:9 TFT over the dark window, and lights the actual lens caps.
+    y, z = -0.0215, jig.indicator
+    block("Shift strip", SEAL, (0, y + 0.005, z), (0.115, 0.012, 0.016), 0.003, 2)
+    for sign in (-1, 1):
         for k in range(7):
-            px=x+sign*((4.5-k)*.0132 if k<5 else .0707+(k-5)*.012)
-            r=.00455 if k<5 else .00368
-            start=V((px,y-.0155,z))
-            cylinder('Lamp ring',BUCKLE,start+Y*.001,start-Y*.0009,r+.0008,11)
-            # The UV encodes which pair of lamps the controller drives.
-            # V measures radius for the falloff through each clear cap.
-            surface('Shifter',SHIFT,lambda a,t:start+V((r*t*cos(a),-.0033+.002*t*t,r*t*sin(a))),
-                    seq(14,0,tau),4,face=-Y,loop_u=True,
-                    uv=lambda a,t:((k+1)/8,t),shade=.8)
-    for sign in (-1,1):
-        block('Bracket',BLACK,(x+sign*.074,.281,.997),(.014,.032,.029),.004,2)
-        block('Base',CARBON,(x+sign*.074,.301,.99),(.018,.064,.008),.002)
-        bolt((x+sign*.074,.323,.994),.0034,Z)
+            px = sign * ((4.5 - k) * 0.00829 if k < 5 else 0.0468 + (k - 5) * 0.0074)
+            r = 0.00312 if k < 5 else 0.00251
+            start = V((px, y - 0.0017, z))
+            cylinder("Lamp ring", BUCKLE, start + Y * 0.0015, start - Y * 0.00054, r + 0.00057, 10)
+            surface(
+                "Shifter",
+                SHIFT,
+                lambda a, t: start + V((r * t * cos(a), -0.0021 + 0.0014 * t * t, r * t * sin(a))),
+                seq(12, 0, tau),
+                4,
+                face=-Y,
+                loop_u=True,
+                uv=lambda a, t: ((k + 1) / 8, t),
+                shade=0.8,
+            )
+        bolt((sign * 0.0518, -0.022, 0.075), 0.0027)
 
 
-def plaque():
-    # A recessed navigator's panel with an anodised edge and a silk-
-    # screened course. The route points share the game's coordinate map.
-    center=V((.256,.261,.746))
-    turn=Matrix.Rotation(-.087,3,'Z')
-    def at(x,y,z):return center+turn@V((x,y,z))
-    block('Survey unit',BLACK,at(0,.013,0),(.287,.055,.126),.012,2,turn)
-    block('Anodised trim',BUCKLE,at(0,-.0141,0),(.279,.004,.118),.002,rotation=turn)
-    block('Mask',SEAL,at(0,-.016,0),(.276,.004,.115),.002,rotation=turn)
-    print_layer('Pilotage',CHART,lambda u,v:at(.247*(u-.5),-.0187,.102*(.5-v)),turn@(-Y),3,2,NAV)
-    for dx in (-.13,.13):
-        for dz in (-.043,.043):
-            bolt(at(dx,-.0183,dz),.0032,turn@(-Y))
-    for x in (-.062,-.028,.012,.056):
-        pin=at(x,0,-.054)
-        tube('Signal lead',BLACK,curve([pin,pin-Z*.017,pin+V((.017,.049,-.096))],3),.0024,6)
+def selector(index, x, z, material, position):
+    # Twelve castellation notches, a fine pointer and a piano-key scale.
+    axis = V((x, -0.022, z))
+    size = 0.0118 if index != 1 else 0.0136
+    finger = Quaternion(Y, position * tau / 12)
+    circle("Scale", SEAL, axis, -Y, size + 0.0074, 26)
+    for i in range(12):
+        d = V((sin(tau * i / 12), 0, cos(tau * i / 12)))
+        u = axis + d * (size + 0.0025) - Y * 0.00058
+        cylinder(
+            "Graduation", EAR if i == 5 else MILK, u, u + d * (0.0042 if i % 3 == 0 else 0.00254), 0.00058, 5
+        )
+    cylinder("Encoder heel", TI, axis, axis - Y * 0.0037, size, 24, 0.00077)
+    cylinder("Rotary", BLACK, axis - Y * 0.003, axis - Y * 0.014, size * 0.89, 24, 0.00093)
+    for j in range(12):
+        angle = j * tau / 12
+        p = axis + size * 0.87 * V((sin(angle), 0, cos(angle)))
+        cylinder("Detent", CARBON, p - Y * 0.005, p - Y * 0.012, 0.0013, 5)
+    circle("Anodised cap", material, axis - Y * 0.0141, -Y, size * 0.806, 22)
+    block("Key", BLACK, axis - Y * 0.016, (0.0064, 0.008, size * 1.971), 0.002, 2, finger)
+    block("Flag", MILK, axis - Y * 0.0202 + finger @ (Z * 0.005), (0.0027, 0.0005, 0.009), 0.00024, 1, finger)
+    transfer(
+        "Function", (48 + 156 * index, 463, 139, 46), axis + Z * (size + 0.011) - Y * 0.0002, 0.016, 0.0058
+    )
 
 
-def hydraulic():
-    # Pull assembly mounted alongside the wheel. The moving parts are
-    # authored in car coordinates and rotate about this lower cross pin.
-    x,y,z=-.05,.089,.552
-    p=V((x,y,z))
-    block('Mount',CARBON,(x,.047,.541),(.071,.194,.016),.004)
-    for sign in (-1,1):
-        px=x+sign*.0156
-        lb=[(px,y-.053,z-.011),(px,y-.021,z+.022),
-            (px,y+.023,z+.018),(px,y+.036,z-.011)]
-        blade('Bracket',BUCKLE,lb,X,.006)
-        bolt((x+sign*.027,y-.037,.549),.0036,Z)
-        bolt((x+sign*.027,y+.03,.549),.0036,Z)
-    cylinder('Actuator',SEAL,(x,y-.137,z),(x,y-.047,z),.016,14,.003)
-    cylinder('Slave collar',TI,(x,y-.068,z),(x,y-.052,z),.018,15,.002)
-    cylinder('Return rod',CHROME,(x,y-.059,z),(x,y-.005,z+.018),.005,10)
-    cylinder('Cross pin',TI,p-X*.024,p+X*.024,.008,12,.001)
-    bolt(p+X*.024,.007,X)
-    bolt(p-X*.024,.007,-X)
-    batch('Hydraulic')
-    lever=[(x-.002,y-.018,z),(x-.002,y+.013,z),
-           (x-.002,y+.043,z+.185),(x-.002,y+.022,z+.185)]
-    blade('Machined blade',TI,lever,X,.017)
-    for i in range(5):
-        d=.041+.026*i
-        q=p+V((-.002,.175*d,d))
-        cylinder('Recess',SEAL,q-X*.009,q+X*.009,.0066,12,.001)
-    for r,h,d,m in [(.018,.17,.187,BRONZE),(.0185,.182,.339,SUEDE),
-                    (.019,.329,.338,HONEY),(.020,.338,.343,TI)]:
-        v=p+V((0,.032,h))
-        cylinder('Pull grip',m,v,v+Z*(d-h),r,17,.002)
-    for i in range(11):
-        a=p+V((0,.032,.199+i*.011))
-        cylinder('Traction band',SEAL,a,a+.0018*Z,.019,16,.0006,False)
-    circle('Button',RED,p+V((0,.032,.3435)),Z,.011,14)
-    batch('Cabin')
-    # A gated reverse selector, lower than the pull grip.
-    block('Gear gate',TI,(.037,.003,.532),(.067,.145,.022),.01)
-    block('Slot',SEAL,(.037,.003,.543),(.023,.107,.005),.002)
-    cylinder('Selector',TI,(.037,.024,.538),(.037,-.006,.656),.0095,14)
-    cylinder('Knob',PALM,(.037,-.008,.639),(.037,-.022,.699),.022,18,.007)
-    cylinder('Band',HONEY,(.037,-.017,.68),(.037,-.018,.684),.02235,16)
-    transfer('Selector tag',CAST,(.037,-.041,.676),.031,.012)
+def operating_panel():
+    transfer("Maker", WORDMARK, (0, -0.0224, -0.01545), 0.025, 0.0087)
+    for j, (x, z, m, p) in enumerate(
+        [(-0.04, -0.053, MINT, 3), (0, -0.052, EAR, -1), (0.04, -0.053, HONEY, 0)]
+    ):
+        selector(j, x, z, m, p)
+    for side in [-1, 1]:
+        # Thumb switches at the edge of the plate leave room for each
+        # index finger to operate its own sprung paddle from behind.
+        for j, (x, z, c) in enumerate(
+            [(0.074, 0.068, EAR), (0.064, 0.023, MINT), (0.064, 0.001, HONEY), (0.065, -0.021, MILK)]
+        ):
+            p = V((side * x, -0.015, z))
+            cylinder("Bezel", BLACK, p, p - Y * 0.007, 0.0096, 14, 0.0012)
+            cylinder("Anodised rim", AL, p - Y * 0.007, p - Y * 0.008, 0.0083, 16)
+            cylinder("Momentary", c, p - Y * 0.008, p - Y * 0.012, 0.0074, 19, 0.00128)
+            icon("Symbol", j + (4 if side > 0 else 0), p - Y * 0.0124, 0.0119)
+        for x, z in [(0.094, 0.069), (0.092, -0.069), (0.063, 0.041), (0.063, -0.046)]:
+            bolt((x * side, -0.0176, z), 0.0023)
+        for k in range(6):
+            cylinder(
+                "Thumb roller",
+                PIPING if k == 2 else BUCKLE,
+                (0.0694 * side, -0.014, 0.047 + 0.0024 * k),
+                (0.0784 * side, -0.014, 0.047 + 0.0024 * k),
+                0.00158,
+                8,
+            )

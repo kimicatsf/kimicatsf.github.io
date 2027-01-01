@@ -86,7 +86,7 @@ test('family rivals complete real trials in order of difficulty', async () => {
   }
 });
 
-test('a handbrake tap is felt immediately and the recorded reach survives a keyframe', () => {
+test('a rear brake paddle tap moves the fingers immediately and survives a keyframe', () => {
   const r = new Race(road, { mode: 'free' });
   const t = new Tape(r),
     list = [];
@@ -95,13 +95,15 @@ test('a handbrake tap is felt immediately and the recorded reach survives a keyf
     list.push(structuredClone(r.player.movement));
     if (i === 100) {
       assert.ok(r.player.hand > 0.1 && r.player.wheels[3].brakeTorque > 0);
-      assert.equal(r.player.movement.lever, 0);
+      assert.equal(r.player.movement.lever, r.player.hand);
     }
   }
-  assert.ok(list[109].reach === 1 && list[108].lever > 0);
-  assert.ok(list[355].reach > 0 && list[355].reach < 1 && list[355].lever === 0);
-  assert.ok(list[375].reach === 1 && list[375].lever === 1);
-  assert.ok(list[460].reach === 0 && list[460].lever === 0);
+  assert.ok(list[100].lever > 0 && list[100].lever < 1);
+  assert.equal(list[104].lever, list[100].lever, 'A single tick still shows at 30 fps');
+  assert.equal(list[109].lever, 0);
+  assert.ok(list[355].lever > 0 && list[355].lever < 1);
+  assert.equal(list[375].lever, 1);
+  assert.equal(list[460].lever, 0);
   const playback = t.player();
   for (const frame of [400, 354, 358, 359, 360, 365, 382, 381, 109, 99, 461, 363]) {
     assert.deepEqual(playback.seek(frame + 1).player.movement, list[frame]);

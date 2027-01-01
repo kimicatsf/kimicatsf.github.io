@@ -40,7 +40,7 @@ export const mountList = [
     grow: 0.117,
     y: 0.604,
   },
-  { s: 356, name: 'Crest', at: [494, -7.76, 5.35], width: 9.44, grow: 0.094, lead: 0.128, stop: 2.52 },
+  { s: 356, name: 'Crest', at: [489, -4.94, 6.17], width: 9.44, grow: 0.094, lead: 0.128, stop: 2.52 },
   {
     s: 479,
     name: 'Downhill',
@@ -135,9 +135,9 @@ export const mountList = [
   },
   { s: 2594, name: 'Daylight', at: [2696, -1.92, 4.25], width: 7.391, grow: 0.083 },
   { s: 2671, name: 'Cliff edge', at: [2644, 8, 14.56], to: [2792, 8.6, 14.28], width: [36, 28], y: 0.672 },
-  { s: 2849, name: 'Rolling hills', at: [3005, -4.65, 4.154], width: 8.3, grow: 0.081, y: 0.56, stop: 2.46 },
+  { s: 2849, name: 'Rolling hills', at: [3002, -3.849, 6.77], width: 8.3, grow: 0.081, y: 0.56, stop: 2.46 },
   { s: 2975, name: 'Headlands', at: [3009, -16.87, 8.5], width: 12.4, grow: 0.207, y: 0.562 },
-  { s: 3102, name: 'Faint stripe', at: [3154, -15.14, 5.81], width: 10.73, grow: 0.103, y: 0.577 },
+  { s: 3102, name: 'Faint stripe', at: [3156, -13.1, 6.95], width: 10.73, grow: 0.103, y: 0.577 },
   {
     s: 3229,
     name: 'First stones',
@@ -149,7 +149,7 @@ export const mountList = [
     pull: 0.56,
     stop: 3.77,
   },
-  { s: 3314, name: 'Point Bonita', at: [3396, -0.46, 4.96], width: 8.661, grow: 0.067, y: 0.624, stop: 1.64 },
+  { s: 3314, name: 'Point Bonita', at: [3369, 6.759, 8.46], width: 8.661, grow: 0.067, y: 0.624, stop: 1.64 },
   {
     s: 3374,
     name: 'Lighthouse',
@@ -159,7 +159,7 @@ export const mountList = [
     y: 0.674,
   },
   { s: 3491, name: 'The wall', at: [3557, -12.79, 5.287], width: 8.26, grow: 0.127 },
-  { s: 3562, name: 'The drop', at: [3591, -16.4, 11.2], width: 12.4, grow: 0.159 },
+  { s: 3562, name: 'The drop', at: [3589, -12.2, 9.4], width: 12.4, grow: 0.159 },
   {
     s: 3636,
     name: 'Over the wing',
@@ -169,9 +169,9 @@ export const mountList = [
     stop: 4.1,
     y: 0.618,
   },
-  { s: 3723, name: 'Back fence', at: [3796, 16.24, 4.89], width: 10.69, grow: 0.118 },
-  { s: 3810, name: 'Dirt', at: [3870, -13.854, 5.56], width: 10.14, grow: 0.14 },
-  { s: 3893, name: 'Cliff to city', at: [3913, -27, 24], to: [3981, -6, 30], width: [21, 37.5], y: 0.614 },
+  { s: 3723, name: 'Back fence', at: [3799, -5.74, 5.76], width: 10.69, grow: 0.118 },
+  { s: 3810, name: 'Dirt', at: [3863, -8.81, 5.32], width: 10.14, grow: 0.14 },
+  { s: 3893, name: 'Cliff to city', at: [3920, -6, 22], to: [3978, 5, 29], width: [21, 37.5], y: 0.614 },
   {
     s: 4008,
     name: 'Behind the houses',

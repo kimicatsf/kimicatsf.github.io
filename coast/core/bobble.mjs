@@ -2,22 +2,25 @@
 // The head pivots where the collar meets the exposed coil (shelf.py).
 // We measure acceleration there, including pitch, roll and impacts.
 // The ornament cannot apply force back to the car.
-import { METRICS } from './rig.mjs';
+import { METRICS } from './formula.mjs';
+import { JIG } from './cell.mjs';
 import { clamp } from './math.mjs';
 
-export const SWIVEL = Object.freeze({ x: 0.085, y: 0.905, z: -0.351 });
+const scale = JIG.charmScale;
+const [x, fore, base] = JIG.charm;
+export const SWIVEL = Object.freeze({ x, y: base + 0.066 * scale, z: -fore });
 const length = -SWIVEL.z,
   height = SWIVEL.y - METRICS.sprungHeight,
   offset = SWIVEL.x;
-// The centre of the 19 g hollow casting sits 34 mm above the pivot.
-// Approximate it with a 23 mm radius of gyration at its centre.
-const m = 0.019,
-  arm = 0.034,
-  gyr = 0.023;
+// Scale the surface mass of the hollow casting, retaining the wall
+// thickness. The coil is stiffer here to limit travel on the open tub.
+const m = 0.019 * scale * scale,
+  arm = 0.034 * scale,
+  gyr = 0.023 * scale;
 const inertia = m * (arm * arm + gyr * gyr);
 const drive = (m * arm) / inertia,
-  spring = 0.031 / inertia,
-  drag = 0.000296 / inertia;
+  spring = (0.0366 * scale ** 4) / inertia,
+  drag = (0.000341 * scale ** 4) / inertia;
 const { max, sqrt } = Math;
 export const MAX_LEAN = 0.337;
 

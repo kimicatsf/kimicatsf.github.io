@@ -10,6 +10,7 @@ const fontData = await Promise.all(
   ['DMSans', 'Fraunces'].map(async (name) => Buffer.from(await woff.decompress(asset(name + '.woff2')))),
 );
 const head = asset('kimi-small-color.svg').toString();
+const lid = asset('kimi-helmet.svg').toString();
 const prime = asset('kimi-primary-color.svg').toString();
 const vehicle = asset('kimi-single-seater.svg').toString();
 const nose = vehicle.split('<g id="nose-graphics">')[1].split('</g>')[0];
@@ -29,6 +30,8 @@ export const word = (w, h, c) =>
       .join(''),
     c,
   );
+export const paw = (w, h) =>
+  bounds(w, h, '96 76 76 51', paths(lid.split('<g id="paw-curls"')[1].split('</g>')[0]));
 export const seven = vehicle.match(/<path d="(M19 0 H100[^"]+)"/)[1];
 export const group = (x, y, child, extra = '') => `<g transform="translate(${x} ${y}) ${extra}">${child}</g>`;
 export const title = (x, y, size, c, text, opts = '') =>

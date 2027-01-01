@@ -129,9 +129,11 @@ export function layout(list, width, sport) {
 
 const viewPoint = V(),
   direction = V();
-const radius = 0.373;
+// Include the broadest outside rim and lateral tire deflection. The
+// bound follows the axle rather than using a square patch per car.
 export function footprint(job, eye, frame, shutter) {
-  const { rim } = job.hub;
+  const { rim, spec } = job.hub;
+  const radius = spec ? Math.hypot(spec.free, 0.5 * spec.width + 0.025) + 0.011 : 0.373;
   const m = rim.matrixWorld;
   const p = viewPoint.setFromMatrixPosition(m).applyMatrix4(eye.matrixWorldInverse);
   const d = -p.z;
@@ -177,11 +179,11 @@ function drawObject(scene, mesh, uniforms) {
 // in front of the real tire, rotor or caliper.
 function plate() {
   const g = new T.BufferGeometry();
-  const points = [-0.094, 0, 0],
+  const points = [-0.084, 0, 0],
     index = [];
   for (let i = 0; i < 44; i++) {
     const t = (i * 2 * Math.PI) / 44;
-    points.push(-0.094, Math.cos(t) * 0.209, Math.sin(t) * 0.209);
+    points.push(-0.084, Math.cos(t) * 0.173, Math.sin(t) * 0.173);
     index.push(0, i + 1, ((i + 1) % 44) + 1);
   }
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
@@ -209,6 +211,7 @@ class Job {
     });
     this.backing = new T.Mesh(cap, this.resolve);
     this.backing.layers.set(9);
+    this.backing.position.x = -0.5 * (hub.spec.width - 0.238);
     this.backing.visible = false;
     hub.upright.add(this.backing);
   }

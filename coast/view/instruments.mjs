@@ -10,29 +10,30 @@ export function dashboardPoint(x, z, to = {}) {
 
 export const flexGlove = /*glsl*/ `
 uniform vec4 grasp;
-// UV.x runs from knuckle to fingertip. V separates the thumb, outer
-// fingers and the two fingers that pull the paddle. The rest of the
-// palm has zero weights. The rig carries its embroidered seams too.
+// The two index fingers and middle fingers pull shifters independently.
+// On the left hand two lower fingers share the rear brake paddle.
+// Weight each sewn edge just like the leather underneath it.
 void flexFingers(inout vec3 p,inout vec3 n,vec2 tag,float id){
- if(id<47.5 || id>51.5 || tag.y<.1)return;
- float side=sign(p.x);
- float open=side>0.?grasp.x:grasp.w;
- float pinch=side>0.?grasp.y:grasp.z;
- float k=smoothstep(.146,.969,tag.x);
- if(tag.y<.31){
-   p.y+=.017*open*k;
-   p.x-=side*.019*open*k;
-   p.z+=.014*open*k;
- }else{
-   float h=smoothstep(.37,.99,tag.x);
-   float t=tag.y>.79?pinch:0.;
-   // Uncurl about the last pair of joints and draw in two fingers
-   // when taking up a shift. The four digits remain below the thumb.
-   p.z-=open*(.012*k+.036*h)-.009*t*h;
-   p.x+=side*(.047*open*h-.002*t*h);
-   float a=side*(open*.997-.125*t)*h;
-   n.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
+ if(id<47.5 || id>51.5 || tag.y<.21)return;
+ if(grasp.x!=.0 && p.x<.0){
+    float release=max(grasp.x,0.);
+    float hold=max(-grasp.x,0.);
+    float a=smoothstep(.19,.96,tag.x);
+    if(tag.y<.31){
+      p+=a*(release*vec3(-.004,.012,.0)+hold*vec3(-.015,-.003,-.035));
+    } else {
+      float fold=smoothstep(.37,.9,tag.x);
+      p+=vec3(-.053*fold,.0,-.044*fold*fold)*release;
+    }
  }
+ if(tag.y<.31)return;
+ float side=sign(p.x);
+ float pinch=tag.y>.79?(side>0.?grasp.y:grasp.z):(side<0.?grasp.w:0.);
+ float f=pinch*smoothstep(.43,.944,tag.x);
+ p.z+=.0072*f;
+ p.x-=side*.002*f;
+ float a=-side*.128*f;
+ n.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*n.xz;
 }
 `;
 

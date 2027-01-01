@@ -59,7 +59,7 @@ test('the driving module, optional exporter, stylesheet and current asset hashes
   }
   assert.ok(assets['mux.js'] && !html.includes('mux.js'));
   assert.ok(text('coast/media/mux.js').includes('mediabunny-1.66.8.tgz'));
-  assert.ok(assets['audio.wasm'] && assets['compact/coupe.glb'] && assets['coupe.glb']);
+  assert.ok(assets['audio.wasm'] && assets['compact/formula.glb'] && assets['formula.glb']);
 });
 
 test('a single file preserves both art tiers, game data, buttons and notices', async () => {

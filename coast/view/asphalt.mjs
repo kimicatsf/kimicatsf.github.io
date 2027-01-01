@@ -11,6 +11,8 @@ import { projector } from './projectors.mjs';
 import { boundary, occlusion } from '../world/kerbside.mjs';
 import { START } from '../core/route.mjs';
 import { fluorescent, wash } from '../world/underpass.mjs';
+import { METRICS as BODY } from '../core/formula.mjs';
+import { JIG } from '../core/cell.mjs';
 import { clamp } from '../core/math.mjs';
 
 const vertex = /* glsl */ `
@@ -62,14 +64,21 @@ float contactOcclusion(vec2 p) {
     if(dot(d,d)>18.)continue;
     float u=dot(d,f.zw),t=dot(d,vec2(-f.w,f.z)),v=abs(t);
     vec4 heights=clearances[i];
-    vec2 axle=mix(heights.zw,heights.xy,smoothstep(-1.29,1.18,u));
-    float h=mix(axle.x,axle.y,smoothstep(-.79,.79,t));
-    float corner=smoothstep(.438,1.21,v);
-    vec2 edge=max(vec2(abs(u+.027)-1.829+.227*corner,v-.659),vec2(0.));
-    vec2 farEdge=max(vec2(abs(u+.04)-1.857+.253*corner,v-.603),vec2(0.));
-    vec2 hub=vec2((abs(u+.0835)-1.2875)*.866,v-.81);
-    float bell=.528*exp(-7.4*dot(edge,edge)-4.5*h)+.391*exp(-1.48*dot(farEdge,farEdge)-1.34*h);
-    float tread=.98*exp(-39.*dot(hub,hub)-19.*h);
+    vec2 axle=mix(heights.zw,heights.xy,smoothstep(-${BODY.back},${BODY.front},u));
+    float h=mix(axle.x,axle.y,smoothstep(-.777,.777,t));
+    // The floor ends before the open front suspension. Continue the
+    // shadow under the tapering crash cone and the front wing only.
+    float taper=smoothstep(.398,1.13,u);
+    vec2 edge=max(vec2(abs(u+.419)-1.141,v-.579),vec2(0.));
+    vec2 nose=max(vec2(abs(u-1.477)-.987,v-mix(.231,.081,taper)),vec2(0.));
+    vec2 wing=max(vec2(abs(u-2.407)-.174,v-.737),vec2(0.));
+    float front=exp(-21.*dot(nose,nose)-5.*h);
+    float vane=exp(-32.*dot(wing,wing)-7.*h);
+    float bell=(.519*exp(-9.6*dot(edge,edge)-4.6*h)+.348*exp(-1.93*dot(edge,edge)-1.534*h));
+    bell=1.-(1.-bell)*(1.-.511*front)*(1.-.57*vane);
+    float delta=u>.0?u-${BODY.front}:u+${BODY.back};
+    vec2 hub=vec2(delta*.78,v-(u>.0?${JIG.front.x}:${JIG.rear.x}));
+    float tread=.974*exp(-52.*dot(hub,hub)-21.*h);
     amount=max(amount,1.-(1.-bell)*(1.-tread));
   }
   return 1.-amount;
@@ -255,7 +264,7 @@ void main(){
       if(i>=bodies)break;
       if(tailLight[i]<=.01)continue;
       vec4 f=footprint[i];
-      vec2 dp=wp.xz-f.xy+f.zw*2.41;
+      vec2 dp=wp.xz-f.xy+f.zw*${0.277 - JIG.exhaust[1]};
       float dist=dot(dp,dp);
       if(dist<4.){
         float intensity=tailLight[i]*.343/pow(.227+dist,1.5);

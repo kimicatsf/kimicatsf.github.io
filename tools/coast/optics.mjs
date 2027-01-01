@@ -451,7 +451,7 @@ for (const type of [chromium, firefox, webkit]) {
       if (m.type() === 'error') errors.push(m.text().slice(0, 1700));
     });
     await page.addScriptTag({ content: js.outputFiles[0].text });
-    for (const asset of ['coupe', 'compact/coupe']) {
+    for (const asset of ['formula', 'compact/formula']) {
       const glb = readFileSync(new URL('../../coast/media/' + asset + '.glb', import.meta.url));
       const visible = await page.evaluate(gauges, glb.toString('base64'));
       assert.deepEqual(errors, []);

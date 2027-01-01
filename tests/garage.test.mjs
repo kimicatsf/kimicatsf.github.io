@@ -15,6 +15,7 @@ import { driver, Sleeves, paddleStroke } from '../coast/view/cabin.mjs';
 import { dashboardPoint, shiftPoint } from '../coast/view/instruments.mjs';
 import { MAX_RPM, ratioFor, torqueAt } from '../coast/core/power.mjs';
 import { SWIVEL, MAX_LEAN } from '../coast/core/bobble.mjs';
+import { JIG } from '../coast/core/cell.mjs';
 import { FINISHES } from '../coast/core/club.mjs';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -33,7 +34,7 @@ async function decode(key) {
   return panels;
 }
 
-for (const key of ['coupe', 'compact/coupe', 'grid', 'distant']) {
+for (const key of ['formula', 'compact/formula', 'grid', 'distant']) {
   test(key + ' has intact moving groups, material IDs, artwork and baked occlusion', async () => {
     const panels = await decode(key);
     const ids = new Set();
@@ -52,6 +53,7 @@ for (const key of ['coupe', 'compact/coupe', 'grid', 'distant']) {
         assert.ok(Math.abs(id - material) < 0.04 && Boolean(FINISH[material]), 'Material lookup precision');
         a[i] = material;
         ids.add(material);
+        if (name !== 'Rods') assert.ok(uv.getX(i) < 2, name + ' has a suspension address');
         const ao = uv1.getY(i);
         minAO = Math.min(ao, minAO);
         maxAO = Math.max(maxAO, ao);
@@ -68,15 +70,21 @@ for (const key of ['coupe', 'compact/coupe', 'grid', 'distant']) {
       assert.ok(ids.has(n), key + ' must contain ' + FINISH[n][0]);
     assert.ok(minAO < 0.38 && maxAO > 0.94, 'AO range');
     assert.ok(texels > 8);
-    const cost = counts.Body + (counts.Glass || 0) + 4 * ((counts.Wheel || 0) + (counts.Brake || 0));
+    const cost =
+      counts.Body +
+      (counts.Glass || 0) +
+      2 * ((counts.Wheel || 0) + (counts.Drive || 0) + (counts.Brake || 0) + (counts.DriveBrake || 0)) +
+      (counts.Rods || 0);
     if (key === 'distant') {
-      assert.deepEqual(Object.keys(counts), ['Body']);
-      assert.ok(cost < 9500);
+      assert.deepEqual(Object.keys(counts).sort(), ['Body', 'Wing0', 'Wing1', 'Wing2', 'Wing3']);
+      assert.ok(cost + Math.max(...[0, 1, 2, 3].map((i) => counts['Wing' + i])) < 6000);
     } else {
-      assert.ok(counts.Wheel && counts.Brake && counts.Glass);
+      assert.ok(
+        counts.Wheel && counts.Brake && counts.Drive && counts.DriveBrake && counts.Glass && counts.Rods,
+      );
       assert.ok(cost < (key === 'grid' ? 51000 : 205000));
     }
-    if (key.endsWith('coupe')) {
+    if (key.endsWith('formula')) {
       for (const k of [
         'Hands',
         'RightHand',
@@ -91,18 +99,27 @@ for (const key of ['coupe', 'compact/coupe', 'grid', 'distant']) {
         'Kitten',
       ])
         assert.ok(panels[k], k);
-      panels.Wheel.computeBoundingBox();
-      assert.ok(Math.abs(panels.Wheel.boundingBox.max.y - METRICS.radius) < 0.0005);
+      for (const [name, spec] of [
+        ['Wheel', JIG.front],
+        ['Drive', JIG.rear],
+      ]) {
+        panels[name].computeBoundingBox();
+        const { min, max } = panels[name].boundingBox;
+        assert.ok(Math.abs(max.y - spec.free) < 0.0005 && Math.abs(min.z + spec.free) < 0.0005);
+        assert.ok(Math.abs(max.x - min.x - spec.width) < 0.002);
+      }
+      assert.ok(panels.Pillar && panels.Wing);
     }
   });
 }
 
 test('the compact chassis keeps exact glass, mechanisms and the ceramic casting', async () => {
-  const full = await decode('coupe'),
-    light = await decode('compact/coupe');
+  const full = await decode('formula'),
+    light = await decode('compact/formula');
   const total = (p) =>
     Object.entries(p).reduce(
-      (sum, [k, g]) => sum + (g.index.count / 3) * (['Wheel', 'Brake'].includes(k) ? 4 : 1),
+      (sum, [k, g]) =>
+        sum + (g.index.count / 3) * (['Wheel', 'Drive', 'Brake', 'DriveBrake'].includes(k) ? 2 : 1),
       0,
     );
   assert.ok(total(light) < 0.6 * total(full));
@@ -110,7 +127,7 @@ test('the compact chassis keeps exact glass, mechanisms and the ceramic casting'
     'LeftMirror',
     'RightMirror',
     'Glass',
-    'Wiper',
+    'Pillar',
     'Steering',
     'Hydraulic',
     'Upshift',
@@ -134,8 +151,8 @@ test('the compact chassis keeps exact glass, mechanisms and the ceramic casting'
   }
 });
 
-test('the dashboard casting turns about the collar and leaves the view above the hood clear', async () => {
-  const panels = await decode('coupe');
+test('Kimi turns about the ceramic collar clear of the view ahead and the steering wheel', async () => {
+  const panels = await decode('formula');
   const model = makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels });
   const car = place(makeCar(), new Circuit(), 1712, 0, 0);
   const { Kitten, Lucky } = model.nodes;
@@ -154,17 +171,17 @@ test('the dashboard casting turns about the collar and leaves the view above the
     for (let j = 0; j < pos.count; j++) {
       point.fromBufferAttribute(pos, j).applyMatrix4(Kitten.matrix);
       top = Math.max(top, point.y);
-      assert.ok(point.x > -0.06);
+      assert.ok(point.x > 0.197 && point.x < 0.306);
     }
   }
-  assert.ok(top > 0.97 && top < 1.029);
+  assert.ok(top > 0.689 && top < JIG.eyes[2] - 0.119);
   pose(model, car, true);
   Kitten.updateMatrix();
   assert.equal(Kitten.rotation.x, 0);
   assert.equal(Kitten.rotation.z, 0);
 });
 test('refinishing stays on the same moving chassis and the same shader uniforms', async () => {
-  const panels = await decode('coupe');
+  const panels = await decode('formula');
   const model = makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels });
   const original = model.uniforms.enamel.value;
   for (const scheme of [...FINISHES, FINISHES[0]]) {
@@ -177,7 +194,7 @@ test('refinishing stays on the same moving chassis and the same shader uniforms'
   }
 });
 test('GPU attachment points follow actual unsprung travel and steering on a grade', async () => {
-  const panels = await decode('coupe');
+  const panels = await decode('formula');
   const stage = { scene: new Scene(), uniforms: {}, maps: {} };
   const model = makeModel(stage, { panels });
   const road = new Circuit();
@@ -209,7 +226,7 @@ test('GPU attachment points follow actual unsprung travel and steering on a grad
     assert.ok(Math.abs(rim.matrixWorld.determinant() - 1) < 1e-6);
     const plane = model.uniforms.groundPlane.value;
     const clearance = plane.dot({ x: actual.x, y: actual.y, z: actual.z, w: 1 });
-    assert.ok(Math.abs(clearance - METRICS.radius) < 0.052, 'tire height relative to contact patch');
+    assert.ok(Math.abs(clearance - w.rollRadius) < 0.034, 'tire height relative to contact patch');
   });
   assert.equal(model.uniforms.braking.value, 1);
   assert.ok(model.nodes.Steering.rotation.z > 0);
@@ -226,8 +243,9 @@ test('tire shape uses the same four support planes at rest, mid-step and after l
       n = i * 4;
     loadPatch(planes, shifts, a, w, i);
     assert.ok(Math.abs(Math.hypot(...planes.slice(n, n + 3)) - 1) < 1e-6);
-    assert.ok(planes[n + 3] > 0.315 && planes[n + 3] < 0.333);
-    assert.ok(shifts[n + 3] > 0.008 && shifts[n + 3] < 0.021);
+    assert.ok(Math.abs(planes[n + 3] - w.rollRadius) < 0.006);
+    assert.ok(shifts[n + 3] > 0.005 && shifts[n + 3] < 0.013);
+    assert.ok(Math.abs(shifts[n + 3] + planes[n + 3] - w.freeRadius) < 1e-8);
     assert.ok(!shifts[n] && !shifts[n + 1] && !shifts[n + 2]);
   }
   for (let i = 0; i < 8; i++) step([b], road, [{ throttle: 1 }]);
@@ -239,7 +257,7 @@ test('tire shape uses the same four support planes at rest, mid-step and after l
   w.fx = w.fy = 0;
   loadPatch(planes, shifts, p, w, 0);
   assert.equal(shifts[3], 0);
-  assert.ok(planes[3] > METRICS.radius);
+  assert.ok(planes[3] > w.freeRadius);
 });
 
 test('rubber squirm follows signed tire force and leaves the axle rigid', () => {
@@ -264,9 +282,9 @@ test('rubber squirm follows signed tire force and leaves the axle rigid', () => 
   }
 });
 
-test('all eight sets of applied numbers, door and tail graphics stay in their registered cells', async () => {
+test('all eight sets of nose, wing and sidepod graphics stay in their registered cells', async () => {
   const stage = { scene: new Scene(), uniforms: {}, maps: {} };
-  const panels = await decode('coupe');
+  const panels = await decode('formula');
   const { position, uv, uv1 } = panels.Body.attributes;
   assert.equal(new Set(CARS.map((i) => FIELD[i].no)).size, CARS.length);
   const brands = new Set(),
@@ -279,25 +297,35 @@ test('all eight sets of applied numbers, door and tail graphics stay in their re
     brands.add(u.hubFinish.value.getHex());
     const x0 = 512 * (i % 4),
       y0 = 352 * (i >> 2);
-    let hood = 0,
-      door = 0,
-      tail = 0,
-      plate = 0;
+    let nose = 0,
+      sides = 0,
+      fin = 0,
+      wing = 0;
     for (let j = 0; j < position.count; j++) {
       const m = Math.round(63 * uv1.getX(j));
-      if (m !== 40 && m !== 41) continue;
+      if (m !== 40 && m !== 41 && m !== 43) continue;
       const x = (o.x + uv.getX(j)) * 2048 - x0;
       const y = (1 - o.y - uv.getY(j)) * 1024 - y0;
       assert.ok(x >= 2 && x <= 507 && y >= 3 && y <= 347, 'Artwork needs a gutter in the mip chain');
-      if (m === 41 && position.getZ(j) < -1.52) hood++;
-      if (m !== 40) continue;
-      if (y > 163 && y < 269 && x > 179 && x < 501) {
-        if (Math.abs(position.getX(j)) > 0.6) door++;
-        if (position.getZ(j) > 2) tail++;
-      }
-      if (x < 165) plate++;
+      if (m === 43 && position.getZ(j) < -1.75) nose++;
+      if (m === 41 && position.getZ(j) < -2) wing++;
+      if (m === 41 && position.getZ(j) > 0.94) fin++;
+      if (m === 40 && y > 163 && y < 269 && x > 179 && x < 501 && Math.abs(position.getX(j)) > 0.582) sides++;
     }
-    assert.ok(hood > 20 && door > 25 && tail > 24 && plate > 4);
+    assert.ok(
+      nose > 165 && sides > 382 && fin >= 12 && wing >= 12,
+      JSON.stringify({ nose, sides, fin, wing }),
+    );
+    // The rear word is sampled by the curved airfoil shader. Verify
+    // the complete left and right span exists on both physical faces.
+    const { uv: map, uv1: mats } = panels.Wing.attributes;
+    const plane = new Set();
+    for (let j = 0; j < map.count; j++) {
+      if (Math.round(63 * mats.getX(j)) !== 46) continue;
+      if (Math.abs(map.getY(j)) > 0.97 && Math.abs(map.getX(j)) > 0.49)
+        plane.add(Math.sign(map.getX(j)) + ',' + Math.sign(map.getY(j)));
+    }
+    assert.equal(plane.size, 4);
   }
   assert.equal(brands.size, 8);
   assert.equal(cells.size, 8);
@@ -309,18 +337,25 @@ test('four rear silhouettes and wheel faces stay fitted at both draw distances',
   const wingSet = new Set(),
     wheelSet = new Set();
   for (const { panels, distant } of cars) {
-    const { Wing, Wheel, Body, Brake, Glass } = panels;
+    const { Wing, Wheel, Drive, Body, Brake, DriveBrake, Glass, Rods } = panels;
     wingSet.add(Wing);
     wheelSet.add(Wheel);
     const cost = (g) => g.index.count / 3;
-    assert.ok(cost(Body) + cost(Wing) + cost(Glass) + 4 * (cost(Wheel) + cost(Brake)) < 51000);
-    assert.ok(cost(distant) < 9500);
+    assert.ok(
+      cost(Body) +
+        cost(Wing) +
+        cost(Glass) +
+        cost(Rods) +
+        2 * (cost(Wheel) + cost(Drive) + cost(Brake) + cost(DriveBrake)) <
+        44000,
+    );
+    assert.ok(cost(distant) < 6000);
     assert.equal(Wheel.attributes.uv1.count, Wheel.attributes.position.count);
     Wing.computeBoundingBox();
     const { min, max } = Wing.boundingBox;
-    assert.ok(min.x > -0.966 && max.x < 0.966 && max.y < 1.44);
-    assert.ok(min.y < 0.94 && min.y > 0.864, 'feet meet rear deck');
-    assert.ok(min.z > 1.559 && max.z <= 2.218, 'stay on deck');
+    assert.ok(min.x > -0.565 && max.x < 0.565 && Math.abs(max.y - 0.985) < 0.014);
+    assert.ok(Math.abs(min.y - 0.325) < 0.013, 'wing stays meet their mounts');
+    assert.ok(min.z > 1.318 && max.z <= 2.068, 'within rear impact envelope');
     const positions = distant.attributes.position;
     let upper = 0,
       left = 0,
@@ -329,7 +364,7 @@ test('four rear silhouettes and wheel faces stay fitted at both draw distances',
       if (positions.getZ(i) < 1.692) continue;
       const h = positions.getY(i);
       upper = Math.max(upper, h);
-      if (h > 1.005) {
+      if (h > 0.832) {
         left = Math.min(left, positions.getX(i));
         right = Math.max(right, positions.getX(i));
       }
@@ -341,38 +376,50 @@ test('four rear silhouettes and wheel faces stay fitted at both draw distances',
   assert.equal(wheelSet.size, 4);
 });
 
-test('The sprung wiper hugs the exported curved screen and returns to the original park without creep', async () => {
-  const { Blade } = await import('../coast/view/wiper.mjs');
-  const { actuation } = await import('../coast/core/windscreen.mjs');
-  const { Wiper, Glass } = await decode('coupe');
-  const wiper = new Blade(Wiper, Glass);
-  const { position, normal, uv } = wiper.geometry.attributes;
-  const { screen, rest } = wiper;
-  assert.equal(screen.grid.length, 16);
-  assert.ok(screen.grid.every((row) => row.length === 46));
-  const q = new Vector3(),
-    v = new Vector3();
-  let tip = 0;
-  for (let i = 0; i < uv.count; i++) {
-    if (uv.getX(i) > uv.getX(tip)) tip = i;
-    assert.ok(rest[6 * i] > -0.00041 && rest[6 * i] < 0.051);
-  }
-  for (let j = 0; j <= 144; j++) {
-    const theta = actuation(j / 144);
-    wiper.move(theta);
-    if (j === 77) assert.ok(position.getX(tip) < -0.6);
-    for (let i = 0; i < uv.count; i += 17) {
-      screen.frame(uv.getX(i) - 0.1, uv.getY(i) - 0.1, Math.cos(theta), Math.sin(theta));
-      const h = q.fromBufferAttribute(position, i).sub(screen.p).dot(screen.n);
-      assert.ok(Math.abs(h - rest[6 * i]) < 0.000002);
-      assert.ok(Math.abs(v.fromBufferAttribute(normal, i).length() - 1) < 0.00005);
+test('Both detail levels connect the suspension links to four moving upright frames', async () => {
+  const road = new Circuit();
+  for (const key of ['formula', 'compact/formula', 'grid']) {
+    const origin = await decode(key);
+    const panels = key === 'grid' ? assemble(origin, await decode('distant'))[1].panels : origin;
+    const m = makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels });
+    const c = place(makeCar(), road, 3932, -0.45, 16);
+    const { uv } = panels.Rods.attributes;
+    const weights = [[], [], [], []];
+    for (let i = 0; i < uv.count; i++) {
+      const k = uv.getX(i) - 2;
+      assert.ok(k >= 0 && k < 4 && Number.isInteger(k));
+      weights[k].push(uv.getY(i));
+    }
+    for (let k = 0; k < 4; k++) {
+      assert.ok(weights[k].length > 56);
+      assert.ok(Math.min(...weights[k]) < 0.012 && Math.max(...weights[k]) > 0.988);
+    }
+    for (let j = 0; j < 23; j++) {
+      step([c], road, [{ rack: -0.42, brake: 0.53 }]);
+      pose(m, c);
+      for (const [k, { bind, upright }] of m.hubs.entries()) {
+        const shift = m.uniforms.upright.value[k];
+        assert.ok(bind.clone().applyMatrix4(shift).distanceTo(upright.position) < 1e-7);
+        const r = new Vector3(0.072, 0.022, -0.053);
+        const housing = r.clone().add(bind).applyMatrix4(shift);
+        assert.ok(
+          housing.distanceTo(r.clone().applyQuaternion(upright.quaternion).add(upright.position)) < 1e-6,
+        );
+      }
     }
   }
-  assert.deepEqual(position.array, Wiper.attributes.position.array);
-  assert.notEqual(position.array, Wiper.attributes.position.array);
 });
 
-test('Convex door mirrors project different quarters from the actual driver eye, independent of the roof camera', async () => {
+test('Short deflector leaves the apex and both lateral sightlines open', async () => {
+  const { Glass } = await decode('formula');
+  Glass.computeBoundingBox();
+  const { min, max } = Glass.boundingBox;
+  assert.ok(max.y < JIG.eyes[2] - 0.09 && min.y > 0.56);
+  assert.ok(min.z < -0.71 && max.z < -0.589);
+  assert.ok(max.x < 0.2 && min.x > -0.2);
+});
+
+test('Two convex side mirrors project opposite quarters from the driver eye with independent haze', async () => {
   const { Mirror, imageDistance } = await import('../coast/view/probe.mjs');
   const { PerspectiveCamera } = await import('../coast/vendor/engine.mjs');
   const camera = new PerspectiveCamera(57, 16 / 9, 0.028, 6400);
@@ -385,11 +432,12 @@ test('Convex door mirrors project different quarters from the actual driver eye,
     count: 0,
     quality: 'ultra',
   };
-  const panels = await decode('coupe');
+  const panels = await decode('formula');
   const model = makeModel(stage, { panels });
   const mirror = new Mirror({ stage }, model);
-  const [main, ...sides] = mirror.feeds;
-  camera.position.set(-0.327, 1.135, 0.37);
+  const sides = mirror.feeds;
+  assert.equal(sides.length, 2);
+  camera.position.set(JIG.eyes[0], JIG.eyes[2], -JIG.eyes[1]);
   const targets = new Set();
   stage.renderer = {
     setRenderTarget(target) {
@@ -397,7 +445,7 @@ test('Convex door mirrors project different quarters from the actual driver eye,
     },
     render(scene, cam) {
       cam.updateMatrixWorld();
-      assert.equal(model.car.visible, cam !== main.eye);
+      assert.ok(model.car.visible, 'the rear wheels must appear in each reflection');
       for (const feed of mirror.feeds) assert.ok(!feed.surface.layers.test(cam.layers));
     },
   };
@@ -429,9 +477,9 @@ test('Convex door mirrors project different quarters from the actual driver eye,
     f.aim();
     assert.ok(old.distanceTo(f.axis) > 0.01);
     camera.position.z += 0.035;
-    assert.notEqual(f.mist, main.mist);
+    assert.notEqual(f.mist, sides[1 - i].mist);
   }
-  assert.equal(targets.size, 3);
+  assert.equal(targets.size, 2);
   const misted = new Set();
   stage.film.indirect = {
     airlight: {
@@ -455,8 +503,7 @@ test('Convex door mirrors project different quarters from the actual driver eye,
     mirror.capture();
     assert.equal(f.material.uniforms.viewFeed.value, f.haze.texture);
   }
-  assert.equal(misted.size, 3);
-  assert.equal(main.material.uniforms.viewFeed.value, main.haze.texture);
+  assert.equal(misted.size, 2);
   assert.ok(model.car.visible);
   assert.equal(stage.uniforms.lightPass.value, 0);
   mirror.visible = false;
@@ -466,13 +513,13 @@ test('Convex door mirrors project different quarters from the actual driver eye,
 
 const mounted = (object, point) => point.clone().applyQuaternion(object.quaternion).add(object.position);
 const modelInStudio = async () =>
-  makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels: await decode('coupe') });
+  makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels: await decode('formula') });
 
-test('the paddle pins and lever base stay fixed under rotation and the hand reaches the pulled handle', async () => {
+test('all three paddle pivots stay fixed under pressure without taking a hand off the yoke', async () => {
   const m = await modelInStudio();
   const { Upshift, Downshift, Hydraulic, Steering, RightHand } = m.nodes;
   const car = place(makeCar(), new Circuit(), 1344);
-  const point = new Vector3(-0.05, 0.552, -0.089);
+  const point = new Vector3(-JIG.lever[0], JIG.lever[2], -JIG.lever[1]);
   for (const side of [-1, 1]) {
     const e = Object.assign(car.engine, {
       shiftDirection: side,
@@ -489,7 +536,7 @@ test('the paddle pins and lever base stay fixed under rotation and the hand reac
       driver(m, car);
       assert.ok(moving.quaternion.angleTo(Steering.quaternion) > 0.11);
       assert.ok(fixed.quaternion.angleTo(Steering.quaternion) < 1e-6);
-      const pin = new Vector3(0.055 * side, 0, -0.058);
+      const pin = new Vector3(JIG.paddle[0] * side, JIG.paddle[2], -JIG.paddle[1]);
       assert.ok(mounted(moving, pin).distanceTo(mounted(Steering, pin)) < 1e-8);
     }
     e.shifting = 0;
@@ -498,64 +545,65 @@ test('the paddle pins and lever base stay fixed under rotation and the hand reac
   for (const steer of [-LOCK, -0.075, 0.035, LOCK])
     for (const lever of [0, 0.5, 1]) {
       car.steer = steer;
-      car.movement = { reach: 1, lever };
+      car.movement = { lever };
       driver(m, car);
-      assert.ok(mounted(Hydraulic, point).distanceTo(point) < 1e-8);
-      const handle = mounted(Hydraulic, new Vector3(-0.05, 0.813, -0.121));
-      const hand = mounted(RightHand, new Vector3(0.17, 0, 0));
-      assert.ok(hand.distanceTo(handle) < 1e-8);
+      assert.ok(mounted(Hydraulic, point).distanceTo(mounted(Steering, point)) < 1e-8);
+      const delta = Hydraulic.quaternion.angleTo(Steering.quaternion);
+      assert.ok(Math.abs(delta - 0.128 * lever) < 1e-6);
+      assert.ok(RightHand.quaternion.angleTo(Steering.quaternion) < 1e-6);
+      assert.equal(m.uniforms.grasp.value.w, lever);
       assert.equal(m.uniforms.grasp.value.x, 0);
     }
 });
 
-test('lock to lock, at least one glove stays planted while both sleeves remain within reach', async () => {
+test('Both palms stay registered lock to lock and the right glove stays planted during a pull', async () => {
   const m = await modelInStudio();
   const c = place(makeCar(), new Circuit(), 1344);
   const sleeves = new Sleeves(m);
-  const { Steering } = m.nodes;
+  const { Steering, Hands, Helmet } = m.nodes;
   const original = sleeves.wrists.map((w) => w.source);
   const previous = [new Vector3(), new Vector3()];
-  let feeding = 0;
-  for (const reach of [0, 0.44, 1]) {
-    for (let i = -110; i <= 110; i++) {
-      c.steer = (i / 110) * LOCK;
-      c.movement = { reach, lever: reach };
+  const { pinch } = await import('../coast/view/pull.mjs');
+  for (const pull of [false, true]) {
+    let furthest = 0;
+    for (let i = 0; i <= 220; i++) {
+      const phase = i / 220;
+      c.steer = (2 * phase - 1) * LOCK * (pull ? 0.148 : 1);
+      c.movement = { lever: pull ? 0 : phase };
+      c.pane = { phase: pull ? phase : 1 };
       driver(m, c);
       sleeves.update();
-      const { x, w } = m.uniforms.grasp.value;
-      if (!reach) {
-        assert.ok(!x || !w);
-        if (x || w) feeding++;
-      }
-      const arms = sleeves.wrists.map((w, index) => {
-        const s = index ? 1 : -1;
+      const palms = sleeves.wrists.map((w, index) => {
+        const side = index ? 1 : -1;
         const wrist = mounted(w.hand, w.pivot);
-        const distance = wrist.distanceTo(new Vector3(-0.327 + 0.139 * s, 0.885, 0.326));
-        assert.ok(distance > 0.258 && distance < 0.516);
-        if (i !== -110) assert.ok(wrist.distanceTo(previous[index]) < 0.03, 'continuous grip');
+        const distance = wrist.distanceTo(
+          new Vector3(JIG.shoulder[0] * side, JIG.shoulder[2], -JIG.shoulder[1]),
+        );
+        assert.ok(distance > (pull ? 0.195 : 0.3) && distance < 0.482);
+        if (i) assert.ok(wrist.distanceTo(previous[index]) < 0.015, 'continuous wrist movement');
         previous[index].copy(wrist);
-        const palm = mounted(w.hand, new Vector3(0.17 * s, 0, 0));
-        if (!reach) {
-          const grip = palm
-            .clone()
-            .sub(Steering.position)
-            .applyQuaternion(Steering.quaternion.clone().invert());
-          const r = Math.hypot(grip.x, grip.y);
-          assert.ok(r > 0.131 && r < 0.181);
-          assert.ok(Math.abs(grip.z) < 0.01001);
-          if (Math.abs(c.steer) < 0.09) assert.ok(grip.distanceTo(new Vector3(0.17 * s, 0, 0)) < 1e-6);
-        }
+        const anchor = new Vector3(JIG.grip * side, 0, 0);
+        const palm = mounted(w.hand, anchor);
+        const gap = palm.distanceTo(mounted(Steering, anchor));
+        if (!pull || index || i === 0 || i === 220) assert.ok(gap < 1e-6);
+        furthest = Math.max(furthest, gap);
         return palm;
       });
-      assert.ok(arms[0].distanceTo(arms[1]) > 0.154);
+      assert.ok(palms[0].distanceTo(palms[1]) > 0.21);
+      if (pull && i === 90) {
+        const tab = mounted(Helmet, new Vector3(-0.164, -0.011, -0.067));
+        assert.ok(mounted(Hands, pinch).distanceTo(tab) < 0.002);
+      }
       if (i % 11 === 0) {
         for (const item of [sleeves.body, ...sleeves.hands])
           for (const key of ['position', 'normal'])
             assert.ok(item.geometry.attributes[key].array.every(Number.isFinite));
       }
     }
+    if (pull) assert.ok(furthest > 0.231);
   }
-  assert.ok(feeding > 135);
+  driver(m, { ...c, pane: { phase: 0.411 } }, true);
+  assert.ok(Hands.position.equals(Steering.position));
   sleeves.dispose();
   for (let i = 0; i < 2; i++) assert.equal(sleeves.hands[i].geometry, original[i]);
 });
@@ -565,7 +613,7 @@ test('lamp targets come from tractive effort in consecutive gears and the rev li
     const n = shiftPoint(gear);
     const q = ratioFor(gear + 1) / ratioFor(gear);
     const diff = (r) => torqueAt(r) - q * torqueAt(r * q);
-    assert.ok(n < MAX_RPM && n > 7000 && diff(n - 5) > 0);
+    assert.ok(n < MAX_RPM && n > 6500 && diff(n - 5) > 0);
     assert.ok(diff(n) <= 0 || n === MAX_RPM - 135);
   }
   for (const gear of [-1, 0, 6]) assert.equal(shiftPoint(gear), MAX_RPM);

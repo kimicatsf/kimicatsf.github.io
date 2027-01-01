@@ -164,7 +164,7 @@ export class Dial {
   }
 }
 // Compact electroluminescent cluster for portrait, reduced instruments
-// and the bonnet strip. The outer edges are independent pedal bars.
+// and the nose camera. The outer edges are independent pedal bars.
 export function shortDial(ctx, c, x, y, size, imperial) {
   ctx.save();
   ctx.translate(x, y);

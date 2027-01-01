@@ -1,4 +1,4 @@
-// Fine print for the wheel, gauntlets and passenger panel.
+// Fine print for the yoke, gauntlets and road book.
 import { Circuit } from '../../coast/core/ground.mjs';
 import { dashboardPoint } from '../../coast/view/instruments.mjs';
 import { group, render, rect, title, seven, word, cheek } from './vector.mjs';
@@ -55,7 +55,7 @@ function tag() {
 }
 
 const lower = [
-  'M12 18H52L45 45H19Z M32 44L39 27 M18 14L14 7 M32 13V5 M46 14L50 7',
+  'M20 22L16 10L30 17L46 10L44 25C57 53 9 52 20 22M9 25L18 28M48 28L56 25M30 33L32 34L34 33',
   'M14 9L50 31L14 53Z',
   'M40 12H31A16 16 0 1 0 31 44H45M39 37L48 44L39 51 M31 12L38 5 M31 12L38 19',
   'M7 17L23 10L40 17L55 10V47L40 54L23 47L7 54Z M23 10V47 M40 17V54',
@@ -81,7 +81,9 @@ artwork += group(
   301,
   `<path d="${seven}" fill="${milk}"/>` + group(82, 0, `<path d="${seven}" fill="${milk}"/>`),
 );
-artwork += group(0, 405, title(241, 71, 64, milk, 'KIMI SPORT', 'letter-spacing="4.7"'));
-artwork += group(518, 405, title(120, 73, 76, honey, 'PULL', 'letter-spacing="6.7"'));
-artwork += group(769, 405, title(119, 73, 76, milk, 'AWD', 'letter-spacing="7.3"'));
+artwork += group(0, 402, title(241, 52, 51, milk, 'KIMI SPORT', 'letter-spacing="4.7"'));
+for (const [i, label] of ['TC', 'MAP', 'BIAS'].entries())
+  artwork += group(48 + 156 * i, 463, title(69, 39, 42, milk, label, 'letter-spacing="1.9"'));
+artwork += group(518, 405, title(120, 73, 70, honey, 'REAR', 'letter-spacing="6.7"'));
+artwork += group(769, 405, title(119, 73, 76, milk, 'RWD', 'letter-spacing="7.3"'));
 render(1024, 512, artwork, 'controls');

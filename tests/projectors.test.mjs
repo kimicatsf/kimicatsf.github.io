@@ -22,7 +22,7 @@ test('the two light frusta match the shader on pitched and banked approaches, in
         .addScaledVector(u, p.elevation)
         .addScaledVector(s, p.half * side);
       const pose = new Vector4(center.x, center.z, f.x, f.z);
-      const beam = new Vector4(center.y + 0.103, f.y, 1, 0);
+      const beam = new Vector4(center.y, f.y, 1, 0);
       aimProjector(cam, pose, beam, u, side);
       assert.ok(origin.distanceTo(cam.position) < 1e-8);
       for (const x of [p.near + 0.003, 1, 13, 33.21, p.far - 0.36]) {

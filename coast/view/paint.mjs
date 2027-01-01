@@ -1,5 +1,5 @@
 import * as T from '../vendor/engine.mjs';
-import { METRICS as CAR } from '../core/rig.mjs';
+import { JIG } from '../core/cell.mjs';
 import { aperture, interiorUniforms } from './cabinLight.mjs';
 import { cabinMaterial, flexGlove } from './instruments.mjs';
 import { FINISH } from './swatches.mjs';
@@ -38,20 +38,30 @@ ${deform}
 ${flexGlove}
 ${aperture}
 attribute vec2 uv1;
+uniform mat4 upright[4];
 varying vec3 wp;
 varying vec3 norm;
 varying vec3 pos;
 varying vec4 finish;
 void main(){
   vec3 p=position,n=normal;
-  flexFingers(p,n,uv,uv1.x*63.);
-  wrinkle(p,n);
+  #ifdef INNER
+    flexFingers(p,n,uv,uv1.x*63.);
+  #else
+    // The suspension shares the body draw. A reserved UV range
+    // selects each upright and the distance along its control arm.
+    if(uv.x>=2.){
+      mat4 shift=upright[int(uv.x-1.5)];
+      p=mix(p,(shift*vec4(p,1.)).xyz,uv.y);
+      n=normalize(mix(n,mat3(shift)*n,uv.y));
+    }else wrinkle(p,n);
+  #endif
   wp=(modelMatrix*vec4(p,1.)).xyz;
   norm=mat3(modelMatrix)*n;
   vec3 rigid=wp;
   casingAt(wp,norm);
   #ifdef INNER
-    illuminated=glazedLight(wp,norm);
+    illuminated=cockpitLight(wp,norm);
   #endif
   pos=position;
   finish=vec4(uv,uv1);
@@ -80,7 +90,6 @@ uniform float liveReflection;
 uniform vec4 groundPlane;
 uniform float braking;
 uniform vec4 bulbs;
-uniform vec3 aero;
 varying vec3 hubState;
 
 // Three bands in the Wien tail. The absolute scale is matched to the
@@ -117,10 +126,17 @@ vec3 reflected(vec3 r,float rough) {
   }
   return min(c,vec3(6.));
 }
-vec3 clearCoat(vec3 base,vec3 n,vec3 v,vec3 env,float shade) {
+// One screen pixel can cover much of a polished tube. Broaden GGX at
+// that footprint before evaluating direct light and the reflection mip.
+// The shader accepts perceptual roughness, so variance adds to r^4.
+float filtered(float r,float variance){
+  float a=r*r;
+  return min(1.,sqrt(sqrt(a*a+variance)));
+}
+vec3 clearCoat(vec3 base,vec3 n,vec3 v,vec3 env,float shade,float variance) {
   float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,sun));
   float f=.044+.956*pow5(1.-nv);
-  return mix(base,env,f)+.74*ggx(vec3(.037),.142,n,v)*sunColor*(nl*shade);
+  return mix(base,env,f)+.74*ggx(vec3(.037),filtered(.142,variance),n,v)*sunColor*(nl*shade);
 }
 ${livery}
 ${coatings}
@@ -129,6 +145,8 @@ ${cabinMaterial}
 ${abrade}
 void main() {
   vec3 n=normalize(norm);
+  vec3 dx=dFdx(n),dy=dFdy(n);
+  float scatter=min(.034,.107*(dot(dx,dx)+dot(dy,dy)));
   vec3 v=normalize(cameraPosition-wp);
 
   float m=floor(finish.z*63.+.5);
@@ -151,10 +169,6 @@ void main() {
     }
     if(m==0.) {
       base=carPaint(pos,aa);
-      if(entrant!=0&&pos.z>1.51&&pos.y>.885) {
-        vec2 toe=vec2(abs(pos.x)-aero.y,max(0.,abs(pos.z-aero.z)-.101));
-        ao*=1.-.55*exp(-dot(toe,toe)*211.);
-      }
       if(entrant==1||entrant==6||entrant==7||edition==2||edition==5){
         // Sunny's double glitter and the two metallic entries.
         vec2 flakes=texture2D(surfaceGrain,vec2(pos.x+.89*pos.z,pos.y-.48*pos.z)*11.).rg;
@@ -168,10 +182,13 @@ void main() {
     if(m==46.) {
       // Map the decal directly on the curved skin. The simplified
       // far wing can never cut through a finer offset decal mesh.
-      vec2 place=vec2(.5+pos.x/aero.x,(.948-finish.y)/.587);
-      vec2 cell=(vec2(538.,771.)+clamp(place,0.,1.)*vec2(518.,61.))/vec2(2048.,1024.);
-      vec4 ink=texture2D(printSheet,vec2(cell.x,1.-cell.y));
+      vec2 place=vec2(.5+(finish.y<0.?1.:-1.)*finish.x/.514,1.-(abs(finish.y)-.131)/.752);
+      vec2 cell=(vec2(180.,164.)+clamp(place,0.,1.)*vec2(320.,104.))/vec2(2048.,1024.);
+      vec4 ink=texture2D(printSheet,pitCell+vec2(cell.x,1.-cell.y));
       if(all(lessThanEqual(abs(place-.5),vec2(.5))))base=mix(base,pow(ink.rgb,vec3(2.2)),ink.a);
+      // Matching pair of studs beyond the type, as on Kimi's guide plane.
+      float stud=length(vec2(abs(finish.x)-.435,(abs(finish.y)-.5)*.28));
+      base=mix(base,contrast,1.-smoothstep(.008-aa,.008+aa,stud));
     }
     if(m==45. && entrant!=0)base=mix(enamel,contrast,.12);
     if(m==23. && entrant!=0)base=accent;
@@ -194,10 +211,11 @@ void main() {
     if(m==42.)base*=.54;
   }
   if(m==1.)base=trim;
-  if(m==2.){
-    base=contrast;
-    if(entrant!=0 && pos.y>.98 && pos.z>1.517)
-      base=mix(entrant==6?accent:enamel,contrast,.091);
+  if(m==2.)base=contrast;
+  if(m<=2.&&finish.y<-.065) {
+    // Separate charts cover the sculpted sides and the dorsal fairing.
+    if(entrant!=0||edition!=0)base=finish.y< -1.5?coverPrint(finish.xy,aa):sidePrint(finish.xy,aa);
+    else if(finish.y> -1.5)base=signature(finish.xy,base,aa);
   }
   if(m==4.){
     float d=filament(pos,aa);
@@ -223,7 +241,7 @@ void main() {
   #ifndef INNER
   if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.||m==44.||m==46.)){
     dirt=soil*dirtMask(pos,aa);
-    if(m==19.)dirt*=.47*smoothstep(.72,.905,abs(pos.x));
+    if(m==19.)dirt*=.47*smoothstep(.077,.179,abs(pos.x));
     if(m==7.||m==30.||m==42.)dirt=soil*(.149+.08*texture2D(surfaceGrain,pos.yz*2.).r);
     base=mix(base,vec3(.242,.156,.092),dirt);
     rough=mix(rough,.94,dirt);
@@ -232,7 +250,7 @@ void main() {
   // Grains on the rolling surface clear long before dust on the flank.
   // Use tire coordinates so the flecks rotate in the shutter pass too.
   if(m==7. && hubState.z>.0001){
-    float face=smoothstep(.297,.339,length(pos.yz));
+    float face=smoothstep(.269,.309,length(pos.yz));
     float sand=texture2D(surfaceGrain,pos.yz*3.1+pos.x*vec2(.89,3.5)).r;
     float fine=texture2D(surfaceGrain,pos.yz*13.1+pos.x*vec2(-11.2,5.7)).r;
     float grit=hubState.z*face*(.062+.34*smoothstep(.274,.69,sand*.61+fine*.39));
@@ -257,6 +275,8 @@ void main() {
       }
     }
   #endif
+  rough=filtered(rough,scatter);
+  if(m==46.)ao=mix(.56,1.,ao);
   float nv=max(dot(n,v),.001),nl=max(dot(n,sun),0.);
   vec3 r=reflect(-v,n);
   vec3 f0=mix(vec3(.04),base,metal);
@@ -278,18 +298,22 @@ void main() {
      if(m==54.)c+=base*.596;
   }
   if(m==55.||m>=47.&&m<=51.){
-     // Flocked trim rejects windshield reflections. Soft grazing sheen
+     // Flocked trim suppresses reflections. Soft grazing sheen
      // follows the fibres on the rim and gloves.
      c=mix(c,diffuseCol,m==55.?.96:.77);
      c+=pow(1.-sat(nv),2.75)*ao*vec3(.029,.025,.022);
   }
   if(m<=3. || m==22. || m==23. || m==44. || m==45. || m==46.) {
-    c=mix(clearCoat(c,n,v,env,shade),c,dirt);
+    c=mix(clearCoat(c,n,v,env,shade,scatter),c,dirt);
   }
-  if(m==19. || m==36.) {
-    float trans=.137+.82*pow5(1.-nv);
-    c=mix(vec3(.006,.012,.016),env,trans)+spec;
-    alpha=.81+.19*trans;
+  if(m==19.) {
+    float trans=.107+.862*pow5(1.-nv);
+    c=mix(vec3(.016,.052,.058),env,trans)+spec;
+    alpha=.114+.72*trans;
+  }
+  if(m==36.){
+    vec3 bronze=mix(vec3(.59,.224,.036),vec3(.314,.541,.552),pow5(1.-nv));
+    c=c*.29+bronze*(.019+.37*env)+spec;
   }
   if(bead>.001){
      c+=bead*(env*(.18+.471*pow5(1.-nv))+.041*skyFill);
@@ -313,12 +337,12 @@ void main() {
   if(hubState.x>415.){
     float radius=length(pos.yz);
     if(m==33.){
-      float gate=smoothstep(.096,.111,radius)*(1.-smoothstep(.165,.173,radius));
-      float t=clamp((radius-.108)/.06,0.,1.);
+      float gate=smoothstep(.08,.094,radius)*(1.-smoothstep(.135,.14,radius));
+      float t=clamp((radius-.086)/.05,0.,1.);
       float brushing=(3.63*sin(664.*radius)+1.67*sin(1440.*radius))*(1.-smoothstep(.002,.014,aa));
       float rise=(hubState.x-hubState.y)*mix(.81,1.19,t);
       c+=gate*iron(hubState.y+rise+brushing);
-    } else if((m==8.||m==30.) && radius>.095&&radius<.223){
+    } else if((m==8.||m==30.) && radius>.078&&radius<.19){
       float bounce=.052*(1.-smoothstep(.063,.112,pos.x));
       c+=bounce*iron(hubState.x);
     }
@@ -327,17 +351,34 @@ void main() {
   if(skyLight.y>.5&&spectral<.001){
     #ifdef INNER
     c+=illuminated*(base*(1.-metal*.78)+.083*f)*ao;
+    // Green-blue bounce from the instruments fades into the tub.
+    float screens=mix(.082,.053,sat(abs(pos.z+.54)*2.3));
+    vec3 panelColor=mix(vec3(.178,.613,.64),vec3(.94,.263,.071),panel.w*.56);
+    c+=ao*screens*panelColor*(.071+base*(1.-metal));
     #else
     float windowGlass=m==19.||m==36.?.075:1.;
     c+=lanterns(wp,n,v,(1.-f)*base*(1.-metal)*windowGlass,f0,rough)*mix(ao,1.,.21);
     vec3 spill=runningLights(wp,n,.018);
     c+=spill*ao*(base*(1.-metal*.89)*.364+f*.083);
+    // Lift the grazing return at blue hour. The rim follows the sky
+    // dome. Light from a red marker dies off within the rear structure.
+    float grazing=pow(1.-sat(nv),3.);
+    vec3 dusk=vec3(.61,.737,.961)*(.079+.105*sat(n.y+.47));
+    c+=dusk*ao*(base*(1.-.61*metal)*.272+.127*f+.144*grazing);
+    if(pos.z>1.36){
+      float lampDist=length(pos-vec3(0.,${JIG.rain[2]},${-JIG.rain[1]}));
+      float falloff=max(.0,1.-1.63*lampDist);
+      c+=falloff*falloff*(.031+.064*braking+.022*shower)*vec3(1.,.019,.004)*(.24+base);
+    }
     #endif
   }
   #ifndef INNER
   float lamp=pos.z<0.?(pos.x<0.?bulbs.x:bulbs.y):(pos.x<0.?bulbs.z:bulbs.w);
   if(abs(pos.x)<.194)lamp=1.;
-  if(m==12. || m==13. || m==18.)c+=lamp*vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
+  if(m==12.||m==13.||m==18.){
+     float steady=m==13.?.89:.011+1.747*shower;
+     c+=lamp*vec3(1.,.006,.001)*(steady+braking*(m==13.?3.83:6.47));
+  }
   if(m==15.)c+=lamp*vec3(1.3,1.5,1.66)*1.45;
   if(m==16.){
     // The virtual filament lies behind a convex cover. Clear at
@@ -364,7 +405,7 @@ void main() {
   #endif
   if(wound>0.&&(m>=12.&&m<=18.||m==39.))c*=1.-.85*wound;
   if(exhaust>.0&&pos.z>1.78){
-    vec3 dp=vec3(abs(pos.x),pos.yz)-vec3(.081,.316,2.265);
+    vec3 dp=pos-vec3(0.,${JIG.exhaust[2]},${-JIG.exhaust[1] + 0.03});
     float r2=dot(dp,dp);
     float kick=sat(dot(n,normalize(-dp)));
     c+=vec3(1.,.224,.032)*exhaust*(.19+.88*kick)*.0114/(.005+r2);
@@ -406,7 +447,7 @@ async function unpack(name) {
   return panels;
 }
 
-export async function readCar(name = 'coupe', compact = false) {
+export async function readCar(name = 'formula', compact = false) {
   const [sheet, labels, panels, wraps] = await Promise.all([
     texture('pit.webp', false, 8, compact),
     texture('controls.webp', false, 4),
@@ -420,31 +461,34 @@ export async function readCar(name = 'coupe', compact = false) {
 // submesh in grid.glb. The body, glazing, uprights and tire remain shared.
 // Joining the inserts here keeps the wheels compatible with the same
 // rolling shutter and spin transform as the driver's car.
-// Sign width in metres and the centres of the two contact shadows.
-const socket = [
-  [1.24, 0.543, 1.85],
-  [1.17, 0.748, 1.88],
-  [1.122, 0.448, 1.856],
-  [0.98, 0.547, 1.811],
-];
 export const wings = [0, 1, 2, 1, 3, 2, 3, 0];
 export const spokes = [0, 1, 2, 3, 3, 1, 2, 0];
 export function assemble(parts, far) {
-  const { Body, Glass, Brake, Wheel } = parts;
+  const { Body, Glass, Brake, DriveBrake, Rods, Wheel, Drive } = parts;
   const kits = [0, 1, 2, 3].map((i) => ({
     Wing: parts['Wing' + i],
     Wheel: T.mergeGeometries([Wheel, parts['Spoke' + i]]),
-    distant: T.mergeGeometries([far.Body, parts['Far' + i]]),
+    Drive: T.mergeGeometries([Drive, parts['DriveSpoke' + i]]),
+    distant: T.mergeGeometries([far.Body, far['Wing' + i]]),
   }));
   return FIELD.map((_, i) => ({
-    panels: { Body, Glass, Brake, Wheel: kits[spokes[i]].Wheel, Wing: kits[wings[i]].Wing },
+    panels: {
+      Body,
+      Glass,
+      Rods,
+      Brake,
+      DriveBrake,
+      Wheel: kits[spokes[i]].Wheel,
+      Drive: kits[spokes[i]].Drive,
+      Wing: kits[wings[i]].Wing,
+    },
     distant: kits[wings[i]].distant,
   }));
 }
 
 export async function garage(compact = false) {
   const [hero, grid, distant] = await Promise.all([
-    readCar(compact ? 'compact/coupe' : 'coupe', compact),
+    readCar(compact ? 'compact/formula' : 'formula', compact),
     unpack('grid'),
     unpack('distant'),
   ]);
@@ -501,7 +545,7 @@ export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry 
     contrast: unit(foil),
     accent: unit(detail),
     entrant: unit(entry),
-    aero: unit(new T.Vector3(...socket[wings[entry]])),
+    upright: unit(Array.from({ length: 4 }, () => new T.Matrix4())),
     hubFinish: unit(new T.Color(spoke[entry])),
   };
   const paint = new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });
@@ -526,18 +570,20 @@ export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry 
   const nodes = {};
   const hubs = [];
   for (const [name, g] of Object.entries(panels)) {
-    if (name === 'Wheel' || name === 'Brake') continue;
+    if (['Wheel', 'Brake', 'Drive', 'DriveBrake'].includes(name)) continue;
     const clear = name === 'Glass';
-    const inner = cabin && !['Body', 'Wiper', 'LeftMirror', 'RightMirror', 'Glass', 'Wing'].includes(name);
+    const inner =
+      cabin &&
+      !['Body', 'Pillar', 'Rods', 'Helmet', 'LeftMirror', 'RightMirror', 'Glass', 'Wing'].includes(name);
     const mesh = new T.Mesh(g, clear ? glass : inner ? cabin : paint);
     if (!clear) mesh.renderOrder = inner ? (name === 'Cabin' ? -5 : -6) : -3;
     mesh.layers.set(clear ? 3 : 2);
     mesh.name = name;
-    if (['Steering', 'Hands', 'RightHand', 'Upshift', 'Downshift'].includes(name)) {
-      mesh.position.set(-0.327, 0.828, -0.164);
-      mesh.rotation.x = -0.325;
+    if (['Steering', 'Hands', 'RightHand', 'Upshift', 'Downshift', 'Hydraulic'].includes(name)) {
+      mesh.position.set(JIG.rim[0], JIG.rim[2], -JIG.rim[1]);
+      mesh.rotation.x = JIG.tilt;
     }
-    if (name === 'Helmet') mesh.position.set(-0.327, 1.113, 0.318);
+    if (name === 'Helmet') mesh.position.set(JIG.helmet[0], JIG.helmet[2], -JIG.helmet[1]);
     nodes[name] = mesh;
     car.add(mesh);
   }
@@ -547,13 +593,11 @@ export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry 
         side = i % 2 ? 1 : -1;
       const upright = new T.Group();
       upright.scale.x = side;
-      const rim = new T.Mesh(panels.Wheel, paint),
-        caliper = new T.Mesh(panels.Brake, paint);
-      upright.position.set(
-        (side * (front ? CAR.frontTrack : CAR.rearTrack)) / 2,
-        0.324,
-        front ? -CAR.front : CAR.back,
-      );
+      const spec = front ? JIG.front : JIG.rear;
+      const rim = new T.Mesh(front ? panels.Wheel : panels.Drive, paint),
+        caliper = new T.Mesh(front ? panels.Brake : panels.DriveBrake, paint);
+      const bind = new T.Vector3(side * spec.x, spec.z, -spec.y);
+      upright.position.copy(bind);
       // Turn the loose wheel halfway round its vertical axis on the
       // left. Preserve tread chirality and readable sidewall lettering
       // without putting the brake caliper on the leading edge.
@@ -561,7 +605,7 @@ export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry 
       rim.layers.set(2);
       caliper.layers.set(2);
       upright.add(rim, caliper);
-      hubs.push({ upright, rim, caliper });
+      hubs.push({ upright, rim, caliper, bind, spec });
       car.add(upright);
     }
   stage.scene.add(car);

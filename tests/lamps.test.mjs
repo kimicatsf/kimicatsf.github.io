@@ -94,19 +94,19 @@ test('dashboard lights follow the body through the floodlit grid and switch off 
     const f = road.frame(s);
     const m = new Matrix4().makeRotationY(Math.atan2(-f.fx, -f.fz)).setPosition(f.x, f.y, f.z);
     incidentAt(u, m);
-    if (u.litWindows.value === 0) return 0;
-    const origin = new Vector3(0, 1.1, 0).applyMatrix4(m).applyMatrix4(u.toCabin.value);
-    assert.ok(origin.distanceTo(new Vector3(0, 1.1, 0)) < 0.0001);
+    if (u.litSources.value === 0) return 0;
+    const origin = new Vector3(0, 0.701, -0.413).applyMatrix4(m).applyMatrix4(u.toCabin.value);
+    assert.ok(origin.distanceTo(new Vector3(0, 0.701, -0.413)) < 0.0001);
     let power = Infinity;
-    for (let k = 0; k < u.litWindows.value; k++) {
+    for (let k = 0; k < u.litSources.value; k++) {
       const l = u.lightTint.value[k];
       assert.ok(l.w <= power && l.w > 0);
       assert.ok(Math.abs(new Vector3().copy(u.incident.value[k]).length() - 1) < 0.000001);
       power = l.w;
     }
     peak = Math.max(peak, u.lightTint.value[0].w);
-    count = Math.max(count, u.litWindows.value);
-    return u.litWindows.value;
+    count = Math.max(count, u.litSources.value);
+    return u.litSources.value;
   };
   for (let s = 760; s <= 912; s++) if (sample(s)) lit++;
   assert.ok(lit > 117 && peak > 1 && count <= 5);

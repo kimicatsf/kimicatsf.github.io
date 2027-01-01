@@ -1,6 +1,9 @@
 import * as T from '../vendor/engine.mjs';
 import { unit, V } from './stage.mjs';
 import { SWIVEL } from '../core/bobble.mjs';
+import { METRICS } from '../core/formula.mjs';
+import { JIG } from '../core/cell.mjs';
+import { pull } from './pull.mjs';
 import { Wrist } from './wrist.mjs';
 import { dashboardPoint, shiftPoint } from './instruments.mjs';
 import { clamp, smooth, TAU } from '../core/math.mjs';
@@ -55,8 +58,8 @@ function digits(g, value, x, y, h, color) {
 export class Cluster {
   constructor(model) {
     const canvas = document.createElement('canvas');
-    canvas.width = 720;
-    canvas.height = 284;
+    canvas.width = 512;
+    canvas.height = 288;
     this.g = canvas.getContext('2d', { alpha: false });
     const feed = (this.feed = new T.CanvasTexture(canvas));
     feed.anisotropy = 4;
@@ -82,11 +85,11 @@ export class Cluster {
             vec3(.003,.004,.005),1.);
         }`,
     });
-    this.screen = new T.Mesh(new T.PlaneGeometry(0.357, 0.141), material);
-    this.screen.position.set(-0.327, 0.881, -0.2894);
+    this.screen = new T.Mesh(new T.PlaneGeometry(...JIG.display), material);
+    this.screen.position.set(JIG.screen[0], JIG.screen[2], -JIG.screen[1]);
     this.screen.layers.set(4);
     this.screen.renderOrder = -8;
-    model.car.add(this.screen);
+    model.nodes.Steering.add(this.screen);
   }
   update(c, imperial = false) {
     const e = c.engine,
@@ -110,44 +113,31 @@ export class Cluster {
       g.fillStyle = color;
       g.fillText(text, x, y);
     };
-    rect(0, 0, 720, 284, '#0A1117');
-    const hot = rpm * 50 >= shiftPoint(e.gear) - 120;
-    // The inner radius of the tilted steering rim projects as an ellipse
-    // from the driver eye. Follow it with the tacho, and put the two numbers
-    // and input meters in the wide part below.
-    for (let j = 0; j < 28; j++) {
-      const a = (j - 13.5) * 0.041;
-      const firing = rpm * 50 > 1000 + j * 250;
-      g.save();
-      g.translate(360 + 318 * Math.sin(a), 371 - 349 * Math.cos(a));
-      g.rotate(a);
-      rect(
-        -6,
-        0,
-        12,
-        j % 4 === 0 ? 23 : 18,
-        firing ? (hot ? red : j < 18 ? mint : j < 24 ? amber : red) : '#253139',
-      );
-      g.restore();
-    }
-    label(String(rpm * 50) + ' RPM', 360, 79, 27, hot ? red : mint);
-    rect(406, 93, 99, 120, hot ? '#FF542B' : '#16262C');
-    rect(193, 211, 195, 2, meters);
-    digits(g, speed, 288, 103, 92, milk);
-    label(imperial ? 'MPH' : 'KM/H', 238, 239, 24, mint);
-    if (e.gear > 0) digits(g, e.gear, 456, 106, 93, hot ? '#131B20' : mint);
-    else label('R', 456, 194, 123, red);
-    label('GEAR', 471, 239, 23, milk);
+    rect(0, 0, 512, 288, '#061014');
+    const hot = e.gear > 0 && rpm * 50 >= shiftPoint(e.gear) - 120;
+    // Leave the outer 5% for the bevel and a short shift flash.
+    const surround = hot ? red : '#132628';
+    rect(28, 18, 456, 38, '#112427');
+    rect(30, 18, 105, 38, guard & 2 ? amber : '#193338');
+    rect(382, 18, 100, 38, guard & 1 ? amber : '#193338');
+    label('ABS', 82, 47, 29, guard & 2 ? '#171614' : meters);
+    label('TC', 433, 47, 29, guard & 1 ? '#171614' : meters);
+    label(String(rpm * 50) + ' RPM', 255, 48, 32, hot ? red : mint);
+    rect(325, 64, 118, 167, surround);
+    digits(g, speed, 186, 84, 117, milk);
+    if (e.gear > 0) digits(g, e.gear, 385, 83, 128, hot ? '#0b1518' : mint);
+    else label('R', 384, 206, 153, red);
+    rect(77, 223, 231, 3, meters);
+    label(imperial ? 'MPH' : 'KM/H', 185, 263, 31, mint);
+    label('GEAR', 384, 263, 27, milk);
     for (let i = 0; i < 10; i++) {
-      rect(152, 186 - i * 8, 20, 5.8, i < brake ? red : '#332126');
-      rect(539, 186 - i * 8, 20, 5.8, i < gas ? mint : '#153227');
+      rect(31, 222 - i * 16.5, 27, 13.5, i < brake ? red : '#351e1b');
+      rect(455, 222 - i * 16.5, 27, 13.5, i < gas ? mint : '#153227');
     }
-    label('BRK', 166, 109, 18, red);
-    label('GAS', 548, 109, 18, mint);
-    label('ABS', 264, 90, 21, guard & 2 ? amber : meters);
-    label('TC', 455, 87, 21, guard & 1 ? amber : meters);
-    rect(207, 249, 62, 6, '#253139');
-    rect(207, 249, 0.62 * boost, 6, amber);
+    label('B', 44, 263, 28, red);
+    label('T', 468, 263, 28, mint);
+    rect(83, 66, 222, 7, '#22303a');
+    rect(83, 66, 2.22 * boost, 7, amber);
     this.feed.needsUpdate = true;
   }
   dispose() {
@@ -158,16 +148,46 @@ export class Cluster {
   }
 }
 
-// Two-link inverse kinematics. Keep the upper arm on the shoulder and
-// solve each elbow in a downward, slightly outward bending plane. The
-// garment is a small continuous surface so no gap opens at the wrists.
+// Elbow swivel about the line from shoulder to wrist. At high lock
+// one forearm crosses above the other. The angle depends on which
+// grip rises, so rewinding the steering produces exactly the same pose.
+const highArm = [
+  [0, 0.176],
+  [50, 0.33],
+  [70, 0.43],
+  [90, 0.755],
+  [110, 1.15],
+  [130, 1.635],
+  [150, 1.953],
+  [159, 2.085],
+];
+const lowArm = [
+  [0, 0.176],
+  [50, 0.315],
+  [80, 0.618],
+  [110, 0.73],
+  [130, 0.694],
+  [150, 0.938],
+  [159, 1.035],
+];
+function swivel(turn, sign) {
+  const samples = turn * sign > 0 ? highArm : lowArm;
+  const d = (Math.abs(turn) * 360) / TAU;
+  for (let j = 1; j < samples.length; j++) {
+    const [x, a] = samples[j];
+    if (x < d) continue;
+    const [y, b] = samples[j - 1];
+    return b + ((a - b) * (d - y)) / (x - y);
+  }
+  return samples[samples.length - 1][1];
+}
 const steps = 22,
   around = 24,
   stride = around + 1;
 const rings = steps + 1;
 const radii = [
-  0.076, 0.073, 0.077, 0.078, 0.064, 0.069, 0.062, 0.065, 0.063, 0.056, 0.058, 0.06, 0.051, 0.056, 0.057,
-  0.055, 0.06, 0.057, 0.053, 0.055, 0.051, 0.049, 0.043,
+  0.064, 0.066, 0.068, 0.065, 0.062, 0.06, 0.058, 0.059, 0.054, 0.055, 0.053, 0.056, 0.052, 0.052, 0.056,
+  0.054, 0.052, 0.053, 0.05, 0.051, 0.048, 0.047, 0.041,
 ];
 
 export class Sleeves {
@@ -206,15 +226,19 @@ export class Sleeves {
     const [start, end, axis, knee, mid, p, q, x, y, n, w] = this.v;
     for (let arm = 0; arm < 2; arm++) {
       const sign = arm * 2 - 1;
-      start.set(-0.327 + 0.139 * sign, 0.885, 0.326);
+      start.set(JIG.shoulder[0] * sign, JIG.shoulder[2], -JIG.shoulder[1]);
       const wrist = this.wrists[arm];
       end.copy(wrist.pivot).applyMatrix4(this.hands[arm].matrix);
       const d = Math.max(0.1, axis.subVectors(end, start).length());
       axis.normalize();
-      knee.set(sign * 0.42, -1, 0.15);
+      knee.set(0, -1, 0);
       knee.addScaledVector(axis, -axis.dot(knee)).normalize();
-      const upper = 0.313,
-        lower = 0.276;
+      const regrip = this.hands[arm].userData.pull || 0;
+      const theta = swivel(this.hands[arm].rotation.z, sign) * (1 - regrip) - regrip * 0.092;
+      q.crossVectors(knee, axis);
+      knee.multiplyScalar(Math.cos(theta)).addScaledVector(q, sign * Math.sin(theta));
+      const upper = 0.307,
+        lower = 0.247;
       const reach = (upper * upper - lower * lower + d * d) / (2 * d);
       const h = Math.sqrt(Math.max(0.0003, upper * upper - reach * reach));
       mid.copy(start).addScaledVector(axis, reach).addScaledVector(knee, h);
@@ -267,8 +291,8 @@ export class Sleeves {
   }
 }
 
-// A quick steering rack, around 486 degrees from stop to stop. The driver's
-// hands feed the rim through at high lock instead of crossing through the arms.
+// 7.7:1 quick rack. Both grips and three paddles always travel with
+// the yoke, including when the driver catches an oversteer slide.
 export function driver(model, c, reduced = false) {
   const { Steering, Hands, RightHand, Helmet, Kitten } = model.nodes;
   if (Kitten) {
@@ -276,48 +300,19 @@ export function driver(model, c, reduced = false) {
     Kitten.rotation.set(a?.pitch ?? 0, 0, a?.roll ?? 0);
     Kitten.position.copy(SWIVEL).negate().applyQuaternion(Kitten.quaternion).add(SWIVEL);
   }
-  const angle = -c.steer * 7.65;
-  Steering.rotation.z = angle;
-  const left = feed(Steering, Hands, angle, -1);
-  const right = feed(Steering, RightHand, angle, 1);
-  operate(model, c, left, right);
-  Helmet.rotation.y = clamp(-c.steer * 2.1, -0.5, 0.5);
-  Helmet.rotation.z = clamp(-c.rightG * 0.085, -0.132, 0.132);
-  Helmet.rotation.x = clamp(-c.forwardG * 0.078 - 0.025, -0.132, 0.096);
+  Steering.rotation.z = -c.steer * METRICS.steeringRatio;
+  RightHand.rotation.copy(Steering.rotation);
+  operate(model, c);
+  Helmet.rotation.y = clamp(-c.steer * 1.88, -0.237, 0.237);
+  Helmet.rotation.z = reduced ? 0 : clamp(-c.rightG * 0.072, -0.108, 0.108);
+  Helmet.rotation.x = reduced ? 0 : clamp(-c.forwardG * 0.061 - 0.017, -0.073, 0.069);
+  pull(model, reduced ? 1 : (c.pane?.phase ?? 1));
 }
 
 const A = V(),
   B = V(),
-  C = V(),
-  X = V(1, 0, 0),
   Y = V(0, 1, 0);
 const rotation = new T.Quaternion();
-const brakePivot = V(-0.05, 0.552, -0.089);
-
-// The inside hand starts the transfer. Windows never overlap, so one hand
-// stays planted through both feeds, also on the way back to centre. Angles
-// are measured on the wheel itself, which makes reverse playback continuous.
-function feed(hub, hand, angle, side) {
-  const a = Math.abs(angle);
-  const inner = side * angle < 0;
-  const t = inner ? smooth(0.762, 1.434, a) : smooth(1.468, 2.312, a);
-  const u = inner ? smooth(2.352, 3.212, a) : smooth(3.258, 4.136, a);
-  const slip = 4 * (t * (1 - t) + u * (1 - u));
-  const shift = Math.sign(angle) * (inner ? 2.029 * t + 1.71 * u : 2.368 * t + 1.774 * u);
-  const arc = (side < 0 ? Math.PI : 0) - shift;
-  // Exact centreline of the D-shaped suede ring in studio/grip.py. Turn the
-  // palm toward the local tangent as the heel of the wheel comes under it.
-  const x = Math.cos(arc),
-    y = Math.sin(arc);
-  const f = clamp((-0.102 - 0.171 * y) / 0.069, 0, 1);
-  const dy = 0.171 * (1 - (0.035 / 0.069) * 6 * f * (1 - f));
-  const bend = Math.atan2((0.17 - dy) * x * y, 0.17 * y * y + dy * x * x);
-  hand.rotation.set(hub.rotation.x, 0, angle - shift + (0.86 - 0.44 * slip) * bend);
-  A.set(0.17 * x, 0.171 * y + 0.035 * f * f * (3 - 2 * f), 0.01 * slip);
-  B.set((0.17 - 0.005 * slip) * side, 0, 0).applyQuaternion(hand.quaternion);
-  hand.position.copy(A).applyQuaternion(hub.quaternion).add(hub.position).sub(B);
-  return slip;
-}
 
 export function paddleStroke(e) {
   if (!e.shifting || !e.shiftDirection || e.gear < 0) return 0;
@@ -326,50 +321,28 @@ export function paddleStroke(e) {
   return e.shiftDirection * smooth(0, 0.24, t) * smooth(1, 0.59, t);
 }
 
-function paddle(hub, p, side, t) {
-  // Rotate about the small pin at the rear of the spoke, then apply
-  // the same axis tilt and steering angle as the parent assembly.
-  const q = rotation.setFromAxisAngle(Y, -side * t * 0.113);
-  A.set(0.055 * side, 0, -0.058);
+function paddle(hub, p, side, t, pin = JIG.paddle) {
+  // Rotate about the small pin at the back of the panel before
+  // applying the column's tilt and the current steering angle.
+  const q = rotation.setFromAxisAngle(Y, -side * t * 0.128);
+  A.set(pin[0] * side, pin[2], -pin[1]);
   B.copy(A).applyQuaternion(q);
   p.position.copy(A).sub(B).applyQuaternion(hub.quaternion).add(hub.position);
   p.quaternion.copy(hub.quaternion).multiply(q);
 }
 
-// Driver transfer to the hydraulic lever. Both gloves are authored
-// around the steering hub. Interpolate the point at the palm instead
-// of the model origin, so the hand clears the rim and seats on the grip.
-function operate(model, c, left, right) {
-  const { Steering, Hands, RightHand, Upshift, Downshift, Hydraulic } = model.nodes;
+function operate(model, c) {
+  const { Steering, Upshift, Downshift, Hydraulic } = model.nodes;
   const { panel, routeDot, grasp } = model.uniforms;
   const e = c.engine,
     shift = paddleStroke(e);
-  const reach = smooth(0, 1, c.movement?.reach ?? c.hand ?? 0);
   const lever = c.movement?.lever ?? c.hand ?? 0;
-  const open = 4 * reach * (1 - reach);
-  const up =
-    Math.max(0, shift) *
-    (1 - reach) *
-    smooth(0.72, 0.17, Math.abs(Steering.rotation.z - RightHand.rotation.z));
-  const down = Math.max(0, -shift) * smooth(0.72, 0.17, Math.abs(Steering.rotation.z - Hands.rotation.z));
+  const up = Math.max(0, shift),
+    down = Math.max(0, -shift);
   paddle(Steering, Upshift, 1, up);
   paddle(Steering, Downshift, -1, down);
-  grasp.value.set(Math.max(open, right * 0.59 * (1 - reach)), up, down, left * 0.59 * (1 - reach));
-  const h = Hydraulic.quaternion.setFromAxisAngle(X, lever * 0.197);
-  Hydraulic.position.copy(brakePivot).applyQuaternion(h).negate().add(brakePivot);
-  const q = RightHand.quaternion;
-  if (reach > 0) {
-    A.set(0.17, 0, 0);
-    B.copy(A).applyQuaternion(q).add(RightHand.position);
-    C.set(-0.05, 0.813, -0.121).applyQuaternion(h).add(Hydraulic.position);
-    B.lerp(C, reach);
-    B.z += open * (0.083 + 0.031 * Math.abs(RightHand.rotation.z));
-    B.y += open * 0.025;
-    B.x += open * 0.024;
-    rotation.setFromAxisAngle(Y, -0.508).premultiply(h);
-    q.slerp(rotation, reach);
-    RightHand.position.copy(B).sub(A.applyQuaternion(q));
-  }
+  paddle(Steering, Hydraulic, -1, lever, JIG.lever);
+  grasp.value.set(0, up, down, lever);
   const remaining = shiftPoint(e.gear) - e.rpm;
   const active = e.gear > 0 && e.gear < 6;
   panel.value.set(

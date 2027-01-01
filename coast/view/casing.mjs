@@ -1,5 +1,5 @@
 import { clamp } from '../core/math.mjs';
-import { FREE_RADIUS, ROLL_RADIUS } from '../core/tire.mjs';
+import { FRONT, REAR } from '../core/formula.mjs';
 
 // Offset the visible tread by a fraction of a centimetre longitudinally,
 // more laterally. These approximate casing stiffnesses affect appearance
@@ -13,11 +13,14 @@ export function loadPatch(planes, shifts, c, w, i) {
   const up = c.U.x * nx + c.U.y * ny + c.U.z * nz;
   // Same support construction as the unsprung mass integrator. Distances
   // are local to the hub, avoiding large world-coordinate dot products.
-  const height = ROLL_RADIUS * up + (w.hub.y - ROLL_RADIUS * c.U.y - a.h) * ny;
+  const spec = i < 2 ? FRONT : REAR;
+  const radius = w.radius ?? spec.roll;
+  const outer = w.freeRadius ?? spec.free;
+  const height = radius * up + (w.hub.y - radius * c.U.y - a.h) * ny;
   planes[n] = nx;
   planes[n + 1] = ny;
   planes[n + 2] = nz;
-  planes[n + 3] = clamp(height, FREE_RADIUS - 0.054, FREE_RADIUS + 0.2);
+  planes[n + 3] = clamp(height, outer - 0.054, outer + 0.2);
   const lateral = clamp(w.fy / 228000, -0.025, 0.025);
   const longitudinal = clamp(w.fx / 594000, -0.011, 0.011);
   const cos = Math.cos(w.steer),
@@ -27,7 +30,7 @@ export function loadPatch(planes, shifts, c, w, i) {
   shifts[n] = f * c.F.x + r * c.R.x;
   shifts[n + 1] = f * c.F.y + r * c.R.y;
   shifts[n + 2] = f * c.F.z + r * c.R.z;
-  shifts[n + 3] = clamp(FREE_RADIUS - height, 0, 0.034);
+  shifts[n + 3] = clamp(outer - height, 0, 0.034);
 }
 
 export const casing = /*glsl*/ `
@@ -46,7 +49,7 @@ int hubIndex(){
   vec2 f=wheels.zw;
   float fore=dot(f,d);
   float side=dot(vec2(-f.y,f.x),d);
-  if(abs(fore)<.98||abs(side)<.45||abs(fore)>1.62||abs(side)>1.1)return -1;
+  if(abs(fore)<.98||abs(side)<.45||abs(fore)>1.81||abs(side)>1.1)return -1;
   return (fore>0.?0:2)+(side>0.?1:0);
 }
 void casingAt(inout vec3 p,inout vec3 n){
@@ -55,15 +58,16 @@ void casingAt(inout vec3 p,inout vec3 n){
   if(wheel<0) return;
   hubState=vec3(padTrack[wheel],rotor[wheel],treadGrit[wheel]);
   float radius=length(position.yz);
-  if(radius<.231)return;
+  if(radius<.183)return;
+  float treadR=wheel<2?${FRONT.free}:${REAR.free};
   vec4 ground=patches[wheel];
   vec4 shift=flex[wheel];
   if(shift.w<=.00001)return;
   float gap=dot(p-modelMatrix[3].xyz,ground.xyz)+ground.w;
   if(gap>.206)return;
   vec3 axle=modelMatrix[0].xyz;
-  float softness=smoothstep(.231,.319,radius);
-  float wall=softness*(1.-smoothstep(.296,.337,radius));
+  float softness=smoothstep(.184,treadR-.016,radius);
+  float wall=softness*(1.-smoothstep(treadR-.038,treadR-.002,radius));
   float squash=1.-smoothstep(-.012,.203,gap);
   float shoulder=wall*shift.w*sign(position.x)*.83;
   vec3 push=(shift.xyz*softness+axle*shoulder)*squash;

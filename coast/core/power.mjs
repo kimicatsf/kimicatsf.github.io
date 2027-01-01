@@ -20,8 +20,8 @@ export function torqueAt(rpm) {
 }
 
 // At constant road speed, one gear higher trades multiplication for
-// a different point on the torque curve. Stop early enough to avoid
-// hitting the limiter in first, where the curves do not cross.
+// a different point on the torque curve. Reserve a short margin to
+// the limiter even if a future pair of ratios has no intersection.
 function best(gear) {
   if (gear <= 0 || gear >= 6) return MAX_RPM;
   const step = ratioFor(gear + 1) / ratioFor(gear);

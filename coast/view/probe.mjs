@@ -76,19 +76,6 @@ vec3 picture(vec2 uv) {
   return c*vec3(.812,.853,.879)+vec3(.009,.011,.015);
 }
 `;
-const displayVertex = /* glsl */ `
-varying vec2 t;
-void main(){t=uv;gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));}
-`;
-const displayFragment = /* glsl */ `
-${feed}
-varying vec2 t;
-void main(){
-  vec3 c=picture(vec2(1.-t.x,t.y));
-  float edge=smoothstep(.37,.5,max(abs(t.x-.5),abs(t.y-.5)));
-  gl_FragColor=vec4(c*(1.-edge*.21),1.);
-}
-`;
 const convexVertex = /* glsl */ `
 ${deform}
 varying vec3 incident;
@@ -130,19 +117,12 @@ export function imageDistance(radius, range) {
 
 class Feed {
   constructor(stage, model, surface) {
-    const side = Boolean(surface);
-    this.surface = surface ?? new T.Mesh(new T.PlaneGeometry(0.268, 0.06), model.paint);
+    this.surface = surface;
     this.stage = stage;
     this.model = model;
-    this.side = side;
-    const width = side ? 288 : 592,
-      height = 144;
-    const eye = (this.eye = new T.PerspectiveCamera(
-      side ? 27.8 : 19,
-      width / height,
-      side ? 0.486 : 0.27,
-      1300,
-    ));
+    const width = stage.quality === 'lite' ? 192 : 288,
+      height = width / 2;
+    const eye = (this.eye = new T.PerspectiveCamera(29.8, width / height, 0.42, 1300));
     for (const i of [1, 2, 3]) eye.layers.enable(i);
     this.target = new T.WebGLRenderTarget(width, height, {
       depthTexture: new T.DepthTexture(width, height, T.UnsignedIntType),
@@ -158,13 +138,13 @@ class Feed {
         spray: unit(null),
         hazy: unit(0),
       },
-      vertexShader: side ? convexVertex : displayVertex,
-      fragmentShader: side ? convexFragment : displayFragment,
+      vertexShader: convexVertex,
+      fragmentShader: convexFragment,
     });
     this.point = V();
     this.n = V();
     this.axis = V();
-    if (side) {
+    {
       // The crown is the centre of the radial chart, where uv.x=0.
       // This obtains the actual left and right aim from the baked car.
       const { uv, position, normal } = surface.geometry.attributes;
@@ -173,16 +153,13 @@ class Feed {
       if (i === uv.count) throw Error('Missing wing mirror pivot');
       this.origin = V().fromBufferAttribute(position, i);
       this.normal = V().fromBufferAttribute(normal, i).normalize();
-    } else {
-      this.surface.position.set(0.01, 1.192, -0.1026);
-      model.car.add(this.surface);
     }
     this.last = -100;
     this.activate(false);
   }
   activate(active) {
     const { surface } = this;
-    surface.visible = active || this.side;
+    this.active = active;
     // Layer 4 is visible only to the driver. External views keep a
     // physical silver surface in the ordinary reflection pass.
     surface.layers.set(active ? 4 : 2);
@@ -193,7 +170,7 @@ class Feed {
     const { stage, eye, model, axis, point } = this;
     const car = model.car.matrixWorld;
     eye.up.set(0, 1, 0).transformDirection(car);
-    if (this.side) {
+    {
       point.copy(this.origin).applyMatrix4(car);
       this.n.copy(this.normal).transformDirection(car);
       axis.subVectors(point, stage.camera.position);
@@ -201,13 +178,10 @@ class Feed {
       axis.normalize().reflect(this.n);
       eye.position.copy(point).addScaledVector(axis, -dist);
       eye.lookAt(point);
-    } else {
-      eye.position.set(0.01, 1.18, 1.68).applyMatrix4(car);
-      eye.lookAt(point.set(0.01, 1.101, 4.8).applyMatrix4(car));
     }
   }
   capture(frustum, interval) {
-    const { stage, model, surface, eye, target } = this;
+    const { stage, surface, eye, target } = this;
     surface.updateWorldMatrix(false, false);
     if (!frustum.intersectsObject(surface)) {
       this.last = -100;
@@ -216,15 +190,10 @@ class Feed {
     if (!stage.film.cut && stage.count - this.last < interval) return;
     this.last = stage.count;
     this.aim();
-    const c = model.car,
-      wasVisible = c.visible;
-    // The central roof camera sits within the rear bodywork. The
-    // exterior views include the player's own rear wheel arch.
-    if (!this.side) c.visible = false;
+    // Include the player's own sidepod and rear tyre at the inner edge.
     stage.uniforms.lightPass.value = 2;
     stage.renderer.setRenderTarget(target);
     stage.renderer.render(stage.scene, eye);
-    c.visible = wasVisible;
     stage.uniforms.lightPass.value = 0;
     const weather = stage.film.weather?.draw(eye, target, this.mist);
     const u = this.material.uniforms;
@@ -240,10 +209,6 @@ class Feed {
     this.mist.dispose();
     this.haze.dispose();
     this.material.dispose();
-    if (!this.side) {
-      this.surface.removeFromParent();
-      this.surface.geometry.dispose();
-    }
   }
 }
 
@@ -254,13 +219,10 @@ export class Mirror {
     this.stage = stage;
     this.frustum = new T.Frustum();
     this.matrix = new T.Matrix4();
-    this.main = new Feed(stage, model);
     this.feeds = [
-      this.main,
       new Feed(stage, model, model.nodes.LeftMirror),
       new Feed(stage, model, model.nodes.RightMirror),
     ];
-    this.surface = this.main.surface;
     stage.camera.layers.enable(4);
     probe.mirror = this;
   }
@@ -272,7 +234,7 @@ export class Mirror {
     }
   }
   get visible() {
-    return this.surface.visible;
+    return this.feeds[0].active;
   }
   capture() {
     const { stage, model } = this;

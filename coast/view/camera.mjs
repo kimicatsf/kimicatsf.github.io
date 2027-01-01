@@ -1,5 +1,6 @@
 import { V } from './stage.mjs';
 import { clamp, smooth, mix, turn } from '../core/math.mjs';
+import { JIG } from '../core/cell.mjs';
 import { METRICS } from '../core/rig.mjs';
 
 const { sin, cos, atan2, atan, abs, max, min, exp } = Math;
@@ -173,11 +174,11 @@ export class Lens {
     u.crossVectors(r, f).normalize();
     r.crossVectors(f, u);
     const portrait = smooth(1.42, 0.65, aspect);
-    const back = (low ? 6.19 : 7.06) + motion * (0.235 * push - 0.067 * speed) + 0.63 * portrait;
+    const back = (low ? 5.48 : 6.24) + motion * (0.235 * push - 0.067 * speed) + 0.19 * portrait;
     const lift =
-      (low ? 1.463 : 2.087) +
+      (low ? 1.41 : 1.938) +
       motion * (0.074 * speed + 0.041 * push + 0.021 * this.vertical) +
-      0.47 * portrait;
+      0.622 * portrait;
     pos
       .set(c.x, c.y, c.z)
       .addScaledVector(f, -back)
@@ -189,17 +190,17 @@ export class Lens {
     const pinch = this.contain(c, low ? 1.17 : 1.73);
     aim
       .set(c.x, c.y, c.z)
-      .addScaledVector(f, low ? 5.7 : 5.41)
-      .addScaledVector(u, low ? 0.187 : 0.193);
+      .addScaledVector(f, low ? 4.88 : 4.19)
+      .addScaledVector(u, low ? 0.195 : 0.23);
     aim.addScaledVector(r, glance + shock * 0.084 * sin(time * 67.1));
-    aim.y += 0.138 * shock * cos(time * 55.2) + -0.625 * portrait;
+    aim.y += 0.138 * shock * cos(time * 55.2) + -0.28 * portrait;
     if (pinch > 0) {
       // The boom can fold vertically while crossways against a barrier.
       // Keep an unambiguous image-up direction in that extreme case.
       u.addScaledVector(f, 1.42 * pinch).normalize();
       aim.lerp(c, 0.957 * pinch);
     }
-    const degrees = (low ? 43.2 : 42.5) + motion * (speed * 5.31 + push * 0.52) + 2.82 * portrait;
+    const degrees = (low ? 45.3 : 44.9) + motion * (speed * 5.31 + push * 0.52) + 2.82 * portrait;
     const roll =
       motion *
       (clamp(load, -1, 1) * (low ? 0.017 : 0.011) + 0.066 * shock * this.hitSide * sin(time * 41.53));
@@ -213,9 +214,9 @@ export class Lens {
     const m = camera.matrixWorldInverse.elements;
     let bound = 0;
     for (let i = 0; i < 8; i++) {
-      const l = i & 1 ? 2.08 : -2.16,
-        side = i & 2 ? 0.968 : -0.968,
-        h = i & 4 ? 0.752 : -0.51;
+      const l = i & 1 ? 2.75 : -2.13,
+        side = i & 2 ? 0.944 : -0.944,
+        h = i & 4 ? 0.814 : -0.406;
       const x = c.x + c.F.x * l + c.R.x * side + c.U.x * h;
       const y = c.y + c.F.y * l + c.R.y * side + c.U.y * h;
       const z = c.z + c.F.z * l + c.R.z * side + c.U.z * h;
@@ -253,26 +254,31 @@ export class Lens {
       const glance = abs(this.look);
       const shift = clamp(-0.031 * load * motion, -0.045, 0.045) + this.look * 0.016;
       pos
-        .addScaledVector(r, -0.327 + shift + 0.36 * stagger)
-        .addScaledVector(c.F, -0.37 - push * 0.039 * motion + 0.068 * glance)
-        .addScaledVector(c.U, 1.135 - 0.018 * vertical + stagger);
+        .addScaledVector(r, shift + 0.36 * stagger)
+        .addScaledVector(c.F, JIG.eyes[1] - push * 0.015 * motion + 0.048 * glance)
+        .addScaledVector(c.U, JIG.eyes[2] - 0.012 * vertical + stagger);
       aim
         .copy(pos)
         .addScaledVector(f, 1)
         .addScaledVector(r, corner * motion)
-        .addScaledVector(c.U, -0.137 + pitch * 0.363 - push * 0.009 * motion);
-      field = verticalFov(57.1 + speed * 1.33 * motion, aspect, 0.952, 75);
+        .addScaledVector(c.U, -0.169 + pitch * 0.363 - push * 0.009 * motion);
+      field = verticalFov(65.1 + speed * 1.33 * motion, aspect, 1.58, 96);
     } else {
       // From the rear grid slots the car ahead can mask the lower lamps
       // at splitter height. Ease down from a higher launch view.
-      const height = hood ? 1.011 : 0.467 + 0.57 * smooth(2.35, 0.26, time);
-      pos.addScaledVector(f, hood ? 0.933 : 2.12).addScaledVector(c.U, height + stagger);
+      const height = hood ? 1.121 : 0.325 + 0.68 * smooth(2.35, 0.26, time);
+      pos.addScaledVector(f, hood ? -0.029 : 2.649).addScaledVector(c.U, height + stagger);
       aim
         .copy(pos)
         .addScaledVector(f, 1)
         .addScaledVector(r, corner * 0.409 * motion)
-        .addScaledVector(c.U, (hood ? -0.094 : -0.034) + 0.527 * pitch);
-      field = verticalFov((hood ? 53.5 : 51.4) + speed * 4.06 * motion, aspect, 1.01, 79.4);
+        .addScaledVector(c.U, (hood ? -0.207 : -0.029) + 0.527 * pitch);
+      field = verticalFov(
+        (hood ? 65.8 : 51.4) + speed * 4.06 * motion,
+        aspect,
+        hood ? 1.43 : 1.01,
+        hood ? 89.3 : 79.4,
+      );
     }
     if (Math.abs(this.look) > 0.0001) {
       aim.sub(pos);
@@ -298,7 +304,7 @@ export class Lens {
     if (seat === 'driver' || seat === 'hood' || seat === 'bumper') this.inside(c, seat, time);
     else this.follow(c, seat === 'low', back, time);
     this.shot.cockpit = seat === 'driver';
-    this.shot.bonnet = seat === 'hood' || seat === 'bumper';
+    this.shot.forwardMount = seat === 'hood' || seat === 'bumper';
     this.shot.focus = 0;
     return this.shot;
   }

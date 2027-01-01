@@ -38,7 +38,8 @@ export class Review {
   get choices() {
     if (this.moment) return SEATS;
     const seats = this.focus === 0 ? SEATS : ['chase', 'low', 'bumper'];
-    return ['cinema', ...seats, ...Object.keys(onCar)];
+    const mounts = Object.keys(onCar).filter((k) => !this.focus || !onCar[k].playerOnly);
+    return ['cinema', ...seats, ...mounts];
   }
   get name() {
     return onCar[this.seat]?.name ?? CAMERA_NAMES[SEATS.indexOf(this.seat)] ?? 'Cinema';
@@ -131,7 +132,7 @@ export class Review {
     const basic = lens.drive(pack[this.focus], this.seat, time, dt, { reduced });
     return {
       ...basic,
-      bonnet: !this.focus && basic.bonnet,
+      forwardMount: !this.focus && basic.forwardMount,
       focus: this.focus,
       external: !!this.focus,
       hideGhost: this.hideGhost,

@@ -1,5 +1,5 @@
-// Light through the roof aperture and side windows. The dimensions
-// are from studio/glasshouse.py in body coordinates, after export.
+// Local light admitted past the cockpit rim and halo. All positions are
+// measured from the same ground datum as the exported tub and helmet.
 import * as T from '../vendor/engine.mjs';
 import { smooth, clamp } from '../core/math.mjs';
 
@@ -10,7 +10,7 @@ export function interiorUniforms() {
     toCabin: { value: new T.Matrix4() },
     incident: { value: rows() },
     lightTint: { value: rows() },
-    litWindows: { value: 0 },
+    litSources: { value: 0 },
   };
 }
 
@@ -37,15 +37,15 @@ function sample(data, k, dx, dy, dz, d, reach) {
 
 // Rank the lamps at the cabin once per car. Their distances exceed
 // the width of the driver by an order of magnitude. Across the cabin
-// most of the change comes from the shadow of the roof.
+// most of the change comes from the halo and the driver's own shadow.
 export function incidentAt(uniforms, modelMatrix) {
-  const { skyLight, toCabin, incident, lightTint, litWindows, lampBook } = uniforms;
-  litWindows.value = 0;
+  const { skyLight, toCabin, incident, lightTint, litSources, lampBook } = uniforms;
+  litSources.value = 0;
   if (!skyLight?.value.y || !lampBook?.value) return;
   const m = modelMatrix.elements;
-  const x = m[12] + m[4] * 1.1,
-    y = m[13] + m[5] * 1.1,
-    z = m[14] + m[6] * 1.1;
+  const x = m[12] + m[4] * 0.701 - m[8] * 0.413,
+    y = m[13] + m[5] * 0.701 - m[9] * 0.413,
+    z = m[14] + m[6] * 0.701 - m[10] * 0.413;
   const i = Math.floor((384 + x) / 8),
     j = Math.floor((384 + z) / 8);
   if (i < 0 || i >= 256 || j < 0 || j >= 256) return;
@@ -76,7 +76,7 @@ export function incidentAt(uniforms, modelMatrix) {
     const visibility = sample(data, k, dx, dy, dz, d, reach);
     const power = ((0.041 + 0.959 * visibility) * intensity * intensity * strength) / (0.664 + d2);
     if (power < 0.002) continue;
-    const count = litWindows.value;
+    const count = litSources.value;
     if (count === maxSources && tints[count - 1].w >= power) continue;
     let place = Math.min(count, maxSources - 1);
     while (place > 0 && power > tints[place - 1].w) {
@@ -84,7 +84,7 @@ export function incidentAt(uniforms, modelMatrix) {
       tints[place].copy(tints[place - 1]);
       place--;
     }
-    litWindows.value = Math.min(count + 1, maxSources);
+    litSources.value = Math.min(count + 1, maxSources);
     points[place].set(-dx / d, -dy / d, -dz / d, 1 / d);
     tints[place].set(
       (data[k + 8] * power) / 255,
@@ -100,25 +100,33 @@ export const aperture = /* glsl */ `
 #ifdef INNER
 uniform vec4 incident[${maxSources}];
 uniform vec4 lightTint[${maxSources}];
-uniform int litWindows;
+uniform int litSources;
 uniform mat4 toCabin;
 varying vec3 illuminated;
 float transmission(vec3 p,vec3 ray){
- float h=max(.061,ray.y);
- vec2 q=p.xz+ray.xz*(max(.0,1.322-p.y)/h);
- vec2 door=abs(q-vec2(0.,.356))-vec2(.589,.495);
- float through=smoothstep(-.084,.053,max(door.x,door.y));
- vec2 seat=p.xz+ray.xz*(max(.0,.877-p.y)/h);
- vec2 cut=abs(seat-vec2(0.,.434))-vec2(.756,1.267);
- float fromBelow=1.-smoothstep(-.045,.126,max(cut.x,cut.y));
- return .049+.83*through*fromBelow;
+ float h=max(.049,ray.y);
+ // A ray starting low on the lap must first clear the padding. Most
+ // street lamps are above the car, so use parallel projections here.
+ vec2 seat=p.xz+ray.xz*(max(.0,.604-p.y)/h);
+ vec2 edge=abs(seat-vec2(0.,-.348))-vec2(.231,.316);
+ float sill=smoothstep(-.04,.03,max(edge.x,edge.y));
+ float free=1.-sill*(1.-smoothstep(.562,.622,p.y));
+ vec2 q=p.xz+ray.xz*(max(.0,.911-p.y)/h);
+ // Obround section over the driver's head, narrower over the nose.
+ float band=abs(length((q-vec2(0.,-.287))*vec2(1.,.703))-.256);
+ float ring=(1.-smoothstep(.013,.061,band))*smoothstep(.03,.141,-q.y);
+ float bar=1.-smoothstep(.022,.067,length(q-vec2(0.,-.691)));
+ vec3 toHead=vec3(0.,.799,-.231)-p;
+ float skull=length(toHead-ray*max(0.,dot(toHead,ray)));
+ float helmet=smoothstep(.116,.166,skull);
+ return .035+.947*free*(1.-.885*max(ring,bar))*helmet;
 }
-vec3 glazedLight(vec3 wp,vec3 n){
+vec3 cockpitLight(vec3 wp,vec3 n){
  vec3 total=vec3(0.);
- if(litWindows==0)return total;
+ if(litSources==0)return total;
  vec3 p=(toCabin*vec4(wp,1.)).xyz;
  for(int i=0;i<${maxSources};i++){
-  if(i>=litWindows)break;
+  if(i>=litSources)break;
   vec3 ray=incident[i].xyz;
   float mask=transmission(p,mat3(toCabin)*ray);
   total+=lightTint[i].rgb*(.036+mask*max(0.,dot(n,ray)));

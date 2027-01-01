@@ -1,17 +1,15 @@
-import { approach, smooth } from './math.mjs';
+import { approach } from './math.mjs';
 
-// Hydraulic force responds to the controls immediately. Visually, wait until
-// the moving glove reaches the handle. Preserve even a one-tick tap during
-// the transfer, then let the valve spring return the handle under the palm.
+// A third paddle under the left ring and little fingers. Brake pressure
+// responds on the same tick. Keep a very short pulse visible even if
+// the screen presents only once every four physics updates.
 export function resting() {
-  return { reach: 0, since: 2, lever: 0, peak: 0 };
+  return { lever: 0, peak: 0, hold: 0 };
 }
 export function reachFor(s, car, dt) {
-  if (car.hand > 0.002) s.since = 0;
-  else s.since += dt;
-  const pulling = s.since < 0.111;
-  s.reach = approach(s.reach, pulling ? 1 : 0, dt * (pulling ? 12.5 : 5.463));
-  s.peak = s.reach < 1 ? Math.max(car.hand, s.peak) : approach(s.peak, 0, 12 * dt);
-  const target = smooth(0.61, 0.952, s.reach) * Math.max(car.hand, s.peak);
-  s.lever = approach(s.lever, target, 19 * dt);
+  if (car.hand > s.peak) {
+    s.peak = car.hand;
+    s.hold = 0.036;
+  } else if ((s.hold = Math.max(0, s.hold - dt)) === 0) s.peak = car.hand;
+  s.lever = approach(s.lever, s.peak, (s.peak >= s.lever ? 41 : 17) * dt);
 }

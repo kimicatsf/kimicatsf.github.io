@@ -1,6 +1,6 @@
 // This is an intermediate rewrite of studio/export.py's uncompressed
 // buffers. gltfpack then remaps the indices and drops unused vertices.
-// Keep the two mirror centres, curvature, wiper, ceramic face, glass and
+// Keep the two mirror centres, curvature, halo, ceramic face, glass and
 // paddle travel identical across hardware. Lock the die-cut artwork.
 import { MeshoptSimplifier as reducer } from 'meshoptimizer';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ export async function tailor(input, output) {
     const v = doc.bufferViews[accessor.bufferView];
     return new Type(source.buffer, base + v.byteOffset, v.byteLength / 4);
   };
-  const fixed = new Set([12, 13, 15, 27, 40, 41, 42, 43, 50, 51, 52, 53, 54]);
+  const fixed = new Set([12, 13, 15, 27, 40, 41, 42, 43, 46, 52, 53, 54]);
   for (const { name, primitives } of doc.meshes) {
     if (
       [
@@ -28,7 +28,7 @@ export async function tailor(input, output) {
         'LeftMirror',
         'RightMirror',
         'Glass',
-        'Wiper',
+        'Pillar',
         'Upshift',
         'Downshift',
       ].includes(name)
@@ -44,22 +44,23 @@ export async function tailor(input, output) {
     for (let j = 0; j < locks.length; j++) {
       const y = pos[3 * j + 1],
         z = pos[3 * j + 2];
-      const panel = name === 'Cabin' && y > 0.74 && y < 1.06 && z < -0.145 && z > -0.63;
-      const openings = name === 'Body' && z > -0.975 && z < 0.893 && y > 0.774;
+      const panel = name === 'Cabin' && y > 0.565 && z < -0.467 && z > -0.63;
+      const openings = name === 'Body' && z > -0.735 && z < 0.024 && y > 0.534;
       if (panel || openings || fixed.has(Math.round(surface[2 * j] * 63))) locks[j] = 1;
       for (let k = 0; k < 3; k++) fields[j * 4 + k] = norm[j * 3 + k];
       fields[j * 4 + 3] = surface[2 * j + 1];
     }
-    const fraction = name === 'Body' ? 0.246 : name === 'Wheel' ? 0.268 : 0.32;
+    const roller = name === 'Wheel' || name === 'Drive';
+    const fraction = name === 'Body' ? 0.196 : roller ? 0.256 : 0.262;
     const error =
       name === 'Body'
         ? 0.0045
         : name === 'Cabin'
           ? 0.0025
-          : name === 'Wheel'
+          : roller
             ? 0.005
             : ['Hands', 'RightHand'].includes(name)
-              ? 0.00093
+              ? 0.0016
               : 0.0031;
     const [dst] = reducer.simplifyWithAttributes(
       src,

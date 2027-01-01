@@ -1,6 +1,6 @@
-// Five sets of cut vinyl for both sides of No. 77. Coordinates in mm.
-// x = 2200 + Z, y = 1280 - height above the road. The door lettering
-// occupies x 1805…2783 and y 573…940. Nothing is mirrored except art.
+// Five wraps fitted to the unrolled sidepod chart in studio/pods.py.
+// The letterbox over the intercooler spans x=1510…2990, y=544…952.
+// Left and right shapes reverse, but the wordmark stays readable.
 import { render, rect, group, cheek } from './vector.mjs';
 import { FINISHES } from '../../coast/core/club.mjs';
 import { randomStream } from '../../coast/core/math.mjs';
@@ -117,7 +117,7 @@ function fetch([body, trim, milk, red]) {
   const arc = 'M-40 812 C 512 844 988 745 1573 567 C 2106 407 2808 623 3410 359 S3913 406 4440 278';
   a += band(arc, blush, 163, -105) + band(arc, red, 44, -66) + band(arc, milk, 27, -116);
   a += low(arc, trim) + band(arc, trim, 15) + band(arc, milk, 9, -14);
-  // A ball against the rear wheel. Two sweeping seams and a pair of
+  // A ball skipping along the rear shoulder. Sweeping seams and four
   // afterimages make the same descending arc as the sill trim.
   const vanes = 'M-40 978 C 764 1002 1510 980 2327 976 S 3091 975 3290 703 C3687 167 4057 867 4440 547';
   a += low(vanes, red) + band(vanes, milk, 13, -14);
@@ -134,8 +134,8 @@ function fetch([body, trim, milk, red]) {
   };
   a += stroke('M2644 500Q2894 239 3022 466Q3423 107 3558 777', milk, 6);
   for (let i = 0; i < 4; i++)
-    a += ball(2878 + 129 * i, 594 - 39 * Math.sin(i / 1.16) - 61 * i, 37 + 22 * i, -45 + 27 * i);
-  a += ball(3594, 746, 397, 57);
+    a += ball(3056 + 102 * i, 542 - 42 * Math.sin(i / 1.16) - 47 * i, 30 + 17 * i, -45 + 27 * i);
+  a += ball(3601, 686, 253, 51);
   a += stroke('M2797 956 C 3007 923 3027 499 3449 363 C3801 248 3988 523 4130 779', coral, 26);
   a += stroke('M2797 984 C 3043 931 3046 535 3456 397 C3782 287 3951 520 4108 768', milk, 9);
   return a;
@@ -149,7 +149,7 @@ function gate([body, trim, cream, honey]) {
   const cable = 'M-40 488 Q 776 449 1376 219 Q 2307 612 3210 219 Q3720 407 4440 448';
   const deck = 'M-40 514 Q2261 556 4440 514';
   a += fill('M0 24H4400V432 C3923 407 3645 293 3240 157 L2121 267 L0 398Z', orange);
-  // Strips of reflected light break upward as the steel crosses the glass.
+  // Short glints of gold mark the far cable at sunset.
   a += many(4, (i) => band(cable, i % 2 ? cream : light, [9, 4, 18, 6][i], -86 + i * 20));
   const y = (x) =>
     x < 1376
@@ -162,33 +162,37 @@ function gate([body, trim, cream, honey]) {
     a += rect(x, start, 5, 558 - start, light);
   }
   a += band(cable, beam, 18) + band(cable, honey, 10, -3);
+
+  a += low(deck, trim) + band(deck, cream, 15) + band(deck, beam, 22, 19) + band(deck, honey, 7, 35);
+  // The far headlands and the receding pile caps sit clear of the
+  // lettering. Each set of orange trails is reflected by the bay.
+  a += fill('M0 517 Q346 672 619 589 L705 608 L761 586 L915 685 L1161 697 L0 746Z', beam);
+  a += fill('M4400 537 L4225 572 L4061 626 L3821 595 L3706 641 L3579 695 L3284 706 L4400 741Z', beam);
   for (const x of [1376, 3210]) {
-    let tower = rect(-63, 214, 126, 372, beam);
-    for (let y of [258, 314, 380, 447, 515]) {
-      tower += rect(-37, y, 74, 29, body) + rect(-37, y, 74, 6, cream);
-      tower += rect(-69, y - 18, 138, 8, honey);
+    let tower = rect(-72, 196, 144, 499, beam);
+    for (let y of [253, 304, 359, 419, 484, 570, 639]) {
+      tower += rect(-42, y, 84, 30, y > 560 ? trim : body) + rect(-42, y, 84, 5, cream);
+      tower += rect(-75, y - 15, 150, 7, honey);
     }
     for (const s of [-1, 1]) {
-      tower += rect(s * 57 - 12, 189, 24, 422, trim);
-      tower += rect(s * 57 - 3, 193, 7, 412, honey);
-      tower += rect(s * 57 - 5, 147, 10, 52, cream);
+      tower += rect(s * 68 - 12, 178, 24, 526, trim);
+      tower += rect(s * 68 - 3, 178, 9, 511, honey);
+      tower += rect(s * 68 - 5, 139, 10, 46, cream);
     }
-    a += group(x, 0, tower, 'scale(.58 1)');
+    tower += rect(-119, 683, 238, 33, body) + rect(-114, 683, 218, 6, cream);
+    a += group(x, 0, tower, 'scale(.85 1)');
+    a += many(7, (i) =>
+      rect(x - 109 + 31 * Math.sin(i * 6.7), 734 + i * 22, 202 - i * 20, 14 - i, i % 2 ? orange : honey, 6),
+    );
   }
-  a += low(deck, trim) + band(deck, cream, 16) + band(deck, beam, 15, 22) + band(deck, honey, 6, 37);
-  a += many(29, (i) => fill(`M${i * 150 - 46} 1001l67 -41 67 41Z`, beam));
+  a += fill('M3434 841 L3812 831 L3672 876 L3498 875Z', cream);
+  a += fill('M3614 811 L3796 803 Q3700 770 3602 620Z', body);
+  a += fill('M3587 813 L3447 816 Q3500 761 3587 659Z', honey);
+  a += stroke('M3596 591V830', cream, 8);
+  a += stroke('M3281 907L3518 901 M3561 908L3892 894 M3511 931L3764 927', orange, 9);
+  a += stroke('M678 791 Q861 748 1139 770 M868 832L1049 821 M1016 850L1262 863 M3972 796L4431 808', beam, 10);
   a += low('M-40 996 Q2256 1047 4440 989', orange);
   a += stroke('M-40 984 Q2147 1035 4440 977', honey, 11);
-  for (const x of [996, 3571]) {
-    a += dot(x, 962, 464, orange) + dot(x, 962, 443, honey) + dot(x, 962, 425, body);
-    a += stroke(`M${x - 411} 948A411 411 0 0 1 ${x + 411} 948`, cream, 11);
-    for (let k = 0; k < 14; k++) {
-      const phi = ((k + 0.5) * Math.PI) / 14;
-      const dx = -Math.cos(phi),
-        dy = -Math.sin(phi);
-      a += stroke(`M${x + 362 * dx} ${962 + 362 * dy} l${36 * dx} ${36 * dy}`, light, 7);
-    }
-  }
   return a;
 }
 
@@ -251,7 +255,7 @@ function midnight([body, ink, jade, rose]) {
   clock += fill('M-58 284V218 L0 148L58 218V284Z', ink) + stroke('M0 154V111', rose, 7);
   clock += many(3, (i) => rect(-38 + 32 * i, 223, 16, 36, gold, 7));
   clock += dot(0, 364, 54, rose) + dot(0, 364, 46, ink) + stroke('M-17 390L0 364L26 333', jade, 8);
-  a += group(3090, 0, clock, 'scale(.52 1)');
+  a += group(3090, 0, clock, 'scale(.79 1)');
   let wheel = dot(0, 0, 142, ink);
   for (let j = 0; j < 36; j++)
     wheel += group(
@@ -261,7 +265,7 @@ function midnight([body, ink, jade, rose]) {
       `rotate(${j * 10})`,
     );
   wheel += stroke('M-53 136L0 -4L51 136', sea, 10) + dot(0, 0, 15, rose);
-  a += group(3574, 449, wheel, 'scale(.56 1)');
+  a += group(3574, 449, wheel, 'scale(.8 1)');
   const waves = 'M-42 562 Q705 628 1196 568 T2261 545 T3309 568 T4440 537';
   a += band(waves, jade, 10);
   const roof = 'M-42 1052 Q853 387 1549 503 T2839 472 Q3698 328 4440 433';
@@ -269,10 +273,27 @@ function midnight([body, ink, jade, rose]) {
   a += fill('M1555 561 H2827 L2998 881 H1727Z', ink);
   const base = 'M-42 846 L857 893 Q1661 1011 2157 992 C2828 968 3294 915 3604 839 S4113 691 4440 692';
   a += low(base, bay) + band(base, rose, 23) + band(base, jade, 12, -22) + band(base, ink, 12, 35);
-  for (const x of [995, 3571]) {
-    a += stroke(`M${x - 368} 931 A368 368 0 0 1 ${x + 368} 931`, jade, 8);
-    a += stroke(`M${x - 387} 931 A387 387 0 0 1 ${x + 387} 931`, rose, 18);
+
+  // Long, broken reflections from the Ferry Building and the piers.
+  for (const x of [306, 603, 982, 1087, 1238, 3045, 3107, 3240, 3462, 3637, 3725, 3947, 4027, 4315]) {
+    const tint = [bay, hill, rose, jade, gold][Math.floor(5 * rng())];
+    let y = 610;
+    for (let i = 0; i < 7; i++) {
+      const w = 9 + rng() * 75;
+      const j = x + rng() * 48 - 24;
+      a += rect(j - w / 2, y, w, 5 + rng() * 6, tint, 4);
+      y += 12 + 30 * rng();
+    }
   }
+  a += group(
+    1024,
+    782,
+    stroke('M-147 6 Q-34 -3 87 -73 L106 -71 L139 -6Z', fog, 6) +
+      fill('M-132 0 L-111 -63 L-67 -71 L-45 -45 H67L93 -77 L114 -77 L131 -6Z', jade) +
+      rect(-112, -40, 217, 15, ink, 5) +
+      stroke('M53 -67L74 -91 L98 -91', rose, 7) +
+      fill('M-116 25 L-52 47 L121 40 L154 14Z', bay),
+  );
   return a;
 }
 

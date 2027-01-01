@@ -1,9 +1,10 @@
+import { JIG } from './cell.mjs';
 import { boundary } from './boundary.mjs';
 import { clamp, hypot, sat, smooth } from './math.mjs';
 
 // An irrecoverable impression is stored in the rest coordinates of
 // the panel, never projected onto the car from a fixed world position.
-// Cosmetic only. The cage and crash rails retain their collision hull.
+// Cosmetic only. The crash structures retain their collision hull.
 export const CAPACITY = 8;
 const { abs, max, min, sign } = Math;
 const value = (d) => d.depth * 12 + d.ink * (0.22 + d.radius + abs(d.drag) * 0.48);
@@ -18,14 +19,17 @@ export function markContact(c, dt) {
   const speed = Math.sqrt(hit * deltaV);
   const force = max(0, speed * brace - 0.92);
   const load = sat(force / (5.4 + 0.76 * force));
-  const height =
-    (style && style.rails ? (style.rails === 1 ? 0.639 : 0.582) : 0.541) + clamp(p.clearance, -0.213, 0.165);
+  // The contact plane describes the horizontal extent of the
+  // collision. Assign its vertical centre on the struck component.
+  const front = p.z < -2.01,
+    rear = p.z > 1.755;
+  const tyre = !front && !rear && Math.abs(p.x) > 0.817;
+  const patchHeight = front ? JIG.headlamp[2] : rear ? 0.718 : tyre ? 0.317 : 0.391;
+  const height = patchHeight + clamp(p.clearance, -0.12, 0.129);
   const broad = min(p.span, 1.66);
-  // A fender folds more easily than a reinforced door post. Limit
-  // displacement close to the wheel arch to keep the tire exposed.
   const side = abs(p.nx);
-  const depth = load * (0.173 - 0.092 * side);
-  const radius = 0.134 + 0.431 * load + 0.9 * broad;
+  const depth = load * (front ? 0.137 - 0.08 * side : rear ? 0.096 - 0.029 * side : tyre ? 0.034 : 0.059);
+  const radius = 0.128 + 0.415 * load + (front ? 1.47 : 0.95) * broad;
   const slide = abs(c.slide);
   const ink = sat((speed - 0.29) * 0.137 + smooth(1.7, 26, slide) * smooth(0.2, 2.3, hit) * 0.71);
   const drag = -sign(c.slide) * min(1.36, slide * (0.013 + 0.025 * load));

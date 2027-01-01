@@ -1,6 +1,6 @@
 import { ink } from './lettering.mjs';
 import { FIELD } from '../../coast/core/field.mjs';
-import { render, word, rect, group, title, cheek, face, seven } from './vector.mjs';
+import { render, word, rect, group, title, cheek, face, seven, paw } from './vector.mjs';
 
 const gold = '#FEC357',
   dark = '#231B18',
@@ -183,6 +183,7 @@ artwork += group(538, 710, ink(259, 107, 39, 'SAN FRANCISCO', milk, 508, 782, fa
 artwork += group(1071, 710, cheek(264, 169, milk));
 artwork += group(1344, 710, cheek(264, 169, sable));
 artwork += group(1620, 710, face(310, 174));
+artwork += group(1940, 755, paw(98, 68));
 artwork += group(
   8,
   899,
@@ -192,5 +193,5 @@ artwork += group(
     title(650, 79, 63, milk, 'SAN FRANCISCO', 'letter-spacing="9.6"'),
 );
 artwork += group(1042, 906, title(323, 86, 91, milk, 'COAST CUP', 'letter-spacing="11"'));
-artwork += group(1716, 906, title(158, 72, 61, milk, 'R • 18', 'letter-spacing="7"'));
+artwork += group(1716, 906, title(158, 72, 61, milk, 'R • 14', 'letter-spacing="7"'));
 render(2048, 1024, artwork, 'pit');

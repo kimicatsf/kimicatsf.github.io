@@ -157,7 +157,11 @@ await visit(
     });
     assert.equal(lap.mode, 'sport');
     assert.ok(lap.maxError < 1e-12);
-    assert.ok(lap.time > 80 && lap.time < 135 && lap.analog > 10000 && lap.braking > 470);
+    // Club pace over the 4.277 km mixed-surface course.
+    assert.ok(
+      lap.time > 142 && lap.time < 159 && lap.analog > 17500 && lap.braking > 1290,
+      JSON.stringify(lap),
+    );
     assert.equal(lap.impacts, 0);
     console.log('Two devices, paddles, disconnect and full lap', lap);
     await state('results');

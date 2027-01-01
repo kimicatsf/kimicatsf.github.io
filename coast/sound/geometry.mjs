@@ -86,7 +86,7 @@ export class Microphone {
       cam = view.camera;
     const external = !!view.external && !!cam;
     // Hear the other drivers from the cockpit even in chase. A change
-    // between chase and bonnet must not pitch bend the whole field.
+    // between chase and nose must not pitch bend the whole field.
     const p = external ? cam.position : c;
     const tick = view.tick ?? race.ticks;
     const seconds = (tick - this.tick) / RATE;

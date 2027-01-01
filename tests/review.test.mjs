@@ -79,3 +79,17 @@ test('camera changes respect the actual grid, including wraparound from car 77',
   assert.equal(m.subject.name, 'Sunny');
   assert.ok(m.session.cut);
 });
+
+test('close-ups use the full helmet and live instrument panel on the player car', () => {
+  const m = new Review(run, { seat: 'helmet', recent: true });
+  assert.equal(m.name, 'Helmet');
+  for (const key of ['upright', 'shoulder', 'helmet']) assert.ok(m.choices.includes(key));
+  m.select('follow', 1);
+  assert.equal(m.seat, 'chase');
+  assert.ok(!m.choices.includes('helmet') && !m.choices.includes('shoulder'));
+  assert.ok(m.choices.includes('upright'));
+  m.select('follow', -1);
+  m.seat = 'shoulder';
+  m.select('follow', -1);
+  assert.equal(m.seat, 'chase');
+});

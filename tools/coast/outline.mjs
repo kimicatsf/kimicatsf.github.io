@@ -5,7 +5,7 @@ import { GLTFLoader, MeshoptDecoder, Vector3, Scene } from '../../coast/vendor/e
 import { makeModel } from '../../coast/view/paint.mjs';
 import { METRICS } from '../../coast/core/rig.mjs';
 
-const bytes = readFileSync(new URL('../../coast/media/coupe.glb', import.meta.url));
+const bytes = readFileSync(new URL('../../coast/media/formula.glb', import.meta.url));
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const { scene } = await loader.parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),

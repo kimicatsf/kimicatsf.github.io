@@ -25,7 +25,7 @@ export function compose(lens, field, x = 0.5, y = 0.5, roll = 0, clip = 0.071) {
 }
 
 // Vertical angle needed for a subject of known width. An additional
-// vertical bound protects the roof and tires on ultrawide displays.
+// vertical bound protects the air intake and tires on ultrawide displays.
 export function frameWidth(aspect, span, distance, fraction, height = 0) {
   return deg * atan((0.5 * max(height, span / (aspect * fraction))) / distance);
 }
@@ -59,13 +59,13 @@ export function beauty(
   const along = cos(angle),
     side = sin(angle);
   mounted(lens.pos, c, reach * along, reach * side, high);
-  mounted(lens.aim, c, 0.055, 0, 0.183);
+  mounted(lens.aim, c, 0.28, 0, 0.129);
   lens.u.copy(c.U);
   const { aspect } = lens.stage.camera;
-  const span = max(2.863, 4.34 * abs(side) + 1.525 * abs(along));
+  const span = max(2.863, 4.79 * abs(side) + 1.86 * abs(along));
   let ax = x,
     ay = y;
-  let field = frameWidth(aspect, span, reach, ratio, 1.628 / height);
+  let field = frameWidth(aspect, span, reach, ratio, 1.224 / height);
   // Successive perspective fits. The arm moves freely without changing
   // length to fit the frame or crossing through the scenery.
   for (let i = 0; i < 4; i++) {

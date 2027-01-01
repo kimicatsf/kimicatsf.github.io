@@ -126,7 +126,7 @@ void main(){
  float reach=0.;
  ivec2 end=textureSize(tiles,0)-1;
  // Dilation uses distance to the nearest texel in each tile, so a
- // large blurred bonnet does not set the cost for a whole picture.
+ // large blurred nose does not set the cost for a whole picture.
  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
    ivec2 k=clamp(base+ivec2(i,j),ivec2(0),end);
    vec2 v=max(abs(vec2(p-4*k)-1.5)-1.5,vec2(0.));

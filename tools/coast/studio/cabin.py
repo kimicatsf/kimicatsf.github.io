@@ -1,126 +1,190 @@
-"""Untrimmed race interior and a gravel-spec safety cell."""
-from shape import *
-from finish import *
-from controls import hydraulic, instruments, plaque
-from glasshouse import screen,window,liner
+"""A fitted single-seat tub. Keel, knee roll, head restraint and suit."""
 
-DRIVER=-.327
+from jig import *
+from controls import print_layer, CHART
+from graphics import print_on, PLATE
 
 
-def bucket():
-    x=.327
-    guide=[(.406,.185,-.399),(.454,.211,-.472),(.534,.207,-.493),(.648,.175,-.521),
-           (.776,.184,-.555),(.879,.201,-.583),(.944,.211,-.61),(1.015,.165,-.62),
-           (1.063,.167,-.632),(1.17,.165,-.643),(1.211,.123,-.651)]
-    def seat(u,i):
-        z,r,y=guide[i]
-        return V((x+u*r,y+(.052+.076*smooth(.583,.927,z))*u**4,z))
-    surface('Seat',CLOTH,seat,seq(18,-1,1),list(range(len(guide))),face=-Y,shade=.62)
-    surface('Shell',CARBON,lambda u,i:seat(u,i)-Y*.031,seq(14,-1,1),
-            list(range(len(guide))),face=Y,shade=.63)
-    for sign in (-1,1):
-        tube('Padded bolster',PAD,curve([seat(sign,j) for j in range(len(guide))],3),.031,8)
-        tube('Seat piping',HARNESS,curve([seat(sign,j)+V((-.018*sign,.021,0)) for j in range(len(guide))],3),.005,6)
-    block('Head rest',CLOTH,(x,-.584,1.102),(.275,.115,.217),.056,2)
-    block('Base pad',CLOTH,(x,-.187,.452),(.398,.52,.114),.052,2)
-    for sign in (-1,1):
-        block('Wing pad',PAD,(x+sign*.177,-.482,1.097),(.052,.212,.144),.021,2)
-        block('Shoulder eyelet',BUCKLE,(x+sign*.093,-.576,.94),(.092,.078,.052),.017)
-        block('Eyelet',SEAL,(x+sign*.093,-.572,.94),(.074,.082,.028),.009)
-        strap=[V((x+sign*.108,-1.103,.881)),V((x+sign*.091,-.597,.94)),V((x+sign*.093,-.532,.934))]
-        surface('Harness straps',HARNESS,lambda i,j:strap[i]+(.06*j-.03)*X,[0,1,2],1,face=Z)
-    for sign in (-1,1):
-        tube('Lap harness',HARNESS,[V((x+sign*.226,-.347,.407)),V((x+sign*.153,-.177,.534))],.018,8)
+def seat():
+    # Layered bead insert with anti-chafe edging and room for the knees.
+    block("Seat insert", PAD, (0, 0.283, 0.223), (0.443, 0.448, 0.1), 0.048, 3)
+    block("Foam", PAD, (0, 0.105, 0.399), (0.461, 0.101, 0.475), 0.046, 3, Quaternion(X, 0.392))
+    block("Shoulder roll", SUEDE, (0, 0.035, 0.598), (0.43, 0.121, 0.138), 0.051, 3)
+    # The cockpit wall reaches the curved elbow shield.
+    for s in (-1, 1):
+        block("Liner", FLOCK, (s * 0.238, 0.332, 0.347), (0.052, 0.618, 0.212), 0.023, 2)
+        block(
+            "Heel rest", PAD, (s * 0.102, 0.604, 0.296), (0.143, 0.264, 0.063), 0.031, 2, Quaternion(X, 0.248)
+        )
+        p = [
+            (s * 0.215, 0.608, 0.374),
+            (s * 0.217, 0.567, 0.343),
+            (s * 0.212, 0.357, 0.289),
+            (s * 0.195, 0.226, 0.307),
+            (s * 0.196, 0.16, 0.366),
+            (s * 0.212, 0.078, 0.522),
+        ]
+        run("Insert edge", FLOCK, p, 0.021, 10)
+        run("Seat seam", PIPING, [(x - s * 0.017, y, z + 0.009) for x, y, z in p], 0.0018, 5)
+    block("Forward bulkhead", FLOCK, (0, 0.674, 0.411), (0.451, 0.087, 0.33), 0.044, 3)
+    block("Column boot", SEAL, (0, 0.681, 0.558), (0.086, 0.081, 0.096), 0.028, 3)
+    end = HUB + Quaternion(X, jig.tilt) @ (Y * 0.162)
+    cylinder("Column", TI, HUB + Quaternion(X, jig.tilt) @ (Y * 0.049), end, 0.018, 18)
+    for i in range(4):
+        p = mix(HUB, end, 0.509 + 0.081 * i)
+        cylinder("Isolator", BLACK, p, p + Y * 0.009, 0.027, 16, 0.0009)
+    for s in (-1, 1):
+        run(
+            "Loom",
+            SEAL,
+            [
+                (s * 0.018, 0.671, 0.579),
+                (s * 0.056, 0.686, 0.529),
+                (s * 0.145, 0.662, 0.521),
+                (s * 0.207, 0.645, 0.476),
+            ],
+            0.008,
+        )
+    # The passenger is only a few cm tall. The rubber mounting plate
+    # straddles the right elbow pad without sticking into the glass.
+    p = V(jig.charm)
+    cylinder("Mount", FLOCK, p - Z * 0.042, p - Z * 0.004, 0.03, 26, 0.002)
+    # A tracker tucked under the mirror. The green position light
+    # is registered to the same plot as the driver's route book.
+    panel = Quaternion(Z, 0.647) @ Quaternion(X, -0.456)
+    origin = V((-0.24, 0.589, 0.628))
+    block("Tracking unit", CARBON, origin, (0.099, 0.014, 0.046), 0.005, 2, panel)
+    block("Bezel", SEAL, origin - panel @ Y * 0.006, (0.095, 0.004, 0.041), 0.0019, 2, panel)
+
+    def face(u, v):
+        return origin + panel @ V((0.091 * (u - 0.5), -0.00861, 0.0376 * (0.5 - v)))
+
+    print_layer("Track map", CHART, face, panel @ (-Y), material=NAV)
+    block("Tracker foot", SEAL, (-0.241, 0.589, 0.562), (0.074, 0.043, 0.031), 0.009, 2)
+    cylinder("Strut", TI, (-0.24, 0.597, 0.571), origin, 0.007, 10)
+    plate = V((-0.244, 0.512, 0.555))
+    block("Commemorative badge", BRONZE, plate, (0.056, 0.116, 0.011), 0.004, 2)
+    block("Badge inlay", SEAL, plate + Z * 0.005, (0.053, 0.111, 0.003), 0.001)
+    print_on(
+        "California",
+        PLATE,
+        lambda u, v: plate + V((0.023 - 0.046 * v, 0.045 - 0.09 * u, 0.0067)),
+        1,
+        1,
+        Z,
+        ENTRY,
+    )
+    for k in (-1, 1):
+        button("Badge screw", plate + V((0, 0.05 * k, 0.006)), Z, 0.0021)
 
 
-def cage_side():
-    main=curve([(.633,-.6,.364),(.638,-.591,.868),(.617,-.584,1.076),
-                (.548,-.57,1.235),(.455,-.568,1.28),(.31,-.567,1.296)],4)
-    tube('Main hoop',MINT,main,.024,9)
-    for i in range(2):
-        p=main[9+i*4]
-        cylinder('Wrap',BLACK,p,p+(main[12+i*4]-p),.027,10)
-    a=curve([(.649,.64,.38),(.657,.588,.836),(.632,.47,.973),(.516,.066,1.247),
-             (.478,-.091,1.267),(.493,-.524,1.264),(.511,-.641,1.24),(.557,-1.291,.827)],5)
-    tube('A pillar tube',MINT,a,.021,9)
-    tube('A pillar padding',PAD,a[10:23],.027,10)
-    tube('Door brace',CARBON,[(.63,-.57,.46),(.62,.548,.754)],.024)
-    tube('Door brace',MINT,[(.633,-.566,.759),(.656,.557,.501)],.021)
-    block('Door liner',BLACK,(.689,-.115,.618),(.08,1.503,.523),.031)
-    block('Arm pad',CLOTH,(.645,.012,.82),(.105,1.292,.096),.029)
-    tube('Grab loop',RED,curve([(.655,.15,.718),(.575,.107,.669),(.64,.004,.704)],4),.01)
-    for y in (.53,-.575):
-        block('Mounting foot',BUCKLE,(.636,y,.406),(.123,.128,.044),.009)
+def belts(s):
+    # Shoulder straps curve over the collar, tightening into the latch.
+    path = curve(
+        [
+            (s * 0.097, -0.052, 0.55),
+            (s * 0.097, 0.019, 0.601),
+            (s * 0.12, 0.119, 0.614),
+            (s * 0.123, 0.201, 0.599),
+            (s * 0.112, 0.252, 0.572),
+            (s * 0.108, 0.282, 0.524),
+            (s * 0.1, 0.325, 0.456),
+            (s * 0.077, 0.381, 0.385),
+            (s * 0.047, 0.451, 0.343),
+            (s * 0.014, 0.495, 0.33),
+        ],
+        4,
+    )
+
+    def strap(i, t):
+        d = unit(path[min(len(path) - 1, i + 1)] - path[max(0, i - 1)])
+        n = unit(X.cross(d))
+        w = unit(d.cross(n))
+        wave = 0.00071 * sin(21 * t + 1.6 * i) + 0.00028 * sin(5 * i)
+        return path[i] + w * (0.061 * (t - 0.5)) + n * (0.002 + wave)
+
+    surface("Harness", HARNESS, strap, list(range(len(path))), 9, face=Y + Z)
+    for t in (0.069, 0.936):
+        line = [strap(i, t) for i in range(len(path))]
+        tube("Lock stitch", PIPING, line, 0.001, 5)
+    # Aluminium adjuster with a release tab. Lap and crotch belts meet
+    # the same cam at the top of the thigh.
+    q = Quaternion(X, 0.663)
+    p = V((s * 0.101, 0.337, 0.479))
+    block("Webbing clasp", BUCKLE, p, (0.071, 0.025, 0.057), 0.007, 2, q)
+    block("Slot", BLACK, p + q @ (Y * 0.013), (0.054, 0.008, 0.034), 0.003, 2, q)
+    block("Webbing", HARNESS, p + q @ (Y * 0.017), (0.049, 0.006, 0.031), 0.002, 1, q)
+    for side in (-1, 1):
+        button("Adjuster", p + q @ V((0.031 * side, 0.012, 0)), q @ Y, 0.0026, BRONZE)
+    strip(
+        "Lap strap",
+        HARNESS,
+        curve(
+            [
+                (s * 0.149, 0.319, 0.271),
+                (s * 0.145, 0.421, 0.302),
+                (s * 0.112, 0.467, 0.351),
+                (s * 0.052, 0.484, 0.347),
+                (s * 0.012, 0.492, 0.335),
+            ],
+            3,
+        ),
+        Z,
+        0.047,
+        0.002,
+    )
+    block("Latch tab", TI, (s * 0.034, 0.496, 0.35), (0.041, 0.034, 0.009), 0.004, 2)
 
 
-def crossbars():
-    cylinder('Crossbar',MINT,(-.319,-.567,1.296),(.319,-.567,1.296),.024,n=10)
-    cylinder('Crossbar',MINT,(-.529,.032,1.277),(.529,.032,1.277),.02,n=10)
-    cylinder('Harness bar',MINT,(-.645,-1.1,.881),(.645,-1.1,.881),.027,n=10)
-    cylinder('Diagonal',MINT,(-.591,-.655,1.218),(.573,-1.155,.819),.023,n=9)
-    cylinder('Diagonal',MINT,(.591,-.705,1.218),(-.573,-1.216,.834),.023,n=9)
-    cylinder('Torsion bar',MINT,(-.641,-.584,.805),(.628,-.586,.798),.021,n=9)
-    block('Net panel',CARBON,(0,-.998,.636),(1.363,.09,.472),.044)
-    tube('Rear hoop',SABLE,[(-.556,-1.306,.804),(0,-1.327,.911),(.556,-1.298,.805)],.029)
+def pilot():
+    batch("Occupant")
+    # Thorax leans back under the roll structure. The two shoulder
+    # caps are the starts of the live, articulated sleeves.
+    block("Suit", CLOTH, (0, 0.239, 0.425), (0.321, 0.169, 0.397), 0.081, 3, Quaternion(X, 0.601))
+    for s in (-1, 1):
+        sp = V(jig.shoulder)
+        sp.x *= s
+        ellipsoid("Sleeve root", CLOTH, sp, (0.072, 0.089, 0.064), 22, 14)
+        thigh = curve(
+            [
+                (s * 0.086, 0.297, 0.25),
+                (s * 0.091, 0.428, 0.278),
+                (s * 0.091, 0.541, 0.298),
+                (s * 0.096, 0.638, 0.36),
+                (s * 0.078, 0.726, 0.393),
+            ],
+            3,
+        )
+        tube("Thigh", CLOTH, thigh, [0.078 - 0.011 * t for t in seq(len(thigh) - 1)], 16)
+        tube("Racing stripe", PIPING, [v + 0.062 * Z + s * 0.033 * X for v in thigh], 0.006, 7)
+        belts(s)
+    button("Latch", (0, 0.5, 0.354), Z, 0.026, TI)
+    block("Bail", RED, (0, 0.49, 0.363), (0.045, 0.014, 0.006), 0.002)
+    # HANS yoke and restraint straps, balaclava, rolled fireproof collar.
+    block("Neck restraint", CARBON, (0, 0.062, 0.608), (0.313, 0.06, 0.161), 0.024, 3, Quaternion(X, 0.136))
+    for s in [-1, 1]:
+        rib("Rest", CARBON, (s * 0.124, 0.066, 0.602), (s * 0.109, 0.243, 0.544), 0.029, 0.021, 9, X)
+    axis = unit((0, 0.367, 0.93))
+    neck = V((0, 0.185, 0.592))
+    section = [
+        (0.089, 0),
+        (0.1, 0.011),
+        (0.104, 0.029),
+        (0.102, 0.037),
+        (0.092, 0.042),
+        (0.087, 0.049),
+        (0.084, 0.057),
+        (0.092, 0.067),
+        (0.096, 0.073),
+        (0.092, 0.079),
+        (0.101, 0.105),
+    ]
+    lathe("Balaclava", PAD, neck, axis, section, 28)
+    lathe("Collar", MINT, neck, axis, [(0.101, 0.005), (0.107, 0.012), (0.108, 0.022), (0.104, 0.03)], 30)
+    batch("Body")
 
 
-def dash():
-    # Edge of the screen and carbon cap over the switch box.
-    def surface_point(t,v):
-        a=screen(t,.052,True)
-        p=V((t*.735,.261+.116*t*t,.819-.023*t*t))
-        return mix(p,a,v)+Z*(.024*sin(pi*v))
-    surface('Dashboard pad',FLOCK,surface_point,seq(33,-1,1),seq(10),face=Z,shade=.48)
-    block('Dash',CARBON,(0,.487,.734),(1.46,.42,.183),.06,2)
-    tube('Dash seam',MINT,[surface_point(t,0) for t in seq(34,-.98,.98)],.0048,6)
-    # Cluster is a separate screen updated by the same telemetry as the HUD.
-    x=DRIVER
-    block('Cluster hood',PAD,(x,.417,.874),(.429,.211,.203),.03,2)
-    block('Surround',BLACK,(x,.31,.88),(.39,.029,.161),.012,2)
-    block('Glass',LENS,(x,.295,.881),(.359,.009,.144),.004)
-    block('Shade',FLOCK,(x,.314,.978),(.426,.168,.017),.006,2)
-    instruments(x)
-    plaque()
-    for sign in (-1,1):
-        block('Binnacle',BLACK,(x+sign*.2,.309,.91),(.014,.114,.13),.006)
-        for h in (.83,.925):
-            p=V((x+sign*.186,.288,h))
-            cylinder('Screw',TI,p,p+Y*.016,.0046,n=7)
-    for j,xv in enumerate([-.597,-.046,.059,.452,.574]):
-        p=V((xv,.276,.755))
-        cylinder('Eyeball',SEAL,p,p-Y*.025,.049,18)
-        lathe('Vent rim',TI,p,-Y,[(.048,.02),(.052,.024),(.05,.028),(.045,.027)],20)
-        for z in [-.025,-.012,0,.012,.025]:
-            radius=sqrt(.041**2-z**2)
-            a=p+V((radius,-.026,z));b=p+V((-radius,-.026,z))
-            cylinder('Slat',BLACK,a,b,.0036,n=6,closed=False)
-    block('Console',BLACK,(.003,.29,.553),(.226,.126,.315),.022,rotation=Matrix.Rotation(-.15,3,'X'))
-    for row in range(3):
-        for i in range(4):
-            p=V((-.076+.05*i,.201-.015*row,.649-.058*row))
-            cylinder('Button well',TI,p,p+Y*.031,.017,10)
-            cylinder('Switch',([GLASS,GLASS,RED,GLOW,HONEY][(i+row)%5]),p,p-Y*.019,.011,n=8)
-    cylinder('Column',BLACK,(x,.434,.728),(x,.171,.795),.053,n=15)
-    for j in range(4):
-        p=V((x,.207+j*.02,.784-j*.005))
-        cylinder('Column gasket',TI if j==0 else SEAL,p,p+Y*.009,.066,18)
-    # Hydraulic hand brake, gear lever and fire bottle.
-    block('Transmission tunnel',CARBON,(0,-.114,.463),(.188,.693,.155),.04)
-    hydraulic()
-    cylinder('Extinguisher',RED,(.247,.094,.46),(.247,.464,.46),.062,16,.018)
-    for y in (.162,.37):
-        cylinder('Clamp',TI,(.247,y,.46),(.247,y+.019,.46),.065,14)
-    # Rear-view mirror.
-    cylinder('Mirror foot',(BLACK),(.008,.092,1.295),(.011,.139,1.188),.012,n=8)
-    block('Mirror casing',PAD,(.01,.135,1.192),(.295,.051,.078),.021,2)
-    block('Mirror',MIRROR,(.01,.108,1.192),(.274,.009,.066),.004,2)
-
-
-def cabin():
-    batch('Cabin')
-    twins(bucket)
-    twins(cage_side)
-    crossbars()
-    dash()
-    liner()
-    batch('Body')
+def build():
+    batch("Cabin")
+    seat()
+    pilot()

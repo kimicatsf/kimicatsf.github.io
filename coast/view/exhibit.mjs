@@ -12,14 +12,14 @@ export { LOOKS };
 const portraits = [
   null,
   // eye F,R,U and aim F,R,U, width, min height, stop, clip
-  [3.566, -1.911, 0.031, 2.01, -0.632, 0.071, 1.44, 0.895, 4.7, 0.048],
-  [-3.664, 2.94, 1.171, -1.91, 0.321, 0.576, 2.47, 1.052, 2.4, 0.051],
-  [-0.366, -0.319, 0.631, 0.117, -0.327, 0.372, 0.536, 0.382, 0, 0.026],
-  [-0.056, -0.029, 0.518, 0.351, 0.085, 0.407, 0.201, 0.151, 17.5, 0.021],
+  [4.227, -1.769, 0.206, 2.302, -0.313, -0.091, 1.862, 0.714, 6.2, 0.048],
+  [-3.964, 1.864, 1.104, -1.692, 0.001, 0.293, 1.793, 1.04, 2.86, 0.051],
+  [0.218, 0.002, 0.604, 0.542, 0.015, 0.312, 0.64, 0.364, 0, 0.021],
+  [0.251, 0.169, 0.418, 0.574, 0.249, 0.326, 0.164, 0.153, 12.1, 0.019],
 ];
 
 const { sin, min } = Math;
-const heroAngle = -0.757;
+const heroAngle = -0.893;
 const sparkle = { sunrise: 0.753, day: 0.37, fog: 0.821, dusk: 0.427 };
 const names = ['angle', 'rise', 'ratio', 'bias', 'slant', 'pan', 'pivot', 'high', 'zoom'];
 
@@ -49,7 +49,7 @@ export class Exhibit {
   }
   reset() {
     this.orbit = -1.31;
-    this.lift = 0.66;
+    this.lift = 0.953;
     this.zoom = 1;
   }
   panel(open, view = 0) {
@@ -65,7 +65,7 @@ export class Exhibit {
   }
   drag(dx, dy) {
     this.orbit += dx * 5.72;
-    this.lift = clamp(this.lift + dy * 3.85, -0.201, 4.06);
+    this.lift = clamp(this.lift + dy * 3.85, -0.111, 4.06);
   }
   dolly(steps) {
     this.zoom = clamp(this.zoom * 2 ** (steps * 0.196), 0.79, 1.65);
@@ -139,7 +139,7 @@ export class Exhibit {
     const angle = follow('angle', gallery ? this.orbit : heroAngle + swing, gallery ? 14 : 10, true);
     const vertical = follow(
       'rise',
-      gallery ? this.lift : 0.317 + 0.039 * sin(phase * 0.41) + v * 0.066,
+      gallery ? Math.max(-0.111, this.lift) : 0.889 + 0.039 * sin(phase * 0.41) + v * 0.066,
       gallery ? 15 : 8,
     );
     const reach = 6.677 + (gallery ? 0 : 0.087 * sin(phase * 0.344));

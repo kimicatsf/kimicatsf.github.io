@@ -98,40 +98,48 @@ export class Patches {
   }
 }
 
-function coupe(ctx, c, x, y) {
+function formula(ctx, c, x, y) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(0.89, 0.89);
-  ctx.beginPath();
-  ctx.moveTo(-12, 47);
-  ctx.bezierCurveTo(-20, 43, -19, 29, -16, 14);
-  ctx.lineTo(-16, -23);
-  ctx.bezierCurveTo(-16, -46, -12, -47, 0, -47);
-  ctx.bezierCurveTo(12, -47, 16, -46, 16, -23);
-  ctx.lineTo(16, 14);
-  ctx.bezierCurveTo(19, 29, 20, 43, 12, 47);
-  ctx.closePath();
-  ctx.fillStyle = '#e4d7bf3a';
-  ctx.fill();
-  ctx.lineWidth = 1.25;
-  ctx.strokeStyle = '#fff6e591';
-  ctx.stroke();
-  poly(ctx, ground, [-14, -25, 0, -29, 14, -25, 10, -12, -10, -12]);
-  poly(ctx, ground, [-10, 17, 10, 17, 14, 31, -14, 31]);
-  box(ctx, foam, -19, 39, 38, 2);
-  label(ctx, '77', 0, 7.4, 14.5, milk, 'center', 850);
-  for (let i = 0; i < 4; i++) {
-    const w = c.wheels[i];
+  // 21 px per metre, with the origin halfway between the axles.
+  // Keep a gutter to the four load ellipses when the tires are steered.
+  const metal = '#fff6e593';
+  for (const sign of [-1, 1]) {
+    for (const [axle, width] of [
+      [-30, 4.8],
+      [30, 4.1],
+    ]) {
+      rule(ctx, metal, 3 * sign, axle - width * 1.3, 15 * sign, axle, 1.35);
+      rule(ctx, metal, 4 * sign, axle + width, 15 * sign, axle, 1.2);
+    }
+  }
+  box(ctx, metal, -17.9, -49.6, 35.8, 8.6, 1.95);
+  box(ctx, ground, -16, -46, 32, 2);
+  box(ctx, foam, -15.8, -48.5, 31.6, 1.37);
+  box(ctx, metal, -12, 36, 24, 9.6, 1.38);
+  box(ctx, ground, -10, 38, 20, 4.6);
+  box(ctx, foam, -10, 43.7, 20, 1.4);
+  poly(ctx, metal, [-14.3, -10, 14.3, -10, 14.3, 20, 9, 27, 4, 38, -4, 38, -9, 27, -14.3, 20]);
+  poly(ctx, ground, [-13, -8, 13, -8, 13, 19, 4, 34, -4, 34, -13, 19]);
+  poly(ctx, milk, [-2.4, -49, 2.4, -49, 4.3, -17, 6.2, -8, -6.2, -8, -4.3, -17]);
+  poly(ctx, foam, [-10, -8, 10, -8, 13, -5, 13, 13, 3, 29, -3, 29, -13, 13, -13, -5]);
+  for (const y0 of [-1, 5, 11]) rule(ctx, ground, -12, y0, 12, y0, 2.1);
+  box(ctx, ground, -7.6, -7.1, 15.2, 20.4, 7);
+  disc(ctx, milk, 0, 0, 4.1);
+  rule(ctx, ground, -3.9, -1.8, 3.9, -1.8, 1.82);
+  poly(ctx, ground, [-7, 3, 7, 3, 2.7, 34, -2.7, 34]);
+  label(ctx, '77', 0, 13.5, 9.2, milk, 'center', 820);
+  for (const w of c.wheels) {
     ctx.save();
-    ctx.translate(w.side * 18, w.front ? -30 : 30);
+    ctx.translate(w.side * (w.front ? 16.6 : 16.1), w.front ? -30 : 30);
     ctx.rotate(w.steer);
-    box(ctx, ground, -4.7, -9, 9.4, 18, 2.2);
-    box(ctx, w.load < 3 ? line : w.abs < 0.975 ? honey : paper, -3, -7.6, 6, 15.2, 1.25);
+    const a = w.front ? 3.35 : 4.1;
+    box(ctx, ground, -a - 1.07, -8.58, a * 2 + 2.14, 17.16, 2.2);
+    box(ctx, w.load < 3 ? line : w.abs < 0.975 ? honey : paper, -a, -7.6, 2 * a, 15.2, 1.25);
     ctx.restore();
   }
   if (c.brake > 0.02 || c.hand > 0.02) {
-    box(ctx, stop, -14, 43, 9, 3);
-    box(ctx, stop, 5, 43, 9, 3);
+    for (const x0 of [-11, 0, 11]) box(ctx, stop, x0 - 1.6, 37.3, 3.2, 6.75, 0.82);
   }
   ctx.restore();
 }
@@ -185,7 +193,7 @@ export function gauges(ctx, c, meter, detail = false, compact = false) {
     rule(ctx, line, 12, 28, 188, 28);
   }
   for (let i = 0; i < 4; i++) meter.draw(ctx, i % 2 ? 157 : 43, i < 2 ? 64 : 135, i);
-  coupe(ctx, c, 100, 100);
+  formula(ctx, c, 100, 100);
   if (compact) {
     ctx.restore();
     return;

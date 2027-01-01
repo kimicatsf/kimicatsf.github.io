@@ -1,4 +1,6 @@
 // Rebuild the player car and both levels of detail for other drivers.
+import { JIG } from '../../coast/core/cell.mjs';
+import { METRICS } from '../../coast/core/formula.mjs';
 import { tailor } from './tailor.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -23,9 +25,11 @@ function output(name, data) {
     throw Error(name + ' differs from the build. Check Blender, gltfpack and the ray count.');
   console.log('Reproduced', name);
 }
-const main = join(out, 'coupe.glb');
+const main = join(out, 'formula.glb');
 
 try {
+  const spec = join(out, 'jig.json');
+  writeFileSync(spec, JSON.stringify({ ...JIG, car: METRICS }));
   execFileSync(
     blender,
     [
@@ -39,6 +43,8 @@ try {
       join(dir, 'studio/forge.py'),
       '--',
       main,
+      '--spec',
+      spec,
       '--rays',
       rays,
       '--rivals',
@@ -49,7 +55,7 @@ try {
   await tailor(main, join(out, 'compact.glb'));
   for (const [name, factor, tolerance] of [
     ['compact'],
-    ['coupe'],
+    ['formula'],
     ['grid', '0.235', '0.005'],
     ['distant', '0.069', '0.015'],
   ]) {
@@ -63,10 +69,10 @@ try {
       { stdio },
     );
   }
-  for (const name of ['coupe', 'grid', 'distant'])
+  for (const name of ['formula', 'grid', 'distant'])
     output('media/' + name + '.glb', readFileSync(join(out, name + '-ready.glb')));
-  output('media/compact/coupe.glb', readFileSync(join(out, 'compact-ready.glb')));
-  const json = readFileSync(join(out, 'coupe.json'), 'utf8');
+  output('media/compact/formula.glb', readFileSync(join(out, 'compact-ready.glb')));
+  const json = readFileSync(join(out, 'formula.json'), 'utf8');
   const palette = JSON.parse(json);
   output(
     'view/swatches.mjs',

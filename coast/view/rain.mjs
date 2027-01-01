@@ -2,6 +2,7 @@
 // lighting and before the temporal filter. Only the exposed pixels in the
 // original road mesh are drawn, so the wet pass needs no full-size buffer.
 import * as T from '../vendor/engine.mjs';
+import { JIG } from '../core/cell.mjs';
 import { WIDTH, HEIGHT, PIXELS } from '../core/sheet.mjs';
 
 const uniform = (value) => ({ value });
@@ -185,19 +186,22 @@ void main(){
     if(dot(d,d)>261.)continue;
     vec2 side=vec2(-f.w,f.z);
     float x=dot(d,f.zw),y=dot(d,side);
-    vec2 sep=max(vec2(abs(x)-1.84,abs(y)-.72),vec2(0.));
+    vec2 sep=max(vec2(abs(x+.14)-1.564,abs(y)-.678),vec2(0.));
     masking*=smoothstep(-.002,.47,dot(sep,sep));
     if(x> -1.95||abs(y)>6.3)continue;
-    vec2 relativeToLight=vec2(-2.125-x,.0);
+    vec2 relativeToLight=vec2(${JIG.taillamp[1]}-x,.0);
     float lateral=dot(toEye.xz,side);
     float longitudinal=-dot(toEye.xz,f.zw);
     float gap=relativeToLight.x/max(.11,longitudinal);
-    float peak=gap*facing-.86;
-    float across=abs(y-gap*lateral)-.67;
+    float peak=gap*facing-${JIG.taillamp[2]};
+    float offset=y-gap*lateral;
+    float across=abs(offset)-${JIG.taillamp[0]};
     float dx=across/(.269+.063*gap);
     float dy=peak/(.44+gap*(.195-.063*pool));
     float lobe=spot(dx)*spot(dy)*smoothstep(.47,.79,longitudinal)/(1.+gap*.24);
-    signals+=lobe*vec3(1.,.032,.007)*(.378+1.74*beams[i].w);
+    float rainLamp=spot(offset/(.143+.043*gap))*spot((gap*facing-${JIG.rain[2]})/(.219+.069*gap));
+    rainLamp*=smoothstep(.45,.78,longitudinal)/(1.+gap*.35);
+    signals+=vec3(1.,.032,.007)*(lobe*(.354+1.71*beams[i].w)+rainLamp*(.881+1.51*beams[i].w));
   }
   power=min(.818,power);
   power*=masking*(1.-smoothstep(57.,132.,range));

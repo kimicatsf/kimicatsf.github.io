@@ -130,11 +130,12 @@ test('Held glances clear the seat, pan to the correct side and return to the sam
       for (let i = 0; i < 19; i++) lens.drive(car, seat, 7 + i / 60, 1 / 60, { look });
       camera.getWorldDirection(dir);
       assert.ok(dir.dot(car.R) * look > 0.68);
-      if (seat === 'driver') assert.ok(camera.position.clone().sub(neutral).dot(car.F) > 0.06);
+      if (seat === 'driver')
+        assert.ok(Math.abs(camera.position.clone().sub(neutral).dot(car.F) - 0.048) < 0.004);
       for (let i = 0; i < 58; i++) lens.drive(car, seat, 8 + i / 60, 1 / 60);
       camera.getWorldDirection(dir);
       assert.ok(dir.dot(base) > 0.9998);
-      assert.ok(neutral.distanceTo(camera.position) < 0.003,seat);
+      assert.ok(neutral.distanceTo(camera.position) < 0.003, seat);
     }
   }
 });

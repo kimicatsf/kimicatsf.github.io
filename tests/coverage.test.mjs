@@ -5,7 +5,10 @@ import { place, makeCar } from '../coast/core/rig.mjs';
 import { Lens } from '../coast/view/camera.mjs';
 import { Broadcast, onCar, pick } from '../coast/view/broadcast.mjs';
 import { mountList, startList } from '../coast/view/locations.mjs';
-import { projected } from '../coast/view/framing.mjs';
+import { JIG } from '../coast/core/cell.mjs';
+import { METRICS } from '../coast/core/formula.mjs';
+import { Vector3 } from '../coast/vendor/engine.mjs';
+import { mounted, projected } from '../coast/view/framing.mjs';
 import { PerspectiveCamera } from '../coast/vendor/engine.mjs';
 
 const road = new Circuit();
@@ -64,7 +67,7 @@ test('subject framing holds on a phone, landscape and ultrawide, including a spi
   }
 });
 
-test('an obstacle forces a clean cut to a safe roof view and restores the selected rig', () => {
+test('an obstacle forces a clean cut to a safe view over the wing and restores the selected rig', () => {
   const a = makeCar(),
     b = makeCar(),
     lens = camera();
@@ -100,5 +103,35 @@ test('rocking across the cut while stopped cannot make a replay strobe', () => {
     lens.stage.film.cut = false;
     rig.frame(lens, [car], 10, 1 / 60, {});
     assert.equal(rig.previous, mountList[s === 1054 || s === 1055 ? 7 : 8]);
+  }
+});
+
+test('the camera bolted to the car holds its subject in landscape and portrait', () => {
+  const car = makeCar(),
+    p = new Vector3();
+  const { helmet, charm, front } = JIG;
+  const targets = {
+    helmet: [helmet],
+    shoulder: [helmet, charm],
+    upright: [[front.x, front.y, front.z]],
+    tail: [[0, -1.893, 0.839]],
+  };
+  for (const aspect of [0.438, 0.56, 1, 1.778, 2.38]) {
+    const lens = camera(aspect),
+      rig = new Broadcast({ road });
+    for (const [mode, targetsOfMode] of Object.entries(targets)) {
+      for (const s of [0, 549, 1492, 2250, 3221, 3729]) {
+        place(car, road, s, 0, 37);
+        const angle = rig.frame(lens, [car], 7, 1 / 60, {}, 0, mode);
+        assert.equal(!!angle.overShoulder, mode === 'shoulder');
+        for (const [x, y, z] of targetsOfMode) {
+          mounted(p, car, y, x, z - METRICS.sprungHeight).project(lens.stage.camera);
+          assert.ok(
+            Math.abs(p.x) < 0.958 && Math.abs(p.y) < 0.94 && Math.abs(p.z) < 1,
+            JSON.stringify([s, mode, aspect, p]),
+          );
+        }
+      }
+    }
   }
 });

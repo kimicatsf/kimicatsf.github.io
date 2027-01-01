@@ -34,7 +34,7 @@ export const FINISHES = [
     tag: 'Vermilion',
     palette: ['DF462B', '301F20', 'FFEBD2', 'F0B650', '302B2B'],
     goal: 'Win a Sprint or Grand Prix.',
-    story: 'International Orange on the bridge, with the two towers stretched over the wheels.',
+    story: 'International Orange on the bridge. A tiny sailboat slips past the south tower.',
   },
   {
     name: 'Seven past seven',

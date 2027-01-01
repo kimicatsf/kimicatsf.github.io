@@ -28,6 +28,7 @@ const channels = [
 ];
 const motor = ['rpm', 'load', 'torque', 'boost', 'shifting', 'absActive', 'tcCut', 'esc', 'blip'];
 const tire = [
+  'radius',
   'q',
   'dq',
   'fx',
@@ -70,6 +71,9 @@ function wheel(out, a, b, t) {
   out.temp.disc = mix(a.temp.disc, b.temp.disc, t);
   out.rotation = wrap(a.rotation + t * turn(a.rotation, b.rotation), TAU);
   out.hub.lerpVectors(a.hub, b.hub, t);
+  out.freeRadius = b.freeRadius;
+  out.rollRadius = b.rollRadius;
+  out.width = b.width;
   out.rest = b.rest;
   out.d = b.d;
   out.l = b.l;
@@ -113,18 +117,17 @@ export function interpolatePose(road, out, a, b, t) {
     p.cycles = a1.cycles;
     p.previous = a1.previous;
     p.since = a1.since;
-    if (a1.wipe) {
-      (p.wipe ??= new Float32Array(a1.wipe.length)).set(a1.wipe);
-      p.total = a1.total;
-      p.flow = a1.flow;
-      p.mist = a1.mist;
-      p.rain = a1.rain;
-    } else p.wipe = null;
+    p.rain = a1.rain;
+    p.mist = a1.mist;
+    p.flow = mix(a0.flow, a1.flow, t);
+    p.total = mix(a0.total, a1.total, t);
+    p.travel = mix(a0.travel, a1.travel, t);
+    p.burden = a1.burden;
+    p.lifted = a1.lifted;
   } else out.pane = null;
   if (b.movement) {
     const h = (out.movement ??= {});
     const k = a.movement ?? b.movement;
-    h.reach = mix(k.reach, b.movement.reach, t);
     h.lever = mix(k.lever, b.movement.lever, t);
   } else out.movement = null;
   if (b.lucky) {
