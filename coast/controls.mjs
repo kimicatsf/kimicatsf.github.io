@@ -1,5 +1,6 @@
 import { deadzone } from './core/input.mjs';
 import { clamp } from './core/math.mjs';
+import { Feedback } from './feedback.mjs';
 
 const pedals = new Set([
   'KeyW',
@@ -60,11 +61,14 @@ export class Controls {
     this.raw = {};
     this.last = '';
     this.held = 0;
+    this.feedback = new Feedback();
+    this.controller = null;
     this.back = false;
     this.look = 0;
     this.bind();
   }
   clear() {
+    this.feedback.clear();
     this.keys.clear();
     this.pointers.clear();
     this.once = {};
@@ -75,6 +79,7 @@ export class Controls {
   }
   use(kind) {
     if (kind === this.last) return;
+    if (kind !== 'pad') this.feedback.clear();
     this.last = kind;
     this.device?.(kind);
   }
@@ -155,27 +160,31 @@ export class Controls {
     }
     let active = null,
       weight = 0;
+    let connected = false;
     if (pads)
       for (let k = 0; k < pads.length; k++) {
         const p = pads[k];
-        if (!p || p.mapping !== 'standard') continue;
+        if (!p || p.mapping !== 'standard' || p.connected === false) continue;
+        if (p.index === this.id) connected = true;
         const score =
           normal(p.buttons.some((button) => button.pressed)) +
-          0.1 * (Math.abs(p.axes[0] || 0) + Math.abs(p.axes[2] || 0));
+          0.1 * (Math.abs(deadzone(p.axes[0] || 0)) + Math.abs(deadzone(p.axes[2] || 0, 0.15))) +
+          0.3 * ((p.buttons[6]?.value || 0) + (p.buttons[7]?.value || 0)) +
+          (p.index === this.id ? 0.001 : 0);
         if (!active || score > weight) {
           active = p;
           weight = score;
         }
       }
-    if (!active) {
-      if (this.id != null) {
-        this.id = null;
-        this.pad = {};
-        this.held = 0;
-        if (this.last === 'pad' && this.live()) this.action('disconnect');
-      }
-      return;
+    this.controller = active;
+    if (!connected && this.id != null) {
+      this.feedback.clear();
+      this.id = null;
+      this.pad = {};
+      this.held = 0;
+      if (this.last === 'pad' && this.live()) this.action('disconnect');
     }
+    if (!active) return;
     const pad = this.pad;
     const press = (i) => !!active.buttons[i]?.pressed;
     const analog = (i) => clamp(active.buttons[i]?.value || 0, 0, 1);
@@ -203,6 +212,10 @@ export class Controls {
         if (racing && (i < 2 || i >= 12)) continue;
         this.queue(padEvents[i]);
       }
+  }
+  vibrate(strength, now = performance.now()) {
+    const active = this.last === 'pad' && this.live() && !document.hidden;
+    this.feedback.send(this.controller, active ? strength : 0, now);
   }
   read() {
     const has = (key) => this.keys.has(key);

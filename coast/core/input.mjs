@@ -19,6 +19,7 @@ export class Driver {
   clear() {
     this.stick = 0;
     this.key = 0;
+    this.digital = false;
     this.loose = 0;
     this.filter = 0;
   }
@@ -41,7 +42,11 @@ export class Driver {
     const beta = atan2(c.v, max(4, v));
     const correcting = smooth(0.039, 0.32, abs(beta)) * (beta * axis > 0 ? 1 : 0);
     const releasing = axis * this.stick <= 0 || abs(axis) < abs(this.stick);
-    if (input.keys) {
+    // A key-up event leaves no steering key held. Keep the keyboard
+    // release curve until neutral instead of switching halfway to a
+    // thumbstick's faster return. An explicit new deflection takes over.
+    if (axis || !this.stick) this.digital = !!input.keys;
+    if (this.digital) {
       // On fast straights the first part of the key travel is finer.
       // Release faster than turn-in. Keep the full lock and give back
       // the rate for deliberate countersteer.
