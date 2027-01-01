@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
+import { cityAcrossBay } from './windows.mjs';
 
 const vertex = /* glsl */ `
 attribute vec4 axisAO;
@@ -125,11 +126,13 @@ export class City {
   add(groups) {
     for (const { name, flags, g } of groups) {
       const { cast = true, water = false, probe = true, from = 0, to = Infinity, scale = true } = flags;
-      const mesh = new T.Mesh(g, this.material);
+      if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex);
+      const mesh = new T.Mesh(g, flags.horizon ? this.horizon : this.material);
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
       if (water) mesh.layers.enable(5);
+      if (flags.horizon && flags.shade !== false) mesh.layers.enable(8);
       this.root.add(mesh);
       if (to < Infinity || from > 0) this.detail.push({ mesh, bounds: g.boundingSphere, from, to, scale });
     }

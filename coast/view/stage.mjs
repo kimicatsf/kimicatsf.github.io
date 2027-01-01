@@ -158,6 +158,7 @@ export class Stage {
       sunWide: unit(null),
       wideStep: unit(0),
     };
+    this.staticCascades = [];
     this.sun(-0.565, 0.202);
     this.setQuality(quality);
     this.prepare = [];
@@ -177,6 +178,7 @@ export class Stage {
     u.skyCoord.value.set(0.6372 - azimuth / (Math.PI * 2), (b * (1 - a)) / (a * (1 - b)));
     if (this.far) this.far.last.x = 1e6;
     if (this.wide) this.wide.last.x = 1e6;
+    for (const map of this.staticCascades) map.last.x = 1e6;
   }
   async load() {
     const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces'];
@@ -226,14 +228,26 @@ export class Stage {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
+  backdrop(layer, point, span, reach, size) {
+    const c = newCascade(size, span, reach);
+    c.cam.layers.set(layer);
+    c.anchor = point;
+    this.staticCascades.push(c);
+    return c;
+  }
   shadows(c, distance, threshold) {
     const { cam, buffer, center, last, span, reach } = c;
     const sun = this.uniforms.sun.value;
     // One stationary projection covers the entire coast. Rebuild only for
     // a lighting or resolution change, not a camera cut.
-    if (c === this.wide) center.set(548, 55, 295);
+    if (c.anchor) center.copy(c.anchor);
+    else if (c === this.wide) center.set(548, 55, 295);
     else center.copy(this.origin).addScaledVector(this.view, distance);
-    if ((c === this.wide || !this.film.cut) && center.distanceToSquared(last) < threshold * threshold) return;
+    if (
+      (c.anchor || c === this.wide || !this.film.cut) &&
+      center.distanceToSquared(last) < threshold * threshold
+    )
+      return;
     last.copy(center);
     // Snap in the two axes of the light image. Shadows then remain still
     // as the camera moves by less than one shadow texel.
@@ -262,6 +276,7 @@ export class Stage {
     this.origin.copy(camera.position);
     for (const update of this.prepare) update(dt, time);
     scene.overrideMaterial = this.depthMat;
+    for (const c of this.staticCascades) this.shadows(c, 0, 1);
     this.shadows(this.wide, 0, 1);
     this.shadows(this.near, 17, 0);
     this.shadows(this.far, 89, 14);

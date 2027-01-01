@@ -64,7 +64,11 @@ void main(){
   vec4 c=texture2D(swells,(p*twist-advect*.43)*.255)-.5;
   float breaker=(bank+clockSeconds*1.92)*.776+1.44*a.z+1.1*b.z+.38*sin(p.x*.3);
   vec2 wake=(shore.ba-.5)*2.*nearShore*cos(breaker)*.091;
-  vec2 water=(a.xy*.38+b.yx*.282+c.xy*.2)*(.64+.41*surf+nearShore*.31)+wake;
+  // Keep the long fetch of the bay visible after the short ripple
+  // octaves have averaged to zero at a grazing viewing angle.
+  float fetch=smoothstep(98.,546.,range)*(1.-smoothstep(1340.,3970.,range));
+  vec2 run=textureLod(swells,(p*twist-advect*2.1)*.00371,1.95+smoothstep(440.,1106.,range)).xy-.5;
+  vec2 water=(a.xy*.38+b.yx*.282+c.xy*.2)*(.64+.41*surf+nearShore*.31)+wake+fetch*.274*run;
   vec3 n=normalize(sea+vec3(water.x,0.,water.y));
   float nv=sat(dot(n,view));
   vec3 r=reflect(-view,n);
@@ -75,10 +79,11 @@ void main(){
     vec4 proj=bayView*vec4(wp.x,0.,wp.z,1.);
     vec2 dest=proj.xy/max(.1,proj.w)*.5+.5;
     vec2 perturb=(n.xz*vec2(.098,.186)+water.yx*.037)*smoothstep(0.,.23,nv);
+    perturb+=fetch*run*vec2(.037,.194);
     dest+=perturb;
     float fade=max(abs(dest.x-.5),abs(dest.y-.5));
     vec3 image=texture2D(reflection,dest).rgb;
-    reflected=mix(skyCol,min(image,vec3(2.8)),.88*(1.-smoothstep(.417,.492,fade)));
+    reflected=mix(skyCol,min(image,vec3(2.8)),(.88-.212*fetch)*(1.-smoothstep(.417,.492,fade)));
   }
   vec3 deep=vec3(.006,.046,.084);
   vec3 turquoise=vec3(.018,.186,.19);

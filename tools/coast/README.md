@@ -50,6 +50,14 @@ The script compiles a small C++20 sky visibility baker in a temporary directory,
 
 `scene/pack.mjs` snaps positions and texture coordinates to a power-of-two grid, encodes the geometry and per-corner materials with meshoptimizer, then compresses the package. `coast/world/parcels.mjs` decodes the same bytes over HTTP or in the offline file. The bridge suspender cables are separate strips. A fragment shader integrates their width across a pixel to avoid gaps in distant views.
 
+## Across the bay
+
+`node tools/coast/city.mjs bay` builds the skyline and western suspension spans. The circuit is a fictional island. The city has compressed distances and a composite waterfront to suit the view off the crest. Individual silhouettes follow reference proportions from [Salesforce Tower’s architects](https://pcparch.com/work/salesforce-tower), [the Skyscraper Center](https://www.skyscrapercenter.com/building/transamerica-pyramid/772), [SEAONC](https://legacy.seaonc.org/structure/coit-tower/), [Sutro Tower](https://www.sutrotower.com/about) and [OPAC](https://www.opacengineers.com/features/SFO-WBCseismic). The façades integrate a pattern of glazing over the projected pixel area. The sun casts across these blocks using one cached shadow map on layer 8.
+
+## Fine detail in motion
+
+`coast/view/temporal.mjs` uses eight centred sample positions. It only offsets the main pass. The resolve uses the actual previous transform of each body, clips reprojected colour against local luminance and chroma, and rejects stale samples under the car. Camera cuts reset accumulation. Lite skips both history textures and runs without the sample offset. See [Yang, Liu and Salvi](https://www.leiy.cc/publications/TAA/TemporalAA.pdf) and [Steve Karolewics on racing game ghosting](https://stevekarolewics.com/articles/anti-ghosting-taa.html) for background.
+
 ## Controls and recorded runs
 
 `node tools/coast/controls.mjs` exercises a virtual stick and keys. The controller in this test can see a line through upcoming corners. It is separate from the game's steering input layer, which only sees the car and its four contact patches. Both feed the same steering rack. The optional braking coach can reduce requested throttle and add brake pressure on approach. The car's stability controller can also reduce torque and modulate individual calipers. It never changes position, yaw or angular momentum directly.

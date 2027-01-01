@@ -10,6 +10,7 @@ import { pacific } from '../world/ocean.mjs';
 import { City, substrates } from '../world/city.mjs';
 import { suspensions } from '../world/span.mjs';
 import { marin } from '../world/marin.mjs';
+import { westCables } from '../world/western.mjs';
 import { Forest, nursery } from '../world/forest.mjs';
 import { quarry, Outcrops } from '../world/outcrops.mjs';
 import { coastline, tideline } from '../world/shore.mjs';
@@ -38,7 +39,7 @@ export class Venue {
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
-    const districts = Promise.all(['gate', 'portal'].map((name) => city.load(name)));
+    const districts = Promise.all(['gate', 'portal', 'bay'].map((name) => city.load(name)));
     const textures = (this.textures = await ground);
     this.floor = pave(stage, road, this.profile);
     hills(stage, road, terrain, textures);
@@ -47,6 +48,7 @@ export class Venue {
     this.outcrops = new Outcrops(stage, terrain, textures, seams, rocks);
     pacific(stage, tideline(terrain, rocks));
     suspensions(stage, road);
+    westCables(stage);
     marin(stage, road, textures);
     rails(stage, road);
     tunnel(stage, road, maps);
