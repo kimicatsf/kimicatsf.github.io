@@ -36,6 +36,7 @@ import { presidio } from './scene/presidio.mjs';
 import { beacon } from './scene/lighthouse.mjs';
 import { rally, transponders } from './scene/rally.mjs';
 import { markers } from './scene/signals.mjs';
+import { finishBoards } from './scene/finish.mjs';
 import { trackOfficials } from './scene/posts.mjs';
 import { launch } from './scene/catamaran.mjs';
 import { regatta } from './scene/sloop.mjs';
@@ -54,6 +55,7 @@ const jobs = {
   shipping: [launch, regatta],
   posts: [trackOfficials],
   signals: [markers, rally, transponders],
+  stages: [finishBoards],
   lantern: [beacon],
   presidio: [presidio],
   transport: [logistics, response, facilities],

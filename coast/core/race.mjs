@@ -1,4 +1,5 @@
 import { CARS } from './field.mjs';
+import { course } from './lessons.mjs';
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
 import { resting, reachFor } from './reach.mjs';
@@ -16,6 +17,7 @@ export const EVENTS = Object.freeze({
   prix: { name: 'Grand Prix', laps: 3, count: 7 },
   trial: { name: 'Time Trial', laps: 1, count: 1 },
   free: { name: 'Free Drive', laps: Infinity, count: 1 },
+  nine: { name: 'Nine Lives', laps: 1, count: 1 },
 });
 export const LEVELS = ['Rookie', 'Club', 'Pro'];
 export const TRIAL_SEED = 770707;
@@ -85,7 +87,9 @@ export class Race {
     if (!event) throw Error('Unknown event');
     this.laps = event.laps;
     this.level = options.level ?? 1;
-    this.seed = this.mode === 'trial' ? TRIAL_SEED : (options.seed ?? TRIAL_SEED);
+    this.leg = this.mode === 'nine' ? course(road, options.lesson ?? 0) : null;
+    this.rolling = !!this.leg?.id;
+    this.seed = this.mode === 'trial' || this.leg ? TRIAL_SEED : (options.seed ?? TRIAL_SEED);
     this.players = CARS.slice(0, event.count);
     this.traffic = new Traffic(road);
     this.drivers = this.players.map(
@@ -94,8 +98,10 @@ export class Race {
     this.pack = grid(road, this.players, options.aids);
     this.player = this.pack[0];
     for (let i = 1; i < this.drivers.length; i++) this.drivers[i].grid = this.pack[i].frame.d;
-    this.loops = timingLoops(road);
-    this.duration = this.mode === 'free' ? 0 : startSequence(this.seed);
+    this.loops = this.leg
+      ? [{ s: this.leg.to, at: this.leg.length, name: this.leg.name, code: 'FLAG' }]
+      : timingLoops(road);
+    this.duration = this.rolling ? RATE * 2 : this.mode === 'free' ? 0 : startSequence(this.seed);
     this.ticks = -this.duration;
     this.reports = this.players.map(
       (id, i) => new Transponder(road, this.loops, i || event.count, id, this.pack[i], event.laps),
@@ -112,7 +118,7 @@ export class Race {
     this.redirect = 0;
     this.startBox = {};
     this.hold = {};
-    this.firstThrottle = false;
+    this.firstThrottle = this.rolling;
     if (this.mode === 'free') this.player.staged = false;
   }
   get time() {
@@ -125,7 +131,7 @@ export class Race {
     return this.you.finish > 0;
   }
   get lights() {
-    return lamps(this.duration, this.ticks);
+    return this.rolling ? 0 : lamps(this.duration, this.ticks);
   }
   get phase() {
     return this.finished ? 'finish' : this.ticks < 0 ? 'start' : 'run';
@@ -170,6 +176,10 @@ export class Race {
     const now = this.ticks;
     if (c.ghost && now >= this.ghostUntil[i] && laneIsFree(this.pack, c, this.road.length, c.frame))
       c.ghost = false;
+    if (this.rolling && now < 0) {
+      c.staged = false;
+      return control;
+    }
     c.staged = now < (i ? driver.spec.launch : 0) || now < this.waiting[i];
     if (!i && !report.finish) {
       if (now >= 0 && (control.throttle > 0.02 || control.reverse)) this.firstThrottle = true;

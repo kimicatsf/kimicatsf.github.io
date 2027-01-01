@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { Circuit } from '../coast/core/ground.mjs';
+import { LESSONS, course } from '../coast/core/lessons.mjs';
+import { Session, Replay } from '../coast/session.mjs';
+import { RATE } from '../coast/core/step.mjs';
+import { challenge } from '../coast/core/tape.mjs';
+import { unpack } from '../coast/world/parcels.mjs';
+import { Fittings } from '../coast/world/fittings.mjs';
+import { Vector3 } from '../coast/vendor/engine.mjs';
+import { visit } from './parcel.mjs';
+import { testLap } from '../tools/coast/controls.mjs';
+const road = new Circuit();
+const data = (name) => gunzipSync(readFileSync(new URL('../coast/media/' + name + '.bin', import.meta.url)));
+const target = await challenge(road, data('kiki'));
+const stage = (lesson, variants = {}) => new Session(road, { mode: 'nine', lesson, target, ...variants });
+
+test('the nine stages partition the full circuit, with one finish beyond the dirt seam', () => {
+  let prior = 0;
+  for (const { id, to } of LESSONS) {
+    const spec = course(road, id);
+    assert.ok(Math.abs(spec.start - prior) < 1e-7);
+    assert.equal(spec.to, to);
+    assert.ok(spec.length > 270);
+    prior = spec.goal;
+  }
+  assert.ok(Math.abs(prior - road.length) < 1e-7);
+  assert.equal(LESSONS.filter((q) => q.to < q.from).length, 1);
+  assert.throws(() => stage(10));
+  assert.throws(() => stage(1, { target: null }));
+});
+
+test('a live start reproduces the original car, surface and timed section, including in replay', () => {
+  const ref = target.tape.player();
+  for (const leg of LESSONS) {
+    const game = stage(leg.id);
+    const r = game.race,
+      { cut, duration } = game.practice;
+    const start = cut + ref.race.duration;
+    const cmd = {};
+    const follow = () => {
+      target.tape.input(start + r.ticks, cmd, r.player.aids);
+      game.tape.advance(r, cmd);
+    };
+    while (!r.live) {
+      if (r.rolling) {
+        assert.equal(r.lights, 0);
+        game.tick({ throttle: 0.43, brake: 1, steer: -0.8, hand: 0.79, reset: true, reverse: true });
+      } else follow();
+    }
+    const reference = ref.seek(start);
+    assert.deepEqual(r.player, reference.player);
+    assert.ok(Math.abs(r.you.distance) < (r.rolling ? 0.33 : 6));
+    assert.deepEqual(r.sweep.blocks, reference.sweep.blocks);
+    assert.equal(r.you.penalty, false);
+    while (!r.finished && r.ticks < 32 * RATE) follow();
+    assert.ok(r.finished);
+    assert.equal(r.you.splits.length, 1);
+    assert.ok(Math.abs(r.you.finish - duration) < 0.00025);
+    assert.throws(() => game.tape.ghost());
+    const playback = new Replay(game);
+    playback.seek(game.tape.count);
+    playback.seek(33);
+    playback.seek(game.tape.count);
+    assert.deepEqual(r.player, playback.race.player);
+    assert.equal(playback.race.you.finish, r.you.finish);
+  }
+});
+
+test('a practice run can take real keys, use manual gears and turn off brake aids after the lead-in', () => {
+  const man = stage(6, { aids: { auto: false, abs: false } });
+  for (let i = 0; i < man.race.duration; i++) man.tick({});
+  const before = man.race.player.engine.gear;
+  man.tick({ shift: 1, throttle: 0.71 });
+  assert.equal(man.race.player.engine.gear, before + 1);
+  assert.equal(man.race.player.aids.abs, false);
+  assert.equal(man.race.player.aids.auto, false);
+  for (const { id } of LESSONS) {
+    const session = stage(id);
+    const results = testLap(road, { session, ticks: 30 });
+    assert.equal(results.hit, 0);
+    assert.equal(results.off, 0);
+    assert.ok(results.time > 6 && results.time < session.practice.duration);
+  }
+});
+
+test('only the selected sector has boards and every overhang clears the car by height', async () => {
+  const groups = await unpack(data('stages'));
+  assert.equal(groups.length, 6);
+  for (const { g, flags, name } of groups) {
+    const per = flags.perLeg;
+    assert.equal(flags.repeat.poses.length, per * 9);
+    for (let i = 0; i < flags.repeat.poses.length; i++) {
+      const { to } = LESSONS[Math.floor(i / per)];
+      const s = to - (name.startsWith('Flying') ? 0 : 100);
+      const repeat = { ...flags.repeat, poses: [flags.repeat.poses[i]] };
+      visit([{ g, name, flags: { repeat } }], (p) => {
+        const m = road.project(p.x, p.z, s);
+        assert.ok(Math.abs(m.s - s) < 0.75);
+        if (m.d < m.right && m.d > -m.left) assert.ok(p.y - road.surface(m, m.d) > 2.2);
+      });
+    }
+    const marker = new Fittings(g, undefined, flags);
+    for (const k of [6, 3, 4, 0, 6, 0, 8]) {
+      const p = road.frame(LESSONS[k].to);
+      const eye = new Vector3(p.x, p.y + 2, p.z);
+      marker.select(eye, 1, k);
+      assert.ok(marker.mesh.visible);
+      assert.equal(marker.mesh.count, per);
+      assert.ok(marker.active.every((a, i) => a === Number(Math.floor(i / per) === k)));
+      marker.select(eye, 1);
+      assert.equal(marker.mesh.visible, false);
+    }
+  }
+});

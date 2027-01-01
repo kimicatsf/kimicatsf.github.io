@@ -239,6 +239,7 @@ export class City {
     });
     this.detail = [];
     this.sets = [];
+    this.leg = -1;
     this.root = new T.Group();
     this.root.name = 'San Francisco';
     stage.scene.add(this.root);
@@ -246,7 +247,7 @@ export class City {
       const quality = stage.quality === 'ultra' ? 1 : stage.quality === 'lite' ? 1.6 : 1.22;
       this.material.uniforms.lampPixel.value =
         quality > 1 ? (2 * stage.uniforms.skyLight.value.y) / stage.film.frame.height : 0;
-      for (const set of this.sets) set.select(stage.origin, quality);
+      for (const set of this.sets) set.select(stage.origin, quality, this.leg);
       for (const { mesh, bounds, from, to, scale } of this.detail) {
         const distance =
           Math.max(0, bounds.center.distanceTo(stage.origin) - bounds.radius) * (scale ? quality : 1);

@@ -36,7 +36,7 @@ export function caution(race, s, range = 231, exclude = null) {
 export function wave(race, post) {
   if (!race || race.ticks < 0) return 0;
   const { s, finish, coverage } = post;
-  if (finish) {
+  if (finish && (!race.leg || Math.abs(race.leg.to - race.road.start) < 1)) {
     const leader = race.order[0];
     if (
       leader.finish ||
@@ -45,7 +45,8 @@ export function wave(race, post) {
         leader.next - leader.distance < 65)
     )
       return CHEQUERED;
-    if (race.time < 3.1 && race.mode !== 'free') return GREEN;
+    if (race.time < 3.1 && race.mode !== 'free' && !race.rolling) return GREEN;
   }
+  if (finish && race.leg?.id === 0 && race.time < 3.1) return GREEN;
   return caution(race, s, coverage);
 }

@@ -75,6 +75,7 @@ export class Venue {
         'presidio',
         'lantern',
         'signals',
+        'stages',
         'posts',
         'shipping',
       ].map((name) => city.load(name)),
@@ -161,6 +162,7 @@ export class Venue {
     this.gulls.time = time;
     floor.ruts.sync(session.race.sweep);
     floor.imprint.sync(session.race.transfer);
+    this.city.leg = session.race.leg?.id ?? -1;
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
     this.clouds.time = this.fragments.time = time;

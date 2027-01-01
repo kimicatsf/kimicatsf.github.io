@@ -46,14 +46,16 @@ export function testLap(
     preview = coach ? 0.65 : 0.595,
     report,
     recording,
+    session,
+    reaction = 0,
   } = {},
 ) {
-  const race = new Race(road, { mode: 'trial' });
+  const race = session?.race ?? new Race(road, { mode: 'trial' });
   const c = race.player;
   const plan = pace(new Line(road, amp), { grip, braking, power });
-  const driver = new Driver(),
+  const driver = session?.driver ?? new Driver(),
     mentor = new BrakeCoach(plan);
-  let next = 0,
+  let next = Math.round(reaction * RATE),
     beta = 0,
     maxD = 0,
     steers = 0,
@@ -97,11 +99,16 @@ export function testLap(
       if (throttle !== input.throttle || brake !== input.brake) pedals++;
       input = { steer, throttle, brake, keys };
     }
-    const cmd = driver.sample(c, input, steering);
-    if (coach && i >= 0) mentor.assist(c, cmd);
-    report?.(race, input, cmd);
-    if (recording) recording.advance(race, cmd);
-    else race.tick(cmd);
+    if (session) {
+      report?.(race, input);
+      session.tick(input);
+    } else {
+      const cmd = driver.sample(c, input, steering);
+      if (coach && i >= 0) mentor.assist(c, cmd);
+      report?.(race, input, cmd);
+      if (recording) recording.advance(race, cmd);
+      else race.tick(cmd);
+    }
     hit = Math.max(hit, c.hit);
     beta = Math.max(beta, Math.abs(Math.atan2(c.v, Math.max(4, c.u))));
     if (i > 5 * RATE) maxD = Math.max(maxD, Math.abs(c.frame.d - frame.d));

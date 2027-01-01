@@ -10,6 +10,7 @@ export class Fittings {
     const mesh = (this.mesh = new T.InstancedMesh(g, material, poses.length));
     const { center, radius } = g.boundingSphere;
     this.from = from;
+    this.perLeg = flags.perLeg || 0;
     this.to = to;
     this.scale = scale;
     this.spheres = [];
@@ -24,12 +25,12 @@ export class Fittings {
     this.active = new Uint8Array(poses.length).fill(1);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   }
-  select(eye, quality) {
+  select(eye, quality, leg = -1) {
     const { mesh, buffer, active, spheres } = this;
     const q = this.scale ? quality : 1;
     const near = this.from / q,
       far = this.to / q;
-    if (mesh.boundingSphere.distanceToPoint(eye) > far) {
+    if ((this.perLeg && leg < 0) || mesh.boundingSphere.distanceToPoint(eye) > far) {
       mesh.visible = false;
       return;
     }
@@ -39,7 +40,8 @@ export class Fittings {
     for (let i = 0; i < spheres.length; i++) {
       const b = spheres[i],
         d = eye.distanceToSquared(b.center);
-      const draw = +(d < (far + b.radius) ** 2 && (!near || d >= (near + b.radius) ** 2));
+      const selected = !this.perLeg || Math.floor(i / this.perLeg) === leg;
+      const draw = +(selected && d < (far + b.radius) ** 2 && (!near || d >= (near + b.radius) ** 2));
       if (active[i] !== draw) {
         dirty = true;
         active[i] = draw;

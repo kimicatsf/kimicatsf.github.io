@@ -28,9 +28,8 @@ function store(view, at, cmd, aids, recover) {
   view.setUint8(at + 7, bit);
 }
 
-function play(r, cmd, view, at) {
+function decode(aids, cmd, view, at) {
   const bit = view.getUint8(at + 7);
-  const aids = r.player.aids;
   aids.abs = !!(bit & 1);
   aids.tc = !!(bit & 2);
   aids.auto = !!(bit & 4);
@@ -41,7 +40,11 @@ function play(r, cmd, view, at) {
   cmd.hand = view.getUint8(at + 6) / 255;
   cmd.reverse = !!(bit & 16);
   cmd.shift = bit & 32 ? 1 : bit & 64 ? -1 : 0;
-  if (bit & RESET) r.reset();
+  return bit;
+}
+
+function play(r, cmd, view, at) {
+  if (decode(r.player.aids, cmd, view, at) & RESET) r.reset();
   r.tick(cmd);
 }
 
@@ -98,7 +101,13 @@ export class Tape {
   constructor(race) {
     if (race.ticks !== -race.duration) throw Error('Recording must start on the grid');
     this.pages = [];
-    this.options = { mode: race.mode, level: race.level, seed: race.seed, aids: { ...race.player.aids } };
+    this.options = {
+      mode: race.mode,
+      lesson: race.leg?.id,
+      level: race.level,
+      seed: race.seed,
+      aids: { ...race.player.aids },
+    };
     this.road = race.road;
     this.count = 0;
     this.first = 0;
@@ -109,6 +118,11 @@ export class Tape {
   }
   page(index) {
     return this.pages[Math.floor(index / INTERVAL) - this.first / INTERVAL];
+  }
+  input(index, cmd, aids) {
+    if (!Number.isInteger(index) || index < this.first || index >= this.count)
+      throw RangeError('Outside the recording');
+    return decode(aids, cmd, this.page(index).view, (index % INTERVAL) * BYTES);
   }
   advance(race, cmd = zero, recover = false) {
     if (race.ticks + race.duration !== this.count) throw Error('The recording is out of sequence');
@@ -258,6 +272,7 @@ export async function challenge(road, bytes, yieldFrame) {
   times[n] = r.you.finish;
   const cursor = tape.player();
   return {
+    tape,
     duration: r.you.finish,
     splits: r.you.splits,
     timeAt(distance) {

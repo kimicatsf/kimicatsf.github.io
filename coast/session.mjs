@@ -1,4 +1,5 @@
 import { Race } from './core/race.mjs';
+import { rehearse } from './practice.mjs';
 import { Tape } from './core/tape.mjs';
 import { Driver, BrakeCoach } from './core/input.mjs';
 import { Line, pace } from './core/line.mjs';
@@ -13,7 +14,8 @@ export class Session {
     const { mode, level, seed, steering = 'sport', aids = {}, braking = false } = options;
     this.road = road;
     this.options = options;
-    this.race = new Race(road, { mode, level, seed, aids });
+    this.race = new Race(road, { mode, level, seed, aids, lesson: options.lesson });
+    this.practice = this.race.leg ? rehearse(this.race, options.target) : null;
     this.tape = new Tape(this.race);
     this.driver = new Driver();
     this.coach = new BrakeCoach(pace(new Line(road, 0.73), { grip: 0.71, braking: 0.66, power: 0.66 }));
@@ -21,8 +23,8 @@ export class Session {
     this.usedCoach = braking;
     this.steering = steering;
     this.poses = new Poses(road, this.race.players.length);
-    this.target = mode === 'trial' ? options.target : null;
-    this.targetEntry = this.target ? options.rival : null;
+    this.target = mode === 'trial' ? options.target : this.practice;
+    this.targetEntry = this.practice ? 2 : this.target ? options.rival : null;
     this.replay = false;
     this.stepHooks = [];
     this.resetHooks = [];
@@ -53,7 +55,7 @@ export class Session {
       this.usedCoach = true;
     }
     this.poses.save(r);
-    this.tape.advance(r, cmd, reset);
+    this.tape.advance(r, this.practice ? this.practice.control(cmd) : cmd, reset);
     this.moved();
   }
   sample(alpha = 1) {
