@@ -21,6 +21,7 @@ export class Take {
       seat = 'chase',
       quality = 'ultra',
       sky = 'sunrise',
+      wet = false,
       level = 0,
       hud = 'full',
       steering = 'wheel',
@@ -31,7 +32,7 @@ export class Take {
       lesson = 0,
     } = c;
     this.select(seat);
-    Object.assign(g.p, { quality, sky, level, hud, rival, lesson, steering, guide, imperial: !metric });
+    Object.assign(g.p, { quality, sky, wet, level, hud, rival, lesson, steering, guide, imperial: !metric });
     pad.connect();
     g.journal.data.scheme = scheme;
     g.drive.apply();
@@ -40,6 +41,7 @@ export class Take {
     await g.launch(mode, seed);
     cancelAnimationFrame(g.frame);
     if (g.scene !== 'race') throw Error('Unable to start a live event');
+    if (g.session.race.wet !== wet) throw Error('This event does not support the requested road surface');
     g.dom.change.hidden = true;
     g.hud.idle = 15;
     const r = g.session.race;
@@ -52,7 +54,7 @@ export class Take {
     rec.listen(g.session);
     for (let i = 0; i < 11; i++) g.drive.venue.render(1 / fps, 1, g.drive.drivingView());
     const codec = await rec.open(c.bitrate);
-    return { mode, seed: r.seed, lights: this.start, codec };
+    return { mode, wet: r.wet, seed: r.seed, lights: this.start, codec };
   }
   select(seat) {
     this.rig = seat === 'cinema' || onCar[seat] ? seat : null;

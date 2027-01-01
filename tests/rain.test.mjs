@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Circuit } from '../coast/core/ground.mjs';
+import { bridge, exposed, THROUGH } from '../coast/core/canopy.mjs';
+import { throughGate } from '../coast/core/landmarks.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { Tape } from '../coast/core/tape.mjs';
 import { DT } from '../coast/core/step.mjs';
@@ -167,4 +169,17 @@ test('Wet events have independent records. Recorded rivals always run on their o
   assert.equal(restored.best(a).time, 411);
   assert.equal(restored.best(a, true).time, 412);
   assert.equal(restored.best(b).time, 413);
+});
+
+test('the dry band under the approach follows the deck, not the angle of the centreline', () => {
+  const gate = bridge(road),
+    at = throughGate(road);
+  for (const t of [-55, -12, 0, 18, 46]) {
+    const [x, , z] = at(t, 13, 10);
+    assert.ok(Math.abs(exposed(gate, x, z, 1262 + t) - THROUGH) < 1e-7);
+    const [a, , b] = at(t, 13, 24);
+    assert.equal(exposed(gate, a, b, 1262 + t), 1);
+  }
+  const f = road.frame(2500);
+  assert.equal(exposed(gate, f.x, f.z, 2500), 0);
 });

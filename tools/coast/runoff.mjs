@@ -3,10 +3,11 @@
 import { writeFileSync } from 'node:fs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { band, smooth, mix, clamp } from '../../coast/core/math.mjs';
-import { CROSSING, BEARING } from '../../coast/core/landmarks.mjs';
+import { bridge, exposed } from '../../coast/core/canopy.mjs';
 import { PORTALS } from '../../coast/core/bore.mjs';
 
 const road = new Circuit();
+const gate = bridge(road);
 const W = 64,
   H = 4096,
   N = W * H;
@@ -39,15 +40,14 @@ for (let j = 0; j < H; j++) {
     const width = max(0.4, 1 - f.k * d);
     const [entry, exit] = PORTALS;
     const cover = band(s, entry - 3, entry + 5, exit - 5, exit + 5);
-    const across = (s - CROSSING) * Math.sin(BEARING) - d * Math.cos(BEARING);
-    const span = 1 - smooth(11, 22, abs(across));
+    const direct = exposed(gate, f.px, f.pz, s);
     const hard = f.gravel;
     area[k] = dx * dz * width;
     height[k] = f.h;
     const edge = abs(d) - f.half;
     rough[k] = mix(0.014, 0.033, hard) + f.shoulder * 0.009;
     drains[k] = i === 0 || i === W - 1 ? 1 : 0.087 * smooth(1.2, 1.91, edge) + 0.0014 * hard + 0.18 * cover;
-    sources[k] = dt * intensity * area[k] * (1 - cover) * (1 - 0.86 * span) * (1 - 0.284 * hard);
+    sources[k] = dt * intensity * area[k] * direct * (1 - 0.284 * hard);
     incident += sources[k];
   }
 }

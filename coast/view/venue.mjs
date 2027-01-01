@@ -1,4 +1,5 @@
 import { CARS } from '../core/field.mjs';
+import { Downpour } from './shower.mjs';
 import { Fragments } from './fragments.mjs';
 import { Clouds, loadClouds } from './cloud.mjs';
 import { Stage } from './stage.mjs';
@@ -110,6 +111,7 @@ export class Venue {
       this.gulls = new WesternGulls(stage, road);
       this.clouds = new Clouds(stage, clouds);
       this.fragments = new Fragments(stage, road);
+      this.rain = new Downpour(stage, road, this.clouds.eddies);
     };
     await Promise.all([districts, surface()]);
     this.forest.parks(city.parks);
@@ -189,6 +191,8 @@ export class Venue {
     this.gulls.time = time;
     floor.ruts.sync(session.race.sweep);
     stage.rain(session.race.wet);
+    this.rain.shot = shot;
+    this.rain.time = time;
     floor.rain.sync(session.race.sweep.water);
     floor.imprint.sync(session.race.transfer);
     this.city.flight = time - session.race.flyby;

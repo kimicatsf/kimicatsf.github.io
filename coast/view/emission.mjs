@@ -21,6 +21,19 @@ export function rubber(w) {
   );
 }
 
+// Approximate aerosol emission at a tread contact. Water carried in
+// a damp tire does not create a plume in the dry underpass. More water
+// can be thrown by a spinning wheel on a slow car, never by a parked one.
+export function jet(w, speed) {
+  const mm = w.water || 0;
+  if (mm < 0.006 || w.load < 70) return 0;
+  const roll = max(speed, min(36, Math.abs(w.spin) * R * 0.79));
+  const mist = smooth(2.8, 16, roll) * (0.161 + 0.712 * smooth(7, 36, roll) + 0.343 * smooth(35, 50, roll));
+  return (
+    mist * sqrt(min(2.8, mm / 0.63)) * (1 + 0.317 * smooth(1.5, 13, w.scrub)) * (1 - 0.38 * w.ground.gravel)
+  );
+}
+
 export function origin(out, c, w) {
   out.x = w.hub.x - R * c.U.x;
   out.y = w.ground.h;
@@ -29,6 +42,7 @@ export function origin(out, c, w) {
 
 export class Eddies {
   constructor() {
+    this.capacity = capacity;
     this.list = [];
     this.active = [];
     this.field = [];
@@ -57,12 +71,16 @@ export class Eddies {
       const hot = rubber(w);
       const speed = max(c.speed, min(27, w.scrub));
       const weight = sqrt(min(1.65, w.load / 3130));
+      const water = jet(w, speed);
+      const dry = 1 - smooth(0.001, 0.139, w.water || 0);
       const grit =
         loose *
+        dry *
         smooth(1.4, 9.1, speed) *
         (0.48 + 0.61 * smooth(4.4, 40, speed) + 0.62 * smooth(1.3, 9, w.scrub));
-      const burn = hot * 1.35;
-      if ((burn + grit) * weight < 0.013) continue;
+      const burn = hot * 1.35 * dry;
+      const total = water + grit + burn;
+      if (total * weight < 0.013) continue;
 
       const rng = randomStream(Math.imul(0x66b5, race.ticks) + 5191 * id + 191);
       const k = (i + n++) % capacity;
@@ -71,7 +89,9 @@ export class Eddies {
       e.id = id;
       e.start = t;
       e.layer = 16 * Math.floor(rng() * 4);
-      e.smoke = burn / (grit + burn);
+      e.smoke = burn / total;
+      e.water = water / total;
+      e.mud = e.water * min(1, loose);
       e.angle = (rng() - 0.5) * 2.82;
       e.roll = (rng() - 0.5) * 1.53 - 0.44 * w.side;
       const spray = sat(0.025 * speed + 0.035 * w.scrub);
@@ -83,8 +103,7 @@ export class Eddies {
       const climb = (w.front ? 0.61 : 1) * (0.39 + rng() * 0.91) * (1 + 0.344 * pulse);
       e.duration = life * (0.64 + 0.36 * rng());
       e.scale = (0.52 + spray * 0.57) * (0.73 + 0.45 * rng());
-      e.density =
-        weight * (grit + burn) * (w.front ? 0.47 : 1.08) * (0.54 + 0.96 * rng()) * (1 + 0.27 * pulse);
+      e.density = weight * total * (w.front ? 0.47 : 1.08) * (0.54 + 0.96 * rng()) * (1 + 0.27 * pulse);
       // Fraction of the tread velocity retained by the thrown sediment.
       // Wake entrainment initially pulls the cloud along with the car.
       const slip = clamp(R * w.spin - w.u, -14, 19);
@@ -96,6 +115,32 @@ export class Eddies {
       e.vz = w.forward.z * u + w.right.z * v;
       e.travel = 0.13 + rng() * 0.15;
       e.lift = (0.23 + 0.92 * spray) * climb + e.smoke * 0.75;
+      if (e.water > 0) {
+        e.flow = water;
+        e.rear = w.front ? 0.66 : 1;
+        e.fx = w.forward.x;
+        e.fy = w.forward.y;
+        e.fz = w.forward.z;
+        e.rx = w.right.x * w.side;
+        e.ry = w.right.y * w.side;
+        e.rz = w.right.z * w.side;
+        e.kick = clamp(w.spin * R, -59, 59);
+        e.forward = w.u;
+        e.lateral = w.v * w.side;
+        e.red = c.brake > 0.035 || c.hand > 0.1 ? 1 : 0;
+        // Coarse drops leave the suspension quickly. The surviving
+        // fraction entrains in the wake before the wind takes over.
+        const s = e.water;
+        const wheel = min(1, Math.abs(w.spin * R) / 43);
+        e.duration *= 1 - 0.414 * s;
+        e.density *= 1 - 0.228 * s;
+        e.scale *= 1 - 0.124 * s;
+        e.travel *= 1 - 0.232 * s;
+        e.vy += s * (0.529 + wheel * 0.816);
+        e.lift = mix(e.lift, (0.28 + wheel * 0.956) * climb, s);
+        e.vx += s * (w.side * w.right.x * 1.06 - w.forward.x * wheel * 1.37);
+        e.vz += s * (w.side * w.right.z * 1.06 - w.forward.z * wheel * 1.37);
+      }
       // The fine dust feels the same sheltered wind as its axle, slower
       // near the ground. Unresolved turbulence spreads each plume.
       const air = w.front ? c.air.front : c.air.rear;
@@ -122,7 +167,7 @@ export class Eddies {
       const density = p.density * fade * concentration;
       if (density < 0.0012) continue;
       p.cx = p.x + p.vx * coast + p.wx * blow;
-      p.cy = p.y + p.vy * coast + p.lift * age;
+      p.cy = p.y + p.vy * coast + p.lift * age - p.water * 0.36 * age * age;
       p.cz = p.z + p.vz * coast + p.wz * blow;
       p.radius = size;
       p.turn = p.angle + p.roll * (coast + age * 0.29);

@@ -92,7 +92,11 @@ void main(){
   float mu=dot(normalize(point-cameraPosition),sun);
   // Direct forward scattering and a diffuse contribution from the sky.
   float phase=.54+.31*max(0.,-mu)+.52*pow(max(0.,mu),2.)+1.115*pow(max(0.,mu),7.);
-  vec3 pigment=mix(vec3(.65,.49,.339),vec3(.605,.641,.679),drop.z);
+  // Negative values describe water, from clear to silty. In the
+  // positive half of the range the same attribute is smoke vs dust.
+  bool wet=drop.z<0.;
+  vec3 pigment=wet?mix(vec3(.979,.99,1.),vec3(.619,.463,.347),-drop.z-1.):
+                     mix(vec3(.65,.49,.339),vec3(.605,.641,.679),drop.z);
   float upLight=mix(.66,1.,ud.r);
   float blocking=occluded(point);
   float height=clamp((point.y-shape.y)/shape.x*2.8+.52,.0,1.);
@@ -100,9 +104,10 @@ void main(){
   vec3 ambientAir=vec3(.263,.307,.385)*upLight*fill*skyFill;
   float through=.082+.918*exp(-.87*blocking);
   vec3 energy=ambientAir+sunColor*(phase*sunlit*(.034+.379*scattered)*through);
-  if(skyLight.y>.5){
+  if(wet)energy+=skyFill*(.153+.034*height);
+  if(skyLight.y>.5||wet){
     vec3 spill=runningLights(point,vec3(0.,1.,0.),.012);
-    energy+=spill*(.088+.104*tr)*through;
+    energy+=spill*(wet?.173+.286*tr:.088+.104*tr)*through;
   }
   vec3 color=atmosphere(energy*pigment,point);
   gl_FragColor=vec4(color,opacity);
@@ -171,7 +176,7 @@ export class Clouds {
       stream.swirl[k] = e.turn;
       stream.swirl[k + 1] = e.cell;
       stream.swirl[k + 2] = e.strength;
-      stream.swirl[k + 3] = e.smoke;
+      stream.swirl[k + 3] = e.water > 0.31 ? -1 - e.mud : e.smoke;
     }
     stream.flush(false);
     if (!list.length) return null;
