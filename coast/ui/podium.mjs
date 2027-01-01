@@ -109,7 +109,13 @@ function readings(g) {
 function buttons(g) {
   const leg = g.session.race.leg;
   const advance = leg && leg.id < 8 && g.report.tier > 0;
-  const again = leg ? 'Try again' : g.mode === 'trial' ? 'Drive again' : 'Race again';
+  const again = g.session.moment
+    ? 'Retry moment'
+    : leg
+      ? 'Try again'
+      : g.mode === 'trial'
+        ? 'Drive again'
+        : 'Race again';
   return `<div class="decisions">
    ${action(advance ? 'next-run' : 'again', advance ? 'Next run' : again, 'data-default')}
    ${advance ? link('again', 'restart', 'Retry') : ''}

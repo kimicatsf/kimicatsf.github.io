@@ -36,6 +36,7 @@ export class Review {
     this.wake();
   }
   get choices() {
+    if (this.moment) return SEATS;
     const seats = this.focus === 0 ? SEATS : ['chase', 'low', 'bumper'];
     return ['cinema', ...seats, ...Object.keys(onCar)];
   }

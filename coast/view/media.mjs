@@ -20,7 +20,11 @@ export function observeTransfer(compact, notify) {
   let total = 0,
     loaded = 0;
   for (const [name, [, size]] of Object.entries(files)) {
-    if (name.endsWith('-wet.bin') || ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name))
+    if (
+      name.startsWith('moment-') ||
+      name.endsWith('-wet.bin') ||
+      ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)
+    )
       continue;
     if (compact ? files['compact/' + name] : name.startsWith('compact/')) continue;
     waiting.set(media(name), size);

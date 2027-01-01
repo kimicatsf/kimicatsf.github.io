@@ -14,6 +14,7 @@ const offset = (index) => (index % INTERVAL) * fields.length;
 export class Rewind {
   constructor() {
     this.pages = new Map();
+    this.full = false;
     this.head = 0;
     this.latest = 0;
   }
@@ -27,7 +28,7 @@ export class Rewind {
         sheet: log.checkpoint(),
         inputs: earlier?.inputs ?? new Float64Array(INTERVAL * fields.length),
       });
-      while (this.head <= page - PAGES) this.pages.delete(this.head++);
+      if (!this.full) while (this.head <= page - PAGES) this.pages.delete(this.head++);
     }
     this.latest = n + 1;
     if (s.runUp) return;
@@ -38,7 +39,10 @@ export class Rewind {
     for (let i = 0; i < fields.length; i++) values[start + i] = driver[fields[i]];
   }
   bounds(s) {
-    if (s.runUp || s.replay || !s.race.live || s.tape.count !== this.latest) return null;
+    if (s.runUp || s.replay || (!this.full && !s.race.live) || s.tape.count !== this.latest) return null;
+    // A short bundled race can be entered anywhere from lights-out.
+    // As soon as the driver joins, revert to the ordinary rolling window.
+    if (this.full) return { from: Math.max(s.race.duration, RUN_UP), end: this.latest - 1 };
     const from = Math.max(
       s.tape.count - SPAN,
       Math.max(this.head * INTERVAL, s.tape.first, s.race.duration) + RUN_UP,
@@ -70,6 +74,7 @@ export class Rewind {
     for (const key of this.pages.keys()) if (key > row(index)) this.pages.delete(key);
     for (let i = 0; i < fields.length; i++)
       driver[fields[i]] = fields[i] === 'digital' ? !!saved[p + i] : saved[p + i];
+    this.full = false;
     this.latest = start;
     return { index, commands, chosen, next: 0 };
   }

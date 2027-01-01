@@ -440,6 +440,16 @@ ffmpeg -r 60 -f h264 -i /tmp/grid.264 -f f32le -ar 48000 -ac 2 -i /tmp/grid.f32 
 
 Use distinct paths for config and output. The output includes an H.264 stream, a state file for the game's own audio engine, and a JSON record of finish, timing loops, frame counts and a 10 Hz trace. The capture checks for missing, repeated or reordered timestamps before accepting the stream. The sound utility renders 800 stereo samples per frame at 48 kHz through the same WebAssembly mixer as the browser.
 
+## Take the wheel
+
+The three recordings under **Events → Moments** are inputs to the simulation. Each compressed file has an eight-byte KCM1 header with the recording rate, command size, dynamics version and run number. The fragment `#drive=sprint.7428` asks for zero-based frame 7428 of the 60 fps Sprint. The first picture follows the first two ticks. `wet` and `onboard` select the other two runs. Only these IDs and bounded integer frame numbers are accepted.
+
+The game rebuilds the run in a separate session and retains a full set of three-second checkpoints for that short recording. On confirmation, it copies the writable command pages, input history and lap samples. The live car uses the same two-second approach as Rewind, then accepts the player's inputs and assist settings. Retry reuses the intact original. The regular 18-second limit applies to later rewinds. These runs cannot write records, export a lap or earn rewards.
+
+Run `node tools/coast/moments.mjs` to regenerate all three runs in memory, check their exact finish times and compare the resulting commands byte for byte with the files in the build. With `--logs DIR`, the same command checks every 10 Hz sample against the original Sprint.json, BlueHour.json and Onboard.json capture logs. Use `--write` only after deliberately recapturing the films and updating their expected counts and times. Run `node --test tests/moments.test.mjs` and `CHANNEL=chrome node tools/coast/momentcheck.mjs` to check timing, cancellation, input handover, retry and the menu at multiple sizes.
+
+The three poster images come from the game. Seek to 128.68 seconds in Cinema and crop `1350:900:532:64`, 97.72 seconds in BlueHour and crop `1074:716:510:92`, and 13 seconds in Onboard and crop `1320:880:310:112`. Use the finished 1920 × 1080 cuts and FFmpeg with `-vf "crop=W:H:X:Y,scale=960:640:flags=lanczos,format=yuv420p" -frames:v 1 -c:v libwebp -quality 88 -compression_level 6`.
+
 ## At the flag
 
 FinishPhoto loads the correct keyframe, runs the recorded inputs up to the timing beam and uses its measured fraction of a tick for the image. Its camera tests both sides of the car for passing traffic and the walls before it begins a slow arc. Reduced motion locks the camera in place. Selecting an earned finish in the results opens that paint in the garage for inspection. The car changes only when the driver chooses to fit it.
@@ -452,7 +462,7 @@ Press **T** in a live session or choose **Rewind** in the pause menu. The [Turn 
 
 The preview has its own playhead. Choosing **Drive from here** makes the entire run practice, invalidates ghost export and discards the unwanted tail. The race, car and road state are restored from a three-second checkpoint and advanced with the original commands. The final two seconds of that lead-in play at full speed, while a timer indicates the precise handover. The new input filter resumes at its former sensitivity with the driver's current assist choices.
 
-The rewind window is at most 18 seconds. To support a cut across a sector or a lap boundary, `Rewind` stores per-tick steering adapter state and a reference to the immutable prefix of each telemetry sheet. Recorder checkpoints save the mutable counters and best lap pointer. There are at most eight pages of recent state, independent of the length of the session. On a second rewind, history can become shorter until new driving fills the buffer.
+In a live session the rewind window is at most 18 seconds. To support a cut across a sector or a lap boundary, `Rewind` stores per-tick steering adapter state and a reference to the immutable prefix of each telemetry sheet. Recorder checkpoints save the mutable counters and best lap pointer. There are at most eight pages of recent state, independent of the length of the session. On a second rewind, history can become shorter until new driving fills the buffer.
 
 Run `node --test tests/rewind.test.mjs` for traffic, rolling starts, surface changes, recoveries, repeated cuts and lap boundaries. `CHANNEL=chrome node tools/coast/rewindcheck.mjs` exercises all the controls through a complete Time Trial and checks that every record is untouched. Set `BROWSER=webkit` or `BROWSER=firefox` for the other engines.
 

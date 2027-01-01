@@ -26,6 +26,12 @@ The guide shows the line and where to brake. It leaves both pedals and steering 
 
 To retry a corner, press **T** during a run or choose **Pause → Rewind**. Pick a point in the last 18 seconds. Use the half-speed preview to judge the approach. **Drive from here** plays the last two seconds before that point at normal speed. Get your steering and pedals ready while the timer counts down. You take control when **Drive** appears. The whole run becomes practice, so it can’t set records, earn medals or unlock liveries. Watching a preview and backing out leaves your run intact.
 
+## Take the wheel
+
+Choose **Events → Moments**. Try [passing Sunny on the final climb](../race.html#drive=sprint.7428), [turning onto gravel in the rain](../race.html#drive=wet.5184) or [braking under the bridge to catch Oscar](../race.html#drive=onboard.840). These runs use the original steering, throttle and brake inputs. The traffic, tires and road are already in motion when you join.
+
+Move the timeline anywhere from lights out to half a second before the finish. Space previews the approach. The gold marker takes you back to the selected moment. Press C to choose a driving view. Select **Drive from here** and set your steering and pedals during the two-second countdown. Choose **Pause → Retry moment** for another try at the same spot. All three runs are practice, so your records and rewards stay as they are.
+
 ## The route
 
 The course measures 4.113 km in plan. Its 3.212 km of asphalt runs along [the two ink strokes](../assets/kimi-cheek-tile.svg). A 901 m loose road carries the car around the headlands and joins the open ends. Click the small map on the title screen to compare it with the original art. The landmarks and hills have been rearranged for this fictional course.

@@ -54,7 +54,7 @@ export function pause(g) {
  <div class="service">
  ${session.window ? link('retry-bend', 'wind', 'Rewind', 'title="Retry the last few seconds (T)"') : ''}
  ${r.live && !session.runUp ? link('recover', 'reset', 'Return to road') : ''}
- ${link('restart', 'restart', 'Restart')}
+ ${link('restart', 'restart', session.moment ? 'Retry moment' : 'Restart')}
  ${session.tape.count > session.tape.first ? link('replay', 'replay', 'Replay') : ''}
  ${r.mode === 'free' ? link('rally', 'scope', 'Photo rally') : ''}
  ${link('photo', 'camera', 'Photo mode')}

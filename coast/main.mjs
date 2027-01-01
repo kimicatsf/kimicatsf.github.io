@@ -28,7 +28,11 @@ import { rally,openBook,routeAction } from './ui/rally.mjs';
 import { finder,Viewfinder } from './ui/finder.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+import { MOMENTS,momentAt } from './core/moments.mjs';
+import { moments,loadingMoment } from './ui/moments.mjs';
+import { bookMoment,startMoment,retryMoment } from './moments.mjs';
+
+const scenes={moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -86,7 +90,11 @@ class Game{
     this.enter('home');
     this.animate=ms=>{this.step(ms);this.frame=requestAnimationFrame(this.animate)};
     this.frame=requestAnimationFrame(this.animate);
-    if(!this.mobileData)this.loadWorld();
+    const ticket=momentAt(location.hash);
+    if(ticket){
+      this.open('moments');
+      bookMoment(this,ticket.reel,ticket.frame);
+    }else if(!this.mobileData)this.loadWorld();
   }
   live(){return this.scene==='race'||this.scene==='inputs'}
   bind(){
@@ -309,6 +317,7 @@ class Game{
     if(this.starting){
       if(this.locked)return;
       this.starting=false;
+      this.ticket=null;
       this.turn++;
       this.dom.change.hidden=true;
     }
@@ -362,9 +371,9 @@ class Game{
       setTimeout(()=>{if(this.turn===turn)wipe.hidden=true},335);
     }
   }
-  rival(id){
+  rival(id,wet=this.p.wet){
     if(id==='guest'&&this.guest)return Promise.resolve(this.guest);
-    const {wet,braking}=this.p;
+    const {braking}=this.p;
     const key=runKey(id==='best'&&braking?'training':id,wet);
     if(!this.library.has(key)){
       const input=media[id]?binary(runKey(media[id],wet)+'.bin'):Promise.resolve(this.journal.readLap(braking,wet));
@@ -542,6 +551,7 @@ class Game{
     if(this.scene==='replay'&&this.review.retake){
       if(name==='take-over'){
         this.review.play(false);
+        if(this.review.moment)startMoment(this);
         this.session.rejoin(Math.round(this.review.cursor));
         this.desk=null;
         this.hud.cue.urge=0;
@@ -583,6 +593,10 @@ class Game{
     if(this.scene==='settings'&&settingsAction(this,name,node))return;
     if(this.scene==='garage'&&garageAction(this,name,node))return;
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
+    if(this.scene==='moments'&&name.startsWith('jump-')){
+      const film=MOMENTS.find(m=>m.id===name.slice(5));
+      if(film)return bookMoment(this,film);
+    }
     if(this.scene==='events'&&eventAction(this,name,node))return;
     if(this.scene==='results'&&resultAction(this,name))return;
     if(this.scene==='data'&&dataAction(this,name))return;
@@ -593,6 +607,7 @@ class Game{
     }
     if(name==='sprint')return this.launch('sprint');
     if(name==='again'){
+      if(this.session?.moment)return retryMoment(this);
       if(this.session?.race.leg)this.p.lesson=this.session.race.leg.id;
       return this.launch(this.mode);
     }

@@ -76,6 +76,10 @@ export class Session {
     if (this.runUp) {
       const lead = this.runUp,
         step = lead.commands[lead.next++];
+      // A movie has no saved keyboard/stick filter. Let a new driver
+      // position the controls during the countdown while recorded rack
+      // and pedals alone drive the physical car up to the handover.
+      if (this.moment && this.rewinds === 1) this.driver.sample(r.player, raw, this.steering);
       this.poses.save(r);
       Object.assign(r.player.aids, step.aids);
       this.tape.advance(r, step.cmd, step.reset);

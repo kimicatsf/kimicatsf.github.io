@@ -6,7 +6,7 @@ import { clamp, sat } from './math.mjs';
 // One eight-byte command per physics tick. Quantise before the live tick
 // too. A replay supplies the identical pedal samples and steering angles
 // to the same simulation in the same order, including on the grid.
-const BYTES = 8;
+export const BYTES = 8;
 export const INTERVAL = RATE * 3;
 const KEEP = 240;
 const INPUT_SCALE = 32767 / LOCK;
@@ -29,7 +29,7 @@ function store(view, at, cmd, aids, recover) {
   view.setUint8(at + 7, bit);
 }
 
-function decode(aids, cmd, view, at) {
+export function decode(aids, cmd, view, at) {
   const bit = view.getUint8(at + 7);
   aids.abs = !!(bit & 1);
   aids.tc = !!(bit & 2);

@@ -118,7 +118,7 @@ export function details(g) {
 }
 export function events(g) {
   return `<section class="screen programme">
- <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}</div>${skyControl(g.p)}${surface(g.p)}${utilities(g.p)}</header>
+ <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}${link('moments', 'lens', '<span>Moments</span>', 'aria-label="Moments" title="Take the wheel in a recorded race"')}</div>${skyControl(g.p)}${surface(g.p)}${utilities(g.p)}</header>
  <section class="calendar">
  <h2>Events</h2>
  <div class="entries" aria-label="Events" role="group">${list(g)}</div>

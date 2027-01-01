@@ -64,7 +64,8 @@ export class Drive {
     const {p,dom}=this.game;
     if(this.budget.mode!==p.quality)this.budget.set(p.quality);
     const {stage}=this.venue;
-    if(stage.conditions!==p.sky)stage.climate(p.sky);
+    const sky=(this.game.review?.source??this.game.session)?.moment?.sky??p.sky;
+    if(stage.conditions!==sky)stage.climate(sky);
     this.budget.fit(stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
     this.game.studio.frame=null;
     this.refreshFrame=8;
@@ -133,7 +134,8 @@ export class Drive {
   }
   showroom(){
     this.table=this.snapshot=null;
-    const {scene,journal,paint,look}=this.game;
+    const {scene,journal,paint,look,p}=this.game;
+    if(this.venue.stage.conditions!==p.sky)this.venue.stage.climate(p.sky);
     const {exhibit,venue}=this;
     if(scene==='events'){
       const programme=this.programme??=new Programme(this.game.road);
@@ -187,7 +189,7 @@ export class Drive {
   }
   start(mode,opponent,seed=(Math.random()*0x100000000)>>>0){
     const g=this.game;
-    const {controls,p,journal}=g;
+    const {p,journal}=g;
     const options=setup(mode,p,journal.scheme);
     if(mode==='prix'||mode==='sprint')options.seed=seed;
     if(opponent){
@@ -197,10 +199,15 @@ export class Drive {
     }
     this.table=this.snapshot=this.director=null;
     const session=new Session(g.road,options);
+    this.attach(session);
+    return this.adopt(session);
+  }
+  adopt(session){
+    const g=this.game;
+    const {controls,p}=g;
     session.stepHooks.push(r=>{
       if(g.scene==='race'&&g.session===session&&controls.last==='pad'&&p.vibration)controls.feedback.tick(r.player);
     });
-    this.attach(session);
     g.session=session;
     g.hud=new Instruments(g);
     return session;
@@ -237,6 +244,7 @@ export class Drive {
   }
   run(ms){
     const {scene,dom}=this.game;
+    if(scene==='moments'||scene==='moment-load')return;
     if(scene==='replay')return this.review(ms);
     if(scene==='photo')return this.game.lab.run(ms);
     if(scene==='finder')return this.game.finder.run(ms);
