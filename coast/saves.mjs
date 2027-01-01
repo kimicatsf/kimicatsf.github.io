@@ -113,7 +113,7 @@ export class Journal {
     const key = profileKey + (session.usedCoach ? '.training' : '.ghost');
     let bytes;
     try {
-      bytes = session.tape.ghost();
+      bytes = session.tape.ghost(session.race.duration + session.race.endTick);
     } catch {
       return false;
     }

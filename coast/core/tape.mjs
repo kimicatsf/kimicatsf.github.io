@@ -146,15 +146,18 @@ export class Tape {
   }
   // Only input bytes are portable. There are no serialised positions, lap
   // times, outcomes or remote URLs to trust when opening another driver's run.
-  ghost() {
+  ghost(count = this.count) {
     if (this.options.mode !== 'trial') throw Error('Only single-car trials can be ghosts');
-    if (this.first || this.count > MAX_GHOST) throw Error('Run too long');
-    const bytes = new Uint8Array(HEADER + BYTES * this.count);
+    if (!Number.isInteger(count) || count > this.count || count < 0)
+      throw RangeError('Outside the recording');
+    if (this.first || count > MAX_GHOST) throw Error('Run too long');
+    const bytes = new Uint8Array(HEADER + BYTES * count);
     bytes.set(SIGNATURE);
     let off = HEADER;
     for (const page of this.pages) {
       const n = Math.min(bytes.length - off, page.view.byteLength);
-      bytes.set(new Uint8Array(page.view.buffer, 0, n), off);
+      // Imported recordings use offset views on one shared buffer.
+      bytes.set(new Uint8Array(page.view.buffer, page.view.byteOffset, n), off);
       off += n;
     }
     return bytes;

@@ -1,3 +1,4 @@
+import { MAX_GHOST } from '../core/tape.mjs';
 import { LEVELS, EVENTS } from '../core/race.mjs';
 import { FIELD } from '../core/field.mjs';
 import { MEDALS, FINISHES, targets } from '../core/club.mjs';
@@ -112,6 +113,7 @@ function buttons(g) {
    ${advance ? link('again', 'restart', 'Retry') : ''}
    ${link('replay', 'replay', 'Replay')}
    ${link('data', 'graph', 'Lap data')}
+   ${g.mode === 'trial' && g.report.clean && g.session.race.duration + g.session.race.endTick <= MAX_GHOST ? link('cards', 'cards', 'Lap card') : ''}
    ${link(leg ? 'choose-run' : 'choose-event', 'race', leg ? 'Nine Lives' : 'Events')}
   </div>`;
 }

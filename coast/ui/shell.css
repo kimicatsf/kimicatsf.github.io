@@ -10,6 +10,7 @@
 @import './data.css';
 @import './reel.css';
 @import './photo.css';
+@import './cards.css';
 
 @font-face {
   font-family: DM;

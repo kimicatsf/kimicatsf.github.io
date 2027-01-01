@@ -19,10 +19,11 @@ import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
 import { prepare,lost,pause,check } from './ui/sessions.mjs';
 import {reel,setUpReel,cycleReel,reelAction} from './ui/reel.mjs';
+import { cards,Cards,acceptCards } from './ui/cards.mjs';
 import { photo,Lab } from './ui/photo.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,events,data,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -71,6 +72,7 @@ class Game{
     this.failed=false;
     this.mobileData=!!navigator.connection?.saveData;
     this.bind();
+    acceptCards(this);
     this.enter('home');
     this.animate=ms=>{this.step(ms);this.frame=requestAnimationFrame(this.animate)};
     this.frame=requestAnimationFrame(this.animate);
@@ -114,6 +116,7 @@ class Game{
   }
   refresh(){
     if(this.failed||!this.drive)return;
+    if(this.scene==='cards')return;
     if(this.scene==='photo'){this.lab.resize();return}
     this.drive.apply();
     this.hud?.size();
@@ -234,10 +237,13 @@ class Game{
     if(this.scene==='data')setUpDesk(this);
     if(this.scene==='replay')setUpReel(this);
     if(this.scene==='photo')this.lab.hook();
+    if(this.scene==='cards')this.cards.hook();
   }
   enter(scene,key=null){
     const old=this.scene;
     this.scene=scene;
+    if(old==='cards'){this.cards.close();this.cards=null}
+    if(scene==='cards')this.cards=new Cards(this);
     if(old==='garage')this.studio.clear();
     const {dom}=this;
     dom.game.dataset.scene=scene;
@@ -335,6 +341,7 @@ class Game{
     }
   }
   rival(id){
+    if(id==='guest'&&this.guest)return Promise.resolve(this.guest);
     const key=id==='best'&&this.p.braking?'training':id;
     if(!this.library.has(key)){
       const input=media[key]?binary(media[key]):Promise.resolve(this.journal.readLap(this.p.braking));
@@ -436,6 +443,7 @@ class Game{
     }
   }
   cycle(k,d=1){
+    if(this.scene==='cards'&&k==='postmark')return this.cards.move(d);
     if(this.scene==='replay'&&cycleReel(this,k,d))return;
     if(this.scene==='data'&&cycleData(this,k,d))return;
     if(k==='look'&&this.scene==='garage')return lookAt(this,d);
@@ -489,6 +497,7 @@ class Game{
     }
     if(this.failed||this.starting)return;
     if(this.scene==='photo')return this.lab.action(name);
+    if(this.scene==='cards')return this.cards.act(name);
     if(name==='photo'&&(this.scene==='replay'||this.scene==='paused')){
         this.lab=new Lab(this);
         return this.open('photo',name);

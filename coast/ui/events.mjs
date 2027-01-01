@@ -1,7 +1,7 @@
 import { FIELD } from '../core/field.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
 import { RIVALS, CAMERA_NAMES, SEATS, advance } from '../core/options.mjs';
-import { action, back, button, timer, icon, two, link } from './kit.mjs';
+import { action, button, timer, icon, two, link } from './kit.mjs';
 import { utilities, skyControl } from './home.mjs';
 
 export const programme = ['sprint', 'prix', 'trial', 'nine', 'free'];
@@ -96,7 +96,7 @@ export function details(g) {
 }
 export function events(g) {
   return `<section class="screen programme">
- <header class="bar">${back('Back')}${skyControl(g.p)}${utilities(g.p)}</header>
+ <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}</div>${skyControl(g.p)}${utilities(g.p)}</header>
  <section class="calendar">
  <h2>Events</h2>
  <div class="entries" aria-label="Events" role="group">${list(g)}</div>

@@ -105,11 +105,11 @@ export class Printer {
     this.photo.dirty = false;
     this.due = ms + 104;
   }
-  start(final) {
+  start(final, size = this.output) {
     const { photo, venue, plate } = this;
     this.cancel();
     this.due = Infinity;
-    if (final) this.fit(this.output);
+    if (final) this.fit(size);
     // Prepare the central time before integration. Camera springs
     // and the selected plane are common to the whole exposure.
     photo.render(venue);

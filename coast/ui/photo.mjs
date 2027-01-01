@@ -128,7 +128,8 @@ export function photo(g) {
 
 export class Lab {
   constructor(g) {
-    const { review: m, drive, session } = g;
+    const { review: m, drive } = g;
+    const session = m?.source ?? g.session;
     this.g = g;
     if (m) {
       m.play(false);

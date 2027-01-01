@@ -410,3 +410,13 @@ The preview draws immediately. When adjustments stop, [Printer](../../coast/view
 Save photo draws a new set of 8 to 96 samples at the file resolution. A floating-point buffer integrates the image before display mapping where supported. Lite, Sport and Ultra save 16∶9 pictures at 1280 × 720, 1920 × 1080 and 2560 × 1440 respectively. The other four aspect ratios have similar pixel counts. The PNG stays on the player's device.
 
 Run `CHANNEL=chrome QUALITY=sport node tools/coast/shutter.mjs` for orbit, metering, two downloads and a return to the original replay and live car. Set `BROWSER=webkit` or `BROWSER=firefox` to check other engines. `DEST` optionally names an output prefix for the PNG files.
+
+## Lap cards
+
+A clean Time Trial that fits the ten-minute input budget, including the grid, can produce a 1440 × 1800 PNG. At the flag choose Lap card. Select a spot on the lap to photograph and save the PNG. Under Events → Lap cards you can also make a new print from your current personal best. The graph shows speed by distance. The orange span includes the whole gravel connection. The dot on the map follows the photograph.
+
+Give a friend the downloaded file directly. They can drop it on the title screen, the event list or Lap cards, or open the file from Lap cards. A screenshot, social media post or edited copy can lose the driving data. They can watch the lap or race it. The Visitor reference lives only in the current tab and never replaces a local best. The game renders the lap again under local lighting and in local units.
+
+[Postcard](../../coast/core/postcard.mjs) appends one private ancillary chunk named `kiMi` before IEND, following the [PNG file format](https://www.w3.org/TR/png-3/). The payload ends with the final command at the finish. There is no identity, declared time, script or URL in the payload. On import, skip the picture, bound the file and chunk sizes, check the PNG checksums and command format, then simulate the run. A cut course, invalid lap, recovery command, incorrect physics revision or missing finish cannot become a target. This is a friendly challenge. It cannot establish who drove, which controller they used or whether a human drove the lap.
+
+`CHANNEL=chrome OUTPUT=/tmp/lap.png node tools/coast/exchange.mjs` tests the full trip from live commands to the flag, two exports and an export from the local record. `BROWSER=webkit INPUT=/tmp/lap.png node tools/coast/exchange.mjs` uses the same card on another browser. The test opens a damaged file, loads the good one, watches its replay, opens the camera, returns to the card and runs the original inputs again next to Visitor. The trace checks position throughout the lap and the exact crossing time.

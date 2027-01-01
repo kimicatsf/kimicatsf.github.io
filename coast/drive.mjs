@@ -72,9 +72,9 @@ export class Drive {
     this.clock.reset();
     this.refresh();
   }
-  watch(mark=null){
+  watch(mark=null,source=this.game.session){
     const g=this.game;
-    const m=g.review=new Review(g.session,{mark,recent:g.scene==='paused',seat:g.p.reduced||mark!=null?g.p.seat:'cinema'});
+    const m=g.review=new Review(source,{mark,recent:g.scene==='paused',seat:g.p.reduced||mark!=null?g.p.seat:'cinema'});
     this.director=null;
     this.attach(m.session);
   }
@@ -82,6 +82,7 @@ export class Drive {
     const g=this.game;
     g.review=null;
     if(g.report)this.podium();
+    else if(!g.session)this.showroom();
     else{
       this.attach(g.session);
       this.refreshFrame=12;
@@ -222,6 +223,7 @@ export class Drive {
     const {scene,dom}=this.game;
     if(scene==='replay')return this.review(ms);
     if(scene==='photo')return this.game.lab.run(ms);
+    if(scene==='cards')return this.game.cards.run();
     if(scene==='results'&&this.table?.pending&&this.table.advance())updateTimes(this.game);
     if(['course','nine','data','practice','read-desk'].includes(scene)){
       if(this.game.audio.playing)this.game.audio.pause();
