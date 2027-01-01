@@ -48,7 +48,27 @@ await visit(
     await arrived();
     await tap('settings');
     await tap('about');
+    const reduced = await page.evaluate(() => {
+      const { p } = window.club;
+      const current = p.reduced;
+      p.reduced = false;
+      return current;
+    });
     await tap('sill');
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll('.sill .rim')].filter((path) => path.getAttribute('d')).length === 2,
+    );
+    await page.waitForFunction(() => !document.querySelector('.sill .rim').getAttribute('d'));
+    await page.evaluate(() => {
+      window.club.p.reduced = true;
+    });
+    await tap('sill');
+    assert.equal(await page.locator('.sill .answer').innerText(), 'Mrrp!');
+    assert.equal(await page.locator('.sill .rim').first().getAttribute('d'), '');
+    await page.evaluate((v) => {
+      window.club.p.reduced = v;
+    }, reduced);
     await follow('race-classic.html');
     await page.locator('h1').waitFor();
     assert.match(await page.title(), /Classic/);

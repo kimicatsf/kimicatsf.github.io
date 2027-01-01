@@ -66,8 +66,9 @@ try {
   assert.ok(images);
   await tap('settings');
   await tap('about');
-  assert.match(await page.locator('.post').innerText(), /That’s why I drive/);
+  assert.match(await page.locator('.post').innerText(), /two sevens on his car/);
   await tap('sill');
+  assert.equal(await page.locator('.sill .answer').innerText(), 'Prrrr…');
   await page.waitForFunction(() => window.audioPath.has('AudioBufferSourceNode'));
   await back();
   await scene('settings');

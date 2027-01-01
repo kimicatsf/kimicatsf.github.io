@@ -157,7 +157,7 @@ export function legend(g) {
   const u = (m) => distance(m, p.imperial);
   return `<div class="binder guide-notes">
  <div><p class="eyebrow">${bands} San Francisco</p><h2>Coast Circuit</h2></div>
- <p class="explain">Fort Point is the tip of my cheek stripes. See the faint curl under my eye? Follow it back to town on gravel.</p>
+ <p class="explain">Kimi’s stripes meet at Fort Point. The gravel follows the faint curl under his eye all the way back to town.</p>
  <dl class="run-specs">
  <div><dt>One lap</dt><dd>${u(road.length)}</dd></div>
  <div><dt>Asphalt</dt><dd>${u(road.gravel)}</dd></div>

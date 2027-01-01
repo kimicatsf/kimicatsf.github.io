@@ -4,6 +4,7 @@ import { preferences, setup, advance, defaults, cycles, WEATHER } from '../coast
 import { conditions } from '../coast/view/weather.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { course, LESSONS } from '../coast/core/lessons.mjs';
+import { lidPosition, eyelids } from '../coast/ui/sill.mjs';
 import { nearest } from '../coast/ui/nav.mjs';
 import { diagram } from '../coast/ui/map.mjs';
 import { timer, distance, rate, safe } from '../coast/ui/kit.mjs';
@@ -100,4 +101,22 @@ test('timing and distances round at display precision across a full minute', () 
   assert.equal(rate(100 / 3.6, true), 62);
   assert.equal(distance(1609.344, true), '1.00 mi');
   assert.equal(safe('<em>"&"</em>'), '&lt;em&gt;&quot;&amp;&quot;&lt;/em&gt;');
+});
+
+test('Kimi’s eyelids close on one curve and the original drawing returns after the purr', () => {
+  assert.equal(lidPosition(-1), 0);
+  assert.equal(lidPosition(0), 0);
+  assert.equal(lidPosition(256), 1);
+  assert.equal(lidPosition(561), 1);
+  assert.equal(lidPosition(990), 0);
+  for (let i = 0; i <= 990; i++) {
+    const t = lidPosition(i);
+    assert.ok(t >= 0 && t <= 1);
+    if (i > 0 && i < 256) assert.ok(t > lidPosition(i - 1));
+    if (i > 561) assert.ok(t < lidPosition(i - 1));
+    const all = eyelids(t).match(/[\d.]+ [\d.]+/g);
+    assert.equal(all.length, 13);
+    assert.equal(all[0], all[12]);
+    if (t === 1) assert.deepEqual(all.slice(0, 6), all.slice(7).reverse());
+  }
 });

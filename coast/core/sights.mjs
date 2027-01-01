@@ -9,8 +9,8 @@ export const sights = [
     s: 880,
     before: 40,
     after: 36,
-    clue: 'Look right on the grid. Find my number and my name above the garage doors.',
-    line: 'I left the door open. I might want to go back out.',
+    clue: 'Look right on the grid. Find Kimi’s name and number over the garage doors.',
+    line: 'He has two parking spaces. We keep one by the door.',
     caption: 'Garage 77',
   },
   {
@@ -21,7 +21,7 @@ export const sights = [
     before: 132,
     after: 95,
     clue: 'Before the bridge, look up to your left. Fit the two tips of the nearest red tower in one picture.',
-    line: 'I’ll take the left one. You can scratch the right.',
+    line: 'Two red tips. We know another pair.',
     caption: 'Golden Gate Bridge',
   },
   {
@@ -32,7 +32,7 @@ export const sights = [
     before: 77,
     after: 71,
     clue: 'In Blue hour, look across the bay. Zoom way in on the face at the top of the tallest building.',
-    line: 'That light in the window at 3 a.m.? Me, every single time.',
+    line: 'We left one light on. He left both eyes open.',
     caption: 'Blue hour',
   },
   {
@@ -43,7 +43,7 @@ export const sights = [
     before: 42,
     after: 30,
     clue: 'Look above the white bathhouse on your left. Fit all four flags on the same mast in the frame.',
-    line: 'Kilo. India. Mike. India. The sailors know my name.',
+    line: 'Kilo. India. Mike. India. Four flags for one little cat.',
     caption: 'Aquatic Park',
   },
   {
@@ -53,8 +53,8 @@ export const sights = [
     s: 2243,
     before: 81,
     after: 51,
-    clue: 'Find the clock face high above Market Street on the right. My birthday tells you the time.',
-    line: 'Seven past seven. I was born on July 7. I ate again at 7:08.',
+    clue: 'Find the clock face high above Market Street on the right. Kimi’s birthday tells you the time.',
+    line: 'We set the clock for July 7. It’s always seven past seven.',
     caption: 'Ferry Building',
   },
   {
@@ -65,7 +65,7 @@ export const sights = [
     before: 46,
     after: 51,
     clue: 'On the gravel, find the yellow raincoat on the lighthouse stairs to the left. Who’s watching whom?',
-    line: 'We both saw a bird. We’ve been here for three hours.',
+    line: 'At home, the lookout comes with a windowsill.',
     caption: 'Point Bonita',
   },
   {
@@ -76,7 +76,7 @@ export const sights = [
     before: 19,
     after: 25,
     clue: 'Back on asphalt, check the little park on the left. Two friends have claimed the same stack of books.',
-    line: 'Teddy said we couldn’t both fit on one shelf. I sat on his head.',
+    line: 'One shelf. Two pairs of ears.',
     caption: 'One Shelf',
   },
 ];

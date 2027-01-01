@@ -14,6 +14,7 @@ import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from
 import {manual,inputs,meters} from './ui/manual.mjs';
 import {hardware,WheelSetup,loadSetup} from './ui/hardware.mjs';
 import { about } from './ui/about.mjs';
+import { stroke } from './ui/sill.mjs';
 import { settings,settingsAction,slide } from './ui/settings.mjs';
 import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
 import { Turntable } from './ui/turntable.mjs';
@@ -604,7 +605,7 @@ class Game{
     }
     if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
     if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
-    if(this.scene==='about'&&name==='sill')return this.audio.cue('purr');
+    if(this.scene==='about'&&name==='sill')return stroke(this);
     if(this.scene==='settings'&&settingsAction(this,name,node))return;
     if(this.scene==='garage'&&garageAction(this,name,node))return;
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;

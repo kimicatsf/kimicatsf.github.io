@@ -28,15 +28,37 @@
 .colophon h2 {
   font-size: clamp(33px, 4.7vw, 4.24rem);
   margin: 0.52em 0 0.36em;
+  text-wrap: balance;
 }
 .colophon .post p + p {
   margin-top: 0.83rem;
 }
-.post [data-act='sill'] {
-  display: flex;
+.sill {
+  position: relative;
   margin: 1.52rem auto 0;
   width: min(81%, 15rem);
+}
+.post [data-act='sill'] {
+  display: flex;
+  position: relative;
+  width: 100%;
   cursor: grab;
+  border-radius: var(--round);
+}
+.sill svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sill .answer {
+  pointer-events: none;
+  position: absolute;
+  right: -12%;
+  top: 2%;
+  color: var(--chestnut);
+  font-size: clamp(12px, 0.92rem, 19px);
+  font-weight: 650;
 }
 .post [data-act='sill'] img {
   width: 100%;
@@ -107,10 +129,7 @@
     margin: 0.35em 0;
     font-size: 2.22em;
   }
-  .colophon h2 br {
-    display: none;
-  }
-  .colophon .post [data-act='sill'] {
+  .colophon .post .sill {
     margin: 0.9rem auto 0;
     width: 10rem;
   }
