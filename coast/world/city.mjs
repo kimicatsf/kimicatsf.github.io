@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
+import { roomView } from './interior.mjs';
 import { cityAcrossBay } from './windows.mjs';
 
 const vertex = /* glsl */ `
@@ -25,6 +26,7 @@ void main(){
 
 const fragment = /* glsl */ `
 ${lighting}
+${roomView}
 uniform highp sampler2DArray substrates;
 uniform sampler2D weather;
 varying vec3 wp;
@@ -58,6 +60,7 @@ void main(){
   float shade=visibility(wp,n);
   float surface=1.-smoothstep(110.,273.,range);
   float variation=0.;
+  vec2 footprint=fwidth(st);
   if(lightPass<.5&&surface*intensity>.001){
     vec3 p=wp*.104;
     vec2 aging=texture2D(weather,vec2(p.x-p.z*.43+p.y*.32,p.z+p.y)).rg-vec2(.735,.645);
@@ -85,11 +88,15 @@ void main(){
     vec3 f=mix(spec,vec3(1.),pow5(1.-facing));
     vec3 light=ggx(spec,r,nm,v)*max(0.,dot(nm,sun));
     c+=light*sunColor*shade*mix(.45,1.,sat(metal+.7-r));
-    if(style>8.5&&style<9.5) {
+    if((style>8.5&&style<9.5)||style>23.5) {
       vec3 axis=reflect(-v,nm);
       vec3 image=skyRadiance(axis,1.+r*6.);
       image=mix(vec3(.09,.12,.14),image,smoothstep(-.08,.24,axis.y));
-      c+=image*mix(vec3(.095),f,.77)*ao;
+      if(style>23.5){
+        vec3 inside=roomLight(st,footprint,style-24.,n,v,range);
+        c+=inside*(.58+.42*ao)*(1.-f)*mix(.32,1.,smoothstep(.11,.67,facing));
+        c+=image*mix(vec3(.215),f,.68)*ao;
+      }else c+=image*mix(vec3(.095),f,.77)*ao;
     }else{
       c+=ambient(nm)*f*ao*mix(1.,.087,r);
     }
@@ -100,13 +107,23 @@ void main(){
 }
 `;
 
-export const substrates = () => layers('buildings.webp');
+export async function substrates() {
+  const [tiles, rooms] = await Promise.all([layers('buildings.webp'), layers('rooms.webp')]);
+  rooms.wrapS = rooms.wrapT = T.ClampToEdgeWrapping;
+  rooms.anisotropy = 1;
+  return { tiles, rooms };
+}
 
 export class City {
   constructor(stage, maps) {
     this.stage = stage;
     this.material = new T.ShaderMaterial({
-      uniforms: { ...stage.uniforms, substrates: unit(maps), weather: unit(stage.maps.wear) },
+      uniforms: {
+        ...stage.uniforms,
+        substrates: unit(maps.tiles),
+        rooms: unit(maps.rooms),
+        weather: unit(stage.maps.wear),
+      },
       vertexShader: vertex,
       fragmentShader: fragment,
     });

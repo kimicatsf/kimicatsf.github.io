@@ -201,7 +201,7 @@ export function vaultProfile() {
 
 export function tunnel(stage, road, maps) {
   const material = new T.ShaderMaterial({
-    uniforms: { ...stage.uniforms, wear: unit(stage.maps.wear), lining: unit(maps) },
+    uniforms: { ...stage.uniforms, wear: unit(stage.maps.wear), lining: unit(maps.tiles) },
     vertexShader: vertex,
     fragmentShader: fragment,
     side: T.DoubleSide,

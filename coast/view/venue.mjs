@@ -39,7 +39,7 @@ export class Venue {
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
-    const districts = Promise.all(['gate', 'portal', 'bay'].map((name) => city.load(name)));
+    const districts = Promise.all(['gate', 'portal', 'bay', 'ferry'].map((name) => city.load(name)));
     const textures = (this.textures = await ground);
     this.floor = pave(stage, road, this.profile);
     hills(stage, road, terrain, textures);
