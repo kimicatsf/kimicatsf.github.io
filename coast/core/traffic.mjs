@@ -243,7 +243,10 @@ export class Competitor {
     if (amount > 0) {
       // Hold the starting column until there is room to fan out. The
       // racing line crosses from right to left on this section.
-      const departure = this.grid * (1 + (0.52 + 0.19 * spec.bold) * smooth(0, 3.25, this.ticks * DT));
+      // The slower groups leave another handspan on either side.
+      // Quicker cars can arrive three abreast at the first kink.
+      const room = 0.147 * (1 - smooth(0.673, 0.818, spec.grip));
+      const departure = this.grid * (1 + (0.52 + room + 0.19 * spec.bold) * smooth(0, 3.25, this.ticks * DT));
       goal = mix(goal, departure - me.d, amount);
       influence = max(influence, amount);
     }
