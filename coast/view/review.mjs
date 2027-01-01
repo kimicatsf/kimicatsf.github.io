@@ -8,7 +8,7 @@ import { FIELD } from '../core/field.mjs';
 // The clock is in recorded physics ticks. Render between ticks even at
 // quarter speed. Never alter a live command, lap time, or race position.
 export class Review {
-  constructor(source, { mark = null, recent = false, seat = 'chase' } = {}) {
+  constructor(source, { mark = null, recent = false, seat = 'chase', retake = false } = {}) {
     this.source = source;
     this.session = new Replay(source);
     const { first, count } = source.tape;
@@ -16,8 +16,16 @@ export class Review {
     this.end = count;
     this.mark = mark;
     this.cursor = clamp(mark ?? (recent ? count - 10 * RATE : first), first, count);
-    this.playing = mark == null && count > first;
-    this.slow = 1;
+    this.retake = retake;
+    if (retake) {
+      const range = source.window;
+      if (!range) throw RangeError('No rewind window');
+      this.from = range.from;
+      this.end = range.end;
+      this.cursor = clamp(count - RATE * 5, this.from, this.end);
+    }
+    this.playing = !retake && mark == null && count > first;
+    this.slow = retake ? 2 : 1;
     this.seat = seat;
     this.focus = 0;
     this.hideGhost = false;
@@ -65,6 +73,7 @@ export class Review {
     this.changed = true;
   }
   select(k, sign = 1) {
+    if (this.retake && k !== 'angle') return false;
     if (k === 'follow') {
       this.focus = wrap(this.focus + sign, this.drivers.length);
       if (!this.choices.includes(this.seat)) this.seat = 'chase';

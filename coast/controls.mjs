@@ -19,6 +19,7 @@ const pedals = new Set([
 ]);
 const events = {
   KeyC: 'camera',
+  KeyT: 'retry-bend',
   KeyF: 'full',
   KeyP: 'pause',
   Escape: 'pause',

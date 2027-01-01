@@ -101,9 +101,7 @@ export class Navigation {
         const name =
           this.g.scene === 'photo'
             ? { KeyG: 'grid', KeyR: 'restore', KeyT: 'focus', KeyO: 'back' }[e.code]
-            : e.code === 'KeyO'
-              ? 'photo'
-              : null;
+            : { KeyO: 'photo', KeyT: 'retry-bend' }[e.code];
         if (name) {
           e.preventDefault();
           if (!e.repeat) this.g.act(name);

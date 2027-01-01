@@ -253,6 +253,20 @@ export class Recorder {
     this.laps.push(this.now);
     this.complete = false;
   }
+  // Only the last lap can still be changing. Capture its scalar counters,
+  // not the sample arrays. The prefix through count is immutable. A new
+  // branch writes over abandoned samples after that prefix.
+  checkpoint() {
+    const fields = {};
+    for (const [k, v] of Object.entries(this.now)) if (typeof v !== 'object') fields[k] = v;
+    return { fields, laps: this.laps.slice(), best: this.best, complete: this.complete };
+  }
+  restore({ fields, laps, best, complete }) {
+    this.laps = laps.slice();
+    this.now = Object.assign(this.laps.at(-1), fields);
+    this.best = best;
+    this.complete = complete;
+  }
   tick(r) {
     if (this.complete || r.ticks < 0) return;
     const current = this.now;

@@ -1,4 +1,4 @@
-import { icon, button, bands, unit, rate, timer } from './kit.mjs';
+import { icon, button, bands, action, unit, rate, timer } from './kit.mjs';
 import { sizeButton, muteButton } from './home.mjs';
 import { EVENTS } from '../core/race.mjs';
 import { RATE } from '../core/step.mjs';
@@ -40,8 +40,37 @@ function skip(name, sign) {
  <path transform="${previous ? '' : 'translate(32) scale(-1 1)'}" d="M9.5 7.25h7a10.7 10.7 0 1 1-10.3 7.5m7.6-12-4.5 4.5 4.5 4.5"/></svg>
  <span>5</span></button>`;
 }
+function rewind(g, m) {
+  return `<section class="screen reel turn-back" aria-label="Rewind">
+   <header class="reel-top">
+    ${button('back', 'back', 'Cancel rewind (Esc)')}
+    <div class="reel-name"><strong class="eyebrow">${bands}Rewind</strong><span>Choose where to take over</span></div>
+    <div class="reel-actions">${button('angle', 'lens', 'Change camera (C)', '', 'data-step="angle"')}${muteButton(g.p)}${sizeButton()}</div>
+   </header>
+   <footer class="reel-deck">
+    <div class="reel-status">
+     <div class="reel-read"><b></b><em>${unit(g.p.imperial)}</em><strong></strong>
+     <i aria-hidden="true"></i><i aria-hidden="true"></i></div>
+     <span class="reel-clock"><b></b><span></span></span>
+    </div>
+    <div class="reel-line">
+     <div class="reel-rail">${tickMarks(m)}<u></u></div>
+     <input type="range" aria-label="Takeover point" min="${m.from}" max="${m.end}" step="1" value="${Math.round(m.cursor)}" data-input="reel"/>
+    </div>
+    <div class="rejoin-tools">
+     <div class="shuttle">
+      ${skip('rewind', -1)}
+      ${button('play', 'play', 'Preview from here (Space)', 'reel-play', 'data-default')}
+      ${skip('forward', 1)}
+     </div>
+     <p id="practice-note"><b>2 s to take over</b><span>${m.source.race.mode === 'free' ? 'You can rewind again from Pause.' : 'Practice only. No records or rewards.'}</span></p>
+     ${action('take-over', 'Drive from here', 'aria-describedby="practice-note"', 'wheel')}
+    </div>
+   </footer></section>`;
+}
 export function reel(g) {
   const m = g.review;
+  if (m.retake) return rewind(g, m);
   const r = m.source.race;
   const name = r.leg?.name ?? EVENTS[r.mode].name;
   return `<section class="screen reel" aria-label="Replay">
@@ -89,7 +118,9 @@ function toggleButton(m) {
   if (m.ui.playing === m.playing && m.ui.atEnd === m.atEnd) return;
   m.ui.playing = m.playing;
   m.ui.atEnd = m.atEnd;
-  const title = (m.playing ? 'Pause' : m.atEnd ? 'Replay from start' : 'Play') + ' (Space)';
+  const title =
+    (m.playing ? 'Pause' : m.atEnd ? 'Replay from start' : m.retake ? 'Preview at half speed' : 'Play') +
+    ' (Space)';
   play.innerHTML = icon(m.playing ? 'pause' : m.atEnd ? 'replay' : 'play');
   play.title = title;
   play.setAttribute('aria-label', title);
@@ -97,7 +128,7 @@ function toggleButton(m) {
 export function updateReel(g, ms, pack) {
   const m = g.review,
     u = m.ui;
-  if (!m.hidden && m.playing && !m.scrub && !g.nav.active && ms - m.touched > 3350) {
+  if (!m.retake && !m.hidden && m.playing && !m.scrub && !g.nav.active && ms - m.touched > 3350) {
     m.hidden = true;
     m.manual = false;
   }
@@ -108,8 +139,16 @@ export function updateReel(g, ms, pack) {
   u.range.value = String(Math.round(m.cursor));
   u.rail.style.setProperty('--position', m.fraction * 100 + '%');
   const at = timer(m.elapsed);
-  u.range.setAttribute('aria-valuetext', at + ' of ' + timer(m.duration));
-  u.time.textContent = at;
+  if (m.retake) {
+    const remain = (m.source.tape.count - m.cursor) / RATE;
+    const raceTime = timer((m.cursor - m.source.race.duration) / RATE);
+    u.range.setAttribute('aria-valuetext', remain.toFixed(2) + ' seconds ago, ' + raceTime);
+    u.time.textContent = '−' + remain.toFixed(2) + ' s';
+    u.time.nextElementSibling.textContent = raceTime;
+  } else {
+    u.range.setAttribute('aria-valuetext', at + ' of ' + timer(m.duration));
+    u.time.textContent = at;
+  }
   u.speed.textContent = String(rate(c.speed, g.p.imperial));
   u.gear.textContent = c.engine.gear < 0 ? 'R' : c.engine.gear || 'N';
   u.gas.style.transform = 'scaleX(' + c.throttle + ')';
@@ -194,6 +233,7 @@ export function reelAction(g, name) {
     visibility(g);
     return;
   }
+  if (m.retake && (name === 'rewind' || name === 'forward')) m.play(false);
   if (name === 'play' || name === 'pause') m.play();
   else if (name === 'rewind' || name === 'forward') m.seek(m.cursor + (name === 'rewind' ? -5 : 5) * RATE);
   else if (name === 'tick-back' || name === 'tick-next') m.step(name === 'tick-back' ? -1 : 1);

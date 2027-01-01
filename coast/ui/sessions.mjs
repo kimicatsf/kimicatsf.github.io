@@ -52,7 +52,8 @@ export function pause(g) {
  <h2>Paused</h2>
  ${action('resume', 'Resume', 'data-default', 'play')}
  <div class="service">
- ${r.live ? link('recover', 'reset', 'Return to road') : ''}
+ ${session.window ? link('retry-bend', 'wind', 'Rewind', 'title="Retry the last few seconds (T)"') : ''}
+ ${r.live && !session.runUp ? link('recover', 'reset', 'Return to road') : ''}
  ${link('restart', 'restart', 'Restart')}
  ${session.tape.count > session.tape.first ? link('replay', 'replay', 'Replay') : ''}
  ${link('photo', 'camera', 'Photo mode')}

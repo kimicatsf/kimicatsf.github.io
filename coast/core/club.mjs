@@ -67,6 +67,7 @@ export function medal(time, reference) {
 
 export function cleanRun(session) {
   return (
+    !session.rewinds &&
     session.race.finished &&
     !session.race.you.penalty &&
     session.log.laps.every((l) => l.clean && l.duration > 0)
@@ -87,6 +88,7 @@ export function finishSummary(session) {
   return {
     mode: r.mode,
     key: keyFor(r, usedCoach),
+    rewinds: session.rewinds || 0,
     time: finish,
     peak,
     lap: best,

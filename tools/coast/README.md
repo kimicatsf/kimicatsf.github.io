@@ -420,6 +420,16 @@ FinishPhoto loads the correct keyframe, runs the recorded inputs up to the timin
 
 Standings runs the rest of the field in a separate copy after you finish. A driver yet to finish shows distance remaining. Their measured gap replaces that distance when their car crosses the line. This continues the same car, surface, traffic and tire simulation without advancing the saved replay.
 
+## Repeating a corner
+
+Press **T** in a live session or choose **Rewind** in the pause menu. The [Turn 10 interview](https://www.gamedeveloper.com/business/racing-evolution-i-forza-3-i-and-the-changing-driving-sim) describes how retries help players learn the approach to a difficult corner. [EA's accessibility guidance](https://www.ea.com/games/f1/f1-25/accessibility?isLocalized=true) also covers reviewing a mistake and returning to control.
+
+The preview has its own playhead. Choosing **Drive from here** makes the entire run practice, invalidates ghost export and discards the unwanted tail. The race, car and road state are restored from a three-second checkpoint and advanced with the original commands. The final two seconds of that lead-in play at full speed, while a timer indicates the precise handover. The new input filter resumes at its former sensitivity with the driver's current assist choices.
+
+The rewind window is at most 18 seconds. To support a cut across a sector or a lap boundary, `Rewind` stores per-tick steering adapter state and a reference to the immutable prefix of each telemetry sheet. Recorder checkpoints save the mutable counters and best lap pointer. There are at most eight pages of recent state, independent of the length of the session. On a second rewind, history can become shorter until new driving fills the buffer.
+
+Run `node --test tests/rewind.test.mjs` for traffic, rolling starts, surface changes, recoveries, repeated cuts and lap boundaries. `CHANNEL=chrome node tools/coast/rewindcheck.mjs` exercises all the controls through a complete Time Trial and checks that every record is untouched. Set `BROWSER=webkit` or `BROWSER=firefox` for the other engines.
+
 ## In the replay
 
 [Review](../../coast/view/review.mjs) owns a second simulation and a clock in recorded input ticks. One step moves 1/120 second. A seek reconstructs the point and the previous 2.75 seconds of particle emissions. During a scrub only the last 100 ms are needed. Releasing the control restores the full trail. Chassis, wheels and suspension interpolate between consecutive states at half or quarter speed. Following another car changes the camera subject. It cannot change an input.

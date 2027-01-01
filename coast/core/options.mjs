@@ -84,7 +84,7 @@ export function tune(session, p, key) {
     if (r.ticks <= 0) session.usedCoach = p.braking;
   }
   if (['auto', 'abs', 'tc', 'esc'].includes(key)) {
-    const next = r.rolling && r.ticks <= 0 ? session.practice.aids : r.player.aids;
+    const next = session.runUp?.chosen ?? (r.rolling && r.ticks <= 0 ? session.practice.aids : r.player.aids);
     next[key] = p[key];
   }
 }

@@ -11,6 +11,7 @@ const places = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Sev
 
 export function headline(g) {
   const { report: b, session: s } = g;
+  if (b.rewinds && (s.race.leg || b.mode === 'trial')) return 'Practice';
   if (s.race.leg) return b.tier ? MEDALS[b.tier] : b.clean ? 'Run complete' : 'No medal';
   if (b.mode !== 'trial') return places[b.rank] + ' place';
   if (!b.clean) return 'Lap invalid';
@@ -22,6 +23,7 @@ export function headline(g) {
 function subtitle(g) {
   const { session: s, report: b, journal } = g;
   const { race: r } = s;
+  if (b.rewinds) return b.rewinds + (b.rewinds === 1 ? ' rewind' : ' rewinds') + ' · no record';
   const pb = journal.best(r, s.usedCoach)?.time;
   if (!b.clean && (r.leg || r.mode === 'trial')) return s.log.now.issue || 'Unclassified';
   if (b.previous && b.pb) return 'Best by ' + (b.previous - b.time).toFixed(3) + ' s';

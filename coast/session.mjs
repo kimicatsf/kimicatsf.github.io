@@ -1,6 +1,7 @@
 import { Race } from './core/race.mjs';
 import { rehearse } from './practice.mjs';
 import { Tape } from './core/tape.mjs';
+import { Rewind, RUN_UP } from './core/rewind.mjs';
 import { Recorder } from './core/telemetry.mjs';
 import { Driver, BrakeCoach } from './core/input.mjs';
 import { Line, pace } from './core/line.mjs';
@@ -28,6 +29,10 @@ export class Session {
     this.target = mode === 'trial' ? options.target : this.practice;
     this.targetEntry = this.practice ? 2 : this.target ? options.rival : null;
     this.replay = false;
+    this.rewinds = 0;
+    this.runUp = null;
+    this.history = new Rewind();
+    this.rejoined = -Infinity;
     this.stepHooks = [];
     this.resetHooks = [];
     this.cut = true;
@@ -47,8 +52,38 @@ export class Session {
     this.poses.valid = false;
     for (const fn of this.resetHooks) fn(this.race);
   }
+  get window() {
+    return this.history.bounds(this);
+  }
+  get remaining() {
+    return this.runUp ? RUN_UP - this.runUp.next : 0;
+  }
+  rejoin(index) {
+    this.runUp = this.history.begin(this, index);
+    this.rewinds++;
+    this.change = this.race.redirect;
+    this.display = this.race.ticks;
+    this.rejoined = -Infinity;
+    this.discontinuity();
+  }
   tick(raw) {
     const r = this.race;
+    this.history.before(this);
+    if (this.runUp) {
+      const lead = this.runUp,
+        step = lead.commands[lead.next++];
+      this.poses.save(r);
+      Object.assign(r.player.aids, step.aids);
+      this.tape.advance(r, step.cmd, step.reset);
+      this.log.tick(r);
+      if (lead.next === RUN_UP) {
+        Object.assign(r.player.aids, lead.chosen);
+        this.rejoined = r.ticks;
+        this.runUp = null;
+      }
+      this.moved();
+      return;
+    }
     const reset = !!raw.reset && r.live && !r.recovering;
     if (reset) this.driver.clear();
     const cmd = this.driver.sample(r.player, raw, this.steering);

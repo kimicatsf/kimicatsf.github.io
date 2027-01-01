@@ -7,10 +7,10 @@ import { clamp, sat } from './math.mjs';
 // too. A replay supplies the identical pedal samples and steering angles
 // to the same simulation in the same order, including on the grid.
 const BYTES = 8;
-const INTERVAL = RATE * 3;
+export const INTERVAL = RATE * 3;
 const KEEP = 240;
 const INPUT_SCALE = 32767 / LOCK;
-const RESET = 128;
+export const RESET = 128;
 const zero = {};
 function store(view, at, cmd, aids, recover) {
   const bit =
@@ -144,9 +144,33 @@ export class Tape {
   player() {
     return new Playback(this);
   }
+  // Only called after an explicit decision to continue a practice run.
+  // Restore into the existing race object to preserve the course, timing
+  // beams, practice controls and all view/audio hooks. Discard the tail
+  // only after replaying to the point just before the new run-up.
+  cut(race, count, onStep) {
+    if (
+      !Number.isInteger(count) ||
+      count < this.first ||
+      count >= this.count ||
+      race.road !== this.road ||
+      race.mode !== this.options.mode
+    )
+      throw RangeError('Invalid cut');
+    const page = this.page(count);
+    restore(race, page.state);
+    for (let i = 0; i < count % INTERVAL; i++) {
+      play(race, this.command, page.view, i * BYTES);
+      onStep(race);
+    }
+    this.pages.length = Math.ceil((count - this.first) / INTERVAL);
+    this.count = count;
+    this.edited = true;
+  }
   // Only input bytes are portable. There are no serialised positions, lap
   // times, outcomes or remote URLs to trust when opening another driver's run.
   ghost(count = this.count) {
+    if (this.edited) throw Error('Rewound runs are for practice');
     if (this.options.mode !== 'trial') throw Error('Only single-car trials can be ghosts');
     if (!Number.isInteger(count) || count > this.count || count < 0)
       throw RangeError('Outside the recording');

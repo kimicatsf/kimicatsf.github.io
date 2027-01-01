@@ -130,6 +130,11 @@ export class Journal {
     if (this.saved.has(session)) return this.saved.get(session);
     const report = finishSummary(session);
     if (!report) return null;
+    if (report.rewinds) {
+      Object.assign(report, { previous: 0, pb: false, ghost: false, unlocked: [] });
+      this.saved.set(session, report);
+      return report;
+    }
     const { data } = this;
     const { race, log } = session;
     const record = (data.stats[report.key] ??= { races: 0, wins: 0, time: 0, top: 0, rank: 0, lap: 0 });

@@ -111,6 +111,11 @@ function running(ctx, g, wide) {
 function mark(ctx, g, x, top) {
   const { session: s } = g;
   const { race: r } = s;
+  if (s.rewinds) {
+    box(ctx, honey, x, top, 132, 23, 2);
+    label(ctx, 'PRACTICE', x + 66, top + 16.3, 13, ink, 'center', 770);
+    return;
+  }
   if (!s.usedCoach && !r.you.penalty) return;
   const invalid = r.you.penalty && (s.target || r.mode === 'trial' || r.leg);
   if (!invalid && !s.usedCoach) return;

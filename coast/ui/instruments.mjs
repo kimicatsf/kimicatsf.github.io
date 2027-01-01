@@ -98,10 +98,17 @@ export class Instruments {
       lever.textContent = this.reverse ? 'D' : 'R';
       lever.title = this.reverse ? 'Select forward when stopped' : 'Select reverse when stopped';
     }
-    if (p.hud === 'off' && this.blank) return;
+    const handing = s.remaining > 0 || r.ticks - s.rejoined < 96;
+    if (p.hud === 'off' && this.blank && !handing) return;
     ctx.clearRect(0, 0, w, h);
     this.blank = p.hud === 'off';
-    if (this.blank) return;
+    if (this.blank) {
+      if (handing) {
+        this.blank = false;
+        banner(ctx, g, mid, top + Math.max(38, h * 0.1), u, small);
+      }
+      return;
+    }
     board(ctx, g, left, top, q, full && wide);
     stopwatch(ctx, g, this.asleep ? right : end, top, q, full);
     const dash = full && !touch && !small && p.seat !== 'driver';
@@ -119,7 +126,7 @@ export class Instruments {
       else if (h > 570)
         this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false);
     }
-    const roll = starting(r);
+    const roll = starting(r) || handing;
     if (!roll && full && r.pack.length > 1) {
       if (touch) {
         const offset = h > 570 ? top + (wide ? 311 : 240) * q : Math.max(top + 146 * u, padY - 196 * u);

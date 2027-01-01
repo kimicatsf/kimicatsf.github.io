@@ -90,7 +90,17 @@ export function banner(ctx, g, x, y, scale, narrow) {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   if (r.finished) flag(ctx, r);
-  else if (starting(r)) launch(ctx, g, r, narrow);
+  else if (g.session.remaining) {
+    const left = g.session.remaining / RATE;
+    box(ctx, glass, -115, -23, 230, 46, 4);
+    label(ctx, 'Take over in', -94, 5.5, 18, milk, 'left', 650);
+    label(ctx, (Math.ceil(left * 10) / 10).toFixed(1) + ' s', 94, 6.5, 22, honey, 'right', 770);
+    box(ctx, foam, -115, 20, 230 * (1 - left / 2), 3);
+  } else if (r.ticks - g.session.rejoined < 0.8 * RATE) {
+    ctx.globalAlpha *= sat((0.8 - (r.ticks - g.session.rejoined) / RATE) * 3);
+    poly(ctx, foam, [-61, -22, 73, -22, 61, 22, -73, 22]);
+    label(ctx, 'DRIVE', 0, 9, 26, ink, 'center', 815);
+  } else if (starting(r)) launch(ctx, g, r, narrow);
   ctx.restore();
 }
 export function callout(g) {
@@ -136,6 +146,8 @@ export class BrakingCue {
       c = s.race.player;
     if (
       !s.race.live ||
+      s.remaining ||
+      s.race.ticks - s.rejoined < 0.55 * RATE ||
       !g.p.guide ||
       s.braking ||
       c.u < 9 ||

@@ -472,7 +472,10 @@ class Game{
     if(this.scene==='events'&&node?.dataset?.event&&node.dataset.event!==this.event)select(this,node.dataset.event,false);
   }
   input(k,node){
-    if(this.scene==='replay'&&k==='reel')this.review.seek(+node.value,this.review.scrub);
+    if(this.scene==='replay'&&k==='reel'){
+      if(this.review.retake)this.review.playing=false;
+      this.review.seek(+node.value,this.review.scrub);
+    }
     if(this.scene==='photo')return this.lab.input(k,node);
     if(this.scene==='data'&&k==='point')movePoint(this,node);
     if(this.scene==='settings')slide(this,k,node);
@@ -481,6 +484,12 @@ class Game{
     if(name==='full')return this.full();
     if(name==='mute')return this.cycle('muted');
     if(this.locked)return;
+    if(name==='retry-bend'&&(this.scene==='race'||this.scene==='paused')){
+      if(!this.session?.window)return this.toast('Rewind opens after the first few seconds.');
+      if(this.scene==='race')this.pause();
+      this.drive.watch(null,this.session,true);
+      return this.open('replay',name);
+    }
     if(this.scene==='race'){
       if(name==='disconnect'){this.pause();return this.toast('Controller disconnected.')}
       if(name==='pause')return this.pause();
@@ -509,6 +518,16 @@ class Game{
     if(this.failed||this.starting)return;
     if(this.scene==='photo')return this.lab.action(name);
     if(this.scene==='cards')return this.cards.act(name);
+    if(this.scene==='replay'&&this.review.retake){
+      if(name==='take-over'){
+        this.review.play(false);
+        this.session.rejoin(Math.round(this.review.cursor));
+        this.desk=null;
+        this.hud.cue.urge=0;
+        return this.resume();
+      }
+      if(name==='photo'||name==='view')return;
+    }
     if(name==='photo'&&(this.scene==='replay'||this.scene==='paused')){
         this.lab=new Lab(this);
         return this.open('photo',name);

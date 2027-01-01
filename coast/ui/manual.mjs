@@ -19,7 +19,7 @@ const methods = [
       ['Pause', 'Esc / P'],
       ['Instruments', 'V'],
     ],
-    tip: 'Tap to steer gently. Stop to reverse. M mutes sound.',
+    tip: 'Tap to steer gently. Stop to reverse. T rewinds for practice. M mutes sound.',
   },
   {
     id: 'pad',

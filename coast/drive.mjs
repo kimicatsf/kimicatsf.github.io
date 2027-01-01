@@ -81,9 +81,9 @@ export class Drive {
     this.clock.reset();
     this.refresh();
   }
-  watch(mark=null,source=this.game.session){
+  watch(mark=null,source=this.game.session,retake=false){
     const g=this.game;
-    const m=g.review=new Review(source,{mark,recent:g.scene==='paused',seat:g.p.reduced||mark!=null?g.p.seat:'cinema'});
+    const m=g.review=new Review(source,{mark,recent:g.scene==='paused',retake,seat:retake||g.p.reduced||mark!=null?g.p.seat:'cinema'});
     this.director=null;
     this.attach(m.session);
   }
