@@ -1,0 +1,21 @@
+# Kimi Coast Circuit
+
+The No. 77 rally coupe and the course are original work for this site. The [cheek](../assets/kimi-cheek-tile.svg), the [two sevens](../assets/kimi-single-seater.svg), [face](../assets/kimi-small-color.svg) and [wordmark](../assets/kimi-primary-color.svg) come from Kimi’s artwork. The family entries follow the [pedigree](../pedigree-data.js). Race numbers and car specifications are fictional.
+
+## Software and lettering
+
+- [Three.js](https://threejs.org/) r188, [MIT](vendor/THREE-LICENSE.txt)
+- [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3, [MIT](vendor/MESHOPT-LICENSE.txt)
+- [DM Sans](../assets/DMSans-OFL.txt) and [Fraunces](../assets/Fraunces-OFL.txt), SIL Open Font License
+
+## Light and surfaces
+
+[Poly Haven](https://polyhaven.com/license) releases these environment photographs and surface scans under CC0. The game uses converted maps, with colour, fine detail and roughness recombined by the renderer.
+
+| Source | Artist | Use |
+| --- | --- | --- |
+| [Table Mountain 1, Pure Sky](https://polyhaven.com/a/table_mountain_1_puresky) | Greg Zaal and Jarod Guest | Radiance above the horizon |
+| [Asphalt 04](https://polyhaven.com/a/asphalt_04) | Sergej Majboroda and Jenelle van Heerden | Tarmac |
+| [Gravel Road](https://polyhaven.com/a/gravel_road) | Amal Kumar | The link between the stripes |
+| [Stony Dirt Path](https://polyhaven.com/a/stony_dirt_path) | eye-candy.xyz | Loose shoulder |
+| [Aerial Asphalt 01](https://polyhaven.com/a/aerial_asphalt_01) and [Dirt Aerial 03](https://polyhaven.com/a/dirt_aerial_03) | Rob Tuytel | Rubber, dust and weathering |

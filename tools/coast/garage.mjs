@@ -1,0 +1,62 @@
+// Rebuild the player car and both levels of detail for other drivers.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const dir = fileURLToPath(new URL('.', import.meta.url));
+const target = resolve(dir, '../../coast');
+const out = mkdtempSync(join(tmpdir(), 'coast-forge-'));
+const blender = process.env.BLENDER || 'blender';
+const stdio = 'inherit';
+const rays = process.env.RAYS ?? '192';
+const main = join(out, 'coupe.glb');
+
+try {
+  execFileSync(
+    blender,
+    [
+      '-b',
+      '--factory-startup',
+      '-t',
+      process.env.THREADS || '10',
+      '--python-exit-code',
+      '1',
+      '--python',
+      join(dir, 'studio/forge.py'),
+      '--',
+      main,
+      '--rays',
+      rays,
+      '--rivals',
+      ...(process.env.BLEND_FILE ? ['--blend', resolve(process.env.BLEND_FILE)] : []),
+    ],
+    { stdio },
+  );
+  for (const [name, factor, tolerance] of [
+    ['coupe'],
+    ['grid', '0.235', '0.005'],
+    ['distant', '0.069', '0.015'],
+  ]) {
+    // TEXCOORD_1 is a lookup key. Preserving floats avoids collapsing
+    // the key when TEXCOORD_0 is unused on a particular mesh.
+    const args = ['-kn', '-kv', '-vpf', '-vtf', '-vp', '16', '-vn', '12', '-vt', '14', '-cc', '-ce', 'ext'];
+    if (factor) args.push('-si', factor, '-se', tolerance);
+    execFileSync(
+      join(dir, 'node_modules/.bin/gltfpack'),
+      [...args, '-i', join(out, name + '.glb'), '-o', join(target, 'media', name + '.glb')],
+      { stdio },
+    );
+  }
+  const json = readFileSync(join(out, 'coupe.json'), 'utf8');
+  const palette = JSON.parse(json);
+  writeFileSync(
+    join(target, 'view/swatches.mjs'),
+    '// Generated from finish.py by the Blender export.\nexport const FINISH = ' +
+      JSON.stringify(palette) +
+      ';\n',
+  );
+} finally {
+  rmSync(out, { recursive: true, force: true });
+}

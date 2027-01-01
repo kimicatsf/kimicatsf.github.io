@@ -1,0 +1,243 @@
+import * as T from '../vendor/engine.mjs';
+import { METRICS as CAR } from '../core/rig.mjs';
+import { FINISH } from './swatches.mjs';
+import { lighting } from './light.mjs';
+import { FIELD } from '../core/field.mjs';
+import { coatings } from './coatings.mjs';
+import { livery } from './livery.mjs';
+import { unit, media, texture } from './stage.mjs';
+
+function finishTable() {
+  const data = new Uint8Array(64 * 2 * 4);
+  FINISH.forEach(([, hex, rough, metal], i) => {
+    const rgb = Number.parseInt(hex, 16);
+    data.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, Math.round(rough * 255)], 4 * i);
+    data[4 * (64 + i)] = Math.round(metal * 255);
+  });
+  const t = new T.DataTexture(data, 64, 2, T.RGBAFormat);
+  t.magFilter = t.minFilter = T.NearestFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+const vertex = /* glsl */ `
+attribute vec2 uv1;
+varying vec3 wp;
+varying vec3 norm;
+varying vec3 pos;
+varying vec4 finish;
+void main(){
+  wp=(modelMatrix*vec4(position,1.)).xyz;
+  norm=mat3(modelMatrix)*normal;
+  pos=position;
+  finish=vec4(uv,uv1);
+  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+}
+`;
+
+const fragment = /* glsl */ `
+${lighting}
+uniform sampler2D table;
+uniform samplerCube surroundings;
+uniform float liveReflection;
+uniform float braking;
+uniform float reverse;
+uniform float lights;
+uniform vec3 enamel;
+uniform vec3 trim;
+uniform vec3 contrast;
+uniform float soil;
+uniform float showFinish;
+varying vec3 wp;
+varying vec3 norm;
+varying vec3 pos;
+varying vec4 finish;
+
+vec3 reflected(vec3 r,float rough) {
+  float mip=rough*5.6;
+  vec3 c=mix(vec3(.075,.068,.066),skyRadiance(r,1.+mip),smoothstep(-.18,.08,r.y));
+  if(liveReflection>.001){
+    vec3 local=textureLod(surroundings,r,mip).rgb;
+    c=mix(c,local,liveReflection);
+  }
+  return min(c,vec3(6.));
+}
+vec3 clearCoat(vec3 base,vec3 n,vec3 v,vec3 env,float shade) {
+  float nv=max(.001,dot(n,v)),nl=max(0.,dot(n,sun));
+  float f=.044+.956*pow5(1.-nv);
+  return mix(base,env,f)+.74*ggx(vec3(.037),.142,n,v)*sunColor*(nl*shade);
+}
+${livery}
+${coatings}
+void main() {
+  vec3 n=normalize(norm);
+  vec3 v=normalize(cameraPosition-wp);
+  float nv=max(dot(n,v),.001),nl=max(dot(n,sun),0.);
+  vec3 r=reflect(-v,n);
+  float m=floor(finish.z*63.+.5);
+  float ao=clamp(finish.w,.06,1.);
+  vec4 color=texture2D(table,vec2((m+.5)/64.,.25));
+  float metal=texture2D(table,vec2((m+.5)/64.,.75)).r;
+  vec3 base=pow(color.rgb,vec3(2.2));
+  float rough=color.a;
+  float shade=visibility(wp,n);
+  float alpha=1.;
+  float aa=max(.00066,length(fwidth(pos))*.38);
+  if(m==0.)base=carPaint(pos,aa);
+  if(m==27.||m>=40.){
+    bool race=m!=27. && m!=42.;
+    vec4 decal=texture2D(printSheet,finish.xy+(race?pitCell:vec2(0.)));
+    if(decal.a<.39) discard;
+    base=pow(decal.rgb,vec3(2.2));
+    if(m==41.||m==43.){
+      if(decal.r>.61)discard;
+      base=m==41.?vec3(1.,.93,.79):vec3(.031,.016,.009);
+    }
+    if(m==42.)base*=.54;
+  }
+  if(m==1.)base=trim;
+  if(m==2.)base=contrast;
+  if(m==4.){
+    float d=filament(pos,aa);
+    base*=1.+.41*d;
+    rough+=.049*d;
+  }
+  if(m==24.||m==31.||m==7.){
+    if(m==24.&&finish.x>.0)base=sleeve(finish.xy);
+    float grain=texture2D(surfaceGrain,vec2(pos.x+.41*pos.z,pos.y-.32*pos.z)*4.1).r;
+    base*=.79+grain*.46;
+    rough=min(1.,rough+.073);
+    if(m==7.)ao*=.78;
+  }
+  if(m==28.){
+    float holes=hexHole(vec2(pos.x-.72*pos.z,pos.y)*62.,max(.037,aa*59.));
+    base*=1.5-.93*holes;
+    ao*=1.-.81*holes;
+  }
+  if(m==12.||m==14.)base*=.19;
+  if(m==13.)base*=.37;
+  if(m==39.)base*=.125;
+  float dirt=0.;
+  if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.)){
+    dirt=soil*dirtMask(pos,aa);
+    if(m==19.)dirt*=.47*smoothstep(.72,.905,abs(pos.x));
+    if(m==7.||m==30.||m==42.)dirt=soil*(.149+.08*texture2D(surfaceGrain,pos.yz*2.).r);
+    base=mix(base,vec3(.242,.156,.092),dirt);
+    rough=mix(rough,.94,dirt);
+    metal*=1.-dirt;
+  }
+  vec3 f0=mix(vec3(.04),base,metal);
+  vec3 env=reflected(r,rough)*ao;
+  float fresnel=pow5(1.-nv);
+  vec3 f=mix(f0,vec3(1.-rough*.67),fresnel);
+  vec3 diffuseCol=diffuse(base*(1.-metal),ao,n,shade);
+  vec3 spec=ggx(f0,rough,n,v)*sunColor*(nl*shade);
+  vec3 c=(1.-f)*diffuseCol+spec+env*f*(1.-.79*rough);
+  if(m<=3. || m==22. || m==23.) {
+    c=mix(clearCoat(c,n,v,env,shade),c,dirt);
+  }
+  if(m==19. || m==36.) {
+    float trans=.137+.82*pow5(1.-nv);
+    c=mix(vec3(.006,.012,.016),env,trans)+spec;
+    alpha=.81+.19*trans;
+  }
+  if(m==12. || m==13. || m==18.)c+=vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
+  if(m==15. || m==16.)c+=vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
+  if(m==17.)c+=vec3(1.,.29,.032)*.57;
+  if(m==39.)c+=reverse*vec3(2.9,2.7,2.4);
+  if(showFinish>.5)c=vec3(.33)+n*.29;
+  gl_FragColor=vec4(atmosphere(c,wp),alpha);
+}
+`;
+
+async function unpack(name) {
+  const { scene } = await new T.GLTFLoader()
+    .setMeshoptDecoder(T.MeshoptDecoder)
+    .loadAsync(media(name + '.glb'));
+  const panels = {};
+  scene.updateMatrixWorld(true);
+  scene.traverse((node) => {
+    if (!node.isMesh) return;
+    panels[node.name] = node.geometry.applyMatrix4(node.matrixWorld);
+    node.material.dispose();
+  });
+  return panels;
+}
+
+export async function readCar(name = 'coupe') {
+  const [sheet, panels] = await Promise.all([texture('pit.webp', false, 8), unpack(name)]);
+  return { panels, sheet, table: finishTable() };
+}
+
+export async function garage() {
+  const [hero, grid, distant] = await Promise.all([readCar(), unpack('grid'), unpack('distant')]);
+  return { ...hero, grid, distant };
+}
+
+export function makeModel(stage, { panels, sheet, table }, entry = 0) {
+  const [body, dark, foil, detail] = FIELD[entry].colors.map((hex) => new T.Color('#' + hex));
+  const uniforms = {
+    liveReflection: unit(0),
+    surroundings: unit(null),
+    ...stage.uniforms,
+    table: unit(table),
+    printSheet: unit(sheet),
+    pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),
+    braking: unit(0),
+    reverse: unit(0),
+    lights: unit(0.52),
+    surfaceGrain: unit(stage.maps.wear),
+    soil: unit(0),
+    showFinish: unit(0),
+    enamel: unit(body),
+    trim: unit(dark),
+    contrast: unit(foil),
+    accent: unit(detail),
+  };
+  const paint = new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });
+  const glass = new T.ShaderMaterial({
+    vertexShader: vertex,
+    fragmentShader: fragment,
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+  });
+  const car = new T.Group();
+  const nodes = {};
+  const hubs = [];
+  for (const [name, g] of Object.entries(panels)) {
+    if (name === 'Wheel' || name === 'Brake') continue;
+    const clear = name === 'Glass';
+    const mesh = new T.Mesh(g, clear ? glass : paint);
+    mesh.layers.set(clear ? 3 : 2);
+    mesh.name = name;
+    if (name === 'Steering' || name === 'Hands') {
+      mesh.position.set(-0.327, 0.828, -0.164);
+      mesh.rotation.x = -0.325;
+    }
+    if (name === 'Helmet') mesh.position.set(-0.327, 1.113, 0.318);
+    nodes[name] = mesh;
+    car.add(mesh);
+  }
+  if (panels.Wheel)
+    for (let i = 0; i < 4; i++) {
+      const front = i < 2,
+        side = i % 2 ? 1 : -1;
+      const upright = new T.Group();
+      upright.scale.x = side;
+      const rim = new T.Mesh(panels.Wheel, paint),
+        caliper = new T.Mesh(panels.Brake, paint);
+      upright.position.set(
+        (side * (front ? CAR.frontTrack : CAR.rearTrack)) / 2,
+        0.324,
+        front ? -CAR.front : CAR.back,
+      );
+      rim.layers.set(2);
+      caliper.layers.set(2);
+      upright.add(rim, caliper);
+      hubs.push({ upright, rim, caliper });
+      car.add(upright);
+    }
+  stage.scene.add(car);
+  return { car, paint, glass, nodes, hubs, uniforms };
+}

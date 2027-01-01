@@ -1,0 +1,203 @@
+import * as T from '../vendor/engine.mjs';
+import { air } from './light.mjs';
+import { Film } from './post.mjs';
+
+export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+export const unit = (value) => ({ value });
+export const media = (name) =>
+  globalThis.COAST_MEDIA?.[name] ?? new URL('../media/' + name, import.meta.url).href;
+
+export async function texture(file, repeat = true, aniso = 4) {
+  const t = await new T.TextureLoader().loadAsync(media(file));
+  t.wrapS = T.RepeatWrapping;
+  if (repeat) t.wrapT = T.RepeatWrapping;
+  t.colorSpace = T.NoColorSpace;
+  t.anisotropy = aniso;
+  return t;
+}
+
+export const DETAIL = {
+  lite: { near: 1024, far: 512, samples: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
+  sport: { near: 1536, far: 1024, samples: 0, ratio: 1.35, cap: 2.1e6, probe: 160, glow: 0.059 },
+  ultra: { near: 2048, far: 1536, samples: 4, ratio: 1.65, cap: 3.7e6, probe: 256, glow: 0.064 },
+};
+
+function newCascade(size, span, reach, all = false) {
+  const cam = new T.OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 0.1, reach * 2);
+  const depth = new T.DepthTexture(size, size, T.UnsignedIntType);
+  depth.compareFunction = T.LessEqualCompare;
+  depth.minFilter = depth.magFilter = T.LinearFilter;
+  const buffer = new T.WebGLRenderTarget(size, size, { depthTexture: depth });
+  if (all) cam.layers.enable(2);
+  return { cam, span, reach, buffer, matrix: new T.Matrix4(), center: V(), last: V(1e6, 0, 0) };
+}
+
+function skyDome(uniforms) {
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    depthWrite: false,
+    side: T.BackSide,
+    vertexShader: `
+      varying vec3 direction;
+      void main(){
+        direction=position;
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+        gl_Position.z=gl_Position.w*.9999999;
+      }
+    `,
+    fragmentShader: `
+      ${air}
+      varying vec3 direction;
+      void main(){
+        vec3 d=normalize(direction);
+        vec3 c=sky(d);
+        c=mix(hazeColor(d)*.86,c,smoothstep(-.1,.028,d.y));
+        gl_FragColor=vec4(c,0.);
+      }
+    `,
+  });
+  const mesh = new T.Mesh(new T.SphereGeometry(1, 26, 12), mat);
+  mesh.layers.set(1);
+  mesh.renderOrder = 1000;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+// Scene layers. 0 static casters. 1 sky and other non-casters. 2 moving
+// casters. 3 glass and lights. The reflected view only includes the world.
+export class Stage {
+  constructor(canvas, quality = 'sport') {
+    const renderer = (this.renderer = new T.WebGLRenderer({
+      canvas,
+      powerPreference: 'high-performance',
+      alpha: false,
+      antialias: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+    }));
+    renderer.setPixelRatio(1);
+    renderer.autoClear = true;
+    renderer.info.autoReset = false;
+    this.scene = new T.Scene();
+    this.camera = new T.PerspectiveCamera(50, 1, 0.11, 7000);
+    for (const i of [1, 2, 3]) this.camera.layers.enable(i);
+    this.film = new Film(renderer);
+    this.fx = { exposure: 1.02, blur: 0.76, bloom: 0, fade: 1 };
+    this.origin = V();
+    this.view = V();
+    this.depthMat = new T.MeshDepthMaterial({ side: T.DoubleSide });
+    this.depthMat.colorWrite = false;
+    this.maps = {};
+    this.uniforms = {
+      sun: unit(V()),
+      sunColor: unit(V(2.22, 1.648, 1.09)),
+      clockSeconds: unit(0),
+      skyMap: unit(null),
+      skyCoord: unit(new T.Vector2()),
+      airDensity: unit(0.00102),
+      lightPass: unit(0),
+      shadowScale: unit(new T.Vector4()),
+      nearMatrix: unit(null),
+      farMatrix: unit(null),
+      sunNear: unit(null),
+      sunFar: unit(null),
+    };
+    this.sun(-0.97, 0.231);
+    this.setQuality(quality);
+    this.count = 0;
+  }
+  sun(azimuth, elevation) {
+    const u = this.uniforms;
+    u.sun.value.set(
+      Math.cos(azimuth) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.sin(azimuth) * Math.cos(elevation),
+    );
+    // Map the captured solar direction to the directional light.
+    const a = elevation / (Math.PI / 2),
+      b = 12.92 / 90;
+    u.skyCoord.value.set(0.6372 - azimuth / (Math.PI * 2), (b * (1 - a)) / (a * (1 - b)));
+    if (this.far) this.far.last.x = 1e6;
+  }
+  async load() {
+    const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear'];
+    await Promise.all(
+      keys.map(async (k) => {
+        this.maps[k] = await texture(k + '.webp', k !== 'pacific', k === 'pacific' ? 1 : 8);
+      }),
+    );
+    this.uniforms.skyMap.value = this.maps.pacific;
+    this.sky = skyDome(this.uniforms);
+    this.scene.add(this.sky);
+    return this;
+  }
+  setQuality(key) {
+    this.quality = key;
+    const q = DETAIL[key],
+      u = this.uniforms;
+    this.near?.buffer.dispose();
+    this.far?.buffer.dispose();
+    this.near = newCascade(q.near, 74, 183, true);
+    this.far = newCascade(q.far, 366, 458);
+    u.nearMatrix.value = this.near.matrix;
+    u.farMatrix.value = this.far.matrix;
+    u.sunNear.value = this.near.buffer.depthTexture;
+    u.sunFar.value = this.far.buffer.depthTexture;
+    u.shadowScale.value.set(1 / q.near, 1 / q.far, this.near.span / q.near, this.far.span / q.far);
+    this.fx.bloom = q.glow;
+    this.film.cut = true;
+    if (this.viewport) this.resize(...this.viewport);
+  }
+  resize(w, h, ratio = 1, exact = false) {
+    const q = DETAIL[this.quality];
+    this.viewport = [w, h, ratio, exact];
+    const scale = exact ? 1 : Math.min(ratio, q.ratio, Math.sqrt(q.cap / (w * h)));
+    const width = Math.max(2, Math.round(w * scale)),
+      height = Math.max(2, Math.round(h * scale));
+    this.renderer.setSize(width, height, false);
+    this.film.resize(width, height, Math.min(q.samples, this.renderer.capabilities.maxSamples));
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+  shadows(c, distance, threshold) {
+    const { cam, buffer, center, last, span, reach } = c;
+    const sun = this.uniforms.sun.value;
+    center.copy(this.origin).addScaledVector(this.view, distance);
+    if (!this.film.cut && center.distanceToSquared(last) < threshold * threshold) return;
+    last.copy(center);
+    // Snap in the two axes of the light image. Shadows then remain still
+    // as the camera moves by less than one shadow texel.
+    cam.position.copy(sun).multiplyScalar(reach);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+    center.applyMatrix4(cam.matrixWorldInverse);
+    const texel = span / buffer.width;
+    center.x = Math.round(center.x / texel) * texel;
+    center.y = Math.round(center.y / texel) * texel;
+    center.applyMatrix4(cam.matrixWorld);
+    cam.position.copy(center).addScaledVector(sun, reach);
+    cam.updateMatrixWorld();
+    c.matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    this.renderer.setRenderTarget(buffer);
+    this.renderer.render(this.scene, cam);
+  }
+  draw(dt, time) {
+    const { camera, renderer, scene } = this;
+    this.uniforms.clockSeconds.value = time;
+    renderer.info.reset();
+    camera.updateMatrixWorld();
+    camera.getWorldDirection(this.view);
+    this.view.y = 0;
+    this.view.normalize();
+    this.origin.copy(camera.position);
+    scene.overrideMaterial = this.depthMat;
+    this.shadows(this.near, 17, 0);
+    this.shadows(this.far, 89, 14);
+    scene.overrideMaterial = null;
+    this.reflect?.(dt);
+    renderer.setRenderTarget(this.film.frame);
+    renderer.render(scene, camera);
+    this.film.draw(camera, dt, this.fx);
+    this.count++;
+  }
+}

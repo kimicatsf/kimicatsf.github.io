@@ -1,0 +1,34 @@
+# Coast Circuit studio
+
+The game uses static files. Use a loopback HTTP server from the repository root. Development tools are only needed to change the art, rebuild the library bundle or run tests.
+
+## Vehicle
+
+The body shop is a parametric Blender scene. Values are in metres. X points toward the right door, Y toward the nose and Z up. The origin is on the ground under the sprung centre of gravity at rest. Export maps this to right, up, back. Four separate wheel assemblies receive the hub coordinates, steer angles and rotation of the four physical tires. One dynamic garment mesh solves the elbows and joins the cuffs while driving.
+
+Install the locked development dependencies in this directory with `npm ci`. The tools have been tested with Node 25, Blender 5.2 and FFmpeg 9 with libwebp. Run the following from the repository root. Set `BLENDER` and `FFMPEG` if those executables are outside your path.
+
+```sh
+npm --prefix tools/coast run vendor
+node tools/coast/graphics.mjs
+RAYS=256 node tools/coast/garage.mjs
+node --test tests/*.test.*
+```
+
+Set `BLEND_FILE` to a temporary .blend path to inspect the panels in Blender. The Blender materials are swatches. The custom paint, transparent lettering, lights, glass and pose are finished in the game. `RAYS=0` is a fast shape preview that omits the occlusion bake. The final asset tests require the full bake.
+
+The hero, grid and distant meshes share one finish table. Keep `-vtf` in the packer options. The second glTF UV channel stores a material ID and ambient visibility. Quantising that channel together with the graphics UVs can lose an entire finish. Changes to simplification can also delete small brake lights. Tests decode all three meshes with the actual game loader.
+
+## Surfaces
+
+The converted files are under `coast/media`. To rebuild, use a temporary source cache outside the repository. The manifest pins the original files and their checksums. Artists and licences are listed in [credits](../../coast/CREDITS.md).
+
+```sh
+cache="$(mktemp -d)"
+node tools/coast/sources.mjs "$cache"
+node tools/coast/textures.mjs "$cache"
+```
+
+## Dynamics
+
+Run `node tools/coast/measure.mjs` for a standing launch, stopping distance and lap test. Use `node tools/coast/impacts.mjs 10000` for the longer impact test. These are numerical checks of a fictional vehicle. The reference driver uses throttle, brake and rack commands through the same vehicle integrator. The racing line is an offline optimization in `optimize.mjs`.

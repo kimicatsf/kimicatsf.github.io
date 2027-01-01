@@ -1,0 +1,122 @@
+// Convert the named CC0 source scans to compact, cross-channel GPU maps.
+// node tools/coast/textures.mjs <source cache directory>. See coast/CREDITS.md.
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { FloatType } from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+
+const base = resolve(process.argv[2]);
+const target = fileURLToPath(new URL('../../coast/media/', import.meta.url));
+const ffmpeg = process.env.FFMPEG || 'ffmpeg';
+const toByte = (x) => Math.round(Math.min(255, Math.max(0, x)));
+const pixel = (p, i) => p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114;
+function load(name) {
+  return execFileSync(
+    ffmpeg,
+    [
+      '-loglevel',
+      'error',
+      '-i',
+      join(base, name + '_1k.jpg'),
+      '-frames:v',
+      '1',
+      '-pix_fmt',
+      'rgb24',
+      '-f',
+      'rawvideo',
+      'pipe:1',
+    ],
+    { maxBuffer: 4 * 1024 * 1024 },
+  );
+}
+function save(name, p, w = 1024, h = 1024, q = 88) {
+  execFileSync(
+    ffmpeg,
+    [
+      '-y',
+      '-loglevel',
+      'error',
+      '-f',
+      'rawvideo',
+      '-s',
+      w + 'x' + h,
+      '-pix_fmt',
+      'rgb24',
+      '-i',
+      'pipe:0',
+      '-c:v',
+      'libwebp',
+      '-compression_level',
+      '6',
+      '-quality',
+      String(q),
+      '-frames:v',
+      '1',
+      join(target, name + '.webp'),
+    ],
+    { input: p },
+  );
+}
+function packSurface(name, label) {
+  const diffuse = load(name + '_diff'),
+    n = load(name + '_nor_gl'),
+    rough = load(name + '_rough');
+  const out = Buffer.alloc(diffuse.length);
+  let mean = 0,
+    r = 0;
+  for (let i = 0; i < diffuse.length; i += 3) {
+    mean += pixel(diffuse, i);
+    r += rough[i];
+  }
+  mean *= 3 / diffuse.length;
+  r *= 3 / diffuse.length;
+  for (let i = 0; i < out.length; i += 3) {
+    const amount = (pixel(diffuse, i) - mean) * 1.46 - (rough[i] - r) * 0.12;
+    const l = 128 + amount;
+    const nx = (n[i] - 127.5) * 1.06,
+      ny = (n[i + 1] - 127.5) * 1.06;
+    // Make dominant luminance independent of the two tangent components,
+    // minimizing chroma subsampling damage to high-frequency albedo.
+    out[i] = toByte(l + nx);
+    out[i + 1] = toByte(l - 0.5094 * nx - 0.1942 * ny);
+    out[i + 2] = toByte(l + ny);
+  }
+  save(label, out, 1024, 1024, 85);
+}
+function packWear() {
+  const a = load('aerial_asphalt_01_diff'),
+    b = load('dirt_aerial_03_diff');
+  const c = Buffer.alloc(a.length);
+  for (let i = 0; i < c.length; i += 3) {
+    const tar = toByte(128 + (pixel(a, i) - 76) * 2.6);
+    const dust = toByte(128 + (pixel(b, i) - 89) * 2.5);
+    c[i] = tar;
+    c[i + 1] = dust;
+    c[i + 2] = (tar + dust) >> 1;
+  }
+  save('wear', c);
+}
+function sky() {
+  const data = readFileSync(join(base, 'table_mountain_1_puresky_4k.hdr'));
+  const {
+    data: rgb,
+    width,
+    height,
+  } = new HDRLoader()
+    .setDataType(FloatType)
+    .parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+  const p = Buffer.alloc((width * height * 3) / 2);
+  // Only the upper hemisphere is useful. Pack radiance logarithmically.
+  // The 0.53 degree solar disc is reconstructed in the shader.
+  for (let i = 0; i < (width * height) / 2; i++) {
+    for (let j = 0; j < 3; j++) p[i * 3 + j] = toByte((Math.log2(1 + rgb[i * 4 + j] * 8) * 255) / 7);
+  }
+  save('pacific', p, width, height / 2, 96);
+}
+sky();
+if (!process.env.SKY_ONLY) packSurface('asphalt_04', 'asphalt');
+if (!process.env.SKY_ONLY) packSurface('gravel_road', 'gravel');
+if (!process.env.SKY_ONLY) packSurface('stony_dirt_path', 'scree');
+if (!process.env.SKY_ONLY) packWear();
