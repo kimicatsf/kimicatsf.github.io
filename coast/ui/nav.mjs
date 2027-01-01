@@ -79,7 +79,9 @@ export class Navigation {
       (e) => {
         this.highlight(false);
         if (this.g.scene === 'race') this.g.hud?.wake();
-        this.g.gesture(e.pointerType === 'touch' ? 'touch' : null);
+        // An outbound pointer press can create a worklet just as the document
+        // unloads. Let links work without starting or resuming the sound engine.
+        if (!e.target.closest?.('a[href]')) this.g.gesture(e.pointerType === 'touch' ? 'touch' : null);
       },
       true,
     );
@@ -91,7 +93,8 @@ export class Navigation {
     });
     window.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || e.isComposing) return;
-      if (!e.repeat) this.g.gesture('keys');
+      const link = keys[e.code] === 'accept' && e.target.closest?.('a[href]');
+      if (!e.repeat && e.code !== 'Tab' && !link) this.g.gesture('keys');
       if (this.g.scene === 'race') {
         if (e.code === 'Tab') this.g.hud?.wake();
         return;

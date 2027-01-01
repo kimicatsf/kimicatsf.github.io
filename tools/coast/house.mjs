@@ -54,7 +54,21 @@ await visit(
     assert.match(await page.title(), /Classic/);
     await follow('race.html');
     await arrived();
-    await follow('index.html');
+    // Navigate from a fresh page without waking a sound device on exit.
+    // Test the nested logo target and the keyboard's native link path.
+    const brand = page.locator('a.brand[href="index.html"]');
+    await page.keyboard.press('Tab');
+    await brand.focus();
+    await brand.evaluate((a) => {
+      const key = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, code: 'Enter' });
+      if (!a.dispatchEvent(key)) throw Error('Native link activation was cancelled');
+      window.addEventListener('pagehide', () => {
+        sessionStorage.setItem('sound-on-exit', window.club.audio.ctx ? 'running' : 'quiet');
+      });
+    });
+    await brand.locator('img').click();
+    await page.waitForURL('**/index.html');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('sound-on-exit')), 'quiet');
     console.log('Home · About · Grand Prix · GP77 guest · Classic · Home');
   },
   { file: 'index.html' },
