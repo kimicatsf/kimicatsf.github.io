@@ -10,6 +10,7 @@ import { pacific } from '../world/ocean.mjs';
 import { City, substrates } from '../world/city.mjs';
 import { suspensions } from '../world/span.mjs';
 import { marin } from '../world/marin.mjs';
+import { Forest, nursery } from '../world/forest.mjs';
 import { rails } from '../world/rails.mjs';
 
 export class Venue {
@@ -18,18 +19,18 @@ export class Venue {
     this.stage = new Stage(canvas, quality);
     this.lens = new Lens(this.stage, road);
     this.profile = pace(new Line(road), { grip: 0.877, braking: 0.71, power: 0.76 });
-    this.motion = false;
+    this.hooked = new WeakSet();
     this.sun = [-0.553, 0.198];
   }
   async load(progress = () => {}) {
     const { road, stage } = this;
     const build = stage.load();
-    const ready = Promise.all([garage(), readTerrain(), substrates()]);
+    const ready = Promise.all([garage(), readTerrain(), substrates(), nursery()]);
     progress(0.08);
     await build;
     progress(0.27);
     const ground = groundTextures(stage);
-    const [data, terrain, maps] = await ready;
+    const [data, terrain, maps, trees] = await ready;
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
@@ -42,6 +43,7 @@ export class Venue {
     suspensions(stage, road);
     marin(stage, road, textures);
     rails(stage, road);
+    this.forest = new Forest(stage, trees);
     await gate;
     progress(0.86);
     stage.sun(...this.sun);
@@ -54,9 +56,9 @@ export class Venue {
     this.lens.reset();
     this.fleet.setGhost(session.targetEntry);
     this.fleet.ghost(null);
-    if (this.hooked !== session) {
+    if (!this.hooked.has(session)) {
       session.stepHooks.push((race) => this.lens.contact(race.player));
-      this.hooked = session;
+      this.hooked.add(session);
     }
     session.cut = true;
   }

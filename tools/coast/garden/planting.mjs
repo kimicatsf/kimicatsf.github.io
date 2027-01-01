@@ -1,0 +1,241 @@
+import { randomStream, TAU, mix } from '../../../coast/core/math.mjs';
+import { noise } from '../../../coast/world/noise.mjs';
+import { BEARING, CROSSING } from '../../../coast/world/span.mjs';
+import { tree } from '../../../coast/world/forest.mjs';
+
+// Species are indices into the studio specimens. The drawn ellipses and
+// roadside belts leave deliberate gaps at sight lines, junctions, cliffs,
+// foundations and spectator areas.
+const C = 0,
+  W = 1,
+  H = 2,
+  E = 3,
+  P = 4,
+  D = 5,
+  F = 6,
+  O = 7;
+const cypress = [C, C, H, W, C, W],
+  pine = [H, H, P, P, P, C],
+  gum = [E, E, E, E, H, P],
+  park = [H, E, H, P, O, O, C];
+const radius = [3.93, 4.1, 3.39, 2.69, 2.93, 3.26, 2.36, 3.88];
+
+export function planting(road, terrain) {
+  const rng = randomStream(1177177);
+  const R = (a, b) => mix(a, b, rng());
+  const gate = road.frame(CROSSING);
+  const ux = Math.cos(BEARING),
+    uz = Math.sin(BEARING);
+  const plants = [],
+    space = new Map();
+  const sites = road.frames.filter((_, i) => i % 14 === 0);
+  function nearest(x, z) {
+    let best = Infinity,
+      at = 0;
+    for (const p of sites) {
+      const d = (x - p.x) ** 2 + (z - p.z) ** 2;
+      if (d < best) {
+        best = d;
+        at = p.s;
+      }
+    }
+    return road.project(x, z, at);
+  }
+  function grow(
+    species,
+    x,
+    z,
+    size,
+    angle = R(-Math.PI, Math.PI),
+    height = size * R(0.867, 1.19),
+    forced = false,
+    hint = 0,
+  ) {
+    const palm = species === D || species === F;
+    const bent = species === W;
+    const y = terrain.at(x, z);
+    if (y < 4 || terrain.slope(x, z) > (forced ? 0.63 : bent ? 0.64 : 0.47)) return;
+    const f = nearest(x, z);
+    const gap = Math.abs(f.d) - (f.d > 0 ? f.right : f.left);
+    const lean = (Math.sin(angle) * f.fx - Math.cos(angle) * f.fz) * Math.sign(f.d);
+    if (gap < (palm ? 0.91 : bent ? 3.3 + size * Math.max(0, 1.52 - lean * 4.7) : 1.71 + size * 0.96)) return;
+    const s = f.s,
+      a = x - gate.x,
+      b = z - gate.z;
+    if (!forced) {
+      if (s < 389 && gap < 67) return;
+      if (s > 565 && s < 995 && gap < 53) return;
+      if (s > 1167 && s < 1590 && gap < 94) return;
+      if (s > 1969 && s < 2422 && gap < 67) return;
+      if (s > 2404 && s < 2634 && gap < 17) return;
+      if (s > 2952 && s < 3107 && f.d < 0 && gap > 16) return;
+      if (s > 4091 && gap < 51) return;
+      if (hint && Math.abs(s - hint) > 122 && gap < 44) return;
+    }
+    const u = a * ux + b * uz,
+      v = b * ux - a * uz;
+    if (u < 27 && u > -316 && Math.abs(v) < 27) return;
+    const ix = Math.floor(x / 13),
+      iz = Math.floor(z / 13),
+      r = radius[species] * size;
+    for (let i = ix - 1; i <= ix + 1; i++)
+      for (let j = iz - 1; j <= iz + 1; j++) {
+        const others = space.get(i * 128 + j);
+        if (!others) continue;
+        for (const q of others) if ((q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + r) ** 2) return;
+      }
+    const k = ix * 128 + iz;
+    if (!space.has(k)) space.set(k, []);
+    space.get(k).push({ x, z, r });
+    const p = tree(
+      species,
+      x,
+      y - (palm ? 0.028 : 0.153) * height,
+      z,
+      size,
+      angle,
+      height,
+      R(0.78, 1.242),
+      R(0.73, 1.24),
+      rng() < 0.5,
+    );
+    const dist = 2.23 * size;
+    p.sx = (terrain.at(x + dist, z) - terrain.at(x - dist, z)) / (2 * dist);
+    p.sz = (terrain.at(x, z + dist) - terrain.at(x, z - dist)) / (2 * dist);
+    plants.push(p);
+  }
+  function roadTree(s, d, id, size, angle, height, forced = true) {
+    const pt = road.frame(s);
+    const x = pt.x - d * pt.fz,
+      z = pt.z + d * pt.fx;
+    grow(id, x, z, size, angle, height, forced, s);
+  }
+  const specimens = [
+    // The crest frames the bridge before the descent.
+    [387, -14.1, C, 0.91, -0.84, 1.13],
+    [401, 14.7, H, 0.89, 0.12, 1.13],
+    [424, -22.5, H, 1.194, 1.35],
+    [437, 16.7, W, 1.076, 1.42],
+    [480, -15, C, 0.728, 0.63],
+    [513, 15.4, C, 1.19, 0.722],
+    [546, 15, H, 0.953, 0.789, 1.12],
+    [985, 19.4, P, 1.18],
+    [1022, 15.4, H, 0.915],
+    [1077, 14.6, E, 0.852],
+    [1136, 18, C, 1.246, 0.54],
+    [1613, -16.8, W, 0.896, 0.25],
+    [1610, 17, H, 1.08],
+    [1644, 14.86, C, 1.067, 1.36],
+    [1701, 15.4, W, 0.877, 1.21],
+    [1737, -19.61, W, 0.74, 1.83],
+    [1789, 17.44, C, 1.067, -0.732],
+    [1834, -15.62, C, 0.737, -1.93],
+    [1880, 16.71, P, 1.06],
+    [1910, 15.864, E, 0.932],
+    [2385, 22.46, P, 1.117],
+    [2411, -18.71, H, 0.937],
+    [2639, 16.91, H, 1.259],
+    [2682, -19.8, C, 1.133, 0.84],
+    [2712, 14.4, C, 1.16, 1.12],
+    [2756, -15.4, W, 0.847, 2.71],
+    [2783, -16.43, W, 1.051, 2.61],
+    [2814, 20.72, C, 1.11],
+    [2868, -16.31, C, 1.073, 1.37],
+    [2887, 14.5, H, 0.946],
+    [2918, -18.44, W, 0.86, 2.261],
+    [2958, 14.9, H, 1.042, 1.963],
+    [3021, -16.31, C, 0.97, 0.931],
+    [3083, -15.93, W, 0.846, 3.1],
+    [3148, 14.52, E, 0.967, -1],
+    [3178, -14.36, H, 1.053],
+    [3217, 17.48, C, 1.148, 0.572],
+    [3246, -15.46, W, 0.938, -2.91],
+    [3300, -16.76, W, 0.871, -2.41],
+    [3352, 15.68, C, 0.886, 0.471],
+    [3414, -15.88, C, 0.671, 2.133],
+    [3472, 14.97, W, 1.08, -1.92],
+    [3520, -21.66, W, 0.79, -2.643],
+    [3561, 17.37, C, 1.068, -1.86],
+    [3613, -17.43, W, 0.84, -2.85],
+    [3654, 12.92, E, 0.839],
+    [3666, -13.13, E, 0.931],
+    [3738, -15.71, E, 1.029],
+    [3771, 14.847, H, 0.957],
+    [3807, -15.201, W, 0.787, -1.91],
+    [3868, -16.63, W, 0.836, -1.912],
+    [3924, 14.21, C, 0.975, 0.174],
+    [3967, -15.37, W, 1.029, -0.969],
+    [4014, 14.7, H, 1.22],
+    [4044, -14.6, H, 1.056],
+    [4068, 15.3, C, 1.07, 0.363],
+  ];
+  for (const item of specimens) roadTree(...item);
+  // Palms planted in rows alongside the waterfront. The height rhythm
+  // changes where the rows cross a pier entrance.
+  for (let s = 2010; s < 2396; s += 19.6) {
+    if (s > 2162 && s < 2212) continue;
+    roadTree(s, -14.5, D, R(0.91, 1.036), R(0, TAU), R(0.87, 1.18));
+  }
+  for (let s = 2016; s < 2379; s += 29.5) {
+    if ((s > 2085 && s < 2135) || (s > 2228 && s < 2261)) continue;
+    roadTree(s, 14.43, F, R(0.91, 1.067), R(0, TAU), R(0.74, 1.17));
+  }
+  function belt(a, b, d0, d1, n, types, lo = 0.56, hi = 1.116) {
+    for (let j = 0; j < n; j++) {
+      const s = R(a, b),
+        d = R(d0, d1),
+        id = types[Math.floor(rng() * types.length)];
+      const angle = id === W ? (d > 0 ? R(-1.8, 0.21) : R(-3.11, 2.71)) : R(0, TAU);
+      roadTree(s, d, id, R(lo, hi), angle, undefined, false);
+    }
+  }
+  belt(387, 458, -16, -89, 55, park);
+  belt(398, 626, 13, 66, 124, pine);
+  belt(464, 523, -12, -48, 30, cypress, 0.5, 0.96);
+  belt(967, 1148, 16, 54, 131, gum);
+  belt(1116, 1193, 17, 78, 45, pine);
+  belt(1591, 1664, 15, 44, 27, cypress);
+  belt(1694, 1813, 17, 57, 58, pine);
+  belt(1814, 1991, 13, 68, 153, gum);
+  belt(2351, 2444, 21, 86, 83, pine);
+  belt(2468, 2691, 17, 97, 125, park);
+  belt(2471, 2664, -19, -49, 72, cypress, 0.5, 1.06);
+  belt(2631, 2944, 14, 65, 201, cypress);
+  belt(2663, 2793, -14, -27, 33, cypress, 0.47, 0.856);
+  belt(2842, 2938, -14, -33, 25, cypress, 0.636, 1.08);
+  belt(2920, 3017, 16, 45, 59, pine);
+  belt(3079, 3236, -13, -57, 93, cypress);
+  belt(3021, 3257, 13, 72, 201, gum);
+  belt(3255, 3358, 17, 67, 23, pine, 0.53, 0.89);
+  belt(3430, 3514, 17, 49, 42, cypress);
+  belt(3560, 3647, 19, 76, 42, pine);
+  belt(3632, 3788, -14, -52, 101, gum, 0.723, 1.22);
+  belt(3617, 3794, 13, 87, 239, gum, 0.63, 1.24);
+  belt(3771, 3845, 14, 48, 39, cypress);
+  belt(3932, 4092, 13, 78, 108, pine);
+  belt(3947, 4092, -13, -76, 161, cypress);
+  function copse(x, z, rx, rz, n, types, lo = 0.52, hi = 1.21) {
+    for (let i = 0; i < n; i++) {
+      const a = R(0, TAU),
+        r = Math.sqrt(rng());
+      const u = x + rx * Math.cos(a) * r,
+        v = z + rz * Math.sin(a) * r;
+      const id = types[Math.floor(rng() * types.length)];
+      const height = noise(u * 0.073, v * 0.059);
+      if (0.51 * height + noise(u * 0.022, v * 0.019) * 0.32 < r * 0.72 - 0.83) continue;
+      grow(id, u, v, R(lo, hi) * (0.94 + 0.163 * height));
+    }
+  }
+  copse(82, -118, 253, 89, 657, pine);
+  copse(375, -100, 71, 73, 185, park);
+  copse(607, 108, 131, 68, 433, gum);
+  copse(831, 212, 187, 83, 521, pine);
+  copse(987, 322, 106, 91, 289, cypress);
+  copse(122, 306, 214, 167, 539, pine);
+  copse(-6, 541, 134, 97, 408, cypress);
+  copse(344, 348, 123, 102, 351, gum);
+  copse(28, 128, 113, 76, 257, park);
+  copse(1131, 181, 51, 64, 73, pine);
+  copse(671, 336, 123, 54, 133, park);
+  return plants;
+}

@@ -23,6 +23,7 @@ export {
   Euler,
   Float32BufferAttribute,
   FrontSide,
+  Frustum,
   Group,
   HalfFloatType,
   IcosahedronGeometry,

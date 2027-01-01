@@ -13,7 +13,7 @@ export function cypress(p, form) {
     for (let i = 0; i < 6; i++) {
       rot += R(-0.23, 0.23);
       const b = branch(a, rot, step * R(0.75, 1.3));
-      const r = length * (0.058 - i * 0.0056);
+      const r = length * (0.037 - i * 0.0039);
       p.line(a, b, r, r * 0.86, tone);
       if (i > 0)
         for (const side of both) {
@@ -54,18 +54,18 @@ export function cypress(p, form) {
             sublen,
             r * (bare ? 0.55 : 0.48),
             order - 1,
-            light * R(0.81, 1.07),
+            light * R(0.61, 1.24),
           ]);
         }
       }
-      if (order === 0 && j > 0 && !bare) {
-        const main = R(0.52, 0.84) * light;
-        const n = form === 0 ? 4 : 5;
+      if (order === 0 && j > 2 && !bare) {
+        const main = R(0.23, 1.15) * light;
+        const n = form === 0 ? 2 : 4;
         for (let k = 0; k < n; k++)
           sprig(
             blend(a, b, R(0.25, 1)),
             angle + R(-1.52, 1.52),
-            length * R(0.23, 0.46) + R(5, 33),
+            length * R(0.184, 0.394) + R(5, 29),
             main * R(0.72, 1.27),
           );
       }
@@ -74,14 +74,13 @@ export function cypress(p, form) {
     for (const args of tips) bough(...args);
     if (!bare)
       for (let j = 0; j < 12; j++)
-        sprig(a, angle + R(-1.06, 1.06), Math.min(length, 409) * R(0.084, 0.239) + 33, light * R(0.49, 0.98));
+        sprig(a, angle + R(-1.06, 1.06), Math.min(length, 409) * R(0.084, 0.223) + 21, light * R(0.32, 1.06));
   }
   bough(base, form === 1 ? -0.24 : 0.05, form === 1 ? 802 : 960, bare ? 17 : 13, 2, 1);
   if (form === 1) {
     for (const [dir, len] of [
       [0.46, 795],
       [-0.45, 629],
-      [0.71, 599],
     ])
       bough(base, dir, len, 12, 2, R(0.91, 1.16));
   } else if (!bare) bough({ x: 6, y: 90 }, -0.165, 675, 11, 2, 0.97);
@@ -101,7 +100,7 @@ export function pine(p) {
           blend(q, b, R(0, 1)),
           a + turn,
           l * R(0.24, 0.69),
-          R(0.92, 2.14),
+          R(0.62, 1.36),
           turn * 0.29,
           tone * s * R(0.52, 1.31),
           0.03,

@@ -58,3 +58,13 @@ The live recorder quantises each command before applying it, one entry per 120 H
 ## Plant library
 
 Rebuild the 16 branch and understory textures with `node tools/coast/garden/sheet.mjs`. Use `ART=/tmp` for a colour proof of the shapes. The offline tool draws individual stems, tapered leaves and needles, then reduces the result to three channels with coverage in green. Red and blue carry premultiplied tone and tissue type. The four bark surfaces come from the main texture conversion.
+
+Build the garden after the leaf sheet and the height survey.
+
+```sh
+node tools/coast/garden/bake.mjs
+node tools/coast/garden/layout.mjs
+node --test tests/garden.test.mjs
+```
+
+The eight original specimens each have a skeleton shared between two meshes. The bake uses 64 directions to estimate sky exposure through the cutouts. It also produces eight azimuths of colour and normal data for each tree beyond the full meshes. The layout tool adjusts heading and branch spread, then rejects placements where the branch geometry would cross the driving envelope. Rebuild the layout when the road, heights or tree geometry change.

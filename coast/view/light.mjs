@@ -59,6 +59,9 @@ uniform highp sampler2DShadow sunFar;
 uniform mat4 nearMatrix;
 uniform mat4 farMatrix;
 uniform vec4 shadowScale;
+uniform highp sampler2DShadow sunWide;
+uniform mat4 wideMatrix;
+uniform float wideStep;
 uniform float lightPass;
 float pcf(highp sampler2DShadow field,vec3 coord,float texel) {
   vec2 v=vec2(.92388,.38268)*texel;
@@ -78,6 +81,10 @@ float mapEdge(vec3 p) {
   vec3 edge=abs(p*2.-1.);
   return 1.-smoothstep(.84,.997,max(max(edge.x,edge.y),edge.z));
 }
+float distantLight(vec3 p,vec3 n){
+  vec3 q=(wideMatrix*vec4(p+(n*1.256+sun*.69)*wideStep,1.)).xyz*.5+.5;
+  return mix(1.,texture(sunWide,q),mapEdge(q));
+}
 float visibility(vec3 p,vec3 n) {
   if(lightPass>.5)return 1.;
   float slope=1.-max(dot(n,sun),.0);
@@ -88,7 +95,8 @@ float visibility(vec3 p,vec3 n) {
   if(a>.999)return value;
   vec3 farP=(farMatrix*vec4(p+(n*sqrt(slope)*1.32+sun*.55)*shadowScale.w,1.)).xyz*.5+.5;
   float b=mapEdge(farP);
-  float distant=b>.001?mix(1.,pcf(sunFar,farP,shadowScale.y),b):1.;
+  float distant=b<.999?distantLight(p,n):1.;
+  if(b>.001)distant=mix(distant,pcf(sunFar,farP,shadowScale.y),b);
   return mix(distant,value,a);
 }
 vec3 ambient(vec3 n) {

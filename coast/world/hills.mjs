@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { boundary, occlusion } from './kerbside.mjs';
+import { ContactPrint } from './shade.mjs';
 import { noise } from './noise.mjs';
 import { STEP, COLS, ROWS, WEST, NORTH } from './height.mjs';
 import { sat, smooth } from '../core/math.mjs';
@@ -109,7 +110,13 @@ function apron(terrain, road, a, b) {
 
 export async function groundTextures(stage) {
   const [rocks, grass] = await Promise.all([texture('strata.webp'), texture('meadow.webp')]);
-  return { strataMap: unit(rocks), grassMap: unit(grass), pebbles: unit(stage.maps.scree) };
+  stage.groundPrint = new ContactPrint();
+  return {
+    groundPrint: unit(stage.groundPrint.texture),
+    strataMap: unit(rocks),
+    grassMap: unit(grass),
+    pebbles: unit(stage.maps.scree),
+  };
 }
 
 export function hills(stage, road, terrain, textures) {

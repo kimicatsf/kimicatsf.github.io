@@ -44,9 +44,9 @@ export async function layers(file, across = 4, flip = true) {
 }
 
 export const DETAIL = {
-  lite: { near: 1024, far: 512, samples: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
-  sport: { near: 1536, far: 1024, samples: 0, ratio: 1.35, cap: 2.1e6, probe: 160, glow: 0.059 },
-  ultra: { near: 2048, far: 1536, samples: 4, ratio: 1.65, cap: 3.7e6, probe: 256, glow: 0.064 },
+  lite: { near: 1024, far: 512, wide: 1024, samples: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
+  sport: { near: 1536, far: 1024, wide: 1536, samples: 0, ratio: 1.35, cap: 2.1e6, probe: 160, glow: 0.059 },
+  ultra: { near: 2048, far: 1536, wide: 2304, samples: 4, ratio: 1.65, cap: 3.7e6, probe: 256, glow: 0.064 },
 };
 
 function newCascade(size, span, reach, all = false) {
@@ -54,7 +54,7 @@ function newCascade(size, span, reach, all = false) {
   const depth = new T.DepthTexture(size, size, T.UnsignedIntType);
   depth.compareFunction = T.LessEqualCompare;
   depth.minFilter = depth.magFilter = T.LinearFilter;
-  const buffer = new T.WebGLRenderTarget(size, size, { depthTexture: depth });
+  const buffer = new T.WebGLRenderTarget(size, size, { depthTexture: depth, format: T.RedFormat });
   cam.layers.enable(6);
   if (all) cam.layers.enable(2);
   return { cam, span, reach, buffer, matrix: new T.Matrix4(), center: V(), last: V(1e6, 0, 0) };
@@ -130,6 +130,9 @@ export class Stage {
       farMatrix: unit(null),
       sunNear: unit(null),
       sunFar: unit(null),
+      wideMatrix: unit(null),
+      sunWide: unit(null),
+      wideStep: unit(0),
     };
     this.sun(-0.565, 0.202);
     this.setQuality(quality);
@@ -149,6 +152,7 @@ export class Stage {
       b = 12.92 / 90;
     u.skyCoord.value.set(0.6372 - azimuth / (Math.PI * 2), (b * (1 - a)) / (a * (1 - b)));
     if (this.far) this.far.last.x = 1e6;
+    if (this.wide) this.wide.last.x = 1e6;
   }
   async load() {
     const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces'];
@@ -169,8 +173,15 @@ export class Stage {
       u = this.uniforms;
     this.near?.buffer.dispose();
     this.far?.buffer.dispose();
-    this.near = newCascade(q.near, 74, 183, true);
-    this.far = newCascade(q.far, 366, 458);
+    this.wide?.buffer.dispose();
+    // Even the nearest map includes tall ridges toward the sun. A short
+    // depth interval would let light through the back of the mountain.
+    this.near = newCascade(q.near, 74, 806, true);
+    this.far = newCascade(q.far, 366, 867);
+    this.wide = newCascade(q.wide, 2160, 1792);
+    u.sunWide.value = this.wide.buffer.depthTexture;
+    u.wideMatrix.value = this.wide.matrix;
+    u.wideStep.value = this.wide.span / q.wide;
     u.nearMatrix.value = this.near.matrix;
     u.farMatrix.value = this.far.matrix;
     u.sunNear.value = this.near.buffer.depthTexture;
@@ -194,8 +205,11 @@ export class Stage {
   shadows(c, distance, threshold) {
     const { cam, buffer, center, last, span, reach } = c;
     const sun = this.uniforms.sun.value;
-    center.copy(this.origin).addScaledVector(this.view, distance);
-    if (!this.film.cut && center.distanceToSquared(last) < threshold * threshold) return;
+    // One stationary projection covers the entire coast. Rebuild only for
+    // a lighting or resolution change, not a camera cut.
+    if (c === this.wide) center.set(548, 55, 295);
+    else center.copy(this.origin).addScaledVector(this.view, distance);
+    if ((c === this.wide || !this.film.cut) && center.distanceToSquared(last) < threshold * threshold) return;
     last.copy(center);
     // Snap in the two axes of the light image. Shadows then remain still
     // as the camera moves by less than one shadow texel.
@@ -224,6 +238,7 @@ export class Stage {
     this.origin.copy(camera.position);
     for (const update of this.prepare) update(dt, time);
     scene.overrideMaterial = this.depthMat;
+    this.shadows(this.wide, 0, 1);
     this.shadows(this.near, 17, 0);
     this.shadows(this.far, 89, 14);
     scene.overrideMaterial = null;

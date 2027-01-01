@@ -1,3 +1,4 @@
+import { readShade } from './shade.mjs';
 import { lighting } from '../view/light.mjs';
 
 export const earthVertex = /* glsl */ `
@@ -52,6 +53,7 @@ vec3 rocks(vec3 p,vec3 n,vec3 v,float moisture,float cavity,vec4 r,float shade){
 export const earthFragment = /* glsl */ `
 ${lighting}
 ${naturalRock}
+${readShade}
 varying vec3 wp;
 varying vec3 slope;
 varying vec4 mixField;
@@ -60,7 +62,9 @@ void main(){
   vec3 n=normalize(slope);
   vec3 v=normalize(cameraPosition-wp);
   float shade=visibility(wp,n);
-  float ao=mixField.x;
+  float contact=rootShade(wp);
+  float ao=mixField.x*(1.-.92*contact);
+  shade*=1.-.72*contact;
   float dry=mixField.y;
   float bare=mixField.z;
   float verge=mixField.w;
@@ -70,6 +74,7 @@ void main(){
   float cliff=1.-smoothstep(.66,.911,n.y+.116*l.y+.117*m.z);
   cliff=max(cliff,1.-smoothstep(.41,4.+l.y,wp.y));
   vec3 vegetation=mix(vec3(.063,.081,.032),vec3(.295,.209,.089),drought);
+  vegetation=mix(vegetation,vec3(.052,.038,.017),.83*contact);
   vegetation*=max(.43,1.+.64*l.z+.74*m.z-.63*m.y);
   vec3 c;
   if(lightPass>.5){
