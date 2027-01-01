@@ -135,6 +135,12 @@ void main(){
     }
   }
   if(style>9.5&&style<10.5)energy*=smoothstep(.66,.76,sin(3.81*clockSeconds));
+  // Textile canopy. Fraction of the sunlight scattered through the sail
+  // gives the shaded seats their warm linen skylight.
+  if(style>16.5&&style<17.5){
+    float through=max(0.,dot(-n,sun));
+    c+=base*sunColor*(.086+.43*through);
+  }
   if(style>15.5&&style<16.5){
     vec2 dim=vec2(32.,80.);
     vec2 d=footprint*dim;

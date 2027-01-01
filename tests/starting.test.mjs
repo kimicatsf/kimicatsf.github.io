@@ -112,3 +112,17 @@ test('the live panels, garage slip lane and tool carts stay past the pit wall', 
   assert.equal(led, 8);
   assert.ok(lowest < 0.451);
 });
+
+test('both stepped stands and the roof stay outside the fence on the curve', async () => {
+  let near = Infinity;
+  const f = {};
+  const groups = await district('stands');
+  visit(groups, (p, name) => {
+    road.project(p.x, p.z, 833, f);
+    const gap = -f.d - f.left;
+    near = Math.min(near, gap);
+    assert.ok(gap > 2, [name, gap].join(' '));
+  });
+  assert.equal(groups.find((x) => x.name === 'Moulded seats').flags.repeat.poses.length, 8);
+  assert.ok(near < 2.6);
+});
