@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { highClouds } from './sunbreaks.mjs';
 import { FloatType } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
@@ -107,8 +108,8 @@ function packWear() {
   }
   save('wear', c);
 }
-function sky() {
-  const data = readFileSync(join(base, 'table_mountain_1_puresky_4k.hdr'));
+function sky(key, day = false) {
+  const data = readFileSync(join(base, key + '_puresky_4k.hdr'));
   const {
     data: rgb,
     width,
@@ -116,6 +117,7 @@ function sky() {
   } = new HDRLoader()
     .setDataType(FloatType)
     .parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+  if (day) return highClouds(rgb, width, height, save);
   const p = Buffer.alloc((width * height * 3) / 2);
   // Only the upper hemisphere is useful. Pack radiance logarithmically.
   // The 0.53 degree solar disc is reconstructed in the shader.
@@ -124,7 +126,8 @@ function sky() {
   }
   save('pacific', p, width, height / 2, 96);
 }
-sky();
+sky('table_mountain_1');
+sky('kloofendal_48d_partly_cloudy', true);
 if (!process.env.SKY_ONLY) packSurface('asphalt_04', 'asphalt');
 if (!process.env.SKY_ONLY) packSurface('gravel_road', 'gravel');
 if (!process.env.SKY_ONLY) packSurface('stony_dirt_path', 'scree');

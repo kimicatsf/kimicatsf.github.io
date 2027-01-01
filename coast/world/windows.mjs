@@ -36,11 +36,11 @@ void main(){
   vec3 n=normalize(plane.xyz), v=normalize(cameraPosition-wp);
   float face=sat(dot(n,v)),nl=sat(dot(n,sun));
   float ao=plane.w, style=props.x;
-  float shade=screenSun(n);
+  float shade=screenSun(n)*overhead(wp,sun);
   float high=smoothstep(0.,147.,wp.y);
   vec3 bounce=mix(vec3(.163,.162,.194),vec3(.304,.39,.583),.48*high+.37*sat(n.y+.21));
   vec3 beam=sunColor*nl*shade;
-  vec3 wall=albedo.rgb*(ao*bounce+beam);
+  vec3 wall=albedo.rgb*(ao*bounce*skyFill+beam);
   vec2 d = max(fwidth(st),vec2(.0001));
   vec3 c=wall;
   if(style>10.5 && abs(n.y)<.66){

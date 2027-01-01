@@ -31,7 +31,7 @@ void main(){
   vec3 base=mix(vec3(.026,.039,.031),vec3(.154,.103,.061),sat(.48+a.r*1.71+.94*b.r+.41*c.r));
   base=mix(vec3(.072,.054,.049),base,smoothstep(.39,.84,n.y+.19*b.g+.123*a.b));
   base*=max(.34,.85+.66*b.b+.28*c.g);
-  vec3 col=base*(vec3(.24,.36,.52)*fogLayer.x+sunColor*max(0.,dot(n,sun))*fogLayer.y);
+  vec3 col=base*(vec3(.24,.36,.52)*fogLayer.x*skyFill+sunColor*overhead(wp,sun)*max(0.,dot(n,sun))*fogLayer.y);
   vec3 ray=normalize(wp-cameraPosition);
   float gap=length(wp-cameraPosition);
   float fog=1.-exp(-gap*airDensity*mix(.613,.274,smoothstep(4.,205.,wp.y)));

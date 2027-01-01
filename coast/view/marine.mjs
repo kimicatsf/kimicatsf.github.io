@@ -1,3 +1,4 @@
+import { highLayer } from './weather.mjs';
 import * as T from '../vendor/engine.mjs';
 
 // At the Golden Gate, cooler air over the Pacific passes between two
@@ -18,6 +19,7 @@ const float startRange=86.;
 `;
 
 const traverse = /* glsl */ `
+${highLayer}
 ${depths}
 varying vec2 st;
 layout(location=1) out highp vec4 farCloud;
@@ -96,7 +98,7 @@ float illumination(vec3 p,vec2 f,float back){
  float energy=dot(pass,vec3(.662,.238,.1));
  float rim=1.-.513*(1.-back)*exp(-f.x*2.49);
  float indirect=1.-.48*smoothstep(.04,.912,f.y);
- return (.22+.78*shadow)*rim*energy*indirect;
+ return (.22+.78*shadow)*rim*energy*indirect*overhead(p,sun);
 }
 
 void main(){

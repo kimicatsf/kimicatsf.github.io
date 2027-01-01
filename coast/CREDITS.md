@@ -14,7 +14,8 @@ The No. 77 rally coupe and the course are original work for this site. The [chee
 
 | Source | Artist | Use |
 | --- | --- | --- |
-| [Table Mountain 1, Pure Sky](https://polyhaven.com/a/table_mountain_1_puresky) | Greg Zaal and Jarod Guest | Radiance above the horizon |
+| [Table Mountain 1, Pure Sky](https://polyhaven.com/a/table_mountain_1_puresky) | Greg Zaal and Jarod Guest | Morning radiance above the horizon |
+| [Kloofendal 48d Partly Cloudy, Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal and Jarod Guest | Daylight radiance and cloud transmission |
 | [Asphalt 04](https://polyhaven.com/a/asphalt_04) | Sergej Majboroda and Jenelle van Heerden | Tarmac |
 | [Gravel Road](https://polyhaven.com/a/gravel_road) | Amal Kumar | The link between the stripes |
 | [Stony Dirt Path](https://polyhaven.com/a/stony_dirt_path) | eye-candy.xyz | Loose shoulder |

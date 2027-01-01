@@ -73,9 +73,9 @@ vec3 foliage(vec3 albedo,vec3 n,vec3 v,float ao,float light,float translucence){
  vec3 tint=vec3(1.24,1.07,.67);
  vec3 scatter=translucence*tint*((.086+.426*behind)*(.23+.77*ao)+.216*sat(-nl));
  vec3 direct=sunColor*light*(.89*sat(nl)*(.51+.49*ao)+scatter);
- vec3 skyLight=ambient(n)*(.915*ao+.064);
+ vec3 scatterFill=ambient(n)*(.915*ao+.064);
  vec3 sheen=vec3(.012,.016,.019)*ao*(.21+.79*edge);
- return albedo*(skyLight+direct)+sheen*translucence;
+ return albedo*(scatterFill+direct)+sheen*translucence;
 }
 `;
 const treeFragment = /*glsl*/ `

@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { highLayer } from './weather.mjs';
 import { Marine, marine } from './marine.mjs';
 import { extinction, variation } from './veil.mjs';
 
@@ -23,6 +24,8 @@ const vec4 outer=vec4(${hi});
 const trace = /*glsl*/ `
 ${extinction}
 ${intervals}
+${highLayer}
+uniform vec3 sun;
 varying vec2 st;
 layout(location=1) out highp vec4 further;
 uniform highp sampler2DShadow sunNear;
@@ -78,7 +81,7 @@ void main(){
      lit+=sunward;
      p+=march;
    }
-   scatter+=pass*(1.-transmit)*lit/float(steps);
+   scatter+=pass*(1.-transmit)*lit*overhead(mid,sun)/float(steps);
    pass*=transmit;
    if(layer<4)a[layer]=scatter;
    else b[layer-4]=scatter;

@@ -93,7 +93,7 @@ void main(){
   float blocking=occluded(point);
   float height=clamp((point.y-shape.y)/shape.x*2.8+.52,.0,1.);
   float fill=(.67+.33*exp(-.861*blocking))*(.651+.77*height);
-  vec3 ambientAir=vec3(.263,.307,.385)*upLight*fill;
+  vec3 ambientAir=vec3(.263,.307,.385)*upLight*fill*skyFill;
   float through=.082+.918*exp(-.87*blocking);
   vec3 energy=ambientAir+sunColor*(phase*sunlit*(.034+.379*scattered)*through);
   vec3 color=atmosphere(energy*pigment,point);

@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { air } from './light.mjs';
+import { setSky, advectSky } from './weather.mjs';
 import { Film } from './post.mjs';
 
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -137,11 +138,16 @@ export class Stage {
     this.depthMat = new T.MeshDepthMaterial({ side: T.DoubleSide });
     this.depthMat.colorWrite = false;
     this.maps = {};
+    this.conditions = 'sunrise';
     this.uniforms = {
       sun: unit(V()),
       sunColor: unit(V(2.58, 1.61, 0.873)),
       clockSeconds: unit(0),
       skyMap: unit(null),
+      skyDrift: unit(V(606, 293, 6200)),
+      skyLight: unit(V(0, 0, 1)),
+      skyFill: unit(V(1, 1, 1)),
+      sunbreaks: unit(null),
       skyCoord: unit(new T.Vector2()),
       gate: unit(new T.Vector4(0, 0, 0, 0)),
       stratus: unit(new T.Vector3(0.00426, 106, 318)),
@@ -172,6 +178,9 @@ export class Stage {
     this.auxiliary = [];
     this.count = 0;
   }
+  climate(key) {
+    setSky(this, key);
+  }
   sun(azimuth, elevation) {
     const u = this.uniforms;
     u.sun.value.set(
@@ -181,20 +190,38 @@ export class Stage {
     );
     // Map the captured solar direction to the directional light.
     const a = elevation / (Math.PI / 2),
-      b = 12.92 / 90;
-    u.skyCoord.value.set(0.6372 - azimuth / (Math.PI * 2), (b * (1 - a)) / (a * (1 - b)));
+      day = u.skyLight.value.x > 0.5,
+      b = (day ? 47.8564453125 : 12.92) / 90;
+    u.skyCoord.value.set(
+      (day ? 0.5950927734375 : 0.6372) - azimuth / (Math.PI * 2),
+      (b * (1 - a)) / (a * (1 - b)),
+    );
     if (this.far) this.far.last.x = 1e6;
     if (this.wide) this.wide.last.x = 1e6;
     for (const map of this.staticCascades) map.last.x = 1e6;
   }
   async load() {
-    const keys = ['stratus', 'corona', 'pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces', 'recce'];
+    const keys = [
+      'stratus',
+      'corona',
+      'pacific',
+      'tide',
+      'sunbreaks',
+      'asphalt',
+      'gravel',
+      'scree',
+      'wear',
+      'traces',
+      'recce',
+    ];
     await Promise.all(
       keys.map(async (k) => {
-        const sky = k === 'pacific' || k === 'corona';
+        const sky = k === 'pacific' || k === 'tide' || k === 'sunbreaks' || k === 'corona';
         this.maps[k] = await texture(k + '.webp', !sky, sky || k === 'stratus' ? 1 : 8);
       }),
     );
+    this.maps.sunbreaks.wrapS = T.ClampToEdgeWrapping;
+    this.uniforms.sunbreaks.value = this.maps.sunbreaks;
     this.maps.corona.wrapS = T.ClampToEdgeWrapping;
     this.film.flare.blades.material.uniforms.lobe.value = this.maps.corona;
     this.uniforms.cloudChart.value = this.maps.stratus;
@@ -285,6 +312,7 @@ export class Stage {
   draw(dt, time) {
     const { camera, renderer, scene } = this;
     this.uniforms.clockSeconds.value = time;
+    advectSky(this.uniforms.skyDrift.value, this.conditions, time);
     renderer.info.reset();
     camera.updateMatrixWorld();
     camera.getWorldDirection(this.view);

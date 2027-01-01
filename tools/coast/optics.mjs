@@ -100,6 +100,9 @@ function room([w, h, quality]) {
   const shadow = v(sunEye.projectionMatrix);
   const lighting = {
     clockSeconds: v(0),
+    skyLight: v(new T.Vector3(0, 0, 1)),
+    skyDrift: v(new T.Vector3(0, 0, 3000)),
+    sunbreaks: v(null),
     sun: v(new T.Vector3(0, 0, 1)),
     sunColor: v(new T.Vector3(1, 1, 1)),
     veil: v(constant),
@@ -118,7 +121,7 @@ function room([w, h, quality]) {
   lens.updateMatrixWorld();
   air.field.setSize(11, 11);
   const unpack = (x) => (x < 1024 ? x / 2 ** 24 : 2 ** ((x >> 10) - 15) * (1 + (x % 1024) / 1024));
-  function readAir(range) {
+  function readAir(range, gain = 1) {
     screen.position.z = -range;
     renderer.setRenderTarget(map);
     renderer.render(screen, sunEye);
@@ -130,10 +133,21 @@ function room([w, h, quality]) {
       sample.push(...Array.from(data, unpack));
     }
     const sigma = air.local.aerosol.value * 1.183 * (1 + 0.96 * (128 / 255 - 0.5));
-    const expected = window.coast.shell.map((z) => 1 - Math.exp(-sigma * Math.min(z, range)));
+    const expected = window.coast.shell.map((z) => gain * (1 - Math.exp(-sigma * Math.min(z, range))));
     return +Math.max(...expected.map((k, i) => Math.abs(k - sample[i]))).toFixed(6);
   }
   const airError = [readAir(0.11), readAir(42), readAir(451)];
+  // A clear field transmits full sun. The packed edge of a thick cloud
+  // still gets 25.1% of its direct light from the wider lobe of the sky.
+  const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  blank.needsUpdate = true;
+  lighting.skyLight.value.x = 1;
+  lighting.sun.value.set(0.8, 0.6, 0);
+  lighting.sunbreaks.value = blank;
+  const cloudy = readAir(451, 0.251);
+  lighting.skyLight.value.x = 0;
+  lighting.sun.value.set(0, 0, 1);
+  airError.push(cloudy);
   // Ensure a uniform scene has no net gain from the optical spread.
   // Then keep the colour fixed and block the sun with an opaque plane.
   const sky = new T.ShaderMaterial({

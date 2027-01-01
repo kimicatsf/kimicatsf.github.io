@@ -1,6 +1,8 @@
 // Shared light transport for the sky, terrain, road and painted bodywork.
 // Scene shaders return linear radiance. The display transform runs once.
+import { highLayer } from './weather.mjs';
 export const air = /* glsl */ `
+${highLayer}
 uniform vec3 sun;
 uniform vec3 sunColor;
 uniform sampler2D skyMap;
@@ -18,29 +20,51 @@ float noise12(vec2 v){
 }
 vec3 horizon(float scatter) {
   float glow=scatter*scatter*scatter;
-  return vec3(.338,.426,.555)+glow*vec3(.57,.22,-.07)+pow(glow,5.)*vec3(1.98,.57,-.094);
+  vec3 morning=vec3(.338,.426,.555)+glow*vec3(.57,.22,-.07)+pow(glow,5.)*vec3(1.98,.57,-.094);
+  vec3 daytime=vec3(.716,.903,1.113)+glow*vec3(.376,.318,.233);
+  vec3 dusk=vec3(.079,.099,.187)+glow*vec3(.112,.033,.026)+pow(glow,5.)*vec3(.522,.119,.035);
+  return mix(mix(morning,daytime,skyLight.x),dusk,skyLight.y);
 }
 vec3 skyRadiance(vec3 d,float lod) {
-  float v=asin(clamp(d.y,0.,1.))*(2./PI);
+  float r=length(d-sun);
+  vec3 q=d;
+  // Translation across the upper deck. Keep the residual morning
+  // glow anchored as the less strongly lit clouds drift past.
+  float strength=mix(smoothstep(.071,.431,r)*.537,1.,skyLight.x);
+  vec2 move=cameraPosition.xz-skyDrift.xy;
+  vec2 shift=move*max(0.,d.y)-d.xz*cameraPosition.y;
+  q.xz+=shift*(strength/skyDrift.z);
+  q=normalize(q);
+  float v=asin(clamp(q.y,0.,1.))*(2./PI);
   v=(v*skyCoord.y)/(1.+(skyCoord.y-1.)*v);
-  float u=atan(d.z,d.x)/(2.*PI)+skyCoord.x;
+  float u=atan(q.z,q.x)/(2.*PI)+skyCoord.x;
   vec3 p=textureLod(skyMap,vec2(u,v),lod).rgb;
   vec3 c=(exp2(7.*p)-1.)*.125;
-  // The capture includes its own lens halo, about six times wider than
-  // the source. Replace that clipped region before tracing our lens.
-  float r=length(d-sun);
-  vec3 surrounding=vec3(1.83,1.886,1.741)*(1.+clamp((sun.y-d.y)*5.,-.322,.316));
-  c=mix(surrounding,c,smoothstep(.035,.092,r));
   float cosine=max(dot(sun,d),0.);
-  c*=mix(vec3(1.38,1.57,1.88),vec3(2.54,1.65,.88),pow(cosine,3.));
-  c*=mix(vec3(.88,.97,1.04),vec3(1.24,.93,.62),pow(cosine,7.));
-  c=mix(horizon(cosine),c,smoothstep(-.018,.185,d.y));
+  if(skyLight.x>.5){
+    c*=vec3(.937,1.046,1.148);
+    c+=vec3(1.53,1.414,1.14)*exp(-r*14.);
+  }else{
+    // The morning capture includes a broad halo. Replace its clipped
+    // centre before drawing the solar disc and tracing our lens.
+    vec3 surrounding=vec3(1.83,1.886,1.741)*(1.+clamp((sun.y-d.y)*5.,-.322,.316));
+    c=mix(surrounding,c,smoothstep(.035,.092,r));
+    c*=mix(vec3(1.38,1.57,1.88),vec3(2.54,1.65,.88),pow(cosine,3.));
+    c*=mix(vec3(.88,.97,1.04),vec3(1.24,.93,.62),pow(cosine,7.));
+    if(skyLight.y>.5){
+      c*=mix(vec3(.054,.083,.172),vec3(.185,.142,.237),pow(cosine,7.));
+      c*=1.-.615*smoothstep(.06,.4,d.y);
+    }
+  }
+  c=mix(horizon(cosine),c,smoothstep(-.018,mix(.185,.103,skyLight.x),d.y));
   return min(c,vec3(18.));
 }
 vec3 sky(vec3 d){
   vec3 c=skyRadiance(d,0.);
   float r=length(d-sun);
-  return c+vec3(1.,.811,.552)*(47.*(1.-smoothstep(.004,.00532,r))+.00195/(r*r+.00039));
+  float disc=47.*(1.-smoothstep(.004,.00532,r))+.00195/(r*r+.00039);
+  vec3 hue=mix(vec3(1.,.811,.552),vec3(1.,.979,.953),skyLight.x);
+  return c+hue*disc*skyLight.z*overhead(cameraPosition,sun);
 }
 vec3 hazeColor(vec3 dir) {
   return horizon(max(dot(dir,sun),0.));
@@ -91,23 +115,24 @@ float distantLight(vec3 p,vec3 n){
   return mix(1.,texture(sunWide,q),mapEdge(q));
 }
 float visibility(vec3 p,vec3 n) {
-  if(lightPass>.5)return 1.;
+  float cloudLight=overhead(p,sun);
+  if(lightPass>.5)return cloudLight;
   float slope=1.-max(dot(n,sun),.0);
   vec3 nearP=(nearMatrix*vec4(p+(n*sqrt(slope)*2.38+sun*.54)*shadowScale.z,1.)).xyz*.5+.5;
   float a=mapEdge(nearP);
   float value=1.;
   if(a>.001)value=pcf(sunNear,nearP,shadowScale.x);
-  if(a>.999)return value;
+  if(a>.999)return value*cloudLight;
   vec3 farP=(farMatrix*vec4(p+(n*sqrt(slope)*1.32+sun*.55)*shadowScale.w,1.)).xyz*.5+.5;
   float b=mapEdge(farP);
   float distant=b<.999?distantLight(p,n):1.;
   if(b>.001)distant=mix(distant,pcf(sunFar,farP,shadowScale.y),b);
-  return mix(distant,value,a);
+  return mix(distant,value,a)*cloudLight;
 }
 vec3 ambient(vec3 n) {
   // Cool open sky and warm bounce from the landscape.
   vec3 fill=mix(vec3(.146,.114,.092),vec3(.364,.46,.611),sat(n.y*.51+.49));
-  return fill+vec3(.083,.068,.04)*max(0.,dot(n,sun));
+  return (fill+vec3(.083,.068,.04)*max(0.,dot(n,sun)))*skyFill;
 }
 vec3 ggx(vec3 f0,float roughness,vec3 n,vec3 v) {
   vec3 h=normalize(sun+v);
