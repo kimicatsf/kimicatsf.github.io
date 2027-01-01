@@ -38,6 +38,7 @@ const fragment = /* glsl */ `
 ${lighting}
 ${roomView}
 uniform highp sampler2DArray substrates;
+uniform highp sampler2DArray paper;
 uniform sampler2D weather;
 varying vec3 wp;
 varying vec4 plane;
@@ -91,6 +92,16 @@ void main(){
       r=mix(r,.27,damp);
     }
   }
+  if(style>47.5&&style<63.5){
+    vec3 printColour=texture(paper,vec3(st,style-48.)).rgb;
+    base*=pow(printColour,vec3(2.2));
+    if(lightPass<.5 && range<162.){
+      vec2 q=vec2(dot(wp,cross(vec3(0.,1.,0.),n)),wp.y)*.41;
+      float grain=texture(substrates,vec3(q,6.)).g-.5;
+      float scuff=smoothstep(.112,.34,grain+variation*.21);
+      base=mix(base*(1.+.88*grain*intensity),vec3(.44,.336,.257),intensity*scuff*.31);
+    }
+  }
   vec3 c=diffuse(base,ao,nm,shade)*(1.-metal*.78);
   if(lightPass<.5||style>8.5){
     vec3 spec=mix(vec3(.036),base,metal);
@@ -98,7 +109,7 @@ void main(){
     vec3 f=mix(spec,vec3(1.),pow5(1.-facing));
     vec3 light=ggx(spec,r,nm,v)*max(0.,dot(nm,sun));
     c+=light*sunColor*shade*mix(.45,1.,sat(metal+.7-r));
-    if((style>8.5&&style<9.5)||style>23.5) {
+    if((style>8.5&&style<9.5)||(style>23.5&&style<39.5)) {
       vec3 axis=reflect(-v,nm);
       vec3 image=skyRadiance(axis,1.+r*6.);
       image=mix(vec3(.09,.12,.14),image,smoothstep(-.08,.24,axis.y));
@@ -112,16 +123,21 @@ void main(){
     }
   }
   if(style>9.5&&style<10.5)energy*=smoothstep(.66,.76,sin(3.81*clockSeconds));
-  c+=energy*albedo.rgb;
+  c+=energy*(style>47.5?base:albedo.rgb);
   gl_FragColor=vec4(atmosphere(c,wp),0.);
 }
 `;
 
 export async function substrates() {
-  const [tiles, rooms] = await Promise.all([layers('buildings.webp'), layers('rooms.webp')]);
+  const [tiles, rooms, paper] = await Promise.all([
+    layers('buildings.webp'),
+    layers('rooms.webp'),
+    layers('letterpress.webp'),
+  ]);
   rooms.wrapS = rooms.wrapT = T.ClampToEdgeWrapping;
   rooms.anisotropy = 1;
-  return { tiles, rooms };
+  paper.wrapS = paper.wrapT = T.ClampToEdgeWrapping;
+  return { tiles, rooms, paper };
 }
 
 export class City {
@@ -132,6 +148,7 @@ export class City {
         ...stage.uniforms,
         substrates: unit(maps.tiles),
         rooms: unit(maps.rooms),
+        paper: unit(maps.paper),
         weather: unit(stage.maps.wear),
       },
       vertexShader: vertex,

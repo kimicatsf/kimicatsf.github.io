@@ -138,7 +138,7 @@ function fittings(town) {
   for (const [s, d] of waterfrontPalms()) pits.push(site(road, s, d, false, true));
   const lightStations = [
     [
-      1999, 2021, 2040, 2059, 2079, 2098, 2136, 2156, 2189, 2220, 2240, 2260, 2280, 2300, 2320, 2340, 2360,
+      1999, 2021, 2040, 2059, 2079, 2098, 2135, 2163, 2189, 2224, 2245, 2260, 2275, 2297, 2320, 2340, 2360,
       2380,
     ],
     [1995, 2031, 2061, 2090, 2119, 2149, 2178, 2208, 2237, 2267, 2296, 2326, 2355, 2377],
@@ -148,7 +148,7 @@ function fittings(town) {
     bank.forEach((s, i) => {
       addStandard(s, side, i % 2 === 0 && s <= 2358 ? i / 2 + (side === 1 ? 0 : 2) : -1);
       const t = s + (i % 2 === 0 ? -1 : 1) * 3.351;
-      if (s < 2000 || s > 2371 || s === 2156 || s === 2189) return;
+      if (s < 2000 || s > 2371 || s === 2163 || s === 2189) return;
       if (i % 3 !== 1) seats.push(site(road, t, side * 12.544, true, true));
       if (i % 2 === 1) bins.push(site(road, s - 1.651, side * 11.74, false));
     });

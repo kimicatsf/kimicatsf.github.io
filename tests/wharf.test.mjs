@@ -136,3 +136,46 @@ test('moving the camera back and forth preserves the active street furniture mat
     if (s === 2012) assert.deepEqual(actual, previous);
   }
 });
+
+test('the ticket deck meets the paved walk and all seven printed sign faces keep their original orientation', async () => {
+  const groups = await dock('pier');
+  const ramp = groups.find((g) => g.name === 'Boarding ramp').g;
+  const gap = new T.Vector3(),
+    current = new T.Vector3();
+  let pierDistance = Infinity,
+    streetDistance = Infinity,
+    prints = 0;
+  const a = road.frame(STAR.s);
+  const limit = Math.sin(angle),
+    cos = Math.cos(angle);
+  const { floor } = await import('../tools/coast/scene/promenade.mjs');
+  for (let i = 0; i < ramp.attributes.position.count; i++) {
+    current.fromBufferAttribute(ramp.attributes.position, i);
+    gap.copy(current).sub(new T.Vector3(x, y, z));
+    const lx = gap.x * cos + gap.z * limit;
+    if (Math.abs(lx + 15.931) < 0.015) pierDistance = Math.min(pierDistance, Math.abs(gap.y));
+    if (Math.abs(lx + 26.667) < 0.015) {
+      const f = road.project(current.x, current.z, a.s);
+      streetDistance = Math.min(streetDistance, Math.abs(floor(road, f.s, f.d) - current.y));
+    }
+  }
+  assert.ok(streetDistance < 0.015 && pierDistance < 0.008);
+  for (const { g } of groups) {
+    const { uv, surface } = g.attributes;
+    const indices = g.index.array;
+    for (let i = 0; i < indices.length; i += 3) {
+      const j = indices[i],
+        a = indices[i + 1],
+        b = indices[i + 2];
+      const code = Math.round(surface.getX(j) * 255);
+      if (code < 48) continue;
+      assert.ok(code < 64);
+      const det =
+        (uv.getX(a) - uv.getX(j)) * (uv.getY(b) - uv.getY(j)) -
+        (uv.getY(a) - uv.getY(j)) * (uv.getX(b) - uv.getX(j));
+      assert.ok(det > 0.99);
+      prints++;
+    }
+  }
+  assert.equal(prints, 14);
+});
