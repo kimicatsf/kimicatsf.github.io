@@ -2,6 +2,8 @@
 // the rendering cost only. It cannot affect the simulation, sampled
 // control events, elapsed time or data in a replay.
 import { DETAIL } from './stage.mjs';
+import { QUALITIES } from '../core/options.mjs';
+export { QUALITIES };
 
 const budgets = [
   ['ultra', 1],
@@ -10,7 +12,6 @@ const budgets = [
   ['lite', 0.82],
   ['lite', 0.66],
 ];
-export const QUALITIES = ['auto', 'ultra', 'sport', 'lite'];
 
 // Sample the unloaded title screen before measuring play. A display
 // constrained to 30 Hz cannot sustain 60 callbacks at any resolution.

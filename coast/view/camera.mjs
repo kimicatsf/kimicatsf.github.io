@@ -4,8 +4,7 @@ import { METRICS } from '../core/rig.mjs';
 
 const { sin, cos, atan2, atan, abs, max, min, exp } = Math;
 const DEG = 180 / Math.PI;
-export const SEATS = ['chase', 'low', 'driver', 'hood', 'bumper'];
-export const CAMERA_NAMES = ['Chase', 'Close', 'Cockpit', 'Bonnet', 'Bumper'];
+export { SEATS, CAMERA_NAMES } from '../core/options.mjs';
 
 // Closed-form solution of y'' + 2*w*y' + w²*y = 0 for an offset from
 // equilibrium. No per-frame lerp factor to change with monitor refresh.
