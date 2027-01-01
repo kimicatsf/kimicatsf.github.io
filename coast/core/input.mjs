@@ -37,16 +37,18 @@ export class Driver {
     }
     const v = abs(c.u);
     const flowing = smooth(6, 37, v);
+    const fast = smooth(22, 49, v);
     const beta = atan2(c.v, max(4, v));
     const correcting = smooth(0.039, 0.32, abs(beta)) * (beta * axis > 0 ? 1 : 0);
     const releasing = axis * this.stick <= 0 || abs(axis) < abs(this.stick);
     if (input.keys) {
-      this.key = approach(
-        this.key,
-        axis,
-        DT * ((releasing ? 5.78 : 3.65) - flowing * (releasing ? 1.18 : 1.09) + 3.2 * correcting),
-      );
-      this.stick = this.key * (0.73 + 0.27 * abs(this.key));
+      // On fast straights the first part of the key travel is finer.
+      // Release faster than turn-in. Keep the full lock and give back
+      // the rate for deliberate countersteer.
+      const rise = (3.65 - 1.09 * flowing) * (1 - 0.08 * fast);
+      const fall = (5.78 - 1.18 * flowing) * (1 + 0.25 * fast);
+      this.key = approach(this.key, axis, DT * ((releasing ? fall : rise) + 3.2 * correcting));
+      this.stick = this.key * (0.73 + 0.27 * abs(this.key) - 0.06 * fast * (1 - abs(this.key)));
     } else {
       const target = axis * (0.58 + 0.42 * power(abs(axis), 1.365));
       this.stick = approach(this.stick, target, DT * ((releasing ? 8.48 : 6.48) + correcting * 4));
@@ -69,7 +71,15 @@ export class Driver {
     const neutral = 1.371 * curve - lateral / mix(17.3, 6.35, this.loose);
     const expected = clamp(curve * v, -1.35, 1.35);
     this.filter += (expected - this.filter) * 0.154;
-    const adjust = clamp((beta - neutral) * 0.81 + 0.101 * (this.filter + c.wu), -0.45, 0.45);
+    // Use the faster response to small corrections only near the
+    // expected slip. Do not amplify a large slide after a sudden lift.
+    const excess = max(abs(beta) - mix(0.064, 0.129, this.loose), 0);
+    const weight = mix(1.04, 0.81, smooth(0, 0.088, excess));
+    const adjust = clamp(
+      (beta - neutral) * weight + (0.101 + 0.044 * fast) * (this.filter + c.wu),
+      -0.45,
+      0.45,
+    );
     const response = smooth(5, 11, v) * (1 - 0.74 * c.hand);
     const output = mix(this.stick * min(LOCK, raw + 0.46 * correcting), rack + adjust, response);
     cmd.rack = clamp(output, -LOCK, LOCK);

@@ -99,6 +99,13 @@ test('GPU attachment points follow actual unsprung travel and steering on a grad
       .addScaledVector(car.U, w.rest + w.q);
     assert.ok(actual.distanceTo(expected) < 1e-6);
     assert.equal(upright.rotation.y, -w.steer);
+    assert.equal(upright.rotation.z, -w.camber);
+    const axle = new Vector3(w.side, 0, 0).transformDirection(upright.matrixWorld);
+    const spindle = new Vector3()
+      .addScaledVector(car.F, w.axis.x)
+      .addScaledVector(car.U, w.axis.y)
+      .addScaledVector(car.R, w.axis.z);
+    assert.ok(axle.distanceTo(spindle) < 1e-6);
     assert.equal(rim.rotation.x, -w.rotation);
     // Left and right printed rims must both preserve text orientation.
     assert.ok(Math.abs(rim.matrixWorld.determinant() - 1) < 1e-6);

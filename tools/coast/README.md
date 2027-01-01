@@ -167,3 +167,17 @@ With the Playwright browser binaries available, run `node tools/coast/engines.mj
 `coast/core/boundary.mjs` locates the rail, concrete, timber and energy-absorbing sections for the renderer and physics. The bumper geometry is bevelled. An isolated square hit uses both corners and one friction direction. If a corner unloads or several faces meet, the fallback redistributes normal and tangential impulses with a [projected iterative solve](https://box2d.org/posts/2024/02/solver2d/). Friction depends on accumulated normal impulse. A limited contact interval accounts for nearby areas of the panel coming into contact as it compresses.
 
 Use `node tools/coast/banks.mjs 120000` for isolated contact and energy checks on the full sloping route. The test checks changes in the velocities affected by the wall solver, with no engine, gravity or tire work during the impulse. `impacts.mjs` exercises the suspension, driveline, tires and body before and after the incident. Coefficients are chosen for the fictional circuit. This is a game and does not model structural failure or predict occupant loads.
+
+## Contact finish
+
+For each car, the active barrier supports provide an impulse centroid and an RMS span in body coordinates. `coast/core/scars.mjs` stores up to eight persistent marks. `coast/view/creases.mjs` bends the surface in the rest frame, perturbs its normal and scratches the top coat in the sliding direction. The two raised ridges of the steel profile are 179 mm apart. Car contacts carry paint from the opposing entry. Fracture and projected light intensity use the same four lamp factors. The central cage and wheel mounts stay intact, and cars retain their collision envelopes. A tow preserves the finish. A new event clears it.
+
+## Cornering checks
+
+`node tools/coast/handling.mjs` runs a flat step-steer sweep, key releases, and pedal changes with a fixed steering angle. The first test holds speed using throttle, measures change in ground velocity, and reports the best acceleration sampled in a finite sweep. Use the results to compare this simulated car across surfaces.
+
+`coast/core/alignment.mjs` uses fixed negative camber, rear toe-in, caster and camber gain through bump travel. This is one mixed-surface setup, informed by the range of front and rear shims in the [Hyundai Rally2 manual](https://hyundairacingparts.com/wp-content/uploads/2026/01/User-Manual-v4-v2-i20n-Rally2.pdf#page=48). Each spindle is rotated on screen and in the equations. The chassis reacts to changes in wheel angular momentum, including precession as the car rotates.
+
+Camber thrust builds with rolling speed in the same combined-slip brush as steering and braking. The [parabolic pneumatic trail equation in Hsu, chapter 2, Eq. 2.12](https://ddl.stanford.edu/sites/g/files/sbiybj25996/files/media/file/2009_thesis_hsu_estimation_control_of_lateral_tire_forces_0.pdf#page=60) is adapted to a load-dependent footprint, combined demand and signed travel. The torque from the contact patch falls away as traction saturates.
+
+`node tools/coast/controls.mjs` uses a route-aware test driver to send binary key states or stick and trigger values. Its steering adapter in `coast/core/input.mjs` can only read the car, tires and driver's actions. Direct mode keeps speed sensitivity and omits the stability correction in the adapter. Wheel mode sends a proportion of the complete mechanical rack. Selective braking for stability is a separate aid.

@@ -34,6 +34,8 @@ const tire = [
   'fy',
   'spin',
   'steer',
+  'camber',
+  'align',
   'utilization',
   'load',
   'heat',

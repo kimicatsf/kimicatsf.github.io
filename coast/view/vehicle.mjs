@@ -54,6 +54,7 @@ export function pose(model, c) {
       w = c.wheels[i];
     h.upright.position.y = CAR.sprungHeight + w.rest + w.q;
     h.upright.rotation.y = -w.steer;
+    h.upright.rotation.z = -w.camber;
     h.rim.rotation.x = -w.rotation;
     h.speed = w.spin;
     uniforms.padTrack.value.setComponent(i, w.temp.face);

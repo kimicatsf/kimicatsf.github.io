@@ -1,6 +1,7 @@
-import { atan2, atan, sin, cos, tanRack } from './scalar.mjs';
+import { atan2, sin, cos, tanRack } from './scalar.mjs';
 import { hypot, TAU, wrap } from './math.mjs';
-import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, WHEEL_INERTIA, tire } from './tire.mjs';
+import { orient, alignment, reaction } from './alignment.mjs';
+import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, tire } from './tire.mjs';
 import { wornDepth } from './rubber.mjs';
 import { conditioned, updateThermal } from './thermal.mjs';
 import { freshAir } from './wake.mjs';
@@ -67,6 +68,15 @@ function wheel(index) {
     temp: conditioned(),
     rate: front ? 51800 : 45900,
     bar: front ? 15100 : 9850,
+    axis: vector(),
+    pf: 0,
+    pu: 0,
+    pr: 1,
+    camber: 0,
+    inclination: 0,
+    thrust: 0,
+    align: 0,
+    trail: 0,
     forward: vector(),
     right: vector(),
     hub: vector(),
@@ -230,17 +240,10 @@ function contacts(c, road, sweep) {
     w.load = penetration > 0 ? max(0, TIRE_RATE * w.temp.rate * penetration - TIRE_DAMPING * normalSpeed) : 0;
     // Ackermann geometry. Positive right steer gives the right wheel the
     // smaller turning circle. Project rolling direction onto local pavement.
-    w.steer = w.front ? atan(tangent / (1 - (tangent * d) / L)) : 0;
-    const cs = cos(w.steer),
-      sn = sin(w.steer);
-    const tx = F.x * cs + R.x * sn,
-      ty = F.y * cs + R.y * sn,
-      tz = F.z * cs + R.z * sn;
-    const projection = tx * nx + ty * ny + tz * nz;
+    orient(w, tangent, L);
+    alignment(w, c, -aF / radius, -aU / radius, -aR / radius);
     const f = w.forward,
       r = w.right;
-    put(f, tx - projection * nx, ty - projection * ny, tz - projection * nz);
-    unit(f);
     put(r, f.y * nz - f.z * ny, f.z * nx - f.x * nz, f.x * ny - f.y * nx);
     w.u = dot(f, vx, vy, vz);
     w.v = dot(r, vx, vy, vz);
@@ -349,13 +352,13 @@ export function integrate(c, road, dt, sweep = null) {
     w.vertical = (fu - w.spring) / W;
     const ax = ff - W * df,
       az = fr - W * dr;
-    const spinTorque = ((w.spin - spin) * WHEEL_INERTIA) / dt;
+    reaction(b, c, w, spin, dt);
     b[0] += ax;
     b[1] += az;
     lift += w.spring;
-    b[2] += y * az - d * w.spring + w.offsetU * fr - w.offsetR * fu - sin(w.steer) * spinTorque;
+    b[2] += y * az - d * w.spring + w.offsetU * fr - w.offsetR * fu;
     b[3] += d * ax - l * az + w.offsetR * ff - w.offsetF * fr;
-    b[4] += l * w.spring - y * ax + w.offsetF * fu - w.offsetU * ff + cos(w.steer) * spinTorque;
+    b[4] += l * w.spring - y * ax + w.offsetF * fu - w.offsetU * ff;
     // m += W * (Jf'Jf + Jr'Jr), with Jf = [1 0 0 d -y],
     // Jr = [0 1 y -l 0]. The products are accumulated by hand.
     m[11] += W * y;

@@ -50,6 +50,16 @@ export function brushScale(q) {
   return q >= 3 ? 1 / q : 1 - q / 3 + (q * q) / 27;
 }
 
+// Resultant force behind the patch centre. Parabolic pressure,
+// triangular adhesion region. q is total normalized brush demand.
+// For a 138 mm footprint the zero-slip trail is 23 mm. The moment
+// disappears in full sliding. Equation 2.12, Hsu, Stanford (2009).
+export function pneumatic(q) {
+  if (q >= 3) return 0;
+  const area = 1 - q / 3;
+  return (area * area * area) / brushScale(q);
+}
+
 // One signed wheel. Solve the wheel inertia and the contact shear together.
 // Starting with the locked solution chooses the brake direction even through
 // zero speed. No brake can spin a stationary wheel backwards.
@@ -63,6 +73,7 @@ export function tire(w, dt) {
   const speed = Math.abs(w.u);
   if (load < 3) {
     w.spin = softZero(free, brake);
+    w.thrust = w.align = w.trail = 0;
     w.fx = w.fy = w.ex = w.ey = w.slip = w.angle = w.utilization = w.scrub = w.heat = 0;
     return;
   }
@@ -80,7 +91,15 @@ export function tire(w, dt) {
   const bx = kx * dt * ax + 15400 * viscous;
   const by = ky * dt * ay + 10400 * viscous;
   const zeroX = (kx * ax * w.ex - bx * w.u) / xPeak;
-  const demandY = (ky * ay * w.ey - by * w.v) / yPeak;
+  // Camber thrust builds only while rolling. A locked or motionless
+  // wheel cannot generate it. Use the same distance relaxation and
+  // force budget as the rest of the lateral brush. Keep its moment
+  // separate as camber force acts slightly ahead of the axle.
+  const run = Math.min(speed, Math.abs(w.spin * R));
+  const roll = smooth(0.6, 4.8, run);
+  const curl = clamp(w.inclination || 0, -0.211, 0.211) * (0.102 - 0.039 * loose) * run * roll;
+  const thrust = ((w.thrust || 0) + dt * curl) * ay;
+  const demandY = (ky * (ay * w.ey + thrust) - by * w.v) / yPeak;
   const gain = (bx * R) / xPeak,
     react = R * dtJ * xPeak;
   let factor = 1,
@@ -114,12 +133,16 @@ export function tire(w, dt) {
   }
   w.fx = x * xPeak;
   w.fy = y * yPeak;
+  const patch = clamp(Math.sqrt(load / (3050 * (w.temp?.rate || 1))), 0.51, 1.52);
+  w.trail = 0.023 * patch * pneumatic(q) * roll * Math.sign(w.u);
+  w.align = w.trail * (w.fy - 1.29 * ky * thrust * factor * (1 - smooth(1.64, 3, q)));
   w.spin = softZero(free - R * dtJ * w.fx, brake);
   // Project the internal spring back after sustained sliding, so unloading
   // the brake releases an actual wheel, not a store of unbounded strain.
   const plastic = Math.min(1, (1.24 + 1.95 * smooth(0.4, 3.2, flow)) / Math.max(0.0001, q));
   w.ex = (w.ex + dt * (R * w.spin - w.u)) * ax * plastic;
   w.ey = (w.ey - dt * w.v) * ay * plastic;
+  w.thrust = thrust * plastic;
   w.slip = (R * w.spin - w.u) / Math.max(2, speed);
   w.angle = atan2(w.v, Math.max(0.35, speed));
   w.utilization = hypot(x, y);
