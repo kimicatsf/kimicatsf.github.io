@@ -8,6 +8,7 @@ The crowd, cable car crews, and the porcelain kitten in the cockpit use the curv
 
 - [Three.js](https://threejs.org/) r188, [MIT](vendor/THREE-LICENSE.txt)
 - [Mediabunny](https://mediabunny.dev/) 1.66.8 by Vanilagy and contributors, [Mozilla Public License 2.0](vendor/MEDIABUNNY-LICENSE.txt). The [original source files](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) are bundled without source edits for optional replay export.
+- [Zstandard](https://facebook.github.io/zstd/), [BSD](vendor/ZSTD-LICENSE.txt), via the WebAssembly decoder included with Three.js
 - [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3, [MIT](vendor/MESHOPT-LICENSE.txt)
 - [DM Sans](../assets/DMSans-OFL.txt) and [Fraunces](../assets/Fraunces-OFL.txt), SIL Open Font License
 

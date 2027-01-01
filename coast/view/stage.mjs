@@ -81,6 +81,12 @@ function tiles(w, count, flip, aniso, draw, stack) {
   t.minFilter = T.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = aniso;
+  // Only these immutable atlases use this upload path. Rain, tread
+  // marks, timing and other writable maps keep their CPU-side data.
+  t.onUpdate = (map) => {
+    map.image.data = null;
+    map.onUpdate = null;
+  };
   t.needsUpdate = true;
   return t;
 }

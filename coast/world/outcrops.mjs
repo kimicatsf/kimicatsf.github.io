@@ -1,11 +1,10 @@
 import * as T from '../vendor/engine.mjs';
-import { district } from './parcels.mjs';
 import { layers, unit } from '../view/stage.mjs';
 import { Stream, eachView, shaderPair } from '../view/instances.mjs';
 import { stoneVertex, stoneFragment } from './bedrock.mjs';
 import { COLS, ROWS, WEST, NORTH, STEP } from './height.mjs';
 
-export async function quarry(compact = false) {
+export async function quarry(district, compact = false) {
   const [meshes, facets] = await Promise.all([district('outcrops'), layers('facets.webp', 3, true, compact)]);
   facets.wrapS = facets.wrapT = T.ClampToEdgeWrapping;
   return { meshes, facets };

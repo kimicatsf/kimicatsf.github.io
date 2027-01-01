@@ -4,7 +4,6 @@ import { projectors } from '../view/projectors.mjs';
 import { afterglow } from './afterglow.mjs';
 import { crossingLamps } from './gateLight.mjs';
 import { lighting } from '../view/light.mjs';
-import { district } from './parcels.mjs';
 import { Scoreboard } from './board.mjs';
 import { eachView, fixedBounds } from '../view/instances.mjs';
 import { Fittings } from './fittings.mjs';
@@ -320,8 +319,5 @@ export class City {
       else if (to < Infinity || from > 0) this.detail.push({ mesh, bounds, from, to, scale });
     }
     return this;
-  }
-  async load(file) {
-    return this.add(await district(file));
   }
 }

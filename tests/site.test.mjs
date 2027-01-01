@@ -77,6 +77,7 @@ test('a single file preserves both art tiers, game data, buttons and notices', a
     html.includes('MEDIABUNNY-LICENSE.txt') &&
       html.includes('data-asset="mux.js" type="application/octet-stream" data-mime="text/javascript"'),
   );
+  assert.ok(html.includes('ZSTD-LICENSE.txt') && html.includes('Yann Collet'));
   assert.ok(html.includes('MESHOPT-LICENSE.txt') && html.includes('THREE-LICENSE.txt'));
   assert.ok(html.includes('Fraunces-OFL.txt') && html.includes('DMSans-OFL.txt'));
   assert.ok(!html.includes('src="coast/') && !html.includes('src="assets/'));

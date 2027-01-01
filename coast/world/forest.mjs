@@ -4,10 +4,10 @@ import { smooth } from '../core/math.mjs';
 import { layers, texture } from '../view/stage.mjs';
 import { Stream, eachView, fixedBounds } from '../view/instances.mjs';
 import { decodePlants } from './planting.mjs';
-import { district, binary } from './parcels.mjs';
+import { binary } from './parcels.mjs';
 import { forestMaterials } from './leaves.mjs';
 
-export async function nursery(compact = false) {
+export async function nursery(district, compact = false) {
   const [specimens, sprays, bark, canopy, groves] = await Promise.all([
     district('garden'),
     layers('leaves.webp', 4, true, compact),

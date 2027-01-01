@@ -20,6 +20,7 @@ const protect = (s) => s.replace(/<\/script/gi, '<\\/script');
 const licenses = [
   'coast/CREDITS.md',
   'coast/vendor/THREE-LICENSE.txt',
+  'coast/vendor/ZSTD-LICENSE.txt',
   'coast/vendor/MESHOPT-LICENSE.txt',
   'coast/vendor/MEDIABUNNY-LICENSE.txt',
   'assets/DMSans-OFL.txt',

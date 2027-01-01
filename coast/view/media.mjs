@@ -9,6 +9,23 @@ export function media(name) {
   const tag = files[name]?.[0];
   return new URL('../media/' + name + (tag ? '?v=' + tag : ''), import.meta.url).href;
 }
+// Count only the release files requested for this venue. Time-trial
+// targets, lap cards, the recorder and Kimi's purr load on demand.
+export function* launchAssets(catalog, compact) {
+  for (const [name, [, size]] of Object.entries(catalog)) {
+    if (
+      name === 'mux.js' ||
+      name.startsWith('moment-') ||
+      name.endsWith('-wet.bin') ||
+      ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)
+    )
+      continue;
+    if (compact ? name === 'heights.webp' || catalog['compact/' + name] : name.startsWith('compact/'))
+      continue;
+    yield [name, size];
+  }
+}
+
 export function observeTransfer(compact, notify) {
   if (
     globalThis.COAST_MEDIA ||
@@ -19,15 +36,7 @@ export function observeTransfer(compact, notify) {
   const waiting = new Map();
   let total = 0,
     loaded = 0;
-  for (const [name, [, size]] of Object.entries(files)) {
-    if (
-      name === 'mux.js' ||
-      name.startsWith('moment-') ||
-      name.endsWith('-wet.bin') ||
-      ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)
-    )
-      continue;
-    if (compact ? files['compact/' + name] : name.startsWith('compact/')) continue;
+  for (const [name, size] of launchAssets(files, compact)) {
     waiting.set(media(name), size);
     total += size;
   }

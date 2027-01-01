@@ -2,6 +2,7 @@ import { CARS } from '../core/field.mjs';
 import { Downpour } from './shower.mjs';
 import { Fragments } from './fragments.mjs';
 import { Clouds, loadClouds } from './cloud.mjs';
+import { staticGeometry } from './residency.mjs';
 import { Stage } from './stage.mjs';
 import { pave, layRoad } from './asphalt.mjs';
 import { assemble } from './build.mjs';
@@ -15,7 +16,7 @@ import { hills, groundTextures } from '../world/hills.mjs';
 import { pacific } from '../world/ocean.mjs';
 import { WesternGulls } from '../world/gulls.mjs';
 import { Crowd } from '../world/crowd.mjs';
-import { district } from '../world/parcels.mjs';
+import { districtLoader } from '../world/parcels.mjs';
 import { City, substrates } from '../world/city.mjs';
 import { suspensions } from '../world/span.mjs';
 import { marin } from '../world/marin.mjs';
@@ -38,6 +39,7 @@ export class Venue {
   }
   async load(progress = () => {}, breathe = null) {
     const { road, stage } = this;
+    const district = districtLoader();
     progress(0.08);
     // Observe rejections as soon as a transfer starts. A texture failure
     // must reach the retry screen even while another file is pending.
@@ -45,8 +47,8 @@ export class Venue {
       garage(stage.compact),
       readTerrain(),
       substrates(stage.compact),
-      nursery(stage.compact),
-      quarry(stage.compact),
+      nursery(district, stage.compact),
+      quarry(district, stage.compact),
       district('fans'),
       loadClouds(stage.compact),
       stage.load().then(() => {
@@ -84,7 +86,7 @@ export class Venue {
         'stages',
         'posts',
         'shipping',
-      ].map((name) => city.load(name)),
+      ].map(async (name) => city.add(await district(name))),
     );
     const surface = async () => {
       const parts = await assemble(layRoad(road, this.profile, stage.compact), breathe);
@@ -119,6 +121,7 @@ export class Venue {
     progress(0.86);
     stage.sun(...this.sun);
     this.fleet = new Fleet(stage, this.floor, data, CARS);
+    staticGeometry(stage.volumes.fixed);
     progress(0.96);
     return this;
   }

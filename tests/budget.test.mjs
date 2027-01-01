@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { plate, COMPACT } from '../coast/view/residency.mjs';
+import { launchAssets } from '../coast/view/media.mjs';
 import { ContactPrint } from '../coast/world/shade.mjs';
 
 const load = (name) => readFileSync(new URL('../coast/media/' + name, import.meta.url));
@@ -134,4 +135,27 @@ test('the render scale applies to the capped viewport, including high pixel dens
   ]);
   assert.ok(Math.abs(sizes[2] - 412 * 890 * 1.35 ** 2) < 0.01);
   assert.equal(b.compact, true);
+});
+
+test('the progress bar measures the requested artwork once in each build', () => {
+  const files = {
+    'test.bin': ['abc', 10],
+    'heights.webp': ['high', 273],
+    'formula.glb': ['a', 19],
+    'compact/formula.glb': ['b', 11],
+    'moment-sprint.bin': ['abc', 140],
+    'kiki-wet.bin': ['p', 88],
+    'purr.bin': ['p', 12],
+  };
+  for (const compact of [false, true]) {
+    const manifest = new Map(launchAssets(files, compact));
+    assert.deepEqual(
+      [...manifest.keys()],
+      compact ? ['test.bin', 'compact/formula.glb'] : ['test.bin', 'heights.webp', 'formula.glb'],
+    );
+    assert.equal(
+      [...manifest.values()].reduce((a, b) => a + b, 0),
+      compact ? 21 : 302,
+    );
+  }
 });

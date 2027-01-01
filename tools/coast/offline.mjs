@@ -83,7 +83,9 @@ try {
     return page.locator('.card-time').textContent();
   };
   const sunny = await ready();
-  assert.match(sunny, /^2:23\./);
+  // The full Formula route includes both hairpins and the gravel sweep.
+  // Match Sunny's shipped trace down to the displayed millisecond.
+  assert.equal(sunny, '2:58.954');
   let guest;
   if (process.argv[3]) {
     await page.locator('.cards input').setInputFiles(process.argv[3]);

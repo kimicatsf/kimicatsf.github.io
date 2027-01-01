@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
+import { channels, encodeDistrict } from './channels.mjs';
 import { MeshoptEncoder as encoder } from 'meshoptimizer';
 
 // Polygon builders give every face its own corners for projection and
@@ -63,34 +63,34 @@ function encodeBatch({ name, p, n, uv, ink, indices, flags }, payload) {
     count = result.count;
     indices = result.triangles;
   }
-  const geometry = encoder.encodeVertexBuffer(new Uint8Array(coords.buffer, 0, count * 12), count, 12);
-  const surface = encoder.encodeVertexBuffer(color.subarray(0, count * 12), count, 12);
   const faces = encoder.encodeIndexBuffer(
     new Uint8Array(Uint32Array.from(indices).buffer),
     indices.length,
     4,
   );
-  payload.push(geometry, surface, faces);
+  payload.push(channels(coords, color, count), faces);
   return {
     name,
     flags,
     step,
     origin,
-    sizes: [count, indices.length, geometry.length, surface.length, faces.length],
+    sizes: [count, indices.length, faces.length],
   };
 }
 
-export async function pack(town, path) {
+export async function encodeTown(town) {
   await encoder.ready;
   const payload = [];
   const used = town.batches.filter((b) => b.indices.length);
   const groups = used.map((b) => encodeBatch(b, payload));
-  const encoded = Buffer.from(JSON.stringify({ version: 1, groups }));
-  const size = Buffer.alloc(4);
-  size.writeUInt32LE(encoded.length);
-  const data = gzipSync(Buffer.concat([size, encoded, ...payload]), { level: 9 });
-  writeFileSync(path, data);
+  const data = encodeDistrict(groups, payload);
   const vertices = groups.reduce((s, v) => s + v.sizes[0], 0);
   const faces = used.reduce((s, v) => s + v.indices.length / 3, 0);
-  console.log(groups.length, 'batches', vertices, 'vertices', faces, 'triangles', data.length, 'bytes');
+  return { data, batches: groups.length, vertices, faces };
+}
+
+export async function pack(town, path) {
+  const { data, batches, vertices, faces } = await encodeTown(town);
+  writeFileSync(path, data);
+  console.log(batches, 'batches', vertices, 'vertices', faces, 'triangles', data.length, 'bytes');
 }

@@ -111,7 +111,11 @@ Run `node tools/coast/gradients.mjs` to stop and restart across the actual track
 
 The script compiles a small C++20 sky visibility baker in a temporary directory, using `CXX` or `c++`. The baker builds a binary hierarchy of triangle bounds and samples the cosine-weighted hemisphere of each face corner. It writes one visibility byte per sample. The default is 96 rays. `VIS=0` is for temporary geometry checks only. No native code, build tool or external service is required to play.
 
-`scene/pack.mjs` snaps positions and texture coordinates to a power-of-two grid, encodes the geometry and per-corner materials with meshoptimizer, then compresses the package. `coast/world/parcels.mjs` decodes the same bytes over HTTP or in the offline file. The bridge suspender cables are separate strips. A fragment shader integrates their width across a pixel to avoid gaps in distant views.
+`scene/pack.mjs` snaps positions and texture coordinates to a power-of-two grid. `scene/channels.mjs` writes the signed change from the previous coordinate as a folded 16-bit integer, separates the low and high bytes, and stores the 12 bytes of normal, visibility, colour and material data in independent planes. Triangle indices use meshoptimizer. Zstandard compresses all geometry in a district together. The gzip wrapper compresses the JSON header and checksums the combined file. This requires a Node build with `zlib.zstdCompressSync` for the studio.
+
+The browser and offline copy use the same `coast/world/parcels.mjs`. One [Zstandard decoder](https://github.com/donmccurdy/zstddec-wasm) from Three.js serves the whole venue transfer. `npm run vendor` in this directory wraps it in a function so no module-level heap needs to stay alive after loading. Static buildings, road, rails and immutable texture arrays release their CPU copies after upload. Keep moving instances, rain, the scoreboard and tire traces out of this path. The scene keeps the same renderer for racing, replay, the garage and photos. A lost WebGL context requires reloading.
+
+The bridge suspender cables are separate strips. A fragment shader integrates their width across a pixel to avoid gaps in distant views.
 
 ## Across the bay
 
