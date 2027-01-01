@@ -3,6 +3,7 @@
 // car reflections, mirror and main camera within this frame.
 import * as T from '../vendor/engine.mjs';
 import { dress, atWork } from './engineers.mjs';
+import { wave, CHEQUERED, YELLOW } from '../core/flags.mjs';
 import { Pennants } from './pennants.mjs';
 import { lighting } from '../view/light.mjs';
 import { eachView, Stream, shaderPair } from '../view/instances.mjs';
@@ -357,6 +358,10 @@ export class Crowd {
       const attendants = section[0].length > 4;
       const attendees = section.map((s) => {
         const p = spectator(s, rng);
+        if (s[6]) {
+          p.post = s[6];
+          p.side = p.post.side;
+        }
         return attendants ? dress(p, s[4], s[5]) : p;
       });
       if (attendants) this.assigned += attendees.length;
@@ -364,6 +369,7 @@ export class Crowd {
       const { x, y, z } = attendees[Math.floor(attendees.length * 0.5)];
       let radius = 0;
       for (const p of attendees) radius = Math.max(radius, Math.hypot(p.x - x, p.y - y, p.z - z) + 2);
+      if (attendees[0].post) radius += 2.8;
       this.sections.push({ x, y, z, radius, attendees });
     }
     for (const { g, flags, name } of figures) {
@@ -405,7 +411,7 @@ export class Crowd {
         if ((x - position.x) ** 2 + (y - position.y) ** 2 + (z - position.z) ** 2 > (far + radius) ** 2)
           continue;
         for (const p of block.attendees) {
-          if (!view.sees(p.x, p.y + 0.897, p.z, 0.984)) continue;
+          if (!view.sees(p.x, p.y + 0.897, p.z, p.post ? 3.9 : 0.984)) continue;
           const d = Math.sqrt(
             (p.x - position.x) ** 2 + (p.y + 0.807 - position.y) ** 2 + (p.z - position.z) ** 2,
           );
@@ -413,13 +419,34 @@ export class Crowd {
           const q = d * p.noise * (p.job ? 0.64 : 1);
           const which = q < high ? 0 : q < med ? 1 : q < low ? 2 : 3;
           if (stage.count !== p.frame) {
+            if (p.post) {
+              const signal = wave(this.race, p.post);
+              p.banner = signal === 0 ? -1 : signal === CHEQUERED ? 17 : signal === YELLOW ? 18 : 19;
+            }
             poseFan(p, u.clockSeconds.value, u.footprint.value, u.bodies.value);
             p.frame = stage.count;
           }
           copyFan((p.job ? this.crew : this.batches)[which], p);
-          if (p.banner >= 0 && d < (main ? 128 : 72)) {
+          if (p.banner >= 0 && (p.post || d < (main ? 128 : 72))) {
             const a = p.pennant;
-            this.flags.add(a[0], a[1], a[2], a[3], 1, a[4], p.banner, 0.702, 0.49, 0.304, 0.009, p.offset);
+            if (p.post) {
+              const low = p.post.h < 2;
+              this.flags.add(
+                a[0],
+                a[1],
+                a[2],
+                a[3],
+                a[4],
+                a[5],
+                p.banner,
+                2.36,
+                low ? 0.837 : 1.013,
+                low ? 1.052 : 1.17,
+                0.021,
+                p.offset,
+              );
+            } else
+              this.flags.add(a[0], a[1], a[2], a[3], 1, a[4], p.banner, 0.702, 0.49, 0.304, 0.009, p.offset);
           }
         }
       }
@@ -459,6 +486,26 @@ export function wrist(p, sign, point) {
 
 function holdFlag(p, time, beat) {
   const q = p.side > 0 ? p.right : p.left;
+  if (p.post) {
+    const phase = 6.97 * time + p.offset;
+    const swing = Math.sin(phase),
+      turn = Math.cos(phase);
+    // Keep signal cloth clear of cars passing the foot of the wall.
+    const high = p.post.h > 2;
+    q[0] = high ? 0.194 + 0.314 * swing : p.post.h ? 0.326 + 0.223 * swing : 0.627 + 0.173 * swing;
+    q[1] = 0.412 - 0.069 * turn;
+    q[2] = -0.136 - 0.084 * turn;
+    q[3] = 0.079 * turn;
+    const point = wrist(p, p.side, (p.pennant ??= new Float32Array(6)));
+    const lead = Math.sin(phase - 0.324);
+    const pitch = high ? 0.222 + 0.365 * lead : p.post.h ? 0.58 + 0.194 * lead : 0.896 + 0.146 * lead;
+    const yaw = Math.atan2(p.sin, p.cos) + p.side * (0.167 - 0.213 * turn);
+    const flat = -Math.cos(pitch);
+    point[3] = flat * Math.cos(yaw);
+    point[4] = Math.sin(pitch);
+    point[5] = flat * Math.sin(yaw);
+    return;
+  }
   q[0] = 0.612 + 0.27 * beat;
   q[1] = 0.635 - 0.116 * beat;
   q[2] = 0.127;

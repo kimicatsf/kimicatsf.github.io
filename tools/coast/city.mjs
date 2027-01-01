@@ -35,6 +35,7 @@ import { presidio } from './scene/presidio.mjs';
 import { beacon } from './scene/lighthouse.mjs';
 import { rally, transponders } from './scene/rally.mjs';
 import { markers } from './scene/signals.mjs';
+import { trackOfficials } from './scene/posts.mjs';
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
@@ -47,6 +48,7 @@ const jobs = {
   promenade: [promenade],
   pier: [pier],
   fans: [crowd],
+  posts: [trackOfficials],
   signals: [markers, rally, transponders],
   lantern: [beacon],
   presidio: [presidio],

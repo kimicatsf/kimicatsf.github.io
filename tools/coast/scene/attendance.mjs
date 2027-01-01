@@ -1,3 +1,4 @@
+import { positions } from './posts.mjs';
 import { fieldTeam } from './serviceSite.mjs';
 import { terraces, seatSites } from './stands.mjs';
 
@@ -56,6 +57,7 @@ export function crowd(town) {
       ),
     );
   });
+  for (const { crew } of positions(town.road)) crews.push(crew);
   for (let i = 0; i < 4; i++) {
     const origin = [0, -30 - 5 * i, 0];
     const flags = {

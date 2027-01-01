@@ -63,6 +63,7 @@ export class Venue {
         'presidio',
         'lantern',
         'signals',
+        'posts',
       ].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);
@@ -121,6 +122,7 @@ export class Venue {
     floor.uniforms.showGuide.value = guide ? 1 : 0;
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);
+    this.crowd.race = session.race;
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
     stage.draw(dt, time + 10);

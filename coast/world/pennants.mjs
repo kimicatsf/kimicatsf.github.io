@@ -39,6 +39,14 @@ void main(){
  float gust=sin(2.17*time-.128*place.x+phase*.14)*.751+.26*sin(time*3.5-.46*place.y);
  float a=.28+.168*gust+.089*sin(time*.419+phase);
  vec3 wind=vec3(cos(a),0.,sin(a));
+ // A marshal's flag is swung across a horizontal staff. The free edge
+ // hangs under its own weight and trails the change of direction.
+ if(place.w>16.5){
+   float t=6.97*time+phase;
+   vec3 tangent=normalize(vec3(pole.z,0.,-pole.x));
+   wind=.317*wind+vec3(0.,-1.+.329*sin(t-.37),0.)+tangent*(.55*sin(t-.763)+.17*cos(2.*t));
+   gust+=.87*cos(t);
+ }
  vec3 across=normalize(cross(wind,pole)),f=normalize(cross(pole,across));
  float wave=(8.77+5.916*small)*time+phase+.712*gust;
  vec3 point;
@@ -87,8 +95,11 @@ void main(){
       vec2 pos=clamp(st,.004,.996);
       vec3 raw=texture(emblems,vec3(pos,printId)).rgb;
       tint=pow(raw,vec3(2.2));
+    }else if(printId>17.5){
+      tint=printId<18.5?vec3(1.,.704,.009):vec3(.016,.62,.13);
     }else{
-      float checks=mod(floor(st.x*8.)+floor(st.y*5.),2.);
+      vec2 count=printId>16.5?vec2(5.,6.):vec2(8.,5.);
+      float checks=mod(floor(st.x*count.x)+floor(st.y*count.y),2.);
       tint=mix(vec3(.018,.014,.014),vec3(.844,.829,.739),checks);
     }
     vec2 margin=min(st,1.-st);
@@ -100,6 +111,7 @@ void main(){
     float cosine=dot(n,sun);
     c=tint*(ambient(n)*.926+sunward*(max(0.,cosine)+.443*max(0.,-cosine)+.108));
     c+=sunward*vec3(.018,.017,.014);
+    if(printId>17.5)c+=tint*.361;
  }
  gl_FragColor=vec4(atmosphere(c,wp),0.);
  #else

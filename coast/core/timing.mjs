@@ -1,4 +1,5 @@
 import { clamp, delta, wrap } from './math.mjs';
+import { observe } from './flags.mjs';
 import { DT, RATE } from './step.mjs';
 
 // Intermediate loops are set into the pavement. In particular the third
@@ -50,6 +51,8 @@ export class Transponder {
     this.path = 0;
     this.stalled = 0;
     this.damage = 0;
+    this.cautionAt = 0;
+    this.cautionUntil = 0;
   }
   // A reset is placed upstream. It can never grant time, distance or a
   // loop crossing, even when the car was backwards over the start line.
@@ -84,6 +87,7 @@ export class Transponder {
       this.impacts++;
       if (car.wallHit) this.wall++;
     }
+    observe(this, car, tick);
     if (this.distance < this.next || ds <= 0) return null;
     // Linear interpolation through the detector beam is sub-tick. Do not
     // infer a lap from a wrapped world position or from a rendered frame.
