@@ -1,3 +1,4 @@
+import { atan2 } from './scalar.mjs';
 import { Pilot } from './pilot.mjs';
 import { Line, pace } from './line.mjs';
 import { DT } from './step.mjs';
@@ -296,7 +297,7 @@ export class Competitor {
   // contact with the wall, countersteer, then take up first again.
   recover(car, face) {
     const f = car.frame;
-    const heading = Math.atan2(car.F.z * f.fx - car.F.x * f.fz, face);
+    const heading = atan2(car.F.z * f.fx - car.F.x * f.fz, face);
     const side = sign(heading || 1);
     const room = side > 0 ? f.right - f.d : f.left + f.d;
     const opposite = side < 0 ? f.right - f.d : f.left + f.d;
@@ -359,7 +360,7 @@ export class Competitor {
     const effort = sat(Math.abs(this.lateral) * 0.39 + Math.abs(this.merge) * 0.48);
     target.speed *= 1 - effort * (0.039 + 0.041 * line.loose) * smooth(0.6, 1, this.spec.grip);
     const error = abs(car.frame.d - (line.d + a * (this.own.d + dir - line.d)));
-    const sliding = abs(Math.atan2(car.v, max(3, car.u)));
+    const sliding = abs(atan2(car.v, max(3, car.u)));
     const reduce = max(smooth(1.02, 5.3, error), smooth(0.198, 0.64, sliding), smooth(0.91, 0.55, face));
     target.speed = mix(target.speed, min(target.speed, 16), 0.48 * reduce);
     if (this.limit < target.speed) target.accel = min(0, target.accel);

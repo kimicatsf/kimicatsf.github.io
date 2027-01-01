@@ -1,7 +1,8 @@
+import { atan2, atan, power } from './scalar.mjs';
 import { G, approach, clamp, mix, smooth, sat } from './math.mjs';
 import { DT, LOCK } from './step.mjs';
 
-const { abs, max, min, atan, atan2 } = Math;
+const { abs, max, min } = Math;
 export function deadzone(value, inside = 0.09, outside = 0.98) {
   return Math.sign(value) * sat((abs(value) - inside) / (outside - inside));
 }
@@ -47,7 +48,7 @@ export class Driver {
       );
       this.stick = this.key * (0.73 + 0.27 * abs(this.key));
     } else {
-      const target = axis * (0.58 + 0.42 * abs(axis) ** 1.365);
+      const target = axis * (0.58 + 0.42 * power(abs(axis), 1.365));
       this.stick = approach(this.stick, target, DT * ((releasing ? 8.48 : 6.48) + correcting * 4));
       this.key = this.stick;
     }

@@ -1,3 +1,4 @@
+import { atan2, power } from './scalar.mjs';
 import { clamp, hypot, mix, smooth, softZero } from './math.mjs';
 
 // A compliant, combined-slip brush. Deflections are in metres. At speed a
@@ -14,11 +15,11 @@ export function compound(wheel) {
   const load = wheel.load;
   // These are design parameters for a fictional, warm mixed-surface tire.
   // The shoulder is softer than the hard-pack. Raised paint is smoother too.
-  const sensitivity = clamp((Math.max(740, load) / 3050) ** (-0.093 + 0.043 * gravel), 0.81, 1.14);
+  const sensitivity = clamp(power(Math.max(740, load) / 3050, -0.093 + 0.043 * gravel), 0.81, 1.14);
   const base = sensitivity * (1 - 0.19 * kerb);
   wheel.adhesionX = base * mix(mix(1.165, 0.724 + 0.025 * rut, gravel), 0.5, shoulder);
   wheel.adhesionY = base * mix(mix(1.175, 0.646 + 0.034 * rut, gravel), 0.45, shoulder);
-  const stiffness = clamp((Math.max(650, load) / 3050) ** -0.16, 0.76, 1.21);
+  const stiffness = clamp(power(Math.max(650, load) / 3050, -0.16), 0.76, 1.21);
   wheel.stiffX = stiffness * load * mix(mix(26.4, 10.8, gravel), 6.8, shoulder);
   wheel.stiffY = stiffness * load * mix(mix(17.3, 6.35, gravel), 4.75, shoulder);
   wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
@@ -120,7 +121,7 @@ export function tire(w, dt) {
   w.ex = (w.ex + dt * (R * w.spin - w.u)) * ax * plastic;
   w.ey = (w.ey - dt * w.v) * ay * plastic;
   w.slip = (R * w.spin - w.u) / Math.max(2, speed);
-  w.angle = Math.atan2(w.v, Math.max(0.35, speed));
+  w.angle = atan2(w.v, Math.max(0.35, speed));
   w.utilization = hypot(x, y);
   w.scrub = hypot(R * w.spin - w.u, w.v);
   w.heat = Math.max(0, (R * w.spin - w.u) * w.fx - w.v * w.fy);

@@ -1,3 +1,4 @@
+import { exp } from './scalar.mjs';
 import { smooth, clamp } from './math.mjs';
 
 // A sparse trail of previous rear-bumper positions. The wake is left along
@@ -64,8 +65,8 @@ function pickup(car, lead) {
   }
   const gap = Math.max(0, separation - 4.18);
   const width = 1.43 + gap * 0.023;
-  const cover = Math.exp(-best / (width * width));
-  const decay = Math.exp(-0.056 * gap - 0.024 * age) * (1 - smooth(25, 39, age));
+  const cover = exp(-best / (width * width));
+  const decay = exp(-0.056 * gap - 0.024 * age) * (1 - smooth(25, 39, age));
   return cover * decay * smooth(9, 31, lead.u) * smooth(10, 30, car.u) * smooth(0.79, 0.977, facing);
 }
 

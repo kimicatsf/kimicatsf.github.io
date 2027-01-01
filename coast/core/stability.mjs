@@ -1,3 +1,4 @@
+import { atan2, tanRack } from './scalar.mjs';
 import { G, clamp, mix, approach, smooth, softZero } from './math.mjs';
 
 // A sport calibration for the fictional coupe. The actuator is hydraulic
@@ -21,12 +22,12 @@ export function stability(c, dt) {
   }
   const available = mix(1.092, 0.607, dust);
   const maxYaw = (G * available) / v;
-  const steady = (v * Math.tan(c.steer)) / (2.575 + (v * v * mix(0.018, 0.046, dust)) / G);
+  const steady = (v * tanRack(c.steer)) / (2.575 + (v * v * mix(0.018, 0.046, dust)) / G);
   const aim = clamp(steady, -maxYaw, maxYaw);
   e.desired += (aim - e.desired) * Math.min(1, dt / (0.093 + dust * 0.035));
   const yaw = -c.wu;
   const error = e.desired - yaw;
-  const back = Math.atan2(c.v + 1.371 * c.wu, v);
+  const back = atan2(c.v + 1.371 * c.wu, v);
   const slip = softZero(back, mix(0.073, 0.125, dust));
   const counter = error * yaw < 0;
   const engage = smooth(5, 10, v);

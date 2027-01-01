@@ -1,3 +1,4 @@
+import { atan, atan2, power } from './scalar.mjs';
 import { clamp, approach, mix, smooth, sat } from './math.mjs';
 import { integrate, synchronize } from './rig.mjs';
 import { walls, cars, skidPlate } from './collision.mjs';
@@ -26,12 +27,12 @@ export function controls(c, cmd, dt = DT) {
   }
   const stick = clamp(cmd.steer || 0, -1, 1),
     v = Math.abs(c.u);
-  const scale = cmd.keys ? 1 : 0.35 + 0.65 * Math.abs(stick) ** 0.62;
-  const beta = Math.atan2(c.v, Math.max(4, v));
+  const scale = cmd.keys ? 1 : 0.35 + 0.65 * power(Math.abs(stick), 0.62);
+  const beta = atan2(c.v, Math.max(4, v));
   const counter = beta * stick * Math.sign(c.u) > 0 ? smooth(0.045, 0.44, Math.abs(beta)) : 0;
   const range = Math.min(
     LOCK,
-    Math.atan(28.1 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v)) + 0.46 * counter,
+    atan(28.1 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v)) + 0.46 * counter,
   );
   const target = stick * scale * range;
   const releasing = target * c.steer <= 0 || Math.abs(target) < Math.abs(c.steer);

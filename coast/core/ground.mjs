@@ -1,7 +1,8 @@
+import { sin } from './scalar.mjs';
 import { Route } from './route.mjs';
 import { TAU, band, smooth } from './math.mjs';
 
-const { sin, abs, sqrt } = Math;
+const { abs, sqrt } = Math;
 
 // Inside and exit kerbs, in station order. The paint runs all the way to the
 // profile edge. The fade is over metres along the road, never over time.

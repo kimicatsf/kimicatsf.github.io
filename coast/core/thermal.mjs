@@ -10,8 +10,9 @@ export const AIR = AMBIENT;
 export const CAPACITY = Object.freeze({ face: 675, disc: 2525, caliper: 3090 });
 const { abs, max, sign, sqrt } = Math;
 const RAD = 5.670374419e-8 * 0.3;
-const AMBIENT4 = (273.15 + AIR) ** 4;
-const radiation = (t, area) => RAD * area * ((t + 273.15) ** 4 - AMBIENT4);
+const fourth = (v) => v * v * (v * v);
+const AMBIENT4 = fourth(273.15 + AIR);
+const radiation = (t, area) => RAD * area * (fourth(t + 273.15) - AMBIENT4);
 
 export function conditioned() {
   return { ...rubber(), face: 149, disc: 149, caliper: 64, power: 0, sink: 0, bite: 1 };

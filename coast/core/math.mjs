@@ -49,7 +49,8 @@ export function spline(nodes, values, period) {
     const j = (i + 1) % n;
     const u = (t - nodes[i]) / h[i],
       b = 1 - u;
-    o.p = values[i] * b + values[j] * u + ((dd[i] * (b ** 3 - b) + dd[j] * (u ** 3 - u)) * h[i] * h[i]) / 6;
+    o.p =
+      values[i] * b + values[j] * u + ((dd[i] * (b * b * b - b) + dd[j] * (u * u * u - u)) * h[i] * h[i]) / 6;
     o.v = v[i] + (h[i] / 6) * (dd[i] * (1 - 3 * b * b) + dd[j] * (3 * u * u - 1));
     o.a = dd[i] * b + dd[j] * u;
     return o;

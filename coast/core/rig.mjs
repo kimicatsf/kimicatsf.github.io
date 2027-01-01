@@ -1,3 +1,4 @@
+import { atan2, atan, sin, cos, tanRack } from './scalar.mjs';
 import { hypot, TAU, wrap } from './math.mjs';
 import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, WHEEL_INERTIA, tire } from './tire.mjs';
 import { wornDepth } from './rubber.mjs';
@@ -32,7 +33,7 @@ const W = C.cornerMass,
 const IF = C.rollInertia,
   IU = C.yawInertia,
   IR = C.pitchInertia;
-const { max, abs, sqrt, cos, sin } = Math;
+const { max, abs, sqrt } = Math;
 const g = 9.80665;
 const vector = () => ({ x: 0, y: 0, z: 0 });
 const put = (v, x, y, z) => {
@@ -148,7 +149,7 @@ export function velocity(c) {
 // avoids throwing the car into the air because the centre sample hit a bump.
 export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   const f = road.at(s, d, c.frame);
-  const yaw = Math.atan2(f.fz, f.fx) + heading;
+  const yaw = atan2(f.fz, f.fx) + heading;
   const fx = cos(yaw),
     fz = sin(yaw);
   c.wheels = [0, 1, 2, 3].map(wheel);
@@ -189,7 +190,7 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
 
 function contacts(c, road, sweep) {
   const { F, U, R, wf, wu, wr, wheels } = c;
-  const tangent = Math.tan(c.steer);
+  const tangent = tanRack(c.steer);
   for (let i = 0; i < 4; i++) {
     const w = wheels[i],
       l = w.l,
@@ -229,7 +230,7 @@ function contacts(c, road, sweep) {
     w.load = penetration > 0 ? max(0, TIRE_RATE * w.temp.rate * penetration - TIRE_DAMPING * normalSpeed) : 0;
     // Ackermann geometry. Positive right steer gives the right wheel the
     // smaller turning circle. Project rolling direction onto local pavement.
-    w.steer = w.front ? Math.atan(tangent / (1 - (tangent * d) / L)) : 0;
+    w.steer = w.front ? atan(tangent / (1 - (tangent * d) / L)) : 0;
     const cs = cos(w.steer),
       sn = sin(w.steer);
     const tx = F.x * cs + R.x * sn,

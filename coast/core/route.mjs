@@ -1,3 +1,4 @@
+import { tanh } from './scalar.mjs';
 import { band, clamp, hermite, hypot, mix, smooth, spline, wrap } from './math.mjs';
 
 // Stations are horizontal metres from the first drop of ink, independent of
@@ -209,7 +210,7 @@ function buildCentre() {
       smooth(gravel - 52, gravel + 28, s) * (1 - smooth(length - 40, length + 38, s)) +
       (1 - smooth(-40, 38, s));
     const bankLimit = mix(0.087, 0.047, dust);
-    f.bank = -bankLimit * Math.tanh((5.25 * curve) / (weight * bankLimit));
+    f.bank = -bankLimit * tanh((5.25 * curve) / (weight * bankLimit));
     f.half =
       6.55 + 1.05 * band(s, 665, 805, 989, 1100) + 0.55 * band(s, 1305, 1370, 1460, 1520) - 0.97 * dust;
     // From centre to the physical barrier face. More space on the outside

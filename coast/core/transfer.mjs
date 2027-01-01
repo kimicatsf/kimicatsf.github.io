@@ -1,3 +1,4 @@
+import { exp } from './scalar.mjs';
 import { G, clamp, smooth, sat, delta } from './math.mjs';
 import { ROLL_RADIUS } from './tire.mjs';
 import { DT } from './step.mjs';
@@ -17,7 +18,7 @@ const columns = 16,
 const tileCount = columns * (HEIGHT / tileHeight);
 const neutral = 128;
 const blank = new Uint8Array(tileWidth * tileHeight).fill(neutral);
-const { abs, min, max, floor, ceil, round, exp, sqrt } = Math;
+const { abs, min, max, floor, ceil, round, sqrt } = Math;
 const empty = Object.freeze({ tiles: new Array(tileCount).fill(null), revision: 0 });
 
 export function rubberMark(w) {

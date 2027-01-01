@@ -1,3 +1,4 @@
+import { atan2, atan, sin } from './scalar.mjs';
 import { G, clamp, hypot, mix, sat, smooth } from './math.mjs';
 
 export class Pilot {
@@ -22,18 +23,18 @@ export class Pilot {
     const dx = point.x - offset * point.fz - car.x,
       dz = point.z + offset * point.fx - car.z;
     const length = hypot(dx, dz);
-    const path = Math.atan2(dz, dx);
-    const velocity = Math.atan2(car.vz, car.vx);
-    const face = Math.atan2(car.F.z, car.F.x);
-    const beta = Math.atan2(car.v, Math.max(3, car.u));
+    const path = atan2(dz, dx);
+    const velocity = atan2(car.vz, car.vx);
+    const face = atan2(car.F.z, car.F.x);
+    const beta = atan2(car.v, Math.max(3, car.u));
     const toward = path - (v > 2 ? velocity : face);
-    const requested = (2 * Math.sin(toward)) / Math.max(2, length);
+    const requested = (2 * sin(toward)) / Math.max(2, length);
     const limitK = (G * mix(1.065, 0.61, here.loose)) / Math.max(v * v, 25);
     const k = approach ? clamp(requested, -limitK, limitK) : requested;
     const lateral = (v * v * k) / G;
     const slip = 1.371 * k - lateral / (17.3 - 10.95 * here.loose);
     cmd.rack =
-      Math.atan(2.575 * k) +
+      atan(2.575 * k) +
       (0.018 + 0.016 * here.loose) * lateral +
       (approach ? 0.157 : 0.1) * (v * k + car.wu) +
       0.84 * (beta - slip) * smooth(3, 9, v);
