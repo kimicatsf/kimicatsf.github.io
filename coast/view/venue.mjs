@@ -156,9 +156,9 @@ export class Venue {
       imperial = false,
       blur = 0.76,
     } = options;
-    const pack = session.sample(alpha);
+    const pack = options.pose ?? session.sample(alpha);
     const c = pack[0];
-    const time = session.seconds;
+    const time = options.instant ?? session.seconds;
     if (session.cut) {
       lens.reset();
       session.cut = false;

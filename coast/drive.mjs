@@ -221,6 +221,7 @@ export class Drive {
   run(ms){
     const {scene,dom}=this.game;
     if(scene==='replay')return this.review(ms);
+    if(scene==='photo')return this.game.lab.run(ms);
     if(scene==='results'&&this.table?.pending&&this.table.advance())updateTimes(this.game);
     if(['course','nine','data','practice','read-desk'].includes(scene)){
       if(this.game.audio.playing)this.game.audio.pause();

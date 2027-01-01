@@ -97,6 +97,19 @@ export class Navigation {
         return;
       }
       if (this.g.scene === 'replay' && reelKey(this.g, e)) return;
+      if (this.g.scene === 'photo' || this.g.scene === 'paused') {
+        const name =
+          this.g.scene === 'photo'
+            ? { KeyG: 'grid', KeyR: 'restore', KeyT: 'focus', KeyO: 'back' }[e.code]
+            : e.code === 'KeyO'
+              ? 'photo'
+              : null;
+        if (name) {
+          e.preventDefault();
+          if (!e.repeat) this.g.act(name);
+          return;
+        }
+      }
       if (this.g.scene === 'inputs' && !['KeyF', 'Enter', 'NumpadEnter', 'Tab', 'Slash'].includes(e.code))
         return;
       if (this.g.starting) {

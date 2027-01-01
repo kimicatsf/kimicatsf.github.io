@@ -24,6 +24,9 @@ uniform float noiseTime;
 uniform float fade;
 uniform float aspectRatio;
 uniform float grade;
+#ifdef STILL
+uniform float fraction;
+#endif
 varying vec2 st;
 
 float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
@@ -86,13 +89,21 @@ void main(){
     }
     rgb=rgb*(1.-cloud.a)+cloud.rgb;
   }
+  #ifdef PHOTOMETRIC
+  gl_FragColor=vec4(rgb,fraction);
+  return;
+  #endif
   vec2 pos=st-.5;
   float r=dot(pos,pos);
   vec3 mapped=mapFilm(rgb*(1.-r*.47));
   vec3 outColor=encodeSRGB(mapped);
   float grain=(noise(gl_FragCoord.xy+noiseTime)-.5)*.005;
   outColor+=grain;
+  #ifdef STILL
+  gl_FragColor=vec4(outColor*fade,fraction);
+  #else
   gl_FragColor=vec4(outColor*fade,1.);
+  #endif
 }
 `;
 const vert = /* glsl */ `
@@ -203,6 +214,10 @@ export class Film {
     if (dt >= 0) {
       this.history.copy(this.current);
       this.cut = false;
+    }
+    if (this.plate) {
+      this.plate.add(this);
+      return;
     }
     r.setRenderTarget(null);
     quad.material = finish;

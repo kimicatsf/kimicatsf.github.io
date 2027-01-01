@@ -188,7 +188,7 @@ export class Broadcast {
   }
   frame(lens, pack, time, dt, options, focus = 0, mode = 'cinema') {
     const c = pack[focus];
-    let { shot, p } = onCar[mode] ? { shot: onCar[mode], p: 0.5 } : this.setup(c, time);
+    let { shot, p } = onCar[mode] ? { shot: onCar[mode], p: 0.5 } : (this.lock ?? this.setup(c, time));
     const last = this.previous;
     if (shot !== last && last?.s != null && shot.s != null && lens.last === this.key) {
       const a = delta(last.s, c.frame.s, this.road.length);

@@ -19,9 +19,10 @@ import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
 import { prepare,lost,pause,check } from './ui/sessions.mjs';
 import {reel,setUpReel,cycleReel,reelAction} from './ui/reel.mjs';
+import { photo,Lab } from './ui/photo.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,events,data,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,events,data,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -113,6 +114,7 @@ class Game{
   }
   refresh(){
     if(this.failed||!this.drive)return;
+    if(this.scene==='photo'){this.lab.resize();return}
     this.drive.apply();
     this.hud?.size();
   }
@@ -231,6 +233,7 @@ class Game{
     if(this.scene==='garage')this.studio.release();
     if(this.scene==='data')setUpDesk(this);
     if(this.scene==='replay')setUpReel(this);
+    if(this.scene==='photo')this.lab.hook();
   }
   enter(scene,key=null){
     const old=this.scene;
@@ -253,7 +256,8 @@ class Game{
       if(scene==='events'&&this.event==='trial')target(this);
     }
     if(scene==='data'&&this.desk?.source!==this.session)this.desk=new Desk(this.session);
-    if(old==='replay'&&scene!=='lost')this.drive.stopWatching();
+    if(old==='photo'){this.lab.close();this.lab=null}
+    if(old==='replay'&&scene!=='lost'&&scene!=='photo')this.drive.stopWatching();
     else if(scene==='results')this.drive.podium();
     this.toast('');
     this.render(false,key);
@@ -432,7 +436,7 @@ class Game{
     }
   }
   cycle(k,d=1){
-    if(this.scene==='replay')return cycleReel(this,k,d);
+    if(this.scene==='replay'&&cycleReel(this,k,d))return;
     if(this.scene==='data'&&cycleData(this,k,d))return;
     if(k==='look'&&this.scene==='garage')return lookAt(this,d);
     if(!Object.hasOwn(this.p,k))return;
@@ -451,6 +455,7 @@ class Game{
   }
   input(k,node){
     if(this.scene==='replay'&&k==='reel')this.review.seek(+node.value,this.review.scrub);
+    if(this.scene==='photo')return this.lab.input(k,node);
     if(this.scene==='data'&&k==='point')movePoint(this,node);
     if(this.scene==='settings')slide(this,k,node);
   }
@@ -483,6 +488,11 @@ class Game{
       return location.reload();
     }
     if(this.failed||this.starting)return;
+    if(this.scene==='photo')return this.lab.action(name);
+    if(name==='photo'&&(this.scene==='replay'||this.scene==='paused')){
+        this.lab=new Lab(this);
+        return this.open('photo',name);
+    }
     if(this.scene==='replay')return reelAction(this,name);
     if((name==='watch-section'&&this.scene==='data'&&this.desk.canWatch)||
         (name==='replay'&&(this.scene==='results'||this.scene==='paused'))){

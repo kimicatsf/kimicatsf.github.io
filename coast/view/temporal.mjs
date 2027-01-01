@@ -171,9 +171,9 @@ export class Temporal {
   }
   offset(cam) {
     if (!this.active) return;
-    const { frame } = this.film;
+    const { frame, plate } = this.film;
     if (this.film.cut) this.index = 0;
-    const [x, y] = taps[this.index];
+    const [x, y] = taps[plate ? plate.count % count : this.index];
     this.projection.copy(cam.projectionMatrix);
     const p = cam.projectionMatrix.elements;
     p[8] += (2 * x * this.amount) / frame.width;
@@ -186,7 +186,7 @@ export class Temporal {
     const { renderer, actors, quad, eye, cut, history, inverse } = this.film;
     if (!this.active) return frame;
     const u = this.resolve.uniforms;
-    const reset = cut || dt > 0.155 || dt < 0;
+    const reset = !!this.film.plate || cut || dt > 0.155 || dt < 0;
     u.source.value = frame.texture;
     u.past.value = this.textures[this.off].texture;
     this.age = reset ? 0 : Math.min(4, this.age + 1);

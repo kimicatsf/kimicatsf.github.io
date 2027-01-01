@@ -50,6 +50,7 @@ export function reel(g) {
  <div class="reel-name"><strong class="eyebrow">${bands}Replay</strong><span>${name}</span></div>
  <div class="reel-actions">
  ${m.mark != null ? button('mark', 'pivot', 'Return to selected sample') : ''}
+ ${button('photo', 'camera', 'Photo mode (O)')}
  ${button('view', 'eye', 'Hide controls (V)')}
  ${muteButton(g.p)}${sizeButton()}
  </div>
@@ -174,6 +175,7 @@ const shortcuts = {
   BracketLeft: 'previous-driver',
   BracketRight: 'follow',
   KeyX: 'slow',
+  KeyO: 'photo',
 };
 export function reelKey(g, e) {
   const action = shortcuts[e.code];
