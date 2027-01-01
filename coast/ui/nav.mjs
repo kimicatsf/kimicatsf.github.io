@@ -97,6 +97,7 @@ export class Navigation {
         return;
       }
       if (this.g.scene === 'replay' && reelKey(this.g, e)) return;
+      if (this.g.scene === 'finder' && this.g.finder.key(e)) return;
       if (this.g.scene === 'photo' || this.g.scene === 'paused') {
         const name =
           this.g.scene === 'photo'

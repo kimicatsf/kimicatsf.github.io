@@ -19,6 +19,7 @@ const pedals = new Set([
 ]);
 const events = {
   KeyC: 'camera',
+  KeyH: 'lookout',
   KeyT: 'retry-bend',
   KeyF: 'full',
   KeyP: 'pause',
@@ -40,6 +41,7 @@ const padEvents = {
   5: 'upshift',
   8: 'reset',
   9: 'pause',
+  11: 'lookout',
   12: 'up',
   13: 'down',
   14: 'left',

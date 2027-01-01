@@ -232,6 +232,8 @@ export class Drive {
     const {scene,dom}=this.game;
     if(scene==='replay')return this.review(ms);
     if(scene==='photo')return this.game.lab.run(ms);
+    if(scene==='finder')return this.game.finder.run(ms);
+    if(scene==='rally')return;
     if(scene==='cards')return this.game.cards.run();
     if(scene==='results'&&this.table?.pending&&this.table.advance())updateTimes(this.game);
     if(['course','nine','data','practice','read-desk'].includes(scene)){

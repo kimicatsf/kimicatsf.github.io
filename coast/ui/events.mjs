@@ -1,6 +1,6 @@
 import { FIELD } from '../core/field.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
-import { RIVALS, CAMERA_NAMES, SEATS, advance } from '../core/options.mjs';
+import { RIVALS, advance } from '../core/options.mjs';
 import { action, button, timer, icon, two, link } from './kit.mjs';
 import { utilities, skyControl } from './home.mjs';
 
@@ -48,7 +48,7 @@ function description(g) {
     title = 'One corner at a time. Medal in every run to unlock Midnight.';
     extra = g.journal.medals + ' / 9 medals';
   } else {
-    title = 'Take the road alone. Stop anywhere and explore.';
+    title = 'Drive solo or find seven pictures for Kimi’s album.';
     extra = 'Unlimited laps';
   }
   return `<div class="brief"><p>${title}</p><span>${p.braking ? 'Brake coach on' : extra}</span></div>`;
@@ -69,7 +69,9 @@ function choice(g) {
     const stamp = id === 'solo' ? '' : id === g.previewLap?.id ? timer(g.previewLap.time) : 'Checking…';
     return dial('rival', 'Ghost', rivalName(id), stamp);
   }
-  if (event === 'free') return dial('seat', 'Camera', CAMERA_NAMES[SEATS.indexOf(p.seat)]);
+  if (event === 'free')
+    return `<button class="dial rally-ticket" data-act="rally">
+    ${icon('scope')}<span><strong>Photo rally</strong><small>${g.album.count} / 7</small></span>${icon('right')}</button>`;
   return `<div class="score-strip" aria-label="${g.journal.medals} of 9 medals">
   <small>Medals</small>
   <div aria-hidden="true">${g.journal.data.stamps.map((t) => '<i data-grade="' + t + '"></i>').join('')}</div>
@@ -152,6 +154,7 @@ export function eventAction(g, name, node) {
     return true;
   }
   if (name === 'begin') {
+    g.folio?.follow(-1);
     if (g.event === 'nine') g.open('nine', 'begin');
     else g.launch(g.event);
     return true;

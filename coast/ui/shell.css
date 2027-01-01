@@ -13,6 +13,8 @@
 @import './reel.css';
 @import './photo.css';
 @import './cards.css';
+@import './rally.css';
+@import './finder.css';
 
 @font-face {
   font-family: DM;

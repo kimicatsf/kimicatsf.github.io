@@ -2,6 +2,7 @@ import { clamp } from '../core/math.mjs';
 import { Dial, shortDial } from './dials.mjs';
 import { Locator, Radar } from './locator.mjs';
 import { thumbs, touches } from './thumbs.mjs';
+import { trailTag, trailCue } from './rally.mjs';
 import { board, stopwatch } from './scoring.mjs';
 import { banner, warning, starting, BrakingCue } from './prompts.mjs';
 
@@ -37,6 +38,7 @@ export class Instruments {
     this.cue = new BrakingCue();
     this.radar = new Radar();
     driving.innerHTML = thumbs();
+    this.marker = trailTag(g);
     this.lever = driving.querySelector('[data-drive="reverse"]');
     this.best = g.journal.best(g.session.race, g.session.usedCoach)?.time;
     this.controls();
@@ -99,6 +101,7 @@ export class Instruments {
       lever.title = this.reverse ? 'Select forward when stopped' : 'Select reverse when stopped';
     }
     const handing = s.remaining > 0 || r.ticks - s.rejoined < 96;
+    const following = this.marker && trailCue(g, this.marker);
     if (p.hud === 'off' && this.blank && !handing) return;
     ctx.clearRect(0, 0, w, h);
     this.blank = p.hud === 'off';
@@ -109,7 +112,7 @@ export class Instruments {
       }
       return;
     }
-    board(ctx, g, left, top, q, full && wide);
+    if (!following) board(ctx, g, left, top, q, full && wide);
     stopwatch(ctx, g, this.asleep ? right : end, top, q, full);
     const dash = full && !touch && !small && p.seat !== 'driver';
     if (dash) this.dial.paint(ctx, c, right - 109 * u, bottom - 109 * u, u, p.imperial);
@@ -122,9 +125,11 @@ export class Instruments {
     } else if (p.seat !== 'driver' || (small && !narrow))
       shortDial(ctx, c, right - 87 * u, bottom - 35 * u, u, p.imperial);
     if (full) {
-      if (!touch) this.locator.render(ctx, s, left, bottom - (wide ? 157 : 123) * u, u, p.imperial, wide);
+      const goal = following ? g.album.pin : -1;
+      if (!touch)
+        this.locator.render(ctx, s, left, bottom - (wide ? 157 : 123) * u, u, p.imperial, wide, goal);
       else if (h > 570)
-        this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false);
+        this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false, goal);
     }
     const roll = starting(r) || handing;
     if (!roll && full && r.pack.length > 1) {

@@ -23,9 +23,12 @@ import { prepare,lost,pause,check } from './ui/sessions.mjs';
 import {reel,setUpReel,cycleReel,reelAction} from './ui/reel.mjs';
 import { cards,Cards,acceptCards } from './ui/cards.mjs';
 import { photo,Lab } from './ui/photo.mjs';
+import { Album } from './core/sights.mjs';
+import { rally,openBook,routeAction } from './ui/rally.mjs';
+import { finder,Viewfinder } from './ui/finder.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -37,6 +40,9 @@ function prefs(){
 }
 
 class Game{
+  get album(){
+    return this.folio??=new Album(this.journal.local);
+  }
   constructor(){
     this.dom=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
     this.p=prefs();
@@ -121,6 +127,7 @@ class Game{
     if(this.failed||!this.drive)return;
     if(this.scene==='cards')return;
     if(this.scene==='photo'){this.lab.resize();return}
+    if(this.scene==='finder'){this.finder.resize();return}
     this.drive.apply();
     this.hud?.size();
   }
@@ -245,6 +252,7 @@ class Game{
     if(this.scene==='data')setUpDesk(this);
     if(this.scene==='replay')setUpReel(this);
     if(this.scene==='photo')this.lab.hook();
+    if(this.scene==='finder')this.finder.hook();
     if(this.scene==='cards')this.cards.hook();
   }
   enter(scene,key=null){
@@ -252,6 +260,8 @@ class Game{
     this.scene=scene;
     if(old==='hardware'){this.controls.calibrating=false;this.wheels=null}
     if(scene==='hardware'){this.controls.calibrating=true;this.wheels=new WheelSetup(this)}
+    if(old==='finder'){this.finder.close();this.finder=null}
+    if(scene==='finder')this.finder=new Viewfinder(this);
     if(old==='cards'){this.cards.close();this.cards=null}
     if(scene==='cards')this.cards=new Cards(this);
     if(old==='garage')this.studio.clear();
@@ -311,6 +321,7 @@ class Game{
     this.audio.pause();
     this.audio.cue('close');
     this.hud=this.session=this.report=this.desk=null;
+    this.folio?.follow(-1);
     this.stack=[];
     this.enter('home');
   }
@@ -477,6 +488,7 @@ class Game{
       this.review.seek(+node.value,this.review.scrub);
     }
     if(this.scene==='photo')return this.lab.input(k,node);
+    if(this.scene==='finder')return this.finder.input(k,node);
     if(this.scene==='data'&&k==='point')movePoint(this,node);
     if(this.scene==='settings')slide(this,k,node);
   }
@@ -491,6 +503,10 @@ class Game{
       return this.open('replay',name);
     }
     if(this.scene==='race'){
+      if(name==='lookout'&&this.session?.race.mode==='free'){
+        this.pause();
+        return openBook(this,true);
+      }
       if(name==='disconnect'){this.pause();return this.toast('Controller disconnected.')}
       if(name==='pause')return this.pause();
       if(name==='camera')return this.cycle('seat');
@@ -516,6 +532,9 @@ class Game{
       return location.reload();
     }
     if(this.failed||this.starting)return;
+    if(this.scene==='finder')return this.finder.action(name);
+    if(this.scene==='rally')return routeAction(this,name);
+    if(name==='rally'&&(this.scene==='paused'||this.scene==='events'))return openBook(this);
     if(this.scene==='photo')return this.lab.action(name);
     if(this.scene==='cards')return this.cards.act(name);
     if(this.scene==='replay'&&this.review.retake){

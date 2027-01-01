@@ -79,6 +79,11 @@ export function rig(m) {
 }
 export function manual(g) {
   const m = method(g.method);
+  const rallyTip = {
+    keys: 'H opens the photo rally. Use WASD to aim, Q and E to zoom, Space to take the picture.',
+    pad: 'Press the right stick to open the photo rally. Aim with the right stick and zoom with LB and RB.',
+    touch: 'Tap the green camera to open a clue. Drag across the view to aim and pinch to zoom.',
+  };
   return `<section class="screen book manual">
  ${head(g, 'Controls')}
  <div class="spread">
@@ -94,7 +99,7 @@ export function manual(g) {
  <div class="binding">
  ${rig(m)}
  <dl>${m.copy.map(([label, key]) => `<div><dt>${label}</dt><dd>${cap(key, m.id === 'touch')}</dd></div>`).join('')}</dl>
- <div class="control-tip">${icon('info')}<p>${m.tip}</p>${link('hardware', 'wheel', 'Wheel setup')}</div>
+ <div class="control-tip">${icon('info')}<p>${g.session?.race.mode === 'free' ? rallyTip[m.id] : m.tip}</p>${link('hardware', 'wheel', 'Wheel setup')}</div>
  </div>
  </div>
  </div>

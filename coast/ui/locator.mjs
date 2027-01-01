@@ -1,3 +1,4 @@
+import { sights } from '../core/sights.mjs';
 import { FIELD } from '../core/field.mjs';
 import { LESSONS } from '../core/lessons.mjs';
 import { SCALE } from '../core/route.mjs';
@@ -90,9 +91,10 @@ function roadPrint(ctx, map, r) {
 }
 export class Locator {
   constructor(map, r, scale) {
+    if (r.mode === 'free') this.stops = sights.map(({ s }) => map.point(s));
     this.tile = plate(395, 221, Math.max(1.05, Math.min(3, scale)), (ctx) => roadPrint(ctx, map, r));
   }
-  render(ctx, s, x, y, scale, imperial, info) {
+  render(ctx, s, x, y, scale, imperial, info, target = -1) {
     const r = s.race;
     ctx.save();
     ctx.translate(x, y);
@@ -105,6 +107,15 @@ export class Locator {
     for (let i = r.pack.length - 1; i > 0; i--) pin(ctx, r.pack[i]);
     const ghost = s.ghost;
     if (ghost) pin(ctx, ghost, true);
+    if (target >= 0 && this.stops) {
+      const [u, v] = this.stops[target];
+      const dy = v > 87 ? -41 : 41;
+      rule(ctx, dark, u, v, u, v + dy, 8);
+      rule(ctx, honey, u, v, u, v + dy, 4.1);
+      disc(ctx, ink, u, v + dy, 21.6);
+      disc(ctx, honey, u, v + dy, 17.9);
+      label(ctx, String(target + 1), u, v + dy + 9, 26.1, dark, 'center', 850);
+    }
     const car = r.player;
     ctx.save();
     spot(ctx, car);
