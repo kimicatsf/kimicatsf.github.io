@@ -45,7 +45,15 @@ test('the wheel is a rotating assembly and a single instanced cabin mesh, includ
   const data = readFileSync(new URL('../coast/media/midway.bin', import.meta.url));
   assert.ok(data.length < 300000);
   const groups = await unpack(gunzipSync(data));
-  const stage = { scene: new T.Scene(), maps: {}, uniforms: {}, prepare: [], origin: new T.Vector3(x, y, z) };
+  const stage = {
+    scene: new T.Scene(),
+    maps: {},
+    quality: 'sport',
+    film: { frame: { height: 960 } },
+    uniforms: { skyLight: { value: new T.Vector3(0, 1, 0) } },
+    prepare: [],
+    origin: new T.Vector3(x, y, z),
+  };
   const city = new City(stage, {});
   city.add(groups);
   const rim = city.root.getObjectByName('Wheel'),
@@ -67,6 +75,10 @@ test('the wheel is a rotating assembly and a single instanced cabin mesh, includ
     if (!frame) frame = fromCar.clone();
   }
   assert.ok(fromCar.distanceTo(frame) < 0.00001);
+  assert.equal(cabs.material.uniforms.lampPixel.value, 2 / 960);
+  stage.quality = 'ultra';
+  for (const prepare of stage.prepare) prepare(0, 36);
+  assert.equal(cabs.material.uniforms.lampPixel.value, 0);
   cabs.geometry.computeBoundingBox();
   const a = cabs.geometry.boundingBox;
   assert.ok(Math.abs(a.min.y + 2.491) < 0.001);
