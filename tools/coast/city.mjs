@@ -23,6 +23,7 @@ import { transit } from './scene/california.mjs';
 import { skyline } from './scene/upland.mjs';
 import { gardens } from './scene/streetGarden.mjs';
 import { oneShelf } from './scene/shelf.mjs';
+import { drawGrid } from './scene/grid.mjs';
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
@@ -34,6 +35,7 @@ const jobs = {
   midway: [starWheel],
   promenade: [promenade],
   pier: [pier],
+  grid: [drawGrid],
   square: [oneShelf, gardens],
   uptown: [skyline],
   california: [transit],

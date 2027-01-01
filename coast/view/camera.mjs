@@ -260,7 +260,10 @@ export class Lens {
         .addScaledVector(c.U, -0.137 + pitch * 0.363 - push * 0.009 * motion);
       field = verticalFov(57.1 + speed * 1.33 * motion, aspect, 0.952, 75);
     } else {
-      pos.addScaledVector(f, hood ? 0.933 : 2.12).addScaledVector(c.U, (hood ? 1.011 : 0.467) + stagger);
+      // From the rear grid slots the car ahead can mask the lower lamps
+      // at splitter height. Ease down from a higher launch view.
+      const height = hood ? 1.011 : 0.467 + 0.57 * smooth(2.35, 0.26, time);
+      pos.addScaledVector(f, hood ? 0.933 : 2.12).addScaledVector(c.U, height + stagger);
       aim
         .copy(pos)
         .addScaledVector(f, 1)

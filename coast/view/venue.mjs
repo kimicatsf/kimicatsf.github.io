@@ -50,7 +50,10 @@ export class Venue {
         'pier',
         'market',
         'steiner',
-        'california', 'uptown', 'square',
+        'california',
+        'uptown',
+        'square',
+        'grid',
       ].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);
@@ -108,6 +111,7 @@ export class Venue {
     floor.uniforms.showGuide.value = guide ? 1 : 0;
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);
+    this.city.signal.value = session.race.lights;
     stage.draw(dt, time + 10);
     return pack;
   }

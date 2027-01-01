@@ -41,6 +41,7 @@ ${roomView}
 uniform highp sampler2DArray substrates;
 uniform highp sampler2DArray paper;
 uniform sampler2D weather;
+uniform float startSignal;
 varying vec3 wp;
 varying vec4 plane;
 varying vec4 albedo;
@@ -93,6 +94,14 @@ void main(){
       r=mix(r,.27,damp);
     }
   }
+  if(style>10.5&&style<15.5){
+    float activeLamp=step(style-10.,startSignal);
+    float screenSize=max(footprint.x,footprint.y);
+    float grid=length(fract(st*9.5)-.5);
+    float leds=mix(1.65*(1.-smoothstep(.312,.479,grid))+.077,1.,smoothstep(.018,.108,screenSize));
+    base*=.054+.07*leds;
+    energy*=activeLamp*leds*(1.-dot(st,st)*.44);
+  }
   if(style>47.5&&style<63.5){
     vec3 printColour=texture(paper,vec3(st,style-48.)).rgb;
     base*=pow(printColour,vec3(2.2));
@@ -144,10 +153,12 @@ export async function substrates() {
 export class City {
   constructor(stage, maps) {
     this.stage = stage;
+    this.signal = unit(0);
     this.material = new T.ShaderMaterial({
       uniforms: {
         ...stage.uniforms,
         substrates: unit(maps.tiles),
+        startSignal: this.signal,
         rooms: unit(maps.rooms),
         paper: unit(maps.paper),
         weather: unit(stage.maps.wear),
