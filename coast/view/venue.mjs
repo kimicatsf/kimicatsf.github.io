@@ -115,6 +115,7 @@ export class Venue {
     };
     reset();
     this.lens.reset();
+    this.fleet.refinish(session.options.scheme);
     this.fleet.setGhost(session.targetEntry);
     this.fleet.ghost(null);
     if (!this.hooked.has(session)) {

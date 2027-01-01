@@ -7,6 +7,8 @@ uniform vec2 pitCell;
 uniform vec3 accent;
 uniform vec3 hubFinish;
 uniform int entrant;
+uniform int edition;
+uniform sampler2D skins;
 float inkEdge(float v,float aa) {
   return smoothstep(-aa,aa,v);
 }
@@ -250,8 +252,70 @@ vec3 violet(vec3 p,float aa) {
   return mix(c,bumper,inkEdge(p.z-1.58,aa)*inkEdge(.827-x,aa));
 }
 
+// The sides are vector artwork applied in car space. Fold the top
+// of each illustration onto the shoulders. Keep a 10 mm bleed inside
+// its sheet so the adjacent print cannot creep into the lower mips.
+vec3 special(vec3 p,float aa) {
+  float x=abs(p.x),z=p.z;
+  float h=wrapHeight(p);
+  // Compress the bridge and skyline into the shallower fenders.
+  // The lower edge stays level just above the door number.
+  if (edition>=4) {
+    float gain=(edition==4?1.9:1.37)-.623*smoothstep(-.21,1.27,z);
+    h+=gain*max(0.,h-.745);
+  }
+  float u=clamp((z+2.2)/4.4,.004,.996);
+  float v=clamp((1.28-h)/1.1,.01,.99);
+  vec2 uv=vec2(u,1.-(float(edition-1)+v)*.2);
+  vec3 side=pow(texture2D(skins,uv).rgb,vec3(2.2));
+  float rear=smoothstep(.85,1.91,z);
+  float nose=smoothstep(.84,1.79,-z);
+  float cap=.395-.108*nose+.096*rear;
+  vec3 roof;
+  if(edition==1) {
+    // The ferry's wake reaches over the bonnet.
+    float sweep=p.x-.041*sin(z*2.)+.026;
+    float d=abs(sweep)-cap;
+    roof=mix(trim,enamel,inkEdge(d,aa));
+    roof=mix(roof,contrast,ribbon(d-.021,.023,aa));
+    roof=mix(roof,accent,ribbon(d-.068,.006,aa));
+    roof=mix(roof,contrast,ribbon(sweep+cap-.048,.009,aa));
+  } else if(edition==2) {
+    float d=x-cap;
+    roof=mix(trim,enamel,inkEdge(d,aa));
+    roof=mix(roof,accent,ribbon(d,.016,aa));
+    roof=mix(roof,trim,ribbon(d-.031,.006,aa));
+    // Gold piping separates the rosettes from the centre panel.
+    roof=mix(roof,contrast,ribbon(d-.081,.021,aa));
+  } else if(edition==3) {
+    float d=abs(p.x+.019)-cap;
+    roof=mix(trim,enamel,inkEdge(d,aa));
+    roof=mix(roof,accent,ribbon(d,.051,aa));
+    roof=mix(roof,contrast,ribbon(d-.05,.018,aa));
+    roof=mix(roof,accent,ribbon(d-.098,.012,aa));
+  } else if(edition==4) {
+    // The two carriageways and the narrow median.
+    float d=x-cap-.051;
+    roof=mix(trim,enamel,inkEdge(d,aa));
+    roof=mix(roof,accent,ribbon(d+.028,.006,aa));
+    roof=mix(roof,contrast,ribbon(d,.01,aa));
+    roof=mix(roof,enamel,ribbon(p.x+.372-.114*nose,.035,aa));
+    roof=mix(roof,accent,ribbon(p.x+.317-.094*nose,.006,aa));
+  } else {
+    float d=x-cap;
+    roof=mix(trim,enamel,inkEdge(d,aa));
+    roof=mix(roof,accent,ribbon(d-.02,.037,aa));
+    roof=mix(roof,contrast,ribbon(d-.079,.012,aa));
+    roof=mix(roof,enamel,ribbon(d+.047,.014,aa));
+  }
+  float edge=x-.599-.047*smoothstep(.42,1.17,abs(z));
+  edge-=.135*smoothstep(1.65,2.079,abs(z));
+  side=mix(side,enamel,smoothstep(1.062,1.24,h));
+  return mix(roof,side,inkEdge(min(edge,1.145-p.y),aa));
+}
+
 vec3 carPaint(vec3 p,float aa) {
-  if(entrant==0)return seventySeven(p,aa);
+  if(entrant==0)return edition==0?seventySeven(p,aa):special(p,aa);
   if(entrant==1)return citrus(p,aa);
   if(entrant==2)return flower(p,aa);
   if(entrant==3)return pacific(p,aa);
@@ -263,10 +327,15 @@ vec3 carPaint(vec3 p,float aa) {
   return mix(c,accent,ribbon(abs(p.x)-.591,.041,aa));
 }
 vec3 bladePaint(vec3 p,float aa) {
-  if(entrant==0)return trim;
+  if(entrant==0&&edition==0)return trim;
   // Preserve the centre for the location sign. End plates identify
   // sides even against direct sun on the main body.
   float v=abs(p.x);
+  if(entrant==0){
+    vec3 special=mix(trim,accent,ribbon(v-.683,.035,aa));
+    special=mix(special,enamel,ribbon(v-.743,.013,aa));
+    return mix(special,contrast,inkEdge(p.y-1.253,aa));
+  }
   vec3 signature=entrant==6||entrant==2||entrant==1?accent:enamel;
   vec3 c=mix(trim,signature,inkEdge(v-.638,aa));
   c=mix(c,contrast,ribbon(v-.683,.031,aa));

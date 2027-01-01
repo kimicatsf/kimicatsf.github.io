@@ -11,6 +11,7 @@ Install the locked development dependencies in this directory with `npm ci`. The
 ```sh
 npm --prefix tools/coast run vendor
 node tools/coast/graphics.mjs
+node tools/coast/wraps.mjs
 node tools/coast/cockpit.mjs
 RAYS=256 node tools/coast/garage.mjs
 node --test tests/*.test.*
@@ -21,6 +22,8 @@ Run `node tools/coast/garage.mjs --check` to rebuild all three cars and compare 
 Set `BLEND_FILE` to a temporary .blend path to inspect the panels in Blender. The Blender materials are swatches. The custom paint, transparent lettering, lights, glass and pose are finished in the game. `RAYS=0` is a fast shape preview that omits the occlusion bake. The final asset tests require the full bake.
 
 The hero, grid and distant meshes share one finish table. Keep `-vtf` in the packer options. The second glTF UV channel stores a material ID and ambient visibility. Quantising that channel together with the graphics UVs can lose an entire finish. Changes to simplification can also delete small brake lights. Tests decode all three meshes with the actual game loader.
+
+The six finishes in `coast/core/club.mjs` share the same body and tires. `wraps.mjs` creates a 2048 × 2560 sheet from vector art in millimetres. The top row is Sea glass. The side coordinate folds up over each fender in `view/livery.mjs`. A separate, unmirrored layer sets lettering on the opposite door. `Journal` records discoveries and the active finish in local storage. The chosen finish is independent of every time and replay command.
 
 ## Surfaces
 

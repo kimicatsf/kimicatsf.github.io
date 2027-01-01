@@ -10,7 +10,7 @@ import { clamp, smooth } from '../core/math.mjs';
 import { incidentAt } from './cabinLight.mjs';
 import { V } from './stage.mjs';
 import { Washer } from './wiper.mjs';
-import { makeModel } from './paint.mjs';
+import { makeModel, refinish } from './paint.mjs';
 import { Cluster, Sleeves, driver } from './cabin.mjs';
 import { Mirror, Probe } from './probe.mjs';
 
@@ -136,6 +136,10 @@ export class Fleet {
     this.cluster = new Cluster(this.player);
     this.washer = new Washer(stage, this.player);
     this.center = V();
+  }
+  refinish(id) {
+    refinish(this.player, id);
+    this.stage.film.cut = true;
   }
   place(pack, { cockpit = false, reduced = false, imperial = false, focus = 0, bonnet = false } = {}) {
     const { models, stage, player, probe, roadMaterial } = this;

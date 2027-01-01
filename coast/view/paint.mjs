@@ -8,6 +8,7 @@ import { fluorescent } from '../world/underpass.mjs';
 import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { FIELD } from '../core/field.mjs';
+import { FINISHES } from '../core/club.mjs';
 import { casing } from './casing.mjs';
 import { scarUniforms, deform, abrade } from './creases.mjs';
 import { coatings } from './coatings.mjs';
@@ -146,11 +147,11 @@ void main() {
         vec2 toe=vec2(abs(pos.x)-aero.y,max(0.,abs(pos.z-aero.z)-.101));
         ao*=1.-.55*exp(-dot(toe,toe)*211.);
       }
-      if(entrant==1||entrant==6||entrant==7){
+      if(entrant==1||entrant==6||entrant==7||edition==2||edition==5){
         // Sunny's double glitter and the two metallic entries.
         vec2 flakes=texture2D(surfaceGrain,vec2(pos.x+.89*pos.z,pos.y-.48*pos.z)*11.).rg;
         float twinkle=smoothstep(.74,.96,flakes.r+.14*flakes.g);
-        metal+=entrant==1?.14:.27;
+        metal+=entrant==1||edition==2?.14:.27;
         rough+=.076*(flakes.g-.74);
         base*=1.+.317*twinkle;
       }
@@ -170,9 +171,9 @@ void main() {
   #endif
   if(m==30.) {
     base=hubFinish;
-    if(entrant==2||entrant==3)metal=.33;
+    if(entrant==2||entrant==3||edition==1||edition==3)metal=.33;
   }
-  if(m==11. && entrant!=0)base=mix(accent,enamel,.11);
+  if(m==11. && (entrant!=0||edition!=0))base=mix(accent,enamel,.11);
   if(m==27.||(m>=40.&&m<=43.)){
     bool race=m!=27. && m!=42.;
     vec4 decal=texture2D(printSheet,finish.xy+(race?pitCell:vec2(0.)));
@@ -351,12 +352,13 @@ async function unpack(name) {
 }
 
 export async function readCar(name = 'coupe') {
-  const [sheet, labels, panels] = await Promise.all([
+  const [sheet, labels, panels, wraps] = await Promise.all([
     texture('pit.webp', false, 8),
     texture('controls.webp', false, 4),
     unpack(name),
+    texture('wraps.webp', false, 8),
   ]);
-  return { panels, sheet, labels, table: finishTable() };
+  return { panels, sheet, labels, wraps, table: finishTable() };
 }
 
 // Each foil, spoke set and low-detail silhouette occupies just one named
@@ -390,7 +392,16 @@ export async function garage() {
   return { ...hero, entries: assemble(grid, distant) };
 }
 
-export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
+export function refinish(model, id) {
+  const scheme = FINISHES[id] ?? FINISHES[0];
+  const u = model.uniforms;
+  for (const [i, k] of ['enamel', 'trim', 'contrast', 'accent', 'hubFinish'].entries()) {
+    u[k].value.set('#' + scheme.palette[i]);
+  }
+  u.edition.value = scheme.id;
+}
+
+export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry = 0) {
   const [body, dark, foil, detail] = FIELD[entry].colors.map((hex) => new T.Color('#' + hex));
   const uniforms = {
     laneFrame: unit(new T.Vector4(0, 0, 0, 0)),
@@ -403,6 +414,8 @@ export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
     ...interiorUniforms(),
     table: unit(table),
     printSheet: unit(sheet),
+    skins: unit(wraps ?? sheet),
+    edition: unit(0),
     detailPrint: unit(labels ?? sheet),
     panel: unit(new T.Vector4()),
     grasp: unit(new T.Vector4()),
