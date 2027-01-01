@@ -22,3 +22,11 @@ The No. 77 rally coupe and the course are original work for this site. The [chee
 | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Dario Barresi and Rico Cilliers | Wet cliff rock and stratification |
 | [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) and [Dirt Aerial 02](https://polyhaven.com/a/dirt_aerial_02) | Rob Tuytel | Exposed soil and rock |
 | [Grass Ground](https://polyhaven.com/a/grass_ground) and [Withered Grass](https://polyhaven.com/a/withered_grass) | Charlotte Baglioni | Coastal hills and dry grass |
+| [Concrete Layers 02](https://polyhaven.com/a/concrete_layers_02), [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Red Bricks 04](https://polyhaven.com/a/red_bricks_04) and [Roof Slates 02](https://polyhaven.com/a/roof_slates_02) | Rob Tuytel | Architectural finishes |
+| [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) | Dimitrios Savva | Timber |
+| [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Dimitrios Savva and Jenelle van Heerden | Sheet metal |
+| [White Stucco](https://polyhaven.com/a/white_stucco) and [Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal) | Amal Kumar | Plaster and oxidised metal |
+
+## Bay landmarks
+
+The bridge uses the Golden Gate district’s [published dimensions](https://www.goldengate.org/bridge/history-research/statistics-data/design-construction-stats/) and [Art Deco details](https://www.goldengate.org/bridge/history-research/bridge-features/color-art-deco-styling/) as references. The approach passes a smaller interpretation of [Fort Point](https://www.nps.gov/fopo/learn/historyculture/index.htm). The coastline, roads, sightlines and arrangement of neighbourhoods are fictional.

@@ -1,5 +1,5 @@
 import { clamp } from '../core/math.mjs';
-import { media } from '../view/stage.mjs';
+import { binary } from './parcels.mjs';
 import { COLS, ROWS, COUNT, TILE, LEVELS, unpackSplits } from './relief.mjs';
 
 export const WEST = -576,
@@ -102,9 +102,5 @@ export class HeightField {
 }
 
 export async function readTerrain() {
-  const raw = await fetch(media('headlands.bin'));
-  if (!raw.ok) throw new Error('Cannot read headland survey');
-  const stream = raw.body.pipeThrough(new DecompressionStream('gzip'));
-  const source = new Uint8Array(await new Response(stream).arrayBuffer());
-  return decodeTerrain(source);
+  return decodeTerrain(await binary('headlands.bin'));
 }

@@ -59,7 +59,7 @@ function save(name, p, w = 1024, h = 1024, q = 88) {
     { input: p },
   );
 }
-function packSurface(name, label) {
+function packSurface(name, label, normalize = false) {
   const diffuse = load(name + '_diff'),
     n = load(name + '_nor_gl'),
     rough = load(name + '_rough');
@@ -72,8 +72,14 @@ function packSurface(name, label) {
   }
   mean *= 3 / diffuse.length;
   r *= 3 / diffuse.length;
+  let adaptive = 1;
+  if (normalize) {
+    let squares = 0;
+    for (let i = 0; i < out.length; i += 3) squares += (pixel(diffuse, i) - mean) ** 2;
+    adaptive = Math.max(0.58, Math.min(2.94, 23 / Math.sqrt((squares * 3) / out.length)));
+  }
   for (let i = 0; i < out.length; i += 3) {
-    const amount = (pixel(diffuse, i) - mean) * 1.46 - (rough[i] - r) * 0.12;
+    const amount = (pixel(diffuse, i) - mean) * 1.46 * adaptive - (rough[i] - r) * 0.12;
     const l = 128 + amount;
     const nx = (n[i] - 127.5) * 1.06,
       ny = (n[i + 1] - 127.5) * 1.06;
@@ -83,7 +89,8 @@ function packSurface(name, label) {
     out[i + 1] = toByte(l - 0.5094 * nx - 0.1942 * ny);
     out[i + 2] = toByte(l + ny);
   }
-  save(label, out, 1024, 1024, 85);
+  if (label) save(label, out, 1024, 1024, 85);
+  return out;
 }
 function packWear() {
   const a = load('aerial_asphalt_01_diff'),
@@ -143,3 +150,29 @@ if (!process.env.SKY_ONLY) {
   packSurface('rock_face_03', 'strata');
   packMeadow();
 }
+
+// A single load yields eight tileable layers, each with its own mip chain
+// on the GPU. Store the small texture array as a 4 by 2 image for transfer.
+function structure() {
+  const names =
+    'concrete_layers_02 metal_plate_02 red_bricks_04 weathered_plank_siding worn_corrugated_iron roof_slates_02 white_stucco rusty_painted_metal'.split(
+      ' ',
+    );
+  const tile = 512,
+    raw = Buffer.alloc(tile * tile * names.length * 3);
+  for (const [k, name] of names.entries()) {
+    const image = packSurface(name, null, true);
+    const originX = (k % 4) * tile,
+      originY = Math.floor(k / 4) * tile;
+    for (let y = 0; y < tile; y++)
+      for (let x = 0; x < tile; x++) {
+        const a = 3 * (y * 2048 + 2 * x),
+          b = 3 * ((y + originY) * 2048 + x + originX);
+        for (let j = 0; j < 3; j++) {
+          raw[b + j] = (image[a + j] + image[a + j + 3] + image[a + j + 3072] + image[a + j + 3075] + 2) >> 2;
+        }
+      }
+  }
+  save('buildings', raw, 2048, 1024, 88);
+}
+if (!process.env.SKY_ONLY) structure();

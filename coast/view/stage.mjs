@@ -28,6 +28,7 @@ function newCascade(size, span, reach, all = false) {
   depth.compareFunction = T.LessEqualCompare;
   depth.minFilter = depth.magFilter = T.LinearFilter;
   const buffer = new T.WebGLRenderTarget(size, size, { depthTexture: depth });
+  cam.layers.enable(6);
   if (all) cam.layers.enable(2);
   return { cam, span, reach, buffer, matrix: new T.Matrix4(), center: V(), last: V(1e6, 0, 0) };
 }
@@ -64,7 +65,8 @@ function skyDome(uniforms) {
 }
 
 // Scene layers. 0 static casters. 1 sky and other non-casters. 2 moving
-// casters. 3 glass and lights. The reflected view only includes the world.
+// casters. 3 glass and lights. 4 cockpit instruments, 5 bay silhouettes.
+// The car's reflection probe skips close trim (6 cast, 7 unshadowed).
 export class Stage {
   constructor(canvas, quality = 'sport') {
     const renderer = (this.renderer = new T.WebGLRenderer({
@@ -80,7 +82,7 @@ export class Stage {
     renderer.info.autoReset = false;
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(50, 1, 0.11, 7000);
-    for (const i of [1, 2, 3]) this.camera.layers.enable(i);
+    for (const i of [1, 2, 3, 6, 7]) this.camera.layers.enable(i);
     this.film = new Film(renderer);
     this.fx = { exposure: 1.02, blur: 0.76, bloom: 0, fade: 1 };
     this.origin = V();

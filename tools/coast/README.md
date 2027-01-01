@@ -38,3 +38,11 @@ The hills are built around the road. `elevate.mjs` samples the surface every two
 ## Dynamics
 
 Run `node tools/coast/measure.mjs` for a standing launch, stopping distance and lap test. Use `node tools/coast/impacts.mjs 10000` for the longer impact test. These are numerical checks of a fictional vehicle. The reference driver uses throttle, brake and rack commands through the same vehicle integrator. The racing line is an offline optimization in `optimize.mjs`.
+
+## Architecture
+
+`node tools/coast/city.mjs` builds all districts. Pass a name such as `gate` to rebuild one. Rebuild the survey first if a footprint changes. The studio kit uses local forward, up and right axes in metres, as in the suspension code. Named batches control the visibility of close detail and its participation in sunlight, car reflections and water reflections.
+
+The script compiles a small C++20 sky visibility baker in a temporary directory, using `CXX` or `c++`. The baker builds a binary hierarchy of triangle bounds and samples the cosine-weighted hemisphere of each face corner. It writes one visibility byte per sample. The default is 96 rays. `VIS=0` is for temporary geometry checks only. No native code, build tool or external service is required to play.
+
+`scene/pack.mjs` snaps positions and texture coordinates to a power-of-two grid, encodes the geometry and per-corner materials with meshoptimizer, then compresses the package. `coast/world/parcels.mjs` decodes the same bytes over HTTP or in the offline file. The bridge suspender cables are separate strips. A fragment shader integrates their width across a pixel to avoid gaps in distant views.

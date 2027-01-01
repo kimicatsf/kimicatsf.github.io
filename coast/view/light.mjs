@@ -47,8 +47,8 @@ vec3 atmosphere(vec3 col,vec3 point) {
   float z=.5*(point.y+cameraPosition.y);
   float layer=mix(1.23,.52,smoothstep(3.,116.,z));
   float air=airDensity*len*layer;
-  float a=1.-exp(-air*(.73+.22*min(1.,air)));
-  return mix(col,hazeColor(d),sat(a));
+  float a=1.-exp(-air*(.451+.42*smoothstep(.035,1.83,air)));
+  return mix(col,hazeColor(d)*mix(.62,1.,smoothstep(0.,2.,air)),sat(a));
 }
 `;
 

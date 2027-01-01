@@ -1,6 +1,7 @@
 // Construct the peninsula around the surveyed road. The course is never
 // fitted to the land. Build: node tools/coast/elevate.mjs.
 import { writeFileSync } from 'node:fs';
+import { gradeSites } from './scene/foundations.mjs';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -71,6 +72,7 @@ export function chooseSplits(height, distance) {
 }
 
 const road = new Circuit();
+const grade = gradeSites(road);
 // Exterior cross sections. Metres out to the sea, width of the built
 // or graded shelf, rise of the outer bank, erodibility, and interior
 // grading distance. Distances start at the outer edge of the barrier.
@@ -304,7 +306,7 @@ for (let i = 0; i < COUNT; i++) {
   y = mix(y, smooth2[i], smooth(28, 92, d) * 0.91);
   y += smooth(5, 17, d) * smooth(-8, 9, y) * (0.096 * noise(x / 4, z / 3) + 0.27 * noise(z / 8, x / 11));
   y = mix(shelf[i], y, smooth(1.4, 4.5, d));
-  heights[i] = Math.round(y * UNIT) / UNIT;
+  heights[i] = Math.round(grade(x, z, y, d) * UNIT) / UNIT;
 }
 
 function encoded() {

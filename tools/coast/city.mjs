@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Circuit } from '../../coast/core/ground.mjs';
+import { decodeTerrain } from '../../coast/world/height.mjs';
+import { Town } from './scene/kit.mjs';
+import { pack } from './scene/pack.mjs';
+import { bakeVisibility } from './scene/ambient.mjs';
+import { drawGate } from './scene/gate.mjs';
+import { drawFort } from './scene/fort.mjs';
+
+const folder = new URL('../../coast/media/', import.meta.url);
+const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
+const road = new Circuit();
+const jobs = { gate: [drawGate, drawFort] };
+const selected = process.argv.slice(2);
+for (const [name, builders] of Object.entries(jobs)) {
+  if (selected.length && !selected.includes(name)) continue;
+  const town = new Town(road, terrain);
+  for (const builder of builders) builder(town);
+  console.log(name);
+  const samples = Number(process.env.VIS ?? 96);
+  if (samples) bakeVisibility(town.batches, samples);
+  await pack(town, new URL(name + '.bin', folder));
+}

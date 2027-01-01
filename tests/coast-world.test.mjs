@@ -94,3 +94,80 @@ test('foam banks end offshore and wave slopes have no prevailing bias', () => {
   assert.ok(beach > 3000);
   assert.ok(atlas[(5 * COLS + 5) * 4 + 1] === 255);
 });
+
+import { unpack } from '../coast/world/parcels.mjs';
+import { throughGate, CROSSING, TOWER, FAR } from '../coast/world/span.mjs';
+
+const precinct = async (name) =>
+  unpack(gunzipSync(readFileSync(new URL('../coast/media/' + name + '.bin', import.meta.url))));
+
+test('the gate package decodes with valid faces, material data and baked lighting', async () => {
+  const gate = await precinct('gate');
+  assert.ok(gate.length > 20);
+  let count = 0,
+    low = 255,
+    high = 0;
+  for (const { g, name } of gate) {
+    assert.ok(g.boundingSphere.radius > 0, name);
+    const { position, uv, axisAO, finish, surface } = g.attributes;
+    for (const field of [uv, axisAO, finish, surface]) assert.equal(field.count, position.count);
+    for (const index of g.index.array) assert.ok(index < position.count);
+    const attr = axisAO.data.array;
+    for (let i = 3; i < attr.length; i += 12) {
+      low = Math.min(low, attr[i]);
+      high = Math.max(high, attr[i]);
+      assert.ok(attr[i + 5] <= 10);
+    }
+    count += g.index.count / 3;
+  }
+  assert.ok(high > 238 && low < 90);
+  assert.ok(count > 50000 && count < 125000);
+  const base = throughGate(road),
+    a = base(TOWER, 227, 0),
+    b = base(FAR, 227, 0);
+  assert.ok(Math.abs(Math.hypot(a[0] - b[0], a[2] - b[2]) - 1280) < 0.001);
+  for (const [name, center] of [
+    ['South tower', a],
+    ['Marin tower', b],
+  ]) {
+    const { g } = gate.find((d) => d.name === name);
+    g.computeBoundingBox();
+    const t = g.boundingBox;
+    assert.ok(t.max.y > 226.9 && t.min.y < 0);
+    assert.ok(Math.abs(0.5 * (t.max.x + t.min.x) - center[0]) < 1);
+  }
+});
+
+test('Fort Point and the anchor piers are clear of the driveable volume', async () => {
+  const gate = await precinct('gate');
+  const hints = [];
+  for (let s = 1030; s < 2120; s += 6) hints.push(road.frame(s));
+  const a = {};
+  let closest = Infinity;
+  for (const { g, name } of gate) {
+    const values = g.attributes.position.array;
+    for (let i = 0; i < values.length; i += 3) {
+      const x = values[i],
+        h = values[i + 1],
+        z = values[i + 2];
+      if (h > 57 || z < -125 || x > 1440) continue;
+      let gap = 22 * 22,
+        hint;
+      for (let j = 0; j < hints.length; j++) {
+        const f = hints[j],
+          d = (x - f.x) ** 2 + (z - f.z) ** 2;
+        if (d < gap) {
+          hint = f.s;
+          gap = d;
+        }
+      }
+      if (hint === undefined) continue;
+      road.project(x, z, hint, a);
+      if (h > a.y + 6) continue;
+      const distance = a.d < 0 ? -a.d - a.left : a.d - a.right;
+      assert.ok(distance > 0.6, [name, x, h, z, distance].join(' '));
+      if (Math.abs(a.s - CROSSING) < 140) closest = Math.min(closest, distance);
+    }
+  }
+  assert.ok(closest < 6);
+});
