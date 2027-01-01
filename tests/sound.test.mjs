@@ -551,3 +551,29 @@ test('replay transport resamples both channels continuously across unequal block
     assert.equal(l.at(-1), prev + 128);
   }
 });
+
+test('a passing car creates a gust at broadside, never on its own camera rig', () => {
+  const road = new Circuit();
+  const race = new Race(road, { mode: 'trial' });
+  const c = race.player;
+  const snap = new Snapshot();
+  const camera = { position: { x: c.x, y: c.y + 0.51, z: c.z + 3 } };
+  for (let tick = 0; tick < 120; tick++) {
+    race.ticks = tick;
+    c.x = camera.position.x + (50 * (tick - 119)) / 120;
+    c.speed = c.vx = 50;
+    c.vz = c.vy = 0;
+    snap.tick(race);
+  }
+  const run = (x) => {
+    const bus = constant(5100);
+    const raw = snap.take(race, { camera, external: true, cameraVelocity: { x, y: 0, z: 0 }, engine: 0 });
+    bus.state.set(raw);
+    return { v: raw[vehicleAt(0) + 28], wind: power(render(bus, 0.36).l.subarray(6200)) };
+  };
+  const fixed = run(0),
+    track = run(50);
+  assert.equal(fixed.v, 50);
+  assert.equal(track.v, 0);
+  assert.ok(fixed.wind > 3 * track.wind, JSON.stringify({ fixed, track }));
+});

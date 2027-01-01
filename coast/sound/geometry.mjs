@@ -203,13 +203,22 @@ export class Positions {
     const nose = sat(0.5 - 0.5 * (s.fx * x + s.fz * z));
     const pan = panFor(m, s.x, s.y, s.z, d);
     const blocked = d < 228 ? shade(m, s, d, terrain) : 1;
-    const falloff = m.external ? 11.7 / (d + 4.1) : 4.52 / (d + 2.52);
-    const gain = min(m.external ? 1.51 : 0.76, falloff) * smooth(223, 151, d);
+    // In replay, ride the microphone gain with distance to protect
+    // headroom on the body mount and the note at the back of a straight.
+    // Preserve delay, panning and the cockpit's inverse-distance rolloff.
+    const falloff = m.external ? (11.03 / (d + 5.6)) ** 0.69 : 4.52 / (d + 2.52);
+    const gain = min(m.external ? 1.29 : 0.76, falloff) * smooth(223, 151, d);
     a[k + 14] = clamp(radial, -138, 138);
     a[k + 16] = gain;
     a[k + 17] = pan;
     a[k + 18] = d;
     a[k + 19] = nose;
     a[k + 20] = blocked;
+    // Passing wind depends on the full relative velocity at emission.
+    // The radial component alone vanishes at the closest approach.
+    const dx = s.vx - m.vx,
+      dy = s.vy - m.vy,
+      dz = s.vz - m.vz;
+    a[k + 28] = sqrt(dx * dx + dy * dy + dz * dz);
   }
 }

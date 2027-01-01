@@ -18,6 +18,7 @@ struct Vehicle {
   float gain, pan, distance, front;
   float blocked, thump, scrape, stones;
   float wall, plate, shifter, wiper;
+  float relative;
 };
 struct Frame {
   float game, ambience, effects, cabin;
@@ -36,4 +37,4 @@ struct Frame {
   float southPitch, midPitch, callAge, callPitch;
   float bellAge, bellPitch, engines;
 };
-static_assert(sizeof(Frame) == (32 + 28 * CARS + 20 * 4 + 12 + 7) * 4);
+static_assert(sizeof(Frame) == (32 + 29 * CARS + 20 * 4 + 12 + 7) * 4);

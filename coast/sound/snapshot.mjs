@@ -8,11 +8,12 @@ import { Bay } from './bay.mjs';
 import { walls } from './walls.mjs';
 import { PORTALS } from '../core/bore.mjs';
 
-export const DECK = 32 + 28 * 7 + 20 * 4;
+const VEHICLE = 29;
+export const DECK = 32 + VEHICLE * 7 + 20 * 4;
 export const SOUNDS = DECK + 12;
 export const WORDS = SOUNDS + 7;
-export const vehicleAt = (i) => 32 + i * 28;
-export const wheelAt = (i) => 32 + 7 * 28 + i * 20;
+export const vehicleAt = (i) => 32 + i * VEHICLE;
+export const wheelAt = (i) => 32 + 7 * VEHICLE + i * 20;
 const { abs, max } = Math;
 
 function angle(w) {

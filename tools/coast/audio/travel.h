@@ -20,7 +20,9 @@ struct Slip {
     // Displaced air washes over a nearby microphone slightly later
     // than the front of a passing car. In a close fight also let
     // the wake on the exposed side of the cockpit be heard.
-    const float passing = sat((v.speed - 7) * .0174f);
+    // The door mic is already in the slipstream. Save the sharp gust
+    // for a car crossing the mic, including a roadside fly-by.
+    const float passing = sat((v.speed - 7) * .0174f) * sat(v.relative / greater(9, v.speed));
     const float near = square(sat(1 - v.distance / 16));
     const float angle = 1 - .68f * v.front;
     const float exposed = (1 - .61f * f.cabin) * (1 - .94f * v.blocked);
