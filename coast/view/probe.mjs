@@ -74,16 +74,24 @@ export class Mirror {
     this.eye.layers.enable(2);
     this.eye.layers.enable(3);
     this.target = new T.WebGLRenderTarget(512, 124, {
+      depthTexture: new T.DepthTexture(512, 124, T.UnsignedIntType),
       type: stage.film.float ? T.HalfFloatType : T.UnsignedByteType,
     });
     const material = new T.ShaderMaterial({
-      uniforms: { viewFeed: unit(this.target.texture) },
+      uniforms: { viewFeed: unit(this.target.texture), spray: unit(null), hazy: unit(0) },
       vertexShader: `varying vec2 t;
         void main(){t=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `uniform sampler2D viewFeed;
+        uniform sampler2D spray;
+        uniform float hazy;
         varying vec2 t;
         void main(){
-          vec3 c=texture2D(viewFeed,vec2(1.-t.x,t.y)).rgb;
+          vec2 uv=vec2(1.-t.x,t.y);
+          vec3 c=texture2D(viewFeed,uv).rgb;
+          if(hazy>.5){
+            vec4 cloud=texture2D(spray,uv);
+            c=c*(1.-.652*cloud.a)+.652*cloud.rgb;
+          }
           float edge=smoothstep(.37,.5,max(abs(t.x-.5),abs(t.y-.5)));
           gl_FragColor=vec4(c*vec3(.78,.83,.86)*(1.-edge*.21)+vec3(.014,.017,.021),1.);
         }`,
@@ -124,6 +132,10 @@ export class Mirror {
     stage.renderer.render(stage.scene, eye);
     c.visible = wasVisible;
     stage.uniforms.lightPass.value = 0;
+    const weather = stage.film.weather?.draw(eye, this.target);
+    const u = this.surface.material.uniforms;
+    u.spray.value = weather ?? null;
+    u.hazy.value = weather ? 1 : 0;
   }
   dispose() {
     this.target.dispose();

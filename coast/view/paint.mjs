@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 import { FINISH } from './swatches.mjs';
 import { fluorescent } from '../world/underpass.mjs';
+import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { FIELD } from '../core/field.mjs';
 import { coatings } from './coatings.mjs';
@@ -38,6 +39,7 @@ void main(){
 
 const fragment = /* glsl */ `
 ${lighting}
+${extinction}
 uniform sampler2D table;
 uniform samplerCube surroundings;
 ${fluorescent}
@@ -87,7 +89,9 @@ void main() {
   float metal=texture2D(table,vec2((m+.5)/64.,.75)).r;
   vec3 base=pow(color.rgb,vec3(2.2));
   float rough=color.a;
-  float shade=visibility(wp,n);
+  float optical=occluded(wp);
+  float shade=visibility(wp,n)*exp(-.74*optical);
+  ao*=.84+.16*exp(-.67*optical);
   float alpha=1.;
   float aa=max(.00066,length(fwidth(pos))*.38);
   if(m==0.)base=carPaint(pos,aa);

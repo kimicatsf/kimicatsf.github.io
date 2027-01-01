@@ -149,7 +149,12 @@ export class Playback {
     this.race = new Race(tape.road, tape.options);
     this.at = 0;
     this.cmd = {};
-    if (tape.first) this.seek(tape.first);
+    // Short seeks can stay inside page zero. Give it the same recorded
+    // starting pose and surface as any subsequent page.
+    if (tape.count) {
+      this.at = tape.first;
+      restore(this.race, tape.page(this.at).state);
+    }
   }
   // Index is an integer count of steps since the beginning of the grid.
   // Rewind to a nearby keyframe when seeking. A consumer can request a

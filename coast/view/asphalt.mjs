@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { bed, Ruts } from './loam.mjs';
+import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { unit } from './stage.mjs';
 import { boundary, occlusion } from '../world/kerbside.mjs';
@@ -26,6 +27,7 @@ void main(){
 
 const fragment = /* glsl */ `
 ${lighting}
+${extinction}
 uniform sampler2D bitumen;
 uniform sampler2D stone;
 uniform sampler2D coarse;
@@ -186,8 +188,10 @@ void main(){
   rough=mix(rough,.68,rumble);
   vec3 base=mix(tar,vec3(.182,.128,.082)*max(.24,1.+1.79*y+blotch*1.53+.72*breakup.g),sides);
   rough=mix(rough,.89,sides);
-  float shade=visibility(wp,n);
+  float optical=occluded(wp);
+  float shade=visibility(wp,n)*exp(-.74*optical);
   float ao=mix(1.,.83,smoothstep(.57,1.,sides));
+  ao*=.84+.16*exp(-.67*optical);
   ao*=1.-.14*cracks*(1.-sand);
   // Fade the tossed grit over the joins. UV coordinates go through
   // station zero on the way back to asphalt.

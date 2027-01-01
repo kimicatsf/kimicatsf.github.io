@@ -7,6 +7,8 @@ import { Temporal } from './temporal.mjs';
 const display = /* glsl */ `
 uniform sampler2D source;
 uniform sampler2D depthField;
+uniform sampler2D suspended;
+uniform float mist;
 uniform sampler2D light;
 uniform mat4 lastFromHere;
 uniform vec2 pixel;
@@ -63,6 +65,18 @@ void main(){
   vec4 sample0=texture2D(source,st);
   vec3 rgb=speedBlur(sample0);
   if(bloom>.0001)rgb+=texture2D(light,st).rgb*bloom;
+  if(mist>.0){
+    vec4 cloud=texture2D(suspended,st);
+    // Bound visual extinction from a whole pack for the driver. External
+    // replay cameras retain the full optical depth of the dust.
+    if(mist>1.5){
+      float y=luma(cloud.rgb)/max(.02,cloud.a);
+      float limit=mix(.612,.392,smoothstep(.14,.621,y));
+      float a=limit*(1.-exp(-cloud.a/limit));
+      cloud*=a/max(.0001,cloud.a);
+    }
+    rgb=rgb*(1.-cloud.a)+cloud.rgb;
+  }
   vec2 pos=st-.5;
   float r=dot(pos,pos);
   vec3 mapped=mapFilm(rgb*(1.-r*.47));
@@ -131,6 +145,8 @@ export class Film {
     this.finish.uniforms = {
       source: unit(this.frame.texture),
       depthField: unit(this.frame.depthTexture),
+      suspended: unit(null),
+      mist: unit(0),
       lastFromHere: unit(new T.Matrix4()),
       shutter: unit(0),
       pixel: unit(new T.Vector2()),
@@ -180,6 +196,9 @@ export class Film {
     u.bloom.value = useBloom ? options.bloom : 0;
     u.fade.value = options.fade;
     u.noiseTime.value = (u.noiseTime.value + 1) % 173;
+    const clouds = this.weather?.draw(cam, this.frame);
+    u.suspended.value = clouds ?? null;
+    u.mist.value = clouds ? (this.weather.following ? 2 : 1) : 0;
     const f = this.temporal.integrate(dt);
     u.source.value = f.texture;
     if (dt >= 0) {

@@ -1,3 +1,4 @@
+import { Clouds, loadClouds } from './cloud.mjs';
 import { Stage } from './stage.mjs';
 import { pave } from './asphalt.mjs';
 import { garage } from './paint.mjs';
@@ -32,12 +33,20 @@ export class Venue {
   async load(progress = () => {}) {
     const { road, stage } = this;
     const build = stage.load();
-    const ready = Promise.all([garage(), readTerrain(), substrates(), nursery(), quarry(), district('fans')]);
+    const ready = Promise.all([
+      garage(),
+      readTerrain(),
+      substrates(),
+      nursery(),
+      quarry(),
+      district('fans'),
+      loadClouds(),
+    ]);
     progress(0.08);
     await build;
     progress(0.27);
     const ground = groundTextures(stage);
-    const [data, terrain, maps, trees, seams, fans] = await ready;
+    const [data, terrain, maps, trees, seams, fans, clouds] = await ready;
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
@@ -81,6 +90,7 @@ export class Venue {
     this.forest = new Forest(stage, trees);
     this.meadow = new Meadow(stage, road, terrain, trees, this.floor.ruts);
     this.crowd = new Crowd(stage, fans, maps.paper);
+    this.clouds = new Clouds(stage, clouds);
     await districts;
     progress(0.86);
     stage.sun(...this.sun);
@@ -90,11 +100,20 @@ export class Venue {
   }
   attach(session) {
     this.session = session;
+    const { eddies } = this.clouds;
+    eddies.reset();
     this.lens.reset();
     this.fleet.setGhost(session.targetEntry);
     this.fleet.ghost(null);
     if (!this.hooked.has(session)) {
-      session.stepHooks.push((race) => this.lens.contact(race.player));
+      session.stepHooks.push((race) => {
+        if (this.session !== session) return;
+        this.lens.contact(race.player);
+        eddies.step(race);
+      });
+      session.resetHooks.push(() => {
+        if (this.session === session) eddies.reset();
+      });
       this.hooked.add(session);
     }
     session.cut = true;
@@ -126,6 +145,7 @@ export class Venue {
     floor.ruts.sync(session.race.sweep);
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
+    this.clouds.time = time;
     stage.draw(dt, time + 10);
     return pack;
   }

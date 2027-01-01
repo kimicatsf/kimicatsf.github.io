@@ -99,7 +99,7 @@ export class Replay extends Session {
     if (!difference) return;
     this.to = at;
     if (difference < 0 || difference > RATE * 0.25) {
-      this.head.seek(Math.max(this.tape.first, at - Math.round(RATE * 1.75)));
+      this.head.seek(Math.max(this.tape.first, at - Math.round(RATE * 2.75)));
       this.discontinuity();
     }
     if (at === this.head.at + 1) this.poses.save(this.race);

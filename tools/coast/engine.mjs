@@ -17,6 +17,7 @@ export {
   CylinderGeometry,
   DataTexture,
   DataArrayTexture,
+  Data3DTexture,
   DepthTexture,
   DoubleSide,
   DynamicDrawUsage,
