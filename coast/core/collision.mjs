@@ -1,4 +1,5 @@
-import { clamp, hypot, smooth } from './math.mjs';
+import { boundary, response } from './boundary.mjs';
+import { clamp, hypot, mix, smooth } from './math.mjs';
 import { METRICS as C } from './rig.mjs';
 
 const { abs, min, max } = Math;
@@ -45,38 +46,164 @@ function apply(c, x, z, ix, iz) {
   c.wr -= spin * c.R.y;
 }
 
-function record(c, x, z, speed, wall) {
+function record(c, x, z, speed, wall, nx = 0, nz = 0, change = speed, slide = 0) {
   if (speed <= c.hit) return;
   c.hit = speed;
   c.hitX = c.x + x;
   c.hitZ = c.z + z;
   c.wallHit = wall;
+  c.hitNX = nx;
+  c.hitNZ = nz;
+  c.deltaV = change;
+  c.slide = slide;
 }
 
-function resolve(a, b, x, z, nx, nz, wall, first) {
+function vehicleImpact(a, b, x, z, nx, nz) {
   const sx = x - a.x,
     sz = z - a.z,
-    tx = b ? x - b.x : 0,
-    tz = b ? z - b.z : 0;
-  const normal = pointSpeed(a, sx, sz, nx, nz) - (b ? pointSpeed(b, tx, tz, nx, nz) : 0);
+    tx = x - b.x,
+    tz = z - b.z;
+  const normal = pointSpeed(a, sx, sz, nx, nz) - pointSpeed(b, tx, tz, nx, nz);
   if (normal >= 0) return;
-  const restitution = first ? smooth(1.6, 6.2, -normal) * (b ? 0.13 : 0.16) : 0;
-  const j =
-    (-(1 + restitution) * normal) / (inverse(a, sx, sz, nx, nz) + (b ? inverse(b, tx, tz, nx, nz) : 0));
+  const restitution = smooth(1.6, 6.2, -normal) * 0.13;
+  const j = (-(1 + restitution) * normal) / (inverse(a, sx, sz, nx, nz) + inverse(b, tx, tz, nx, nz));
   apply(a, sx, sz, j * nx, j * nz);
-  if (b) apply(b, tx, tz, -j * nx, -j * nz);
-  const tangent = pointSpeed(a, sx, sz, -nz, nx) - (b ? pointSpeed(b, tx, tz, -nz, nx) : 0);
-  const maxDrag = j * (b ? 0.26 : 0.36);
-  const t = clamp(
-    -tangent / (inverse(a, sx, sz, -nz, nx) + (b ? inverse(b, tx, tz, -nz, nx) : 0)),
-    -maxDrag,
-    maxDrag,
-  );
+  apply(b, tx, tz, -j * nx, -j * nz);
+  const tangent = pointSpeed(a, sx, sz, -nz, nx) - pointSpeed(b, tx, tz, -nz, nx);
+  const maxDrag = j * 0.26;
+  const t = clamp(-tangent / (inverse(a, sx, sz, -nz, nx) + inverse(b, tx, tz, -nz, nx)), -maxDrag, maxDrag);
   apply(a, sx, sz, -t * nz, t * nx);
-  if (b) apply(b, tx, tz, t * nz, -t * nx);
-  record(a, sx, sz, -normal, wall);
-  if (b) record(b, tx, tz, -normal, 0);
-  else a.scrape = max(a.scrape, abs(tangent) * min(1, j * 0.02));
+  apply(b, tx, tz, t * nz, -t * nx);
+  const change = hypot(j, t) * IM;
+  record(a, sx, sz, -normal, 0, nx, nz, change, tangent);
+  record(b, tx, tz, -normal, 0, -nx, -nz, change, tangent);
+}
+
+// Solve both bumper corners and a shared sliding direction together.
+// K couples the two normal impulses. Eliminate these first, then enforce
+// the tangential speed or the sliding limit on the resultant. A square
+// impact must not acquire yaw from the order of the bumper corners.
+function pair(c, p, q) {
+  const cross = IM * (p.nx * q.nx + p.nz * q.nz + p.up * q.up) + p.arm * q.arm * IZ;
+  const determinant = p.K * q.K - cross * cross;
+  if (determinant < 1e-11) return false;
+  const x = 0.5 * (p.xArm + q.xArm),
+    z = 0.5 * (p.zArm + q.zArm);
+  const factor = 1 / hypot(p.nx + q.nx, p.nz + q.nz);
+  const tx = -(p.nz + q.nz) * factor,
+    tz = (p.nx + q.nx) * factor;
+  const up = heightComponent(c, tx, tz),
+    arm = x * tz - z * tx;
+  const Kpt = IM * (p.nx * tx + p.nz * tz + p.up * up) + p.arm * arm * IZ;
+  const Kqt = IM * (q.nx * tx + q.nz * tz + q.up * up) + q.arm * arm * IZ;
+  const u = p.target + p.closing,
+    v = q.target + q.closing;
+  const Jp = (q.K * u - v * cross) / determinant,
+    Jq = (p.K * v - u * cross) / determinant;
+  const a = (q.K * Kpt - Kqt * cross) / determinant,
+    b = (p.K * Kqt - Kpt * cross) / determinant;
+  const Kt = inverse(c, x, z, tx, tz) - Kpt * a - Kqt * b;
+  if (Kt <= 1e-8) return false;
+  let slide = -(pointSpeed(c, x, z, tx, tz) + Kpt * Jp + Kqt * Jq) / Kt;
+  const limit = min(p.drag, q.drag);
+  if (abs(slide) > limit * (Jp + Jq - (a + b) * slide)) {
+    const sign = limit * Math.sign(slide);
+    const d = 1 + sign * (a + b);
+    if (d <= 0) return false;
+    slide = (sign * (Jp + Jq)) / d;
+  }
+  const left = Jp - a * slide,
+    right = Jq - b * slide;
+  // One corner unloading changes the active set. Fall back to the
+  // unilateral projection, which also handles bevels and curved rails.
+  if (left <= 0 || right <= 0 || abs(slide) > limit * (left + right) + 1e-5) return false;
+  p.normal = left;
+  q.normal = right;
+  p.shear = q.shear = slide * factor;
+  apply(c, p.xArm, p.zArm, p.nx * left, p.nz * left);
+  apply(c, q.xArm, q.zArm, q.nx * right, q.nz * right);
+  apply(c, x, z, tx * slide, tz * slide);
+  return true;
+}
+
+// Additional oblique contacts can unload a neighbouring corner. Limit
+// the accumulated impulse at each point, allowing a later iteration to
+// release an earlier one. Its friction cone changes with normal impulse.
+function constrain(c, a) {
+  const x = a.xArm,
+    z = a.zArm,
+    nx = a.nx,
+    nz = a.nz;
+  const vn = pointSpeed(c, x, z, nx, nz);
+  const j = max(-a.normal, (a.target - vn) / a.K);
+  a.normal += j;
+  apply(c, x, z, j * nx, j * nz);
+  const vt = pointSpeed(c, x, z, -nz, nx);
+  const limit = a.drag * a.normal;
+  const hold = clamp(a.shear - vt / a.T, -limit, limit);
+  const t = hold - a.shear;
+  a.shear = hold;
+  apply(c, x, z, -t * nz, t * nx);
+  return abs(j) + abs(t);
+}
+
+function manifold(c, contacts, n, side, depth) {
+  for (let i = 0; i < n; i++) {
+    const a = contacts[i];
+    const x = (a.xArm = a.px - c.x),
+      z = (a.zArm = a.pz - c.z);
+    const { nx, nz } = a;
+    const { low, high, drag, interval } = response(boundary(a.s, side));
+    a.closing = -pointSpeed(c, x, z, nx, nz);
+    a.along = pointSpeed(c, x, z, -nz, nx);
+    a.arm = x * nz - z * nx;
+    a.up = heightComponent(c, nx, nz);
+    a.drag = drag;
+    const bounce = mix(low, high, smooth(3, 25, a.closing)) * smooth(0.62, 3.2, a.closing);
+    // A corner just behind the leading edge only contributes when it
+    // would close its remaining gap during the same short impact.
+    const separation = max(0, a.gap + depth - 0.00035);
+    const compliance = interval * max(0.001, 1 - smooth(0.088, 0.18, separation));
+    a.target = bounce * a.closing - separation / compliance;
+    a.K = inverse(c, x, z, nx, nz);
+    a.T = inverse(c, x, z, -nz, nx);
+    a.normal = 0;
+    a.shear = 0;
+  }
+  const solved = n === 2 && pair(c, contacts[0], contacts[1]);
+  for (let pass = 0; !solved && pass < 26; pass++) {
+    let change = 0;
+    for (let i = 0; i < n; i++) change += constrain(c, contacts[i]);
+    if (change < 0.001) break;
+  }
+  let force = 0,
+    x = 0,
+    z = 0,
+    nx = 0,
+    nz = 0,
+    speed = 0,
+    slide = 0,
+    ix = 0,
+    iz = 0;
+  for (let i = 0; i < n; i++) {
+    const a = contacts[i],
+      j = a.normal;
+    if (!(j > 0)) continue;
+    x += a.xArm * j;
+    z += a.zArm * j;
+    nx += a.nx * j;
+    nz += a.nz * j;
+    ix += a.nx * j - a.nz * a.shear;
+    iz += a.nz * j + a.nx * a.shear;
+    speed = max(speed, a.closing);
+    slide += a.along * j;
+    force += j;
+  }
+  if (force > 0) {
+    const inv = 1 / force;
+    record(c, x * inv, z * inv, speed, side, nx * inv, nz * inv, hypot(ix, iz) * IM, slide * inv);
+    c.scrape = max(c.scrape, abs(slide * inv) * min(1, force * 0.02));
+  }
 }
 
 // Sample the beveled crash structure against the two actual offset curves.
@@ -90,6 +217,7 @@ export function walls(c, road) {
     u = c.F.x * norm,
     v = c.F.z * norm;
   let n = 0,
+    touching = false,
     maxDepth = 0,
     nx = 0,
     nz = 0;
@@ -101,7 +229,9 @@ export function walls(c, road) {
     const a = road.project(x, z, f.s, contacts[n]);
     const edge = side > 0 ? a.right : a.left;
     const depth = a.d * side - edge;
-    if (depth < -0.00035) continue;
+    if (depth < -0.18) continue;
+    a.gap = -depth;
+    if (a.gap <= 0.00035) touching = true;
     const dh = (side > 0 ? a.dright : a.dleft) / max(0.24, 1 - a.k * a.d);
     const scale = 1 / Math.sqrt(1 + dh * dh);
     a.nx = (a.fz * side + a.fx * dh) * scale;
@@ -115,15 +245,24 @@ export function walls(c, road) {
     }
     n++;
   }
-  if (!n) return false;
-  for (let pass = 0; pass < (n > 1 ? 5 : 1); pass++) {
-    for (let i = 0; i < n; i++) {
-      const a = contacts[i];
-      resolve(c, null, a.px, a.pz, a.nx, a.nz, side, pass === 0);
-    }
+  if (!touching) return false;
+  // Limit the patch relative to the first point to touch. Otherwise the
+  // solver would include a deeper row of the bumper at the end of a fast
+  // substep but exclude it at the same approach angle one tick earlier.
+  for (let i = n - 1; i >= 0; i--) {
+    if (contacts[i].gap + maxDepth <= 0.18) continue;
+    const far = contacts[i];
+    contacts[i] = contacts[--n];
+    contacts[n] = far;
   }
+  const before = c.hit;
+  manifold(c, contacts, n, side, maxDepth);
   c.x += nx * maxDepth;
   c.z += nz * maxDepth;
+  if (c.hit > before) {
+    c.hitX += nx * maxDepth;
+    c.hitZ += nz * maxDepth;
+  }
   return true;
 }
 
@@ -185,7 +324,7 @@ export function cars(a, b) {
     hi,
   );
   const normal = p.x * nx + p.z * nz - support(p, nx, nz) + 0.5 * depth;
-  resolve(a, b, nx * normal - nz * tangent, nz * normal + nx * tangent, nx, nz, 0, true);
+  vehicleImpact(a, b, nx * normal - nz * tangent, nz * normal + nx * tangent, nx, nz);
   const shift = 0.5 * depth;
   a.x += nx * shift;
   a.z += nz * shift;
