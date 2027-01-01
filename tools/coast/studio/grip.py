@@ -1,7 +1,6 @@
 """Knuckles, glove gussets, external seams and stitched microsuede."""
 
 from jig import *
-from controls import print_layer, WORDMARK, NUMBER77, SIGIL
 
 
 def handle():
@@ -84,7 +83,7 @@ def finger(name, path, width, knuckle):
 
 def grip(sign):
     # Build one half and reflect the geometry at the end. The printed
-    # letters use reversed UVs on the opposite glove to stay readable.
+    # letters are mirrored in the opposite panel to stay readable.
     batch("RightHand" if sign > 0 else "Hands")
     first = len(parts)
     # Profile along wrist-to-palm axis, X across, Y forward, Z up.
@@ -116,58 +115,40 @@ def grip(sign):
             * smooth(0.036, 0.004, abs(t + 0.092))
         )
         r += 0.035 * sin(5 * a + 1.3) * smooth(-0.109, -0.02, t)
+        # Continuous padding across the metacarpals. Swallow the start
+        # of each finger tube before its first articulation.
+        arc = 0.5 + 0.5 * cos(a - 0.801)
+        pad = smooth(-0.067, -0.042, t) * smooth(-0.012, -0.033, t)
+        r += (0.04 + 0.116 * arc**4) * pad
+        # Pressed reinforcement across both welts. Print belongs to the cloth,
+        # keeping the ridges and their stitching registered through reduction.
+        shift = 0.0032 * sin(2 * a) - 0.0029 * cos(3 * a - 0.1)
+        for edge, span, cut in [(-0.146, 0.0083, 0), (-0.100, 0.013, 0.52)]:
+            f = (t - edge - shift - 0.0028 * cos(a + cut)) / span
+            r += 0.041 * smooth(-0.32, 0.39, f) * smooth(1.32, 0.61, f)
+        r += 0.042 * smooth(0.003, 0, abs(t + 0.158))
         return V((x(t) + w(t) * r * cos(a), t, z(t) + h(t) * r * sin(a)))
 
-    surface("Gauntlet", PALM, loft, seq(46, -0.172, -0.011), seq(30, 0, tau), loop_v=True)
+    # Unwrap the two 512-pixel panels in gauntlets.mjs. The sign of V
+    # distinguishes printed cloth from the flexing fingers on the same mesh.
+    def ink(t, a):
+        u = 6 + (t + 0.172) * 500 / 0.161 + (512 if sign < 0 else 0)
+        return (u / 1024, (-256 - a * (248 / pi)) / 1024)
+
+    span = sorted(seq(46, -0.172, -0.011) + [-0.1596, -0.1564])
+    shell = surface("Gauntlet", PALM, loft, span, seq(34, -pi, pi), uv=ink)
+    for i in range(len(span)):
+        j = i - len(span)
+        n = unit(shell.normals[i] + shell.normals[j])
+        shell.normals[i], shell.normals[j] = n, n.copy()
     # Rolled cuff and a dark elastic liner underneath the suit sleeve.
     ellipsoid(
         "Jersey lining", PALM, (0.187, -0.146, -0.027), (0.049, 0.048, 0.044), n=22, rings=14, shade=0.48
     )
-    edge = [loft(-0.158, a, 0.014) for a in seq(37, 0, tau)[:-1]]
-    tube("Cuff welt", PIPING, edge, 0.0019, 6, True)
     for i in range(4):
-        t = -0.159 - 0.003 * i
+        t = -0.161 - 0.003 * i
         tube("Elastic", PALM, [loft(t, a, 0.018) for a in seq(26, 0, tau)[:-1]], 0.00155, 5, True)
     ellipsoid("Palm support", PALM, (0.171, -0.032, 0.001), (0.031, 0.014, 0.051), 19, 9)
-
-    def welt(material, lower, width, cut=0):
-        def fabric(t, a):
-            v = lower + 0.0028 * cos(a + cut) + 0.0032 * sin(2 * a) - 0.0029 * cos(3 * a - 0.1)
-            return loft(v + t * width, a, 0.033 + 0.024 * sin(pi * t))
-
-        surface("Gauntlet panel", material, fabric, 4, seq(31, 0, tau), loop_v=True)
-
-    welt(PIPING, -0.146, 0.0083)
-    welt(KID, -0.133, 0.0028)
-    welt(PIPING, -0.100, 0.013, 0.52)
-    welt(PALM, -0.085, 0.004)
-    welt(KID, -0.081, 0.003)
-    # Small double chevron runs from the index knuckle down the back
-    # of the glove, just above an embroidered Kimi signature.
-    for angle, m, breadth in [(1.165, KID, 0.306), (1.01, PIPING, 0.113), (-0.72, PIPING, 0.192)]:
-
-        def stripe(t, s):
-            return loft(t, angle + 0.114 * sin(71 * t) + breadth * s, 0.034)
-
-        surface("Gusset", m, stripe, seq(15, -0.076, -0.022), 4)
-
-    def mark(u, v):
-        return loft(-0.076 + u * 0.047, 0.719 - 0.39 * v + 0.118 * u, 0.047)
-
-    print_layer("Glove", WORDMARK, mark, X, 14, 6, reverse=sign < 0)
-
-    def number(u, v):
-        return loft(-0.116 + 0.023 * u, 0.57 - 0.338 * v, 0.068)
-
-    print_layer("Cuff patch", NUMBER77, number, X, 7, 3, reverse=sign < 0)
-
-    def cheek(u, v):
-        return loft(-0.037 - 0.031 * v, 2.86 - 1.11 * u + 0.033 * v, 0.054)
-
-    print_layer("Cheek badge", SIGIL, cheek, Z - X, 17, 9, reverse=sign < 0)
-    for a in [1.61, 2.909]:
-        p = [loft(t, a + 0.12 * sin(t * 53), 0.011) for t in seq(19, -0.071, -0.026)]
-        tube("Top stitch", PIPING, p, 0.00073, 5)
 
     for j in range(4):
         zz = 0.0392 - 0.0236 * j

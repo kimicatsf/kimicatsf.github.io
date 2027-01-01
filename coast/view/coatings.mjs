@@ -68,7 +68,7 @@ vec3 sleeve(vec2 uv) {
   color=mix(color,vec3(.207,.159,.118),seam*stitch*.51);
   vec2 tag=(vec2(uv.y,u)-vec2(.75,.831))/vec2(.283,-.063)+.5;
   vec2 cut=vec2(0.,405.)+clamp(tag,0.,1.)*vec2(482.,101.);
-  vec4 ink=texture2D(detailPrint,vec2(cut.x/1024.,1.-cut.y/512.));
+  vec4 ink=texture2D(detailPrint,vec2(cut.x/1024.,1.-cut.y/1024.));
   if(all(lessThan(abs(tag-.5),vec2(.5))))color=mix(color,vec3(.011,.009,.008),ink.a*.96);
   return color;
 }

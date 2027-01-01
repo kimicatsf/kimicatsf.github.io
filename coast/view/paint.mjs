@@ -169,9 +169,14 @@ void main() {
   float alpha=1.;
   float aa=max(.00066,length(fwidth(pos))*.38);
   #ifndef ROTARY
+    if(m==48.&&finish.y<-.003&&entrant==0){
+      vec3 ink=texture2D(detailPrint,vec2(finish.x,-finish.y)).rgb;
+      base=pow(ink,vec3(2.2));
+      rough-=.075*ink.g;
+    }
     if(m>=47.&&m<=51.||m==55.)textile(m,finish.xy,pos,aa,base,rough);
     if(m==52.||m==54.||m==63.){
-      vec4 pad=texture2D(detailPrint,finish.xy);
+      vec4 pad=texture2D(detailPrint,vec2(finish.x,.5+finish.y*.5));
       if(pad.a<.35)discard;
       if(m!=63.)base=pow(pad.rgb,vec3(2.2));
     }

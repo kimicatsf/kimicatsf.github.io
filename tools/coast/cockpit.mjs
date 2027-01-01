@@ -1,4 +1,5 @@
 // Fine print for the yoke, gauntlets and road book.
+import { printGloves } from './gauntlets.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { dashboardPoint } from '../../coast/view/instruments.mjs';
 import { group, render, rect, title, seven, word, cheek } from './vector.mjs';
@@ -86,4 +87,4 @@ for (const [i, label] of ['TC', 'MAP', 'BIAS'].entries())
   artwork += group(48 + 156 * i, 463, title(69, 39, 42, milk, label, 'letter-spacing="1.9"'));
 artwork += group(518, 405, title(120, 73, 70, honey, 'REAR', 'letter-spacing="6.7"'));
 artwork += group(769, 405, title(119, 73, 76, milk, 'RWD', 'letter-spacing="7.3"'));
-render(1024, 512, artwork, 'controls');
+render(1024, 1024, artwork + printGloves(), 'controls');

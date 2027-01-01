@@ -55,6 +55,8 @@ export async function tailor(input, output) {
     // Paint on the helmet sits less than a millimetre above the shell.
     // Preserve all six freckles (Chestnut, 60) and keep the fine curves
     // above the base paint when the helmet is inspected off the car.
+    // The glove loft needs its extra wrist folds. With 1.6 mm allowed,
+    // some adjacent triangles collapse to a single line in print space.
     const error =
       name === 'Helmet'
         ? 0.00084
@@ -65,7 +67,7 @@ export async function tailor(input, output) {
             : roller
               ? 0.005
               : ['Hands', 'RightHand'].includes(name)
-                ? 0.0016
+                ? 0.0013
                 : 0.0031;
     const [dst] = reducer.simplifyWithAttributes(
       src,

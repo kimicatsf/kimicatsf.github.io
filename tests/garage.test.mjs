@@ -908,3 +908,41 @@ test('the shoulder and lap webbing clear the thighs after packing', async () => 
     assert.ok(seen > 100);
   }
 });
+
+test('each glove covers its entire panel once and the knuckles never sample the shifting fingers', async () => {
+  for (const key of ['formula', 'compact/formula']) {
+    const { Hands, RightHand } = await decode(key);
+    for (const g of [Hands, RightHand]) {
+      const left = g === Hands;
+      const { position, uv, uv1 } = g.attributes;
+      const x = (i) => 1024 * uv.getX(i) - (left ? 512 : 0);
+      const y = (i) => -1024 * uv.getY(i);
+      const printed = (i) => y(i) > 3;
+      let area = 0;
+      for (let i = 0; i < position.count; i++) {
+        if (!printed(i)) continue;
+        assert.equal(Math.round(63 * uv1.getX(i)), 48);
+        assert.ok(x(i) >= 6 && x(i) <= 506 && y(i) >= 8 && y(i) <= 504, 'artwork bleed');
+        const fromWrist = ((x(i) - 6) * 0.161) / 500;
+        assert.ok(
+          Math.abs(position.getZ(i) + fromWrist - 0.172) < 0.000025,
+          'loft and pattern agree to 25 μm',
+        );
+      }
+      for (let i = 0; i < g.index.count; i += 3) {
+        const a = g.index.getX(i),
+          b = g.index.getX(i + 1),
+          c = g.index.getX(i + 2);
+        if (!printed(a) && !printed(b) && !printed(c)) continue;
+        assert.ok(
+          printed(a) && printed(b) && printed(c),
+          'kinematic finger and printed cloth must stay disjoint',
+        );
+        const face = ((x(b) - x(a)) * (y(c) - y(a)) - (x(c) - x(a)) * (y(b) - y(a))) * (left ? -0.5 : 0.5);
+        assert.ok(face > 0, 'no inverted fragments after mobile mesh reduction');
+        area += face;
+      }
+      assert.equal(area, 500 * 496);
+    }
+  }
+});

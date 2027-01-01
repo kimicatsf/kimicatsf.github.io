@@ -65,7 +65,7 @@ await visit(
         [name, x, y, z],
       );
     await open(page);
-    await until(ready);
+    await page.waitForFunction(ready);
     await click('garage');
     await click('next-look');
     const initial = await hand();
