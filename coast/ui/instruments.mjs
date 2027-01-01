@@ -30,14 +30,44 @@ function frame(g) {
   const grips = driving.querySelector('.grips').getBoundingClientRect();
   const pedals = driving.querySelector('.pedals').getBoundingClientRect();
   const padTop = Math.min(grips.top, pedals.top) || bottom;
-  const room = (hands.left - grips.right - 16) / 172;
-  const between = room >= 0.6;
-  const dialScale = between ? Math.min(room, scale, 1.51) : Math.min(scale, 0.94);
-  const dialX = between
-    ? clamp((left + right) * 0.5, grips.right + 8 + 86 * dialScale, hands.left - 8 - 86 * dialScale)
+  // Use the free area between the shifter and the reverse lever
+  // before moving the dash above the controls. This keeps the car's
+  // entire tail visible on short portrait screens.
+  const shift = driving.querySelector('.paddles [data-drive="upshift"]').getBoundingClientRect();
+  const lever = driving.querySelector('[data-drive="reverse"]').getBoundingClientRect();
+  const space = (a, b) => (b - a - 16) / 172;
+  const between = space(grips.right, hands.left) >= 0.6;
+  const lo = between ? grips.right : shift.right || left;
+  const hi = between ? hands.left : lever.left;
+  const room = space(lo, hi);
+  const pocket = room >= 0.58;
+  const dialScale = pocket ? Math.min(room, scale, between ? 1.51 : 0.94) : Math.min(scale, 0.94);
+  const dialX = pocket
+    ? clamp((left + right) * 0.5, lo + 8 + 86 * dialScale, hi - 8 - 86 * dialScale)
     : (left + right) * 0.5;
-  const dialY = between ? bottom - 36 * dialScale : padTop - 35 * dialScale - 6;
-  tools.style.marginTop = stacked ? 100 * size + 'px' : '0px';
+  const dialY = between ? bottom - 36 * dialScale : (pocket ? padY : padTop) - 35 * dialScale - 6;
+  const margin = stacked ? 100 * size : 0;
+  tools.style.marginTop = margin + 'px';
+  // Camera names and short status messages have their own lane, away
+  // from the lights, braking prompt and timing data. In portrait it sits
+  // just below the controls. In landscape it sits below the toolbar.
+  const { notice } = g.dom;
+  if (notice) {
+    notice.style.setProperty('--note-offset', w - right + 'px');
+    notice.style.setProperty(
+      '--note-top',
+      Math.max(top + margin + tools.offsetHeight, top + 92 * size) + 6 + 'px',
+    );
+    notice.toggleAttribute('data-low', stacked || w < 500);
+  }
+  const middle = (right + left) * 0.5;
+  const clear = Math.min(middle - left - 214 * size, end - 181 * size - middle) > 150 * scale;
+  const cueY =
+    stacked || w < 500
+      ? Math.max(top + 200 * scale, h * 0.241)
+      : clear
+        ? top + 26 * scale
+        : top + (g.session.target ? 123 : 88) * scale;
   return {
     w,
     h,
@@ -53,6 +83,7 @@ function frame(g) {
     stacked,
     end,
     padY,
+    cueY,
     padTop,
     dialX,
     dialY,
@@ -94,6 +125,7 @@ export class Instruments {
   size() {
     const { g, canvas } = this;
     if (!g.session) return;
+    g.controls?.resize?.();
     const v = (this.view = frame(g));
     const { w, h, scale } = v;
     if (!w || !h) return;
@@ -189,20 +221,13 @@ export class Instruments {
       const y = r.finished
         ? Math.max(top + 72 * u, h * (narrow ? 0.29 : 0.176))
         : touch || narrow
-          ? Math.max(top + (narrow ? 173 : 48) * u, h * (narrow ? 0.245 : 0.155))
+          ? this.view.cueY
           : bottom - 27 * u;
       banner(ctx, g, mid, y, u, small);
     } else {
-      warning(ctx, g, mid, narrow ? Math.max(h * 0.278, top + 161 * u) : top + (small ? 82 : 28) * u, u);
+      warning(ctx, g, mid, touch || narrow ? this.view.cueY : top + (small ? 82 : 28) * u, u);
     }
     this.cue.tick(g, dt);
-    this.cue.draw(
-      ctx,
-      mid,
-      touch || narrow
-        ? Math.max(h * (narrow ? 0.24 : 0.178), top + (narrow ? 167 : 70) * u)
-        : bottom - 22 * u,
-      Math.max(0.77, u),
-    );
+    this.cue.draw(ctx, mid, touch || narrow ? this.view.cueY : bottom - 22 * u, Math.max(0.77, u));
   }
 }

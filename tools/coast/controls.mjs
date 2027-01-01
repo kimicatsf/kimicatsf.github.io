@@ -36,6 +36,32 @@ export function chooseKey(driver, target, input, v, ticks) {
   return turn * Number(aim > turn * (active + release) * 0.5 || (holding && Math.abs(t) > 0.782));
 }
 
+// The browser test calls the same observer from outside the game, using
+// a read-only snapshot. It has no access to the live car or driver here.
+export function previewLine(c, plan, frame, preview, ticks, look, speed) {
+  const v = c.speed,
+    s = c.frame.s;
+  const ahead = clamp(5.2 + v * preview, 5.5, 38);
+  plan.line.at(s + ahead / frame.scale, look);
+  const yaw = Math.atan2(v > 3 ? c.vz : c.F.z, v > 3 ? c.vx : c.F.x);
+  const dx = look.x - c.x,
+    dz = look.z - c.z;
+  const k = (2 * (dz * Math.cos(yaw) - dx * Math.sin(yaw))) / (dx * dx + dz * dz);
+  const maxK = Math.min(0.23, (G * steeringGrip(v, frame.loose)) / Math.max(21, v * v));
+  plan.at(s + ((0.154 + 0.5 * ticks * DT) * v) / frame.scale, speed);
+  const demand =
+    1.85 * (speed.speed - v) +
+    Math.min(0, speed.accel) * 0.71 +
+    Math.max(0, speed.accel) * 0.92 +
+    G * frame.grade +
+    0.15 +
+    0.000676 * v * v;
+  const brake = sat((-demand - 0.6) / mix(17.72, 14.5, frame.loose));
+  const throttle = sat((demand + 0.43) / (Math.min(12.48, 249 / Math.max(3, v)) + 0.43));
+
+  return { k, maxK, throttle, brake };
+}
+
 export function testLap(
   road,
   {
@@ -77,13 +103,8 @@ export function testLap(
     plan.line.at(s, frame);
     if (i >= next) {
       next += ticks;
-      const ahead = clamp(5.2 + v * preview, 5.5, 38);
-      plan.line.at(s + ahead / frame.scale, look);
-      const yaw = Math.atan2(v > 3 ? c.vz : c.F.z, v > 3 ? c.vx : c.F.x);
-      const dx = look.x - c.x,
-        dz = look.z - c.z;
-      const k = (2 * (dz * Math.cos(yaw) - dx * Math.sin(yaw))) / (dx * dx + dz * dz);
-      const maxK = Math.min(0.23, (G * steeringGrip(v, frame.loose)) / Math.max(21, v * v));
+      const intended = previewLine(c, plan, frame, preview, ticks, look, speed);
+      const { k, maxK } = intended;
       // A test driver can see the bend and feel lateral load. Unwind
       // a held key early if part of the turn is already in the rack.
       // Only the key state crosses the boundary into the game.
@@ -94,16 +115,8 @@ export function testLap(
         : 0;
       const target = clamp(k / maxK - correcting, -1, 1);
       const steer = keys ? chooseKey(driver, target, input, v, ticks) : axisFor(target);
-      plan.at(s + ((0.154 + 0.5 * ticks * DT) * v) / frame.scale, speed);
-      const demand =
-        1.85 * (speed.speed - v) +
-        Math.min(0, speed.accel) * 0.71 +
-        Math.max(0, speed.accel) * 0.92 +
-        G * frame.grade +
-        0.15 +
-        0.000676 * v * v;
-      let brake = coach ? 0 : sat((-demand - 0.6) / mix(17.72, 14.5, frame.loose));
-      let throttle = coach ? 1 : sat((demand + 0.43) / (Math.min(12.48, 249 / Math.max(3, v)) + 0.43));
+      let brake = coach ? 0 : intended.brake;
+      let throttle = coach ? 1 : intended.throttle;
       if (keys) {
         throttle = Number(throttle > 0.413);
         brake = Number(brake > 0.242);

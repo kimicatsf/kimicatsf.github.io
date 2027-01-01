@@ -79,6 +79,7 @@ async function test(page) {
     brake = await point('brake'),
     gas = await point('throttle');
   const soft = await point('throttle', 0.5, 0.9);
+  const trail = await point('brake', 0.5, 0.9);
   let stream;
   if (dual) {
     const client = await page.context().newCDPSession(page);
@@ -93,6 +94,23 @@ async function test(page) {
     await stream('touchMove', soft, right);
     await page.waitForFunction(() => window.club.controls.raw.steer > 0.5);
     await page.waitForFunction(() => Math.abs(window.club.controls.raw.throttle - 0.5) < 0.035);
+    // Swipe across with matching pressure. Check the indicated travel
+    // as well as what actually reached the input mixer.
+    await stream('touchMove', trail, right);
+    await page.waitForFunction(() => Math.abs(window.club.controls.raw.brake - 0.5) < 0.035);
+    const crossed = await values();
+    assert.equal(crossed.controls.throttle, 0);
+    assert.ok(crossed.controls.steer > 0.5);
+    const feedback = await locator('brake').evaluate((node) => [
+      node.classList.contains('pressed'),
+      Number(node.style.getPropertyValue('--input')),
+    ]);
+    assert.equal(feedback[0], true);
+    assert.ok(Math.abs(feedback[1] - 0.5) < 0.035);
+    assert.equal(await locator('throttle').evaluate((node) => node.classList.contains('pressed')), false);
+    await stream('touchMove', soft, left);
+    await page.waitForFunction(() => Math.abs(window.club.controls.raw.throttle - 0.5) < 0.035);
+    assert.equal((await values()).controls.brake, 0);
     await stream('touchEnd');
     await page.waitForFunction(() => window.club.controls.pointers.size === 0);
     await stream('touchStart', gas);

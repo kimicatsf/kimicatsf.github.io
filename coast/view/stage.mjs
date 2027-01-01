@@ -121,12 +121,25 @@ export const DETAIL = {
   },
 };
 
+// MAX_SAMPLES is a device limit, not a promise about the formats of
+// this particular framebuffer. Asking for 2 on a 4-only implementation
+// can also allocate 4, blowing the live budget. Query once per context.
+// Without a common count, render a single sample plus temporal AA.
+export function frameSamples(gl, hdr, limit) {
+  if (limit < 2) return [];
+  const counts = (format) => gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES);
+  const colors = counts(hdr ? gl.RGBA16F : gl.RGBA8);
+  const depths = counts(gl.DEPTH_COMPONENT24);
+  return [4, 2].filter((n) => n <= limit && colors?.includes(n) && depths?.includes(n));
+}
+
 // Preserve native resolution. Four coverage samples are useful for
 // small canvases and final frames. For large interactive views, free
 // some bandwidth and retain more of the reprojected subpixel detail.
-export function sampling(q, width, height, exact, maxSamples) {
+export function sampling(q, width, height, exact, counts) {
   const interactive = !exact && width * height >= 1500000;
-  const samples = Math.min(maxSamples, q.samples, interactive ? 2 : 4);
+  const limit = Math.min(q.samples, interactive ? 2 : 4);
+  const samples = counts.find((n) => n <= limit) ?? 0;
   // Let small displays stabilise fences and lettering over time. The
   // two half-float history images stay under 18 MiB in Lite, including
   // rounding at the aspect-ratio limit. Large exact readbacks opt out.
@@ -216,6 +229,7 @@ export class Stage {
     this.camera = new T.PerspectiveCamera(50, 1, 0.11, 7000);
     for (const i of [1, 2, 3, 6, 7]) this.camera.layers.enable(i);
     this.film = new Film(renderer);
+    this.coverage = frameSamples(renderer.getContext(), this.film.float, renderer.capabilities.maxSamples);
     this.fx = { exposure: 1.02, blur: 0.76, bloom: 0, fade: 1 };
     this.origin = V();
     this.view = V();
@@ -367,7 +381,7 @@ export class Stage {
     const width = Math.max(2, Math.round(w * scale)),
       height = Math.max(2, Math.round(h * scale));
     this.renderer.setSize(width, height, false);
-    const { samples, aa } = sampling(q, width, height, exact, this.renderer.capabilities.maxSamples);
+    const { samples, aa } = sampling(q, width, height, exact, this.coverage);
     this.film.resize(width, height, samples, aa, this.quality);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();

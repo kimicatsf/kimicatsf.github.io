@@ -192,9 +192,10 @@
   border-color: var(--milk);
 }
 #driving .foot.pressed i {
+  height: 100%;
   background: #261c1c42;
   transform-origin: center bottom;
-  transform: scaleY(calc(var(--input, 0) * 18));
+  transform: scaleY(var(--input, 0));
 }
 #driving .foot.pressed span {
   background-color: var(--milk);
@@ -283,18 +284,29 @@
 }
 #game[data-scene='race'] #notice {
   bottom: auto;
-  top: 16%;
+  left: auto;
+  right: var(--note-offset, 3%);
+  top: var(--note-top, 14%);
+  transform: translateY(4px);
+  max-width: min(26vw, 21em);
   border: 0;
-  padding: 0.44em 0.81em;
+  padding: 0.46em 0.81em;
+  font-size: clamp(13px, 1.87vh, 20px);
+  line-height: 1.28;
+}
+#game[data-scene='race'] #notice.active {
+  transform: none;
+}
+#game[data-scene='race'] #notice[data-low] {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: max(env(safe-area-inset-bottom), 1vh);
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
 }
 @media (max-width: 650px) {
   .lever .tool {
     width: var(--size);
-  }
-}
-@media (max-width: 478px) {
-  #game[data-scene='race'] #notice {
-    top: 24%;
-    font-size: 13px;
   }
 }

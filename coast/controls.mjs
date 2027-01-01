@@ -61,6 +61,7 @@ export class Controls {
     this.device = device;
     this.keys = new Set();
     this.pointers = new Map();
+    this.painted = new Map();
     this.once = {};
     this.pad = {};
     this.raw = {};
@@ -131,32 +132,45 @@ export class Controls {
         }
       }
       e.preventDefault();
-      // A thumb can move directly across the gap between the pedals.
-      // Capture stays with the original element until release or cancel.
-      const track = held?.track ?? (button.dataset.drive === 'steer' ? null : button.closest('[data-slide]'));
-      if (!down && track) {
-        for (const pedal of track.children) {
-          if (pedal.dataset.drive !== 'throttle' && pedal.dataset.drive !== 'brake') continue;
-          const r = pedal.getBoundingClientRect();
+      // Measure the pads on contact. On a small screen the two
+      // thumbs can send dozens of moves between layout changes.
+      // Reusing these bounds avoids reading layout after styling a pad.
+      const p = down ? { button, origin: e.clientY } : held;
+      const slide = button.dataset.drive === 'steer' ? null : button.closest('[data-slide]');
+      if (!p.bounds || panel !== this.root) {
+        p.bounds = new Map();
+        if (slide) {
+          for (const pedal of slide.children) {
+            if (pedal.dataset.drive === 'throttle' || pedal.dataset.drive === 'brake')
+              p.bounds.set(pedal, pedal.getBoundingClientRect());
+          }
+        }
+        if (!p.bounds.has(button)) p.bounds.set(button, button.getBoundingClientRect());
+      }
+      if (!down && slide) {
+        // Keep the original pressure reference when crossing the gap.
+        // Carry a half press across without a spike to full braking.
+        for (const [pedal, r] of p.bounds) {
           if (e.clientX >= r.left && e.clientX <= r.right) {
             button = pedal;
             break;
           }
         }
       }
-      const rect = button.getBoundingClientRect();
+      const rect = p.bounds.get(button);
       const name = button.dataset.drive;
-      const origin = down || held.button !== button ? e.clientY : held.origin;
       // Initial contact is a full press. Leave room to feather with a
       // downward drag even when the thumb landed near the screen edge.
-      const stroke = Math.max(8, Math.min(rect.height * 0.8, innerHeight - origin - 3));
-      const amount =
+      const stroke = Math.max(8, Math.min(rect.height * 0.8, innerHeight - p.origin - 3));
+      p.amount =
         name === 'steer'
           ? deadzone(axis((2 * (e.clientX - rect.left)) / rect.width - 1), 0.047, 0.85)
           : name === 'throttle' || name === 'brake'
-            ? clamp(1 - (e.clientY - origin) / stroke, 0, 1)
+            ? clamp(1 - (e.clientY - p.origin) / stroke, 0, 1)
             : 1;
-      this.pointers.set(id, { name, amount, button, track, origin });
+      p.name = name;
+      p.button = button;
+      if (down) this.pointers.set(id, p);
       this.paintTouches();
     };
     const end = (e) => {
@@ -170,16 +184,25 @@ export class Controls {
       if (this.live() && e.target.closest('[data-drive]')) e.preventDefault();
     });
   }
+  resize() {
+    for (const p of this.pointers.values()) p.bounds = null;
+  }
   paintTouches() {
-    const panel = this.panel ?? this.root;
-    for (const b of panel.querySelectorAll('[data-drive]')) b.classList.remove('pressed');
-    let wheel = 0;
-    for (const t of this.pointers.values()) {
-      t.button.classList.add('pressed');
-      if (t.name === 'steer') wheel = t.amount;
-      else t.button.style.setProperty('--input', t.amount.toFixed(3));
+    // Only update changed controls. Two fingers may be on one button,
+    // e.g. when moving to brake while another finger is already there.
+    for (const button of this.painted.keys()) this.painted.set(button, null);
+    for (const p of this.pointers.values()) {
+      const value = this.painted.get(p.button);
+      if (p.name === 'steer' || value == null || p.amount > value) this.painted.set(p.button, p.amount);
     }
-    panel.style.setProperty('--wheel', wheel.toFixed(3));
+    for (const [button, value] of this.painted) {
+      const steer = button.dataset.drive === 'steer';
+      button.classList.toggle('pressed', value != null);
+      if (value == null) {
+        this.painted.delete(button);
+        button.style.removeProperty(steer ? '--wheel' : '--input');
+      } else button.style.setProperty(steer ? '--wheel' : '--input', value.toFixed(3));
+    }
   }
   poll() {
     let pads;
