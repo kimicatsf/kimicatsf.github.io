@@ -2,6 +2,7 @@ import { EVENTS, LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
 import { LESSONS } from '../core/lessons.mjs';
 import { action, back, bands, strip, timer, safe, link, distance } from './kit.mjs';
+import { signature } from './identity.mjs';
 import { utilities } from './home.mjs';
 
 export const eventName = (m, p) => (m === 'nine' ? LESSONS[p.lesson].name : EVENTS[m].name);
@@ -46,7 +47,7 @@ export function pause(g) {
         ? distance(r.leg.length, p.imperial)
         : distance(r.you.path, p.imperial);
   return `<section class="screen left-menu pit-stop">
- <header class="bar"><span class="brand"><img width="1052" height="250" src="assets/kimi-primary-dark-1052.png" alt="Kimi"></span>${utilities(p, false)}</header>
+ <header class="bar"><span class="brand">${signature}</span>${utilities(p, false)}</header>
  <div class="menu-pages" data-scroll>
  <p class="eyebrow">${bands} ${r.leg?.name || EVENTS[r.mode].name}${r.wet ? ' · Rain' : ''} &nbsp; ${timer(Math.max(0, r.time))}</p>
  <h2>Paused</h2>

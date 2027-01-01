@@ -452,6 +452,7 @@ The two arcs at the base of the tach show hydraulic brake and throttle inputs, i
 
 Further browser tests use the same settings as warmup.
 
+- `node tools/coast/identitycheck.mjs` exercises the title at 27 sizes from 320 px square to ultrawide. It checks both lockups, the two-paw illustration, simulated screen insets and larger type. The keyboard test follows the same direction choices as the gamepad. On WebKit with native Tab navigation off it uses Option-Tab to visit links.
 - `node tools/coast/pressure.mjs` checks the test rig, faders, manual gearbox, pause and storage.
 - `node tools/coast/thumbs.mjs` checks eight display sizes, pressing the throttle, sliding onto the brakes, selecting reverse and cancelling a touch. Chromium exercises two simultaneous touch points. Firefox and WebKit exercise pointer capture.
 - `CHANNEL=chrome node tools/coast/touchlap.mjs` drives a complete dry Time Trial on two continuously held touches. Set `W=390 H=844` to test portrait orientation. The driver observes telemetry and sends coordinates through the Chromium input dispatcher. It uses the same pads and pointer capture as a player. The lap time depends on event timing. This checks controls and finishing a clean lap, not physical handset speed.

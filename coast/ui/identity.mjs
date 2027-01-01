@@ -1,0 +1,21 @@
+// Seafoam edition 2.0, Identity/Iconography/Ink. Preserve the drawings'
+// 32-unit grid. Their visible labels supply the accessible names.
+export const ink = {
+  race: '<path d="M4 28L7 6 C14 2 20 12 28 6 L26 21 C18 26 14 17 5 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M7 6 Q10 4 14 6L13 13Q9 12 6 13Z M14 13L20.5 15L19.5 21.8L13 20Z M21 8Q25 8 28 6L27 14Q24 16 20 15Z" fill="currentColor"/>',
+  garage:
+    '<path d="M3 26V22L6 15Q7 11 11 9 Q10 3 14 5L17 7H20Q21 2 25 6L27 10Q33 18 24 26L3 27Z M6 14L14 15Q18 18 14 20H4 M19 14Q22 13 23 15Q25 16 26 14Q25 20 22 19Q20 18 18 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+  eye: '<path d="M3 12.5C3 1 20 1.5 26 10C33.2 20 22.5 33 11.5 26.5Q3 22 3 12.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path fill-rule="evenodd" d="M10 13.8C10 1.3 25 1.9 25 14C25 25.9 10 25.7 10 13.8Z M15 8.7a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0 -4.2Z" fill="currentColor"/>',
+};
+
+// The bundled compact mark reads down to 144 CSS pixels. At very
+// small widths the supplied wordmark needs only 80. The two files
+// have different proportions. Both use their own intrinsic ratio.
+export const signature = `<picture>
+  <source media="(max-width: 359px)" srcset="assets/kimi-wordmark-dark.svg" width="620" height="206">
+  <img src="assets/kimi-compact-dark.svg" width="1060" height="250" alt="Kimi">
+</picture>`;
+
+// Two views of one master, clipped either side of the space between
+// the paws. An active button can move the forelegs independently.
+const paws = '<img src="assets/kimi-paws.svg" width="500" height="300" alt="">';
+export const cuffs = `<span class="forelegs" aria-hidden="true">${paws}${paws}</span>`;

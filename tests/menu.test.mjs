@@ -85,6 +85,8 @@ test('the closest focus candidate lies in the requested direction, including wra
   ];
   assert.equal(nearest(src, 'up', boxes), 'logo');
   assert.equal(nearest(src, 'down', boxes), 'left');
+  assert.equal(nearest({ ...src, left: 20.125 }, 'down', boxes), 'left');
+  assert.equal(nearest({ ...src, left: 22 }, 'down', boxes), 'right');
   assert.equal(nearest(pair[0][1], 'right', boxes), 'right');
   assert.equal(nearest(pair[1][1], 'left', boxes), 'left');
   assert.equal(nearest(pair[1][1], 'up', boxes), 'start');

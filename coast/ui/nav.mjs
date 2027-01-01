@@ -49,7 +49,10 @@ export function nearest(source, direction, targets) {
     const miss = Math.max(0, cross - (source[W] + r[W]) / 2);
     const near = Math.max(0, along - (source[H] + r[H]) / 2);
     const points = near + along * 0.25 + cross * 0.39 + miss * 2.91;
-    if (points < score) {
+    // A two-column row can split on a fractional CSS pixel.
+    // Keep DOM order for ties instead of favouring the renderer
+    // that rounds one column inwards.
+    if (points < score - 0.25) {
       score = points;
       best = node;
     }

@@ -1,3 +1,5 @@
+import { ink } from './identity.mjs';
+
 const paths = {
   rain: 'M5.5 12a4.4 4.4 0 0 1 1-8.55A6.2 6.2 0 0 1 17.9 6a3.6 3.6 0 1 1 .03 7.2H17M8 11.8 6.8 15m6.05-3.2L11.6 15m4.6 1.5L15 20m-4-1-1 2.6M5.6 18l-.8 2.3',
   cards:
@@ -31,8 +33,6 @@ const paths = {
   day: 'M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4.3 4.3l1.4 1.4m12.6 12.6 1.4 1.4m0-15.4-1.4 1.4M5.7 18.3l-1.4 1.4',
   camera:
     'M3.6 7H7l1.7-3h6.6L17 7h3.4A1.6 1.6 0 0 1 22 8.6v9.8a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 18.4V8.6A1.6 1.6 0 0 1 3.6 7ZM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
-  race: 'M7 3h10v5q0 7-5 7T7 8ZM7 5H2q0 6 5.5 6.5M17 5h5q0 6-5.5 6.5M12 15v4m-4 2h8M10 21l2-2 2 2',
-  garage: 'M2 20V6.5L12 3l10 3.5V20h-4V9H6v11ZM6 12h12M6 15h12M6 18h12',
   wheel:
     'M2.5 12a9.5 9.5 0 1 0 19 0 9.5 9.5 0 1 0-19 0ZM3 11q9-3 18 0M3 13q6.8-.1 7.6 8.1m10.4-8.1q-6.8-.1-7.6 8.1M12 13h.01',
   pad: 'M7 5h10c4 0 5.5 10.6 5 12.9-.8 3.1-3.1 2.4-6-1.9H8c-2.9 4.3-5.2 5-6 1.9C1.5 15.6 3 5 7 5ZM5 10.5h5M7.5 8v5M15 11.7h.3m2.5-2.5h.3',
@@ -60,10 +60,11 @@ const paths = {
   mirror: 'M3 7.2Q12 4.5 21 7.2l1.2 8.3Q12 19.6 1.8 15.5ZM14 10l-2 2 2 2M6 12h6',
   hand: 'M4.8 3.7a11 11 0 0 0 0 16.6M19.2 3.7a11 11 0 0 1 0 16.6M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 7.7v5.2M12 15.9v.45',
   exit: 'M10 4H4v16h6m0-8h11m-5-5 5 5-5 5',
-  eye: 'M2 12q10-15 20 0-10 15-20 0Zm6.5 0a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0Z',
 };
 
 export function icon(name, style = '') {
+  if (ink[name])
+    return `<svg class="icon original ${style}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">${ink[name]}</svg>`;
   return `<svg class="icon ${style}" viewBox="0 0 24 24" stroke="currentColor" fill="${name === 'play' ? 'currentColor' : 'none'}" stroke-width="${name === 'pause' ? 3.8 : 1.78}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="${paths[name]}"/></svg>`;
 }
 export const bands = '<i class="bands" aria-hidden="true"></i>';

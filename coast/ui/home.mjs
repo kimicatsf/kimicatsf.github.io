@@ -1,4 +1,5 @@
-import { icon, button, link, keyLine, bands, distance } from './kit.mjs';
+import { signature, cuffs } from './identity.mjs';
+import { icon, button, link, keyLine, distance } from './kit.mjs';
 import { LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
 export const canExpand = () =>
@@ -46,20 +47,20 @@ export function home(g) {
   const { p, road } = g;
   return `<div class="welcome screen">
   <header class="bar">
-    <a class="brand" href="index.html" aria-label="Back to Kimi’s website"><img src="assets/kimi-primary-dark-1052.png" width="1052" height="250" alt="Kimi"></a>
+    <a class="brand" href="index.html" aria-label="Back to Kimi’s website">${signature}</a>
     ${skyControl(p)}
     ${surface(p)}
     ${utilities(p)}
   </header>
   <section class="opening">
     <div class="title">
-      <p class="eyebrow">${bands} San Francisco</p>
+      <p class="eyebrow"><img src="assets/kimi-77.svg" width="336" height="172" alt="No. 77"> San Francisco</p>
       <h1>Coast <span>Circuit</span></h1>
     </div>
     <div class="launch">
       <button class="action start" data-act="sprint" data-default>
         <span>Start Sprint<small>1 lap <i></i><span class="field-size">${p.wet ? 'Wet' : '6 cars'}</span> <i></i> ${LEVELS[p.level]}</small></span>
-        ${icon('arrow', 'end')}
+        ${cuffs}${icon('arrow', 'end')}
       </button>
       <div class="launch-links">
       ${link('events', 'race', 'Events')}
