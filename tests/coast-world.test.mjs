@@ -3,32 +3,40 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Circuit } from '../coast/core/ground.mjs';
-import { decodeTerrain, COLS, ROWS, COUNT, STEP, WEST, NORTH } from '../coast/world/height.mjs';
-import { TILE, faces } from '../coast/world/relief.mjs';
+import { decodeTerrain, HeightField, COLS, ROWS, COUNT, STEP, WEST, NORTH } from '../coast/world/height.mjs';
+import { TILE, faces, profile } from '../coast/world/relief.mjs';
 import { chop, littoral } from '../coast/world/swell.mjs';
 
 const bytes = gunzipSync(readFileSync(new URL('../coast/media/headlands.bin', import.meta.url)));
 const terrain = decodeTerrain(bytes);
 const road = new Circuit();
 
+const reduced = profile(terrain);
+const reflection = new HeightField(terrain.y, reduced);
 test('packed survey leaves clearance along the entire road including the barriers', () => {
   assert.equal(terrain.y.length, COUNT);
   assert.equal(terrain.split.length, COUNT);
   assert.throws(() => decodeTerrain(bytes.subarray(0, -1)), /Incorrect/);
   const f = {};
-  let margin = Infinity;
+  let margin = Infinity,
+    mirrorMargin = Infinity;
   for (let s = 0; s < road.length; s += 0.28) {
     road.frame(s, f);
     for (const d of [-f.left, -f.half, -3, -1, 0, 1, 3, f.half, f.right]) {
       const p = road.at(s, d, f);
       const delta = p.h - terrain.at(p.px, p.pz);
       margin = Math.min(margin, delta);
+      mirrorMargin = Math.min(mirrorMargin, p.h - reflection.at(p.px, p.pz));
     }
   }
   assert.ok(margin > 0.18, 'clearance ' + margin);
+  assert.ok(mirrorMargin > 0.15, 'mirror clearance ' + mirrorMargin);
 });
 
-test('adjacent tiles close exactly and prop heights use the actual triangles', () => {
+test('adjacent tiles close exactly and prop heights use the actual triangles', () => check(terrain));
+test('profile for reflections shares the vertices of the full tiles with no open edges', () =>
+  check(reflection));
+function check(field) {
   const edges = new Map();
   let area = 0,
     visible = 0;
@@ -38,7 +46,12 @@ test('adjacent tiles close exactly and prop heights use the actual triangles', (
   }
   for (let r = 0; r < ROWS - 1; r += TILE)
     for (let col = 0; col < COLS - 1; col += TILE) {
-      const { vertices, triangles } = faces(terrain.split, col, r);
+      const { vertices, triangles: full, coarse } = faces(terrain.split, col, r, reduced);
+      const triangles = field === reflection ? coarse : full;
+      if (field === reflection) {
+        assert.deepEqual(vertices, faces(terrain.split, col, r).vertices);
+        assert.ok(coarse.length <= full.length);
+      }
       if (vertices.some((t) => terrain.y[t] >= -1.3)) visible += triangles.length / 3;
       for (let i = 0; i < triangles.length; i += 3) {
         const a = vertices[triangles[i]],
@@ -56,7 +69,7 @@ test('adjacent tiles close exactly and prop heights use the actual triangles', (
         pair(a, b);
         pair(b, c);
         pair(c, a);
-        const y = terrain.at(WEST + ((x + u + p) * STEP) / 3, NORTH + ((z + v + q) * STEP) / 3);
+        const y = field.at(WEST + ((x + u + p) * STEP) / 3, NORTH + ((z + v + q) * STEP) / 3);
         const mean = (terrain.y[a] + terrain.y[b] + terrain.y[c]) / 3;
         assert.ok(Math.abs(y - mean) < 0.000001);
       }
@@ -73,8 +86,8 @@ test('adjacent tiles close exactly and prop heights use the actual triangles', (
         (a % COLS === COLS - 1 && b % COLS === COLS - 1);
       assert.ok(perimeter && Math.abs(d) === 1, 'unclosed edge ' + [a, b, d]);
     }
-  assert.ok(visible < 155000);
-});
+  assert.ok(visible < (field === reflection ? 51000 : 155000));
+}
 
 test('foam banks end offshore and wave slopes have no prevailing bias', () => {
   const atlas = littoral(terrain);

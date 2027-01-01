@@ -3,7 +3,7 @@ import { V, unit } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { WEST, NORTH, STEP, COLS, ROWS } from './height.mjs';
 import { chop, littoral } from './swell.mjs';
-import { TAU } from '../core/math.mjs';
+import { waterSurface } from './horizon.mjs';
 import { seaFunction } from './seaway.mjs';
 import { breeze, wash } from './regatta.mjs';
 import { ferries, whitewater } from './shipping.mjs';
@@ -107,28 +107,6 @@ void main(){
   gl_FragColor=vec4(mix(result,atmosphere(result,wp),.67),0.);
 }
 `;
-// A camera-centred disk concentrates vertices near the spectator.
-function disk() {
-  const angles = 160,
-    rings = 97,
-    p = [0, 0, 0],
-    ix = [];
-  for (let j = 0; j < rings; j++) {
-    const r = 2 + 1.51 * j + 0.0202 * j * j + 0.0000011 * j ** 4 + 0.00000000000086 * j ** 8;
-    for (let i = 0; i < angles; i++) {
-      const a = (i / angles) * TAU,
-        k = 1 + j * angles + i,
-        n = 1 + j * angles + ((i + 1) % angles);
-      p.push(r * Math.cos(a), 0, r * Math.sin(a));
-      if (!j) ix.push(0, n, k);
-      else ix.push(k - angles, n - angles, k, k, n - angles, n);
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-  g.setIndex(ix);
-  return g;
-}
 function map(p, w, h, repeat = false) {
   const t = new T.DataTexture(p, w, h, T.RGBAFormat);
   t.magFilter = T.LinearFilter;
@@ -207,7 +185,8 @@ export function pacific(stage, terrain) {
     bayView: unit(new T.Matrix4()),
   };
   const material = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
-  const mesh = new T.Mesh(disk(), material);
+  const mesh = new T.Mesh(new T.BufferGeometry(), material);
+  waterSurface(stage, mesh);
   mesh.layers.set(1);
   mesh.frustumCulled = false;
   mesh.name = 'The bay';

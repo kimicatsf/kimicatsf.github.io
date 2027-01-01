@@ -4,6 +4,7 @@ import { unit } from '../view/stage.mjs';
 import { sat, mix, smooth } from '../core/math.mjs';
 import { throughGate, END } from './span.mjs';
 import { noise, ridge } from './noise.mjs';
+import { landStrips } from './horizon.mjs';
 
 const vertex = /* glsl */ `
 varying vec3 wp;
@@ -148,6 +149,7 @@ export function marin(stage, road, ground) {
   mesh.matrixAutoUpdate = false;
   mesh.layers.set(1);
   mesh.layers.enable(5);
+  landStrips(stage, mesh, W, H);
   stage.scene.add(mesh);
   return mesh;
 }

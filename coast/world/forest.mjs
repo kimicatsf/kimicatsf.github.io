@@ -163,8 +163,11 @@ export class Forest {
       high = detail * 55;
       medium = detail * 158;
     } else if (near) {
-      high = detail * 55;
-      medium = detail * 148;
+      // A 72 mm sun texel spans several twigs. Keep the close crown,
+      // wind and trunk, but submit the coupled branch mesh for the map.
+      const small = view.stage.quality === 'lite';
+      high = small ? 0 : detail * 55;
+      medium = detail * (small ? 107 : 148);
     } else if (far) {
       medium = detail * 77;
     } else if (view.mirror) {

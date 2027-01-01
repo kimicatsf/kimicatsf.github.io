@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { landStrips } from './horizon.mjs';
 import { noise } from './noise.mjs';
 import { PORTALS } from './underpass.mjs';
 import { mix, sat, smooth } from '../core/math.mjs';
@@ -67,7 +68,7 @@ export function roof(road, terrain) {
   return { points, at };
 }
 
-export function bridgeLand(road, terrain, ground, biome) {
+export function bridgeLand(stage, road, terrain, ground, biome) {
   const { points } = roof(road, terrain);
   const triangles = [],
     n = points.length / 3;
@@ -97,5 +98,6 @@ export function bridgeLand(road, terrain, ground, biome) {
   const mesh = new T.Mesh(g, ground);
   mesh.layers.enable(5);
   mesh.name = 'Headlands above Oscar Tunnel';
+  landStrips(stage, mesh, sections + 1, stride, true);
   return mesh;
 }

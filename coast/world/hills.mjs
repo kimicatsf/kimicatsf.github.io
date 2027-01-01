@@ -1,5 +1,5 @@
 import * as T from '../vendor/engine.mjs';
-import { fixedBounds } from '../view/instances.mjs';
+import { eachView, fixedBounds } from '../view/instances.mjs';
 import { boundary, occlusion } from './kerbside.mjs';
 import { ContactPrint } from './shade.mjs';
 import { bridgeLand } from './ridge.mjs';
@@ -9,7 +9,8 @@ import { sat, smooth } from '../core/math.mjs';
 import { unit, texture } from '../view/stage.mjs';
 import { earthVertex, earthFragment } from './earth.mjs';
 
-import { TILE as tileSize, faces } from './relief.mjs';
+import { reflected } from './horizon.mjs';
+import { TILE as tileSize, faces, profile } from './relief.mjs';
 const byte = (v) => Math.round(sat(v) * 255);
 
 export function biome(x, z) {
@@ -22,9 +23,19 @@ function coverage(x, z) {
   return sat(0.34 + 0.23 * noise(z / 56, x / 48) + 0.32 * noise(x * 0.082, z * 0.064));
 }
 
-function patch(terrain, col, row) {
+function sheets(g, exact, coarse) {
+  const ix = new Uint16Array(exact.length + coarse.length);
+  ix.set(exact);
+  ix.set(coarse, exact.length);
+  g.setIndex(new T.BufferAttribute(ix, 1));
+  g.setDrawRange(0, exact.length);
+  g.computeBoundingSphere();
+  return g;
+}
+
+function patch(terrain, col, row, reduced) {
   const field = terrain.y;
-  const { vertices, triangles } = faces(terrain.split, col, row);
+  const { vertices, triangles, coarse } = faces(terrain.split, col, row, reduced);
   if (!vertices.some((t) => field[t] >= -1.3)) return null;
   const position = new Float32Array(vertices.length * 3),
     normal = new Uint8Array(position.length);
@@ -56,9 +67,7 @@ function patch(terrain, col, row) {
   g.setAttribute('position', new T.BufferAttribute(position, 3));
   g.setAttribute('normal', new T.BufferAttribute(normal, 3, true));
   g.setAttribute('hillside', new T.BufferAttribute(channels, 4, true));
-  g.setIndex(triangles);
-  g.computeBoundingSphere();
-  return g;
+  return sheets(g, triangles, coarse);
 }
 
 // Match the camber and roughness of each side at the physical edge,
@@ -68,9 +77,15 @@ function apron(terrain, road, a, b) {
     pos = [],
     uv = [],
     shading = [],
-    ix = [];
+    ix = [],
+    coarse = [];
+  function join(list, side, a, b, c, d) {
+    if (side === 1) list.push(a, b, c, b, d, c);
+    else list.push(a, c, b, b, c, d);
+  }
   const offsets = [-0.12, 0.28, 0.66, 1.04, 1.67, 2.43, 3.71];
   for (const side of [-1, 1]) {
+    const base = pos.length / 3;
     for (let i = 0; i <= n; i++) {
       const s = a + ((b - a) * i) / n,
         f = road.frame(s),
@@ -95,19 +110,24 @@ function apron(terrain, road, a, b) {
         );
         if (i && j) {
           const l = k - offsets.length;
-          if (side === 1) ix.push(l - 1, l, k - 1, l, k, k - 1);
-          else ix.push(l - 1, k - 1, l, l, k - 1, k);
+          join(ix, side, l - 1, l, k - 1, k);
         }
       }
+    }
+    // Retain the road lip, the blend onto the bank and both ends.
+    for (let i = 0; i < n; i += 3) {
+      const a = base + i * offsets.length;
+      const b = base + Math.min(n, i + 3) * offsets.length;
+      join(coarse, side, a, a + 3, b, b + 3);
+      join(coarse, side, a + 3, a + 5, b + 3, b + 5);
+      join(coarse, side, a + 5, a + 6, b + 5, b + 6);
     }
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new T.Uint8BufferAttribute(uv, 3, true));
   g.setAttribute('hillside', new T.Uint8BufferAttribute(shading, 4, true));
-  g.setIndex(ix);
-  g.computeBoundingSphere();
-  return g;
+  return sheets(g, ix, coarse);
 }
 
 export async function groundTextures(stage) {
@@ -132,9 +152,10 @@ export function hills(stage, road, terrain, textures) {
   });
   const root = new T.Group();
   root.name = 'Headlands';
+  const reduced = profile(terrain);
   for (let j = 0; j < ROWS - 1; j += tileSize)
     for (let i = 0; i < COLS - 1; i += tileSize) {
-      const g = patch(terrain, i, j);
+      const g = patch(terrain, i, j, reduced);
       if (g) {
         const mesh = new T.Mesh(g, material);
         mesh.matrixAutoUpdate = false;
@@ -150,8 +171,18 @@ export function hills(stage, road, terrain, textures) {
     mesh.matrixAutoUpdate = false;
     root.add(mesh);
   }
-  for (const patch of root.children) fixedBounds(stage, patch);
-  root.add(bridgeLand(road, terrain, material, biome));
+  const records = root.children.map((mesh) => {
+    fixedBounds(stage, mesh);
+    const g = mesh.geometry;
+    return { g, full: g.drawRange.count };
+  });
+  let small = false;
+  eachView(stage, (view) => {
+    if (reflected(view) === small) return;
+    small = reflected(view);
+    for (const { g, full } of records) g.setDrawRange(small ? full : 0, small ? g.index.count - full : full);
+  });
+  root.add(bridgeLand(stage, road, terrain, material, biome));
   stage.scene.add(root);
   return root;
 }
