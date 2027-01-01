@@ -1,6 +1,7 @@
 import * as T from '../vendor/engine.mjs';
 import { boundary, occlusion } from './kerbside.mjs';
 import { ContactPrint } from './shade.mjs';
+import { bridgeLand } from './ridge.mjs';
 import { noise } from './noise.mjs';
 import { STEP, COLS, ROWS, WEST, NORTH } from './height.mjs';
 import { sat, smooth } from '../core/math.mjs';
@@ -145,6 +146,7 @@ export function hills(stage, road, terrain, textures) {
     mesh.matrixAutoUpdate = false;
     root.add(mesh);
   }
+  root.add(bridgeLand(road, terrain, material, biome));
   stage.scene.add(root);
   return root;
 }

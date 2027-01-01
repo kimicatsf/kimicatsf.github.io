@@ -1,4 +1,5 @@
 import { randomStream, TAU, mix } from '../../../coast/core/math.mjs';
+import { roof } from '../../../coast/world/ridge.mjs';
 import { noise } from '../../../coast/world/noise.mjs';
 import { BEARING, CROSSING } from '../../../coast/world/span.mjs';
 import { tree } from '../../../coast/world/forest.mjs';
@@ -237,5 +238,49 @@ export function planting(road, terrain) {
   copse(28, 128, 113, 76, 257, park);
   copse(1131, 181, 51, 64, 73, pine);
   copse(671, 336, 123, 54, 133, park);
+  // Plant above the arched lid, which shares a plan footprint with
+  // the road but has a separate field for roots and ground contact.
+  const lid = roof(road, terrain);
+  function settle(p, y) {
+    const t = p.width * 1.89;
+    const { x, z } = p;
+    p.sx = (lid.at(x + t, z) - lid.at(x - t, z)) / (2 * t);
+    p.sz = (lid.at(x, z + t) - lid.at(x, z - t)) / (2 * t);
+    p.y = y - Math.max(p.width, p.height) * 0.196;
+  }
+  const raised = [];
+  for (const p of plants) {
+    const y = lid.at(p.x, p.z);
+    if (y > terrain.at(p.x, p.z) + 0.1) {
+      settle(p, y);
+      raised.push(p);
+    }
+  }
+  for (let i = 0; i < 312; i++) {
+    const s = R(2431, 2608);
+    const d = R(-36, 46);
+    const { px: x, pz: z, y: base } = road.at(s, d);
+    const y = lid.at(x, z);
+    if (y < base + 12.1 || noise(x / 16, z / 24) < -0.533) continue;
+    const species = park[Math.floor(rng() * park.length)];
+    const width = R(0.522, 0.984);
+    if (raised.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < ((p.width + width) * 3.38) ** 2)) continue;
+    const p = tree(
+      species,
+      x,
+      y,
+      z,
+      width,
+      R(0, TAU),
+      width * R(0.93, 1.21),
+      R(0.77, 1.13),
+      R(0.73, 1.09),
+      rng() < 0.5,
+    );
+    settle(p, y);
+    if (Math.hypot(p.sx, p.sz) > 0.697) continue;
+    raised.push(p);
+    plants.push(p);
+  }
   return plants;
 }

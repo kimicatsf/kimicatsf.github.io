@@ -9,7 +9,8 @@ const STONE = 0,
   WOOD = 4,
   LAMP = 5,
   ARM = 6,
-  CONCRETE = 7;
+  CONCRETE = 7,
+  UNDERGROUND = 8;
 const WHITE = 0xf5ecd9,
   TAN = 0xb89b78,
   FOAM = 0x84b9a6,
@@ -226,7 +227,7 @@ function marker(g, e, h, sign) {
 function concrete(g, a, b, style, x, y, block) {
   const h = style.wall;
   const c = style.dark ? 0x95836c : style.stone ? 0xd7c7af : style.underground ? 0x999185 : 0xd4d1c5;
-  const tag = style.stone ? STONE : CONCRETE;
+  const tag = style.stone ? STONE : style.underground ? UNDERGROUND : CONCRETE;
   const p = [
     [-0.005, -0.102, 0.31],
     [0, 0.17, 0.64],
@@ -238,7 +239,18 @@ function concrete(g, a, b, style, x, y, block) {
     [0.466, -0.21, 0.43],
   ];
   run(g, a, b, p, c, tag, x, y);
-  if (block) panel(g, a, b, [0.011, h - 0.169], [0.022, h - 0.069], block, BEAM, x, y);
+  if (block)
+    panel(
+      g,
+      a,
+      b,
+      [0.011, h - 0.169],
+      [0.022, h - 0.069],
+      block,
+      style.underground ? UNDERGROUND : BEAM,
+      x,
+      y,
+    );
 }
 
 function cushion(g, a, b, x, y, c) {

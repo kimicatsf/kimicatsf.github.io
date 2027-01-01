@@ -24,6 +24,13 @@ export function pose(model, c) {
     h.rim.rotation.x = -w.rotation;
   }
   uniforms.braking.value = c.brake > 0.035 || c.hand > 0.1 ? 1 : 0;
+  const f = c.frame;
+  const lamp = f && f.s > 2381 && f.s < 2643;
+  uniforms.lights.value = lamp ? 1 : 0.52;
+  if (lamp) {
+    uniforms.laneFrame.value.set(f.x, f.y, f.z, f.s);
+    uniforms.culvert.value.set(f.fx, f.dy, f.fz, f.bank);
+  } else uniforms.laneFrame.value.w = 0;
   uniforms.reverse.value = c.engine.gear < 0 ? 1 : 0;
   uniforms.soil.value = clamp(c.dust || 0, 0, 1);
   if (model.nodes.Hands) driver(model, c);
@@ -94,6 +101,12 @@ export class Fleet {
         u.ownSpeed.value = car.speed;
       }
       if (n < u.footprint.value.length && model.car.visible) {
+        u.beams.value[n].set(
+          car.y + 0.103,
+          car.F.y,
+          model.uniforms.lights.value,
+          model.uniforms.braking.value,
+        );
         u.footprint.value[n++].set(car.x, car.z, car.F.x, car.F.z);
       }
     }

@@ -1,6 +1,7 @@
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 import { FINISH } from './swatches.mjs';
+import { fluorescent } from '../world/underpass.mjs';
 import { lighting } from './light.mjs';
 import { FIELD } from '../core/field.mjs';
 import { coatings } from './coatings.mjs';
@@ -39,6 +40,9 @@ const fragment = /* glsl */ `
 ${lighting}
 uniform sampler2D table;
 uniform samplerCube surroundings;
+${fluorescent}
+uniform vec4 laneFrame;
+uniform vec4 culvert;
 uniform float liveReflection;
 uniform float braking;
 uniform float reverse;
@@ -143,6 +147,21 @@ void main() {
     c=mix(vec3(.006,.012,.016),env,trans)+spec;
     alpha=.81+.19*trans;
   }
+  if(laneFrame.w>0.){
+    vec3 diff=wp-laneFrame.xyz;
+    vec3 axis=normalize(culvert.xyz);
+    vec2 lat=vec2(-axis.z,axis.x);
+    vec3 coords=vec3(laneFrame.w+dot(diff.xz,axis.xz),dot(diff.xz,lat),diff.y-dot(diff.xz,axis.xz)*culvert.y);
+    float blend=boreCover(coords.x);
+    vec3 night=coverLight(base*(1.-metal),rough,f0,ao,n,v,coords,axis);
+    if(m==19.||m==36.)night*=.21;
+    // The moving cube already contains the tubes on the player's
+    // car. Retain this parallax but suppress stale sky at the portals.
+    vec3 wall=vec3(.021,.026,.033);
+    vec3 tunnel=liveReflection>.01?min(env,vec3(1.16)):wall;
+    night+=tunnel*f*ao*(1.-.76*rough)*.61;
+    c=mix(c,night,blend);
+  }
   if(m==12. || m==13. || m==18.)c+=vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
   if(m==15. || m==16.)c+=vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
   if(m==17.)c+=vec3(1.,.29,.032)*.57;
@@ -186,6 +205,8 @@ export async function garage() {
 export function makeModel(stage, { panels, sheet, table }, entry = 0) {
   const [body, dark, foil, detail] = FIELD[entry].colors.map((hex) => new T.Color('#' + hex));
   const uniforms = {
+    laneFrame: unit(new T.Vector4(0, 0, 0, 0)),
+    culvert: unit(new T.Vector4(1, 0, 0, 0)),
     liveReflection: unit(0),
     surroundings: unit(null),
     ...stage.uniforms,

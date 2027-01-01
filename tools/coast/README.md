@@ -58,6 +58,10 @@ The script compiles a small C++20 sky visibility baker in a temporary directory,
 
 The live recorder quantises each command before applying it, one entry per 120 Hz step. A keyframe holds the dynamic car and timing state every three seconds and a bounded queue retains up to twelve minutes. Seeking resumes the same fixed-step simulation from the nearest earlier keyframe. Local time-trial challenges contain only inputs. The loader simulates them before displaying a target and rejects resets, invalid controls and unfinished runs. No network service or user account is involved.
 
+## Oscar Tunnel
+
+Use `node tools/coast/city.mjs portal` for the two entrances, lighting hardware, fans, brass signs and wiring. `scene/letters.mjs` converts the bundled DM Sans outlines and the two nose stripes into raised metal. The tunnel lining follows the road in `coast/world/lining.mjs`. The upper surface is independent, so a tree above and a car below can share horizontal coordinates. Rebuild the planting after changes to the ridge or the road and run `node --test tests/pass.test.mjs tests/garden.test.mjs`.
+
 ## Plant library
 
 Rebuild the 16 branch and understory textures with `node tools/coast/garden/sheet.mjs`. Use `ART=/tmp` for a colour proof of the shapes. The offline tool draws individual stems, tapered leaves and needles, then reduces the result to three channels with coverage in green. Red and blue carry premultiplied tone and tissue type. The four bark surfaces come from the main texture conversion.

@@ -1,6 +1,7 @@
 import * as T from '../vendor/engine.mjs';
 import { unit } from '../view/stage.mjs';
 import { air, lighting } from '../view/light.mjs';
+import { wash } from './underpass.mjs';
 import { kerbMeshes } from './rail-geometry.mjs';
 
 const vertex = /* glsl */ `
@@ -20,6 +21,7 @@ void main(){
 
 const fragment = /* glsl */ `
 ${lighting}
+${wash}
 uniform sampler2D weather;
 uniform sampler2D grit;
 varying vec3 wp;
@@ -113,6 +115,11 @@ void main(){
     vec3 reflected=mix(vec3(.103,.079,.067),skyRadiance(rv,3.3),smoothstep(-.29,.48,rv.y));
     float f=pow5(1.-sat(dot(n,view)));
     c+=reflected*mix(f0,vec3(1.),f)*ao*mix(.93,.21,r)*(.49+.48*shade);
+  }
+  if(kind>7.5){
+    float cover=smoothstep(0.,4.,min(s,50.-s));
+    vec3 lamps=mix(vec3(.101,.134,.163),vec3(.176,.135,.091),smoothstep(-.2,.2,n.z));
+    c=mix(c,(lamps+movingLights(wp,n))*color*ao,cover);
   }
   c+=glint*base;
   gl_FragColor=vec4(atmosphere(c,wp),0.);

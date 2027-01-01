@@ -6,12 +6,13 @@ import { Town } from './scene/kit.mjs';
 import { pack } from './scene/pack.mjs';
 import { bakeVisibility } from './scene/ambient.mjs';
 import { drawGate } from './scene/gate.mjs';
+import { drawPortal } from './scene/portal.mjs';
 import { drawFort } from './scene/fort.mjs';
 
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
-const jobs = { gate: [drawGate, drawFort] };
+const jobs = { gate: [drawGate, drawFort], portal: [drawPortal] };
 const selected = process.argv.slice(2);
 for (const [name, builders] of Object.entries(jobs)) {
   if (selected.length && !selected.includes(name)) continue;

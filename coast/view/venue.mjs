@@ -14,6 +14,7 @@ import { Forest, nursery } from '../world/forest.mjs';
 import { quarry, Outcrops } from '../world/outcrops.mjs';
 import { coastline, tideline } from '../world/shore.mjs';
 import { Meadow } from '../world/meadow.mjs';
+import { tunnel } from '../world/lining.mjs';
 import { rails } from '../world/rails.mjs';
 
 export class Venue {
@@ -37,7 +38,7 @@ export class Venue {
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
-    const gate = city.load('gate');
+    const districts = Promise.all(['gate', 'portal'].map((name) => city.load(name)));
     const textures = (this.textures = await ground);
     this.floor = pave(stage, road, this.profile);
     hills(stage, road, terrain, textures);
@@ -48,9 +49,10 @@ export class Venue {
     suspensions(stage, road);
     marin(stage, road, textures);
     rails(stage, road);
+    tunnel(stage, road, maps);
     this.forest = new Forest(stage, trees);
     this.meadow = new Meadow(stage, road, terrain, trees);
-    await gate;
+    await districts;
     progress(0.86);
     stage.sun(...this.sun);
     this.fleet = new Fleet(stage, this.floor, data, [0, 1, 3, 2, 5, 4, 6]);

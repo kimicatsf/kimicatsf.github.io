@@ -15,7 +15,9 @@ export function clears(road, models, p, envelope = 0.85, roof = 4.81) {
   const f = road.project(p.x, p.z),
     border = Math.abs(f.d) - (f.d > 0 ? f.right : f.left);
   if (border > 24) return true;
-  if (border < 0.6) return false;
+  // A tree on the ridge can stand directly above the tunnel. Still
+  // test every crossing triangle against the required headroom.
+  if (border < 0.6 && p.y < f.y + roof + 2) return false;
   const cs = Math.cos(p.yaw) * p.width,
     sn = Math.sin(p.yaw) * p.width,
     dir = p.reverse ? -1 : 1;

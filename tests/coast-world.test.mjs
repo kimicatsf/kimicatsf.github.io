@@ -192,7 +192,7 @@ test('the physical walls trace both rendered rails continuously through the hair
       // Select one row of the throughgoing rail face, excluding the
       // recesses, intermediate laps in the steel, caps and support posts.
       const test =
-        id === 0 || id === 7
+        id === 0 || id === 7 || id === 8
           ? 0.17
           : id === 3
             ? 0.13

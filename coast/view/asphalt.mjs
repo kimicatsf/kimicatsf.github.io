@@ -3,6 +3,7 @@ import { lighting } from './light.mjs';
 import { unit } from './stage.mjs';
 import { boundary, occlusion } from '../world/kerbside.mjs';
 import { START } from '../core/route.mjs';
+import { fluorescent, wash } from '../world/underpass.mjs';
 import { clamp } from '../core/math.mjs';
 
 const vertex = /* glsl */ `
@@ -32,8 +33,8 @@ uniform float startStation;
 uniform float lapLength;
 uniform float showGuide;
 uniform float ownSpeed;
-uniform vec4 footprint[8];
-uniform int bodies;
+${fluorescent}
+${wash}
 float contactOcclusion(vec2 p) {
   float amount=0.;
   for(int i=0;i<8;i++){
@@ -193,7 +194,15 @@ void main(){
   float footing=(1.-smoothstep(.0,1.27,clearance))*tangent.w;
   ao*=(1.-footing*.95);
   base*=1.-grime*(.054+.35*tangent.w);
-  vec3 outCol=groundLight(max(base,vec3(.004)),rough,ao,nm,v,shade)*contactOcclusion(wp.xz);
+  vec3 outCol=groundLight(max(base,vec3(.004)),rough,ao,nm,v,shade);
+  float indoor=boreCover(s);
+  float spill=smoothstep(-7.,4.,boreMargin(s));
+  if(spill>.001){
+    vec3 interior=coverLight(base,max(.296,rough*.68),vec3(.044),ao,nm,v,vec3(s,d,.0),along);
+    outCol=mix(outCol,interior,indoor);
+    outCol+=base*ao*movingLights(wp,nm)*spill;
+  }
+  outCol*=contactOcclusion(wp.xz);
   outCol*=1.-(1.-sand)*(.31*cracks+practiced*.21);
   if(showGuide>.001){
     float hint=window(range,7.,99.,16.)*stripe(d-wear.x,.23,dd+.035);
@@ -286,8 +295,7 @@ export function pave(stage, road, profile) {
     lapLength: unit(road.length),
     showGuide: unit(0),
     ownSpeed: unit(0),
-    footprint: unit(Array.from({ length: 8 }, () => new T.Vector4())),
-    bodies: unit(0),
+    footprint: stage.uniforms.footprint,
   };
   const material = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
   const root = new T.Group();

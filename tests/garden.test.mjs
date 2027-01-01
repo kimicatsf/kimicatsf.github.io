@@ -8,6 +8,7 @@ import { unpack } from '../coast/world/parcels.mjs';
 import { decodePlants } from '../coast/world/planting.mjs';
 import { connectSprays } from '../coast/world/growth.mjs';
 import { ContactPrint } from '../coast/world/shade.mjs';
+import { roof } from '../coast/world/ridge.mjs';
 import { habitat, STRIDE } from '../coast/world/habitat.mjs';
 import { clears } from '../tools/coast/garden/clearance.mjs';
 
@@ -17,9 +18,10 @@ const plants = decodePlants(file('planting')),
 test('no branch, card or stem hangs into the car and camera envelope', () => {
   const road = new Circuit(),
     ground = decodeTerrain(file('headlands'));
+  const lid = roof(road, ground);
   assert.ok(plants.length > 1500);
   for (const p of plants) {
-    assert.ok(p.y > 2 && p.y <= ground.at(p.x, p.z) + 0.061, 'exposed stem at ' + p.x + ' ' + p.z);
+    assert.ok(p.y > 2 && p.y <= lid.at(p.x, p.z) + 0.061, 'exposed stem at ' + p.x + ' ' + p.z);
     assert.ok(clears(road, models, p, 0.82, 4.68), 'road crossed at ' + p.x + ' ' + p.z);
   }
 });
