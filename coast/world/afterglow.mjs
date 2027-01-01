@@ -13,6 +13,7 @@ uniform vec4 gate;
 uniform float clockSeconds;
 uniform float airDensity;
 uniform float pixelY;
+uniform float footprint;
 varying vec3 colour;
 varying vec2 at;
 varying float core;
@@ -21,7 +22,7 @@ void main(){
  if(local>.5)p.xz=gate.xy+gate.zw*p.x+vec2(-gate.w,gate.z)*p.z;
  vec4 c=viewMatrix*vec4(p,1.);
  // Filter footprints at a distance for point sources the motion pass
- // may legitimately miss. Maintain integrated energy, even on cuts.
+ // may legitimately miss. Spread wider with fewer camera samples.
  float radius=outputLight.a;
  float px=2.*max(.05,-c.z)*pixelY/projectionMatrix[1][1];
  float d=length(c.xyz);
@@ -30,7 +31,10 @@ void main(){
  colour=outputLight.rgb*exp(-airDensity*d*.892)*mix(.483,1.,coverage);
  colour*=1.-smoothstep(.824*limit.x,limit.x,d);
  if(limit.y>.5)colour*=smoothstep(.66,.76,sin(3.81*clockSeconds));
- core=max(radius*.109,px*.63)/size;
+ float narrow=max(radius*.109,px*.63);
+ float wide=max(narrow,px*footprint);
+ core=wide/size;
+ colour*=mix(.63,1.,narrow/wide);
  at=uv;
  c.xy+=size*at;
  c.z+=radius*1.05;
@@ -104,8 +108,9 @@ export function afterglow(stage, { repeat, to = 1e5 }, name) {
   attr('limit', distance, 2);
   g.setIndex(indices);
   const pixelY = { value: 1 / 960 };
+  const footprint = { value: 0.63 };
   const m = new T.ShaderMaterial({
-    uniforms: { ...stage.uniforms, pixelY },
+    uniforms: { ...stage.uniforms, pixelY, footprint },
     vertexShader: vertex,
     fragmentShader: fragment,
     transparent: true,
@@ -125,6 +130,7 @@ export function afterglow(stage, { repeat, to = 1e5 }, name) {
   stage.prepare.push(() => {
     mesh.visible = stage.uniforms.skyLight.value.y > 0.5;
     pixelY.value = 1 / stage.film.frame.height;
+    footprint.value = stage.quality === 'lite' ? 1.25 : stage.quality === 'sport' ? 1.05 : 0.63;
   });
   stage.scene.add(mesh);
 }

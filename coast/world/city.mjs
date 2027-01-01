@@ -20,6 +20,7 @@ const vertex = /* glsl */ `
 attribute vec4 axisAO;
 attribute vec4 finish;
 attribute vec4 surface;
+uniform float lampPixel;
 varying vec3 wp;
 varying vec4 plane;
 varying vec4 albedo;
@@ -43,6 +44,13 @@ void main(){
   #endif
   st=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+  // On a single-sample display the deck fixtures flicker violently
+  // when their solid globe is smaller than a pixel. Hand the energy
+  // over to the filtered point source that shares its position.
+  if(props.x<.5&&props.w>8.2&&wp.y>54.){
+    float span=gl_Position.w*lampPixel/projectionMatrix[1][1];
+    props.w*=mix(1.,.011,smoothstep(.079,.244,span));
+  }
 }
 `;
 
@@ -213,6 +221,7 @@ export class City {
         ...stage.uniforms,
         substrates: unit(maps.tiles),
         startSignal: this.signal,
+        lampPixel: unit(0),
         classification: unit(this.board.texture),
         rooms: unit(maps.rooms),
         paper: unit(maps.paper),
@@ -235,6 +244,8 @@ export class City {
     stage.scene.add(this.root);
     stage.prepare.push(() => {
       const quality = stage.quality === 'ultra' ? 1 : stage.quality === 'lite' ? 1.6 : 1.22;
+      this.material.uniforms.lampPixel.value =
+        quality > 1 ? (2 * stage.uniforms.skyLight.value.y) / stage.film.frame.height : 0;
       for (const set of this.sets) set.select(stage.origin, quality);
       for (const { mesh, bounds, from, to, scale } of this.detail) {
         const distance =
