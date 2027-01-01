@@ -8,6 +8,7 @@ export const FINAL = 4.29;
 export const GEARS = [-3.56, 3.31, 2.15, 1.622, 1.325, 1.095, 0.938];
 export const MAX_RPM = 7940;
 export const IDLE = 1130;
+export const LAUNCH_RPM = 4440;
 export const ratioFor = (gear) => GEARS[Math.max(gear, 0)] * FINAL;
 
 // Brake torque curve (N m) at full boost, sampled every 1,000 rpm.
@@ -194,7 +195,7 @@ export function drive(car, dt) {
   const gear = ratioFor(e.gear),
     shaft = (front * split + rear * (1 - split)) * gear;
   const speedRpm = shaft * RAD_TO_RPM;
-  const limit = car.staged ? 4440 : e.gear < 0 ? 4250 : MAX_RPM;
+  const limit = car.staged ? LAUNCH_RPM : e.gear < 0 ? 4250 : MAX_RPM;
   if (e.rpm > limit) e.revCut = true;
   if (e.rpm < limit - 245) e.revCut = false;
   const throttle = car.throttle * (1 - e.tcCut) * (1 - 0.66 * e.esc);

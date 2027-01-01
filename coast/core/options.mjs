@@ -2,6 +2,7 @@
 // settings or read the controls before the first world finishes loading.
 export const SEATS = ['chase', 'low', 'driver', 'hood', 'bumper'];
 export const CAMERA_NAMES = ['Chase', 'Close', 'Cockpit', 'Bonnet', 'Bumper'];
+export const LOOKS = ['Outside', 'Headlights', 'The wing', 'Cockpit', 'Co-driver'];
 export const QUALITIES = ['auto', 'ultra', 'sport', 'lite'];
 export const WEATHER = ['fog', 'sunrise', 'day', 'dusk'];
 export const RIVALS = [1, 2, 7, 'best', 'solo'];

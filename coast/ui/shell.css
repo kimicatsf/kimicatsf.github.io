@@ -2,6 +2,7 @@
 @import './sessions.css';
 @import './events.css';
 @import './atlas.css';
+@import './garage.css';
 
 @font-face {
   font-family: DM;

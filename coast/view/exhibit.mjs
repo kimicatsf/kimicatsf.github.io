@@ -2,11 +2,13 @@ import { Session } from '../session.mjs';
 import { Spring } from './camera.mjs';
 import { clamp } from '../core/math.mjs';
 import { place } from '../core/rig.mjs';
+import { Standstill } from '../core/bench.mjs';
 import { rock } from '../core/bobble.mjs';
 import { RATE, DT } from '../core/step.mjs';
 import { beauty, compose, mounted, frameWidth } from './framing.mjs';
 
-export const LOOKS = ['Outside', 'Headlights', 'The wing', 'Cockpit', 'Co-driver'];
+import { LOOKS } from '../core/options.mjs';
+export { LOOKS };
 const portraits = [
   null,
   // eye F,R,U and aim F,R,U, width, min height, stop, clip
@@ -34,6 +36,7 @@ export class Exhibit {
     this.reset();
     const r = this.session.race;
     const c = place(r.player, road, 1780.6, 1.12, 0, 0.997);
+    this.test = new Standstill(c);
     r.you.replace(c.frame.s);
     c.steer = 0.143;
     c.wheels[0].steer = 0.137;
@@ -51,6 +54,7 @@ export class Exhibit {
   }
   panel(open, view = 0) {
     if (open && !this.garage) this.reset();
+    if (!open && this.garage) this.test.reset();
     this.garage = open;
     this.look = open ? clamp(view, 0, LOOKS.length - 1) : 0;
     this.cursorX = this.cursorY = 0;
@@ -99,6 +103,7 @@ export class Exhibit {
     const phase = options.reduced ? 0 : this.seconds;
     const u = options.reduced ? 0 : follow('pan', this.cursorX, 5);
     const v = options.reduced ? 0 : follow('high', this.cursorY, 5);
+    const fit = options.fit ?? {};
     if (this.look) {
       const [f, r, h, a, b, d, width, minHeight, n, clip] = portraits[this.look];
       const inside = this.look >= 3;
@@ -112,10 +117,17 @@ export class Exhibit {
         aspect,
         width,
         reach,
-        mobile ? 0.866 : 0.559,
-        mobile ? minHeight * 1.565 : minHeight / 0.651,
+        mobile ? 0.866 : (fit.portion ?? 0.559),
+        mobile ? (minHeight * 0.594) / (fit.height ?? 0.38) : minHeight / 0.651,
       );
-      shot.plane = compose(lens, min(96, field), mobile ? 0.5 : 0.656, mobile ? 0.434 : 0.49, 0, clip);
+      shot.plane = compose(
+        lens,
+        min(96, field),
+        mobile ? 0.5 : (fit.across ?? 0.656),
+        mobile ? (fit.pivot ?? 0.434) : 0.49,
+        0,
+        clip,
+      );
       shot.stop = n;
       shot.cockpit = inside;
       if (inside) shot.cards = 0;
@@ -132,12 +144,16 @@ export class Exhibit {
     );
     const reach = 6.677 + (gallery ? 0 : 0.087 * sin(phase * 0.344));
     const factor = follow('zoom', gallery ? this.zoom : 1);
-    const proportion = gallery ? 0.557 : 0.558;
+    const proportion = gallery ? (fit.portion ?? 0.557) : 0.558;
     const ratio = follow('ratio', mobile ? (gallery ? 0.832 : 0.879) : proportion, 9);
-    const x = follow('bias', mobile ? 0.5 : gallery ? 0.668 : 0.657, 10);
-    const y = follow('pivot', mobile ? (gallery ? 0.432 : 0.469) : gallery ? 0.494 : 0.588, 11);
+    const x = follow('bias', mobile ? 0.5 : gallery ? (fit.across ?? 0.668) : 0.657, 10);
+    const y = follow(
+      'pivot',
+      mobile ? (gallery ? (fit.pivot ?? 0.432) : 0.469) : gallery ? 0.494 : 0.588,
+      11,
+    );
     const roll = follow('slant', gallery ? 0 : -0.024, 12);
-    const height = mobile ? (gallery ? 0.365 : 0.316) : gallery ? 0.546 : 0.517;
+    const height = mobile ? (gallery ? (fit.height ?? 0.365) : 0.316) : gallery ? 0.546 : 0.517;
     const zoomed = ratio * factor;
     shot.plane = beauty(lens, c, {
       angle,

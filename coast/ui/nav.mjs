@@ -201,7 +201,7 @@ export class Navigation {
     );
     if (neighbor) {
       this.focus(neighbor, false);
-      if (neighbor.dataset.event) this.g.over(neighbor);
+      if (neighbor.dataset.event || neighbor.dataset.paint) this.g.over(neighbor);
       else this.g.audio.cue('tick');
     }
   }

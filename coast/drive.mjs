@@ -41,6 +41,7 @@ export class Drive {
     const {stage}=this.venue;
     if(stage.conditions!==p.sky)stage.climate(p.sky);
     this.budget.fit(stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
+    this.game.studio.frame=null;
     this.refreshFrame=8;
     this.refresh();
   }
@@ -78,11 +79,13 @@ export class Drive {
     this.refresh();
   }
   menu(ms){
-    const {p,dom,audio}=this.game;
+    const {p,dom,audio,studio,scene}=this.game;
     const {venue,director:exhibit}=this;
+    const gallery=scene==='garage'&&exhibit===this.exhibit;
+    const amount=gallery?studio.control(ms):0;
     if(this.preview!==-Infinity){
       const idle=ms-this.requested;
-      if(!this.settle&&!(exhibit.sway>0)&&(p.reduced||idle>60000)){
+      if(!this.settle&&!(exhibit.sway>0)&&!exhibit.test?.grace&&(p.reduced||idle>60000)){
         if(audio.playing)audio.pause();
         return;
       }
@@ -93,9 +96,17 @@ export class Drive {
     this.preview=ms;
     this.settle=Math.max(0,this.settle-1);
     const options={director:exhibit,stack:dom.game.clientWidth/dom.game.clientHeight<=1.06,imperial:p.imperial,reduced:p.reduced};
+    if(gallery)options.fit=studio.frame??=studio.bounds();
     exhibit.tick(dt,p.reduced);
+    if(gallery)studio.run(dt,amount);
     venue.render(dt,1,options);
-    if(audio.output)audio.update(soundView(venue,p,{engine:0,effects:0,ambient:.36*p.ambient,external:true,seat:'chase'}));
+    if(audio.output){
+      const seat=gallery&&exhibit.look>=3?'driver':'chase';
+      audio.update(soundView(venue,p,{
+        engine:gallery?exhibit.test.gain*p.engine:0,effects:0,ambient:.36*p.ambient,
+        external:seat!=='driver',seat
+      }));
+    }
   }
   start(mode,opponent){
     const g=this.game;

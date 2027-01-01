@@ -94,3 +94,64 @@ test('the garage is isolated from live physics and supports a motionless visit',
   assert.deepEqual([c.x, c.y, c.z], point);
   assert.equal(e.session.tape.count, 0);
 });
+
+import { IDLE, LAUNCH_RPM, MAX_RPM, torqueAt } from '../coast/core/power.mjs';
+import { curves } from '../coast/core/bench.mjs';
+import { DT, RATE, step } from '../coast/core/step.mjs';
+import { makeCar, place } from '../coast/core/rig.mjs';
+import { figures, garage } from '../coast/ui/garage.mjs';
+import { Journal } from '../coast/saves.mjs';
+import { FINISHES } from '../coast/core/club.mjs';
+
+test('the engine sheet is derived from torque at the crank and the actual mass', () => {
+  const { peak, boost, trace } = curves();
+  assert.equal(peak.rpm, 7000);
+  assert.equal(boost.rpm, 4000);
+  assert.equal(trace[0].rpm, IDLE);
+  assert.equal(trace.at(-1).rpm, MAX_RPM);
+  for (let n = IDLE; n <= MAX_RPM; n++) {
+    const t = torqueAt(n);
+    assert.ok(t <= boost.torque);
+    assert.ok(t * n * (Math.PI / 30) <= peak.watts + 0.0001);
+  }
+  assert.deepEqual(figures(true), { hp: '346 hp', twist: '303 lb-ft', mass: '2,778 lb' });
+  assert.deepEqual(figures(false), { hp: '258 kW', twist: '411 Nm', mass: '1,260 kg' });
+});
+test('garage revs match a car on the grid at every tick, then wind down without moving the display car', () => {
+  const e = new Exhibit(road);
+  e.panel(true);
+  const test = e.test,
+    c = test.car;
+  const start = [c.x, c.y, c.z, ...c.wheels.map((w) => w.spin)];
+  const active = place(makeCar(), road, road.start, 0);
+  active.staged = true;
+  let highest = 0,
+    ticks = 0;
+  for (let i = 0; i < RATE * 3; i++) {
+    const throttle = i < RATE ? 1 : i < RATE * 1.5 ? 0 : i < RATE * 2 ? 0.25 : 0.5;
+    test.advance(DT, throttle, () => ticks++);
+    step([active], road, [{ throttle }]);
+    assert.ok(Math.abs(c.engine.rpm - active.engine.rpm) < 1e-6);
+    highest = Math.max(highest, c.engine.rpm);
+    assert.equal(c.engine.clutch, 0);
+  }
+  assert.ok(highest > LAUNCH_RPM && highest < LAUNCH_RPM + 125);
+  assert.equal(ticks, RATE * 3);
+  for (let i = 0; i < 6 * 29; i++) test.advance(1 / 29, 0);
+  assert.equal(c.engine.rpm, IDLE);
+  assert.equal(test.gain, 0);
+  assert.deepEqual([c.x, c.y, c.z, ...c.wheels.map((w) => w.spin)], start);
+});
+test('a preview does not alter the active finish or unlock a race reward', () => {
+  const journal = new Journal(null);
+  const g = { journal, p: { sky: 'day', muted: false }, look: 0 };
+  for (const finish of FINISHES) {
+    g.paint = finish.id;
+    const screen = garage(g);
+    assert.ok(screen.includes(finish.story));
+    assert.equal(screen.match(/data-paint=/g).length, 6);
+    assert.equal(screen.includes('data-act="earn"'), !journal.data.available[g.paint]);
+    assert.equal(screen.includes('data-act="fit"'), !!journal.data.available[g.paint]);
+    assert.equal(journal.scheme, 0);
+  }
+});

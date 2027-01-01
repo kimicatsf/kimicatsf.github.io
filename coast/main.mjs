@@ -9,11 +9,13 @@ import { Stereo } from './sound/stereo.mjs';
 import { Navigation } from './ui/nav.mjs';
 import { diagram } from './ui/map.mjs';
 import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
+import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
+import { Turntable } from './ui/turntable.mjs';
 import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
 import { prepare,lost,pause,check,finish,driveButtons } from './ui/sessions.mjs';
 
-const scenes={home,events,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,events,garage,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -36,6 +38,7 @@ class Game{
     this.audio.set(this.p.volume,this.p.muted);
     this.mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
     this.device=this.mobile?'touch':'keys';
+    this.studio=new Turntable(this);
     this.nav=new Navigation(this,this.dom.surface);
     this.controls=new Controls(this.dom.driving,{
       action:name=>this.scene==='race'?this.act(name):this.nav.move(name),
@@ -70,6 +73,7 @@ class Game{
     const hidden=()=>{
       if(this.scene==='race')this.pause();
       this.audio.hide();
+      this.studio.clear();
       this.controls.clear();
     };
     document.addEventListener('visibilitychange',()=>{
@@ -211,10 +215,12 @@ class Game{
   render(keep=true,key=null){
     const build=scenes[this.scene];
     this.nav.draw(build?build(this):'',{keep,key});
+    if(this.scene==='garage')this.studio.release();
   }
   enter(scene,key=null){
     const old=this.scene;
     this.scene=scene;
+    if(old==='garage')this.studio.clear();
     const {dom}=this;
     dom.game.dataset.scene=scene;
     dom.game.dataset.motion=this.p.reduced?'off':'on';
@@ -239,6 +245,7 @@ class Game{
   }
   open(scene,from=this.nav.key()){
     if(!scenes[scene])return;
+    if(scene==='garage'){this.look=0;this.paint=this.journal.scheme;this.technical=false}
     this.audio.cue('open');
     this.stack.push({scene:this.scene,key:from});
     this.enter(scene);
@@ -392,6 +399,7 @@ class Game{
     }
   }
   cycle(k,d=1){
+    if(k==='look'&&this.scene==='garage')return lookAt(this,d);
     if(!Object.hasOwn(this.p,k))return;
     if(k==='rival')cycleRival(this,d);
     else {
@@ -403,6 +411,7 @@ class Game{
     this.audio.cue('tick');
   }
   over(node){
+    if(this.scene==='garage'&&node?.dataset?.paint)swatch(this,Number(node.dataset.paint));
     if(this.scene==='events'&&node?.dataset?.event&&node.dataset.event!==this.event)select(this,node.dataset.event,false);
   }
   input(k,node){
@@ -433,6 +442,7 @@ class Game{
     }
     if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
     if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
+    if(this.scene==='garage'&&garageAction(this,name,node))return;
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
     if(this.scene==='events'&&eventAction(this,name,node))return;
     if(name==='sprint')return this.launch('sprint');

@@ -339,3 +339,11 @@ The number beside Fort Point sits offshore to leave the whole tip visible. The o
 Run `python tools/coast/atlas.py --check` in the same environment as the diffraction bake to verify the printed relief plate against the triangle heights in `headlands.bin`. Omit `--check` to rebuild. The browser adds the illustrations and live track. [guide.test.mjs](../../tests/guide.test.mjs) checks the overlay against the source and all nine displayed reference times against their sessions. The rolling speed comes from the reference lap at the handover.
 
 Run `CHANNEL=chrome node tools/coast/warmup.mjs` with Playwright installed to exercise cancellation, cold start, grid input, acceleration, braking, rotation, focus loss, pause, restart, options and exit. Set `BROWSER=firefox` or `BROWSER=webkit` for the other engines.
+
+### Garage
+
+Open Garage from the title or Events. Preview any finish. Its button either equips it or offers the event that earns it. The journal is local to this browser. Use the pointer, pinch or a gamepad’s right stick to orbit the Outside view. The shoulders zoom. Press C or select the eye to step through five views. In Co-driver, tap the figure to hear Kimi.
+
+Hold **Rev** in Engine, R in the garage or a gamepad’s right trigger to hear the launch limiter. While staged, the parked engine has an open clutch. Its crank and turbo use the same substeps as the driving model. The coloured lines chart the full-boost power and torque curves, each relative to its own peak. The dashed line indicates crank speed. The sheet’s power, torque and mass come from the model.
+
+Use `node --test tests/exhibit.test.mjs` for the orbit and engine checks. With the same browser options as the warmup, `node tools/coast/tour.mjs` checks the garage, a livery selection, starting the sixth timed section and reloading in a temporary browser profile.
