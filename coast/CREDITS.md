@@ -26,6 +26,9 @@ The No. 77 rally coupe and the course are original work for this site. The [chee
 | [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) | Dimitrios Savva | Timber |
 | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Dimitrios Savva and Jenelle van Heerden | Sheet metal |
 | [White Stucco](https://polyhaven.com/a/white_stucco) and [Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal) | Amal Kumar | Plaster and oxidised metal |
+| [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel | Monterey cypress bark |
+| [Bark Bluegum](https://polyhaven.com/a/bark_bluegum) and [Pine Bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | Eucalyptus and pine bark |
+| [Palm Tree Bark](https://polyhaven.com/a/palm_tree_bark) | Dimitrios Savva and Rico Cilliers | Palms along the waterfront |
 
 ## Bay landmarks
 

@@ -20,6 +20,8 @@ function load(name) {
       'error',
       '-i',
       join(base, name + '_1k.jpg'),
+      '-vf',
+      'scale=1024:1024:flags=lanczos',
       '-frames:v',
       '1',
       '-pix_fmt',
@@ -151,13 +153,9 @@ if (!process.env.SKY_ONLY) {
   packMeadow();
 }
 
-// A single load yields eight tileable layers, each with its own mip chain
-// on the GPU. Store the small texture array as a 4 by 2 image for transfer.
-function structure() {
-  const names =
-    'concrete_layers_02 metal_plate_02 red_bricks_04 weathered_plank_siding worn_corrugated_iron roof_slates_02 white_stucco rusty_painted_metal'.split(
-      ' ',
-    );
+// One image carries several tileable layers, each with its own mip chain on the GPU.
+function mosaic(file, layers) {
+  const names = layers.split(' ');
   const tile = 512,
     raw = Buffer.alloc(tile * tile * names.length * 3);
   for (const [k, name] of names.entries()) {
@@ -173,6 +171,12 @@ function structure() {
         }
       }
   }
-  save('buildings', raw, 2048, 1024, 88);
+  save(file, raw, 2048, 512 * (names.length / 4), 88);
 }
-if (!process.env.SKY_ONLY) structure();
+if (!process.env.SKY_ONLY) {
+  mosaic(
+    'buildings',
+    'concrete_layers_02 metal_plate_02 red_bricks_04 weathered_plank_siding worn_corrugated_iron roof_slates_02 white_stucco rusty_painted_metal',
+  );
+  mosaic('bark', 'bark_brown_02 bark_bluegum palm_tree_bark pine_bark');
+}

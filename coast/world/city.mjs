@@ -1,5 +1,5 @@
 import * as T from '../vendor/engine.mjs';
-import { unit, media } from '../view/stage.mjs';
+import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
 
@@ -99,28 +99,7 @@ void main(){
 }
 `;
 
-export async function substrates() {
-  const { image } = await new T.TextureLoader().loadAsync(media('buildings.webp'));
-  const w = image.width / 4;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = w;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.translate(0, w);
-  ctx.scale(1, -1);
-  const pixels = new Uint8Array(w * w * 4 * 8);
-  for (let i = 0; i < 8; i++) {
-    ctx.drawImage(image, (i % 4) * w, (i >> 2) * w, w, w, 0, 0, w, w);
-    pixels.set(ctx.getImageData(0, 0, w, w).data, w * w * i * 4);
-  }
-  const t = new T.DataArrayTexture(pixels, w, w, 8);
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.magFilter = T.LinearFilter;
-  t.minFilter = T.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.anisotropy = 4;
-  t.needsUpdate = true;
-  return t;
-}
+export const substrates = () => layers('buildings.webp');
 
 export class City {
   constructor(stage, maps) {

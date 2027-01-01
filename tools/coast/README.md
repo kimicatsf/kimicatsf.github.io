@@ -54,3 +54,7 @@ The script compiles a small C++20 sky visibility baker in a temporary directory,
 `node tools/coast/trials.mjs` rebuilds the three single-car benchmarks after a dynamics change. The family names come from Kimi's story. Sunny uses a keyboard with the brake coach, Kiki Dee uses keys with separate throttle and brake, and Oscar uses an analog controller. These are computer-driven test laps. The compressed files only contain samples of the resulting driver commands. A small header specifies the file generation and sample rate. Increment the format version in `coast/core/tape.mjs` when incompatible solver changes invalidate old recordings.
 
 The live recorder quantises each command before applying it, one entry per 120 Hz step. A keyframe holds the dynamic car and timing state every three seconds and a bounded queue retains up to twelve minutes. Seeking resumes the same fixed-step simulation from the nearest earlier keyframe. Local time-trial challenges contain only inputs. The loader simulates them before displaying a target and rejects resets, invalid controls and unfinished runs. No network service or user account is involved.
+
+## Plant library
+
+Rebuild the 16 branch and understory textures with `node tools/coast/garden/sheet.mjs`. Use `ART=/tmp` for a colour proof of the shapes. The offline tool draws individual stems, tapered leaves and needles, then reduces the result to three channels with coverage in green. Red and blue carry premultiplied tone and tissue type. The four bark surfaces come from the main texture conversion.

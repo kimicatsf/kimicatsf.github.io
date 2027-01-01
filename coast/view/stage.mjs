@@ -16,6 +16,33 @@ export async function texture(file, repeat = true, aniso = 4) {
   return t;
 }
 
+export async function layers(file, across = 4, flip = true) {
+  const { image } = await new T.TextureLoader().loadAsync(media(file));
+  const w = image.width / across,
+    count = (image.height / w) * across;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = w;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (flip) {
+    ctx.translate(0, w);
+    ctx.scale(1, -1);
+  }
+  const pixels = new Uint8Array(w * w * 4 * count);
+  for (let i = 0; i < count; i++) {
+    ctx.clearRect(0, 0, w, w);
+    ctx.drawImage(image, (i % across) * w, Math.floor(i / across) * w, w, w, 0, 0, w, w);
+    pixels.set(ctx.getImageData(0, 0, w, w).data, w * w * i * 4);
+  }
+  const t = new T.DataArrayTexture(pixels, w, w, count);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
 export const DETAIL = {
   lite: { near: 1024, far: 512, samples: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
   sport: { near: 1536, far: 1024, samples: 0, ratio: 1.35, cap: 2.1e6, probe: 160, glow: 0.059 },
