@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { boundary, occlusion } from './kerbside.mjs';
 import { noise } from './noise.mjs';
 import { STEP, COLS, ROWS, WEST, NORTH } from './height.mjs';
 import { sat, smooth } from '../core/math.mjs';
@@ -71,7 +72,8 @@ function apron(terrain, road, a, b) {
       const s = a + ((b - a) * i) / n,
         f = road.frame(s),
         d = side < 0 ? -f.left : f.right;
-      const p = road.at(s, d);
+      const p = road.at(s, d),
+        wall = occlusion(boundary(f.s, side));
       for (let j = 0; j < offsets.length; j++) {
         const k = pos.length / 3;
         const offset = offsets[j];
@@ -83,7 +85,7 @@ function apron(terrain, road, a, b) {
         pos.push(x, y, z);
         uv.push(byte(0.5 - 0.5 * f.dy * f.fx), 255, byte(0.5 - 0.5 * f.dy * f.fz));
         shading.push(
-          byte(0.85 - 0.13 * Math.exp(-offset)),
+          byte(0.89 - wall * 0.808 * (1 - smooth(0.3, 1.77, offset))),
           byte(biome(x, z)),
           byte(coverage(x, z)),
           byte(1 - t),

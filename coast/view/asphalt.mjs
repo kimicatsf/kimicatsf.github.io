@@ -1,19 +1,20 @@
 import * as T from '../vendor/engine.mjs';
 import { lighting } from './light.mjs';
 import { unit } from './stage.mjs';
+import { boundary, occlusion } from '../world/kerbside.mjs';
 import { START } from '../core/route.mjs';
 import { clamp } from '../core/math.mjs';
 
 const vertex = /* glsl */ `
 attribute vec4 survey;
 attribute vec4 rubber;
-attribute vec2 axis;
+attribute vec4 axis;
 varying vec3 wp;
 varying vec3 nrm;
 varying vec2 ribbon;
 varying vec4 info;
 varying vec4 wear;
-varying vec2 tangent;
+varying vec4 tangent;
 void main(){
   wp=position;nrm=normal;ribbon=uv;info=survey;wear=rubber;tangent=axis;
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -54,7 +55,7 @@ varying vec3 nrm;
 varying vec2 ribbon;
 varying vec4 info;
 varying vec4 wear;
-varying vec2 tangent;
+varying vec4 tangent;
 
 // Width-aware paint coverage avoids buzzing at the horizon.
 float stripe(float x,float width,float aa){
@@ -97,7 +98,7 @@ void main(){
   vec3 detail=mix(mix(road,grain,sand),chips,frost);
   float y=detail.z;
   float chipsInTar=smoothstep(.71,.95,abs(y)*2.+blotch*.28+.4)*.4;
-  vec2 t=normalize(tangent);
+  vec2 t=normalize(tangent.xy);
   vec3 n=normalize(nrm);
   vec3 side=normalize(cross(vec3(t.x,0.,t.y),n));
   vec3 along=cross(n,side);
@@ -185,6 +186,13 @@ void main(){
   float shade=visibility(wp,n);
   float ao=mix(1.,.83,smoothstep(.57,1.,sides));
   ao*=1.-sand*.084*stack*tire-.14*cracks*(1.-sand);
+  // Diffuse contact and gravel accumulation at the base of the wall.
+  // The true edge is wider than the paint at the pit wall and hairpin.
+  float clearance=tangent.z-a;
+  float grime=1.-smoothstep(.005,.47,clearance+.18*blotch);
+  float footing=(1.-smoothstep(.0,1.27,clearance))*tangent.w;
+  ao*=(1.-footing*.95);
+  base*=1.-grime*(.054+.35*tangent.w);
   vec3 outCol=groundLight(max(base,vec3(.004)),rough,ao,nm,v,shade)*contactOcclusion(wp.xz);
   outCol*=1.-(1.-sand)*(.31*cracks+practiced*.21);
   if(showGuide>.001){
@@ -230,6 +238,8 @@ function section(road, line, profile, from, to) {
     const wear = clamp(Math.abs(linePoint.k) * 46 + Math.max(0, -advice.accel) * 0.11, 0, 1);
     const left = road.kerbScale(f.s, -1),
       right = road.kerbScale(f.s, 1);
+    const leftShade = occlusion(boundary(f.s, -1)),
+      rightShade = occlusion(boundary(f.s, 1));
     columns = row.length;
     for (let j = 0; j < columns; j++) {
       const d = row[j];
@@ -237,7 +247,7 @@ function section(road, line, profile, from, to) {
       position.push(point.px, point.h, point.pz);
       normal.push(point.nx, point.ny, point.nz);
       uv.push(s, d);
-      axis.push(f.fx, f.fz);
+      axis.push(f.fx, f.fz, d < 0 ? f.left : f.right, d < 0 ? leftShade : rightShade);
       survey.push(half, d < 0 ? left : right, point.gravel, point.shoulder);
       rubber.push(linePoint.d, wear, point.rut, advice.speed);
       if (i > 0 && j > 0) {
@@ -252,7 +262,7 @@ function section(road, line, profile, from, to) {
     ['position', position, 3],
     ['normal', normal, 3],
     ['uv', uv, 2],
-    ['axis', axis, 2],
+    ['axis', axis, 4],
     ['survey', survey, 4],
     ['rubber', rubber, 4],
   ]) {

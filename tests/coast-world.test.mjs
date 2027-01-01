@@ -171,3 +171,73 @@ test('Fort Point and the anchor piers are clear of the driveable volume', async 
   }
   assert.ok(closest < 6);
 });
+import { kerbMeshes } from '../coast/world/rail-geometry.mjs';
+import { edge, sections, boundary, railHeight } from '../coast/world/kerbside.mjs';
+
+test('the physical walls trace both rendered rails continuously through the hairpin and dirt joins', () => {
+  let maxError = 0,
+    peak = 0;
+  const runs = [[], []],
+    nearest = {},
+    end = {};
+  const tiles = kerbMeshes(road);
+  for (let tile = 0; tile < tiles.length; tile++) {
+    const { metal } = tiles[tile];
+    const { position, surface, uv } = metal.attributes;
+    const hint = ((tile + 0.5) * road.length) / tiles.length;
+    for (let j = 0; j < position.count; j += 4) {
+      const id = Math.round(255 * surface.getW(j));
+      const y = uv.getY(j),
+        y1 = uv.getY(j + 2);
+      // Select one row of the throughgoing rail face, excluding the
+      // recesses, intermediate laps in the steel, caps and support posts.
+      const test =
+        id === 0 || id === 7
+          ? 0.17
+          : id === 3
+            ? 0.13
+            : id === 4
+              ? 0.284
+              : id === 1
+                ? y > 0.45
+                  ? 0.53
+                  : 0.152
+                : null;
+      if (test === null || Math.abs(y - test) > 0.00001 || y1 - y < 0.03) continue;
+      const x = position.getX(j),
+        z = position.getZ(j);
+      const u = position.getX(j + 1),
+        v = position.getZ(j + 1);
+      road.project(x, z, hint, nearest);
+      road.project(x, z, nearest.s, nearest);
+      road.project(u, v, nearest.s, end);
+      const side = Math.sign(nearest.d);
+      const start = nearest.s > road.length - 0.0005 ? nearest.s - road.length : nearest.s;
+      const finish = end.s < 0.0005 ? end.s + road.length : end.s;
+      if (finish - start < 0.1 || finish - start > 5) continue;
+      runs[side > 0 ? 1 : 0].push([start, finish]);
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const f = road.project(x + t * (u - x), z + t * (v - z), start + t * (finish - start), nearest);
+        const err = Math.abs(side > 0 ? f.d - f.right : f.d + f.left);
+        if (err > maxError) {
+          maxError = err;
+          peak = f.s;
+        }
+      }
+    }
+  }
+  for (const run of runs) {
+    run.sort((a, b) => a[0] - b[0]);
+    let end = 0;
+    for (const [a, b] of run) {
+      assert.ok(Math.abs(a - end) < 0.001, 'disconnected guard at ' + [a, end]);
+      end = b;
+    }
+    assert.ok(Math.abs(end - road.length) < 0.001);
+  }
+  assert.ok(maxError < 0.026, 'guard face error ' + maxError + ' m at ' + peak);
+  for (const side of [-1, 1]) {
+    for (const [s] of sections(side)) assert.ok(railHeight(boundary(s, side)) > 0.7);
+    assert.deepEqual(edge(road, 0, side).at(0, 0.5), edge(road, road.length, side).at(0, 0.5));
+  }
+});
