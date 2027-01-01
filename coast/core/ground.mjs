@@ -75,7 +75,25 @@ export class Circuit extends Route {
     const apron =
       band(s, 735, 805, 964, 1034) * (side > 0 ? 2.4 : 0.6) +
       band(s, 1296, 1352, 1458, 1506) * (side < 0 ? 2.7 : 0);
-    const shoulder = smooth(0.43 + apron, 1.21 + apron, edge + 0.09 * sin(w * 277)) * (1 - 0.96 * kerb);
+    let shoulder = smooth(0.43 + apron, 1.21 + apron, edge + 0.09 * sin(w * 277)) * (1 - 0.96 * kerb);
+    // Material swept outward by local maintenance builds two shallow
+    // windrows. Their position is fixed to the road, including across the
+    // lap seam. Keep the barrier sill and mapped hard-pack unchanged.
+    let mound = 0;
+    if (dirt > 0 && edge > -1.71 && edge < 2.81) {
+      const wander =
+        0.279 * sin(w * 73 + side * 3.83) +
+        0.167 * sin(w * 169 + d * 0.58) +
+        0.087 * sin(w * 319 + side * 2.38);
+      const border = edge - wander;
+      const fill = dirt * band(edge, -1.71, -1.09, 2.09, 2.81);
+      const approach = smooth(-1.27, 0.582, border);
+      shoulder += fill * (1 - shoulder) * approach;
+      const ridge = band(border, -0.88, 0.245, 0.294, 1.223);
+      const height = 0.057 + 0.013 * sin(w * 103 + side) + 0.008 * sin(w * 212 + side * 7.81);
+      const corrugation = 0.011 * sin(w * 1287 + d * 5.3) + 0.007 * sin(w * 641 + d * 4.636);
+      mound = fill * (ridge * height + approach * corrugation);
+    }
     // Convex drainage crown. Hump and crossfall carry through each shoulder.
     const crown = -0.0105 * (sqrt(d * d + 1.69) - 1.3);
     let r = 0.0018 * sin(w * 407 + d * 0.85) + 0.0014 * sin(w * 217 - d * 1.87);
@@ -96,12 +114,14 @@ export class Circuit extends Route {
           0.003 * sin(w * 1511 + 0.55 * d) +
           0.002 * sin(w * 2027 + 1.91 * d));
     }
+    r += mound;
     if (material) {
       material.gravel = dirt;
       material.shoulder = shoulder;
       material.kerb = kerb;
       material.rut = rut;
       material.roughness = r;
+      material.windrow = mound;
     }
     return f.y + f.bank * d + crown + r;
   }

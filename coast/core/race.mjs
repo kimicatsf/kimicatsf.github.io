@@ -1,5 +1,6 @@
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
+import { Sweep } from './sweep.mjs';
 import { RATE, DT, step } from './step.mjs';
 import { timingLoops, rank, Transponder } from './timing.mjs';
 import { Traffic, Competitor, character } from './traffic.mjs';
@@ -67,6 +68,7 @@ const empty = () => ({});
 export class Race {
   constructor(road, options = {}) {
     this.road = road;
+    this.sweep = new Sweep(road);
     this.mode = options.mode ?? 'sprint';
     const event = EVENTS[this.mode];
     if (!event) throw Error('Unknown event');
@@ -180,7 +182,7 @@ export class Race {
     const { pack, reports, inputs } = this;
     const lights = this.lights;
     for (let i = 0; i < pack.length; i++) inputs[i] = this.command(i, control);
-    step(pack, this.road, inputs);
+    step(pack, this.road, inputs, true, this.sweep);
     const tick = ++this.ticks;
     if (lights !== this.lights) this.notices.push({ kind: 'light', tick, count: this.lights });
     for (let i = 0; i < pack.length; i++) {

@@ -42,7 +42,7 @@ export function controls(c, cmd, dt = DT) {
 
 // Driver commands are sampled at 120 Hz. The substeps are fixed even on
 // slow screens. Never pass a variable display frame length to the suspension.
-export function step(pack, road, commands, solid = true) {
+export function step(pack, road, commands, solid = true, sweep = null) {
   const n = pack.length;
   slipstream(pack, solid);
   for (let i = 0; i < n; i++) {
@@ -51,7 +51,7 @@ export function step(pack, road, commands, solid = true) {
     controls(c, commands[i]);
   }
   for (let j = 0; j < SUBSTEPS; j++) {
-    for (let i = 0; i < n; i++) integrate(pack[i], road, DT / SUBSTEPS);
+    for (let i = 0; i < n; i++) integrate(pack[i], road, DT / SUBSTEPS, sweep);
     let again = false;
     if (solid) {
       for (let i = 0; i < n - 1; i++)
@@ -72,5 +72,11 @@ export function step(pack, road, commands, solid = true) {
       }
     }
   }
-  for (let i = 0; i < n; i++) synchronize(pack[i], road);
+  // Every axle reads the same settled surface during a tick. Deposit
+  // after all cars have integrated so iteration order cannot help a car.
+  for (let i = 0; i < n; i++) {
+    const c = pack[i];
+    synchronize(c, road);
+    if (sweep && !c.ghost) for (const wheel of c.wheels) sweep.contact(wheel, DT);
+  }
 }

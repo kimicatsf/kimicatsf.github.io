@@ -8,11 +8,13 @@ import { step, DT } from '../../coast/core/step.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { Line, pace } from '../../coast/core/line.mjs';
 import { Pilot } from '../../coast/core/pilot.mjs';
+import { Sweep } from '../../coast/core/sweep.mjs';
 import { Stand } from './stand.mjs';
 
 export function rolling(options = {}, kph = 0, gear = 3) {
   const road = new Stand(options);
-  const c = place(makeCar(options.aids), road, 0, 0, kph / 3.6);
+  const { station = 0, lane = 0, sweep = null } = options;
+  const c = place(makeCar(options.aids), road, station, lane, kph / 3.6);
   if (kph > 0) {
     c.engine.gear = gear;
     c.engine.omega = ratioFor(gear) * c.wheels[0].spin;
@@ -25,7 +27,7 @@ export function rolling(options = {}, kph = 0, gear = 3) {
     road,
     tick(input) {
       cmd[0] = input;
-      step(pack, road, cmd);
+      step(pack, road, cmd, true, sweep);
     },
   };
 }
@@ -58,7 +60,8 @@ export function stop(options, kph = 100) {
     rear = Math.max(rear, c.wheels[2].load + c.wheels[3].load);
     yaw = Math.max(yaw, Math.abs(c.wu));
     if (c.speed > 5 && c.wheels.some((w) => w.spin === 0)) locked++;
-    if (c.speed < 0.1) return { s: c.x, t: i * DT, yaw, locked: locked * DT, front, rear };
+    if (c.speed < 0.1)
+      return { s: c.x - (options?.station ?? 0), t: i * DT, yaw, locked: locked * DT, front, rear };
   }
   throw Error('Car did not stop');
 }
@@ -66,6 +69,7 @@ export function stop(options, kph = 100) {
 export function benchmark({ laps = 1, amplitude = 0.86, ...settings } = {}) {
   const road = new Circuit(),
     line = new Line(road, amplitude);
+  const sweep = new Sweep(road);
   const pilot = new Pilot(pace(line, settings));
   const c = place(makeCar(), road, road.start, 0);
   const pack = [c],
@@ -81,7 +85,7 @@ export function benchmark({ laps = 1, amplitude = 0.86, ...settings } = {}) {
   for (let i = 1; i <= (185 * laps) / DT; i++) {
     const s = c.frame.s;
     cmd[0] = pilot.run(c);
-    step(pack, road, cmd);
+    step(pack, road, cmd, true, sweep);
     const f = c.frame;
     mileage += delta(s, f.s, road.length);
     peak = Math.max(peak, c.speed * 3.6);
@@ -112,5 +116,11 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     });
   }
   console.table(rows);
+  const sweep = new Sweep(new Circuit());
+  const config = { station: 3400, sweep, gravel: 1 };
+  const distances = [];
+  for (let i = 0; i < 8; i++) distances.push(stop(config).s.toFixed(2));
+  console.log('100–0 km/h on successive runs in one gravel lane (m)', distances.join(' '));
+  console.log('Fresh adjacent gravel (m)', stop({ ...config, lane: 3.7 }).s.toFixed(2));
   console.log('Unopposed lap from rest', benchmark());
 }

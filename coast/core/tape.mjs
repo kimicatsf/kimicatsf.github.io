@@ -61,22 +61,26 @@ function state(r) {
     return item;
   });
   const order = r.order.map((row) => r.reports.indexOf(row));
-  return structuredClone({
-    ticks,
-    pack,
-    waiting,
-    ghostUntil,
-    endTick,
-    redirect,
-    firstThrottle,
-    notices,
-    reports,
-    order,
-    drivers,
-  });
+  return {
+    surface: r.sweep.checkpoint(),
+    cars: structuredClone({
+      ticks,
+      pack,
+      waiting,
+      ghostUntil,
+      endTick,
+      redirect,
+      firstThrottle,
+      notices,
+      reports,
+      order,
+      drivers,
+    }),
+  };
 }
 function restore(r, stamp) {
-  const { reports, order, drivers, ...live } = structuredClone(stamp);
+  r.sweep.restore(stamp.surface);
+  const { reports, order, drivers, ...live } = structuredClone(stamp.cars);
   Object.assign(r, live);
   r.player = r.pack[0];
   for (let i = 0; i < r.players.length; i++) {
@@ -170,7 +174,7 @@ export class Playback {
   }
 }
 
-const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, 1];
+const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, 2];
 const HEADER = SIGNATURE.length;
 export const MAX_GHOST = RATE * 600;
 export const GHOST_BYTES = MAX_GHOST * BYTES + HEADER;

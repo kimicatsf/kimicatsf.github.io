@@ -179,7 +179,7 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   return c;
 }
 
-function contacts(c, road) {
+function contacts(c, road, sweep) {
   const { F, U, R, wf, wu, wr, wheels } = c;
   const tangent = Math.tan(c.steer);
   for (let i = 0; i < 4; i++) {
@@ -195,6 +195,7 @@ function contacts(c, road) {
       c.z + F.z * l + U.z * y + R.z * d,
     );
     const a = road.contact(hub.x - U.x * ROLL_RADIUS, hub.z - U.z * ROLL_RADIUS, w.ground.s, w.ground);
+    w.swept = sweep && a.gravel > 0.001 ? sweep.read(a.s, a.d) * a.gravel * (1 - a.shoulder * 0.83) : 0;
     const nx = a.nx,
       ny = a.ny,
       nz = a.nz;
@@ -286,9 +287,9 @@ function rotate(c, dt) {
 // four wheel spins. Newton–Euler in the chassis frame, with gravity added back
 // in the inertial frame. Eliminate the vertical wheel accelerations first.
 // This leaves each unsprung mass contributing inertia in F and R only.
-export function integrate(c, road, dt) {
+export function integrate(c, road, dt, sweep = null) {
   velocity(c);
-  contacts(c, road);
+  contacts(c, road, sweep);
   drive(c, dt);
   const { F, U, R, wf, wu, wr, wheels, matrix: m, accel: b } = c;
   const angular = wf * wf + wu * wu + wr * wr;

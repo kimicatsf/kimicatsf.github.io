@@ -23,6 +23,14 @@ export function compound(wheel) {
   wheel.stiffX = stiffness * load * mix(mix(26.4, 10.8, gravel), 6.8, shoulder);
   wheel.stiffY = stiffness * load * mix(mix(17.3, 6.35, gravel), 4.75, shoulder);
   wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
+  if (wheel.swept > 0) {
+    const contact = wheel.swept;
+    wheel.adhesionX *= 1 + 0.083 * contact;
+    wheel.adhesionY *= 1 + 0.105 * contact;
+    wheel.stiffX *= 1 + 0.127 * contact;
+    wheel.stiffY *= 1 + 0.159 * contact;
+    wheel.rolling *= 1 - 0.177 * contact;
+  }
 }
 
 export function brushScale(q) {
