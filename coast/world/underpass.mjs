@@ -2,10 +2,8 @@
 // The longitudinal coordinate follows the closed centreline. The local
 // cross-section is lateral distance and height above the crown in metres.
 import { projectors } from '../view/projectors.mjs';
-export const PORTALS = [2425, 2615];
-export const RADIUS = 11.18,
-  RISE = 7.54,
-  SPRING = 3.62;
+import { PORTALS } from '../core/bore.mjs';
+export { PORTALS, RADIUS, RISE, SPRING } from '../core/bore.mjs';
 export const LIGHT_D = 8.24,
   LIGHT_H = 7.43;
 export const pitch = (PORTALS[1] - PORTALS[0]) / 30;

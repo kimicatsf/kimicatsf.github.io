@@ -4,6 +4,7 @@
 #include "chassis.h"
 #include "impact.h"
 #include "field.h"
+#include "echo.h"
 
 struct Bus {
   Powertrain engine;
@@ -12,6 +13,7 @@ struct Bus {
   Wind gale;
   Controls cabin;
   Impact crunch;
+  Room room;
   Neighbours traffic;
   Travel exterior;
   Knob mounted;
@@ -25,11 +27,13 @@ struct Bus {
     cabin.init();
     crunch.init(0);
     traffic.init();
+    room.init();
     first = true;
   }
   void play(const Frame &f, float *l, float *r, int n) {
     Pair track[QUANTUM] = {};
     traffic.play(f, track, n);
+    room.set(f, n);
     exterior.set(f, f.car[0], n);
     if (first) {
       mounted.x = f.onboard;
@@ -60,8 +64,10 @@ struct Bus {
       dry.r = dry.r * f.car[0].gain + road.r * f.effects;
       const float a = blend(listener.l, dry.l, seat) + track[i].l;
       const float b = blend(listener.r, dry.r, seat) + track[i].r;
-      l[i] = f.game * .95f * soft(a);
-      r[i] = f.game * .95f * soft(b);
+      Pair out = {a, b};
+      room.add(out);
+      l[i] = f.game * .95f * soft(out.l);
+      r[i] = f.game * .95f * soft(out.r);
     }
   }
 };

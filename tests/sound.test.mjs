@@ -256,3 +256,47 @@ test('the chasing microphone travels with the field, with no Doppler on a parall
     assert.ok(Math.abs(values[vehicleAt(i) + 14]) < 0.001);
   }
 });
+
+function decay(tunnel, street) {
+  const bus = constant(6345);
+  bus.state[12] = 0.26;
+  bus.state[13] = 0.18;
+  bus.state[14] = tunnel;
+  bus.state[15] = street;
+  bus.state[28] = 19.9;
+  bus.state[30] = 11;
+  bus.state[31] = 16;
+  bus.state[5] = 0;
+  render(bus, 0.9);
+  bus.state[vehicleAt(0) + 16] = 0;
+  return render(bus, 2.8);
+}
+test('a shut-off motor decays faster on the coast than inside Oscar Tunnel', () => {
+  const hill = decay(0, 0),
+    city = decay(0, 1),
+    bore = decay(1, 0);
+  const tail = ({ l }) => power(l.subarray(9600, 19800));
+  assert.ok(tail(hill) < tail(city) * 0.5);
+  assert.ok(tail(city) < tail(bore) * 0.5);
+  assert.ok(power(bore.l.subarray(-4800)) < 1e-6);
+  assert.ok(power(bore.r.subarray(-4800)) < 1e-6);
+});
+test('an open portal passes direct sound, a cliff blocks it', () => {
+  const road = new Circuit(),
+    s = new Snapshot();
+  const race = new Race(road, { mode: 'free' }),
+    vehicle = race.player;
+  const mic = road.at(2444, 0);
+  const origin = road.at(2418, 0);
+  vehicle.x = origin.px;
+  vehicle.y = origin.h + 0.6;
+  vehicle.z = origin.pz;
+  road.at(2418, 0, vehicle.frame);
+  const camera = { position: { x: mic.px, y: mic.h + 1, z: mic.pz }, right: vehicle.R };
+  const view = { camera, external: true, terrain: { at: () => -10 } };
+  const a = s.take(race, view);
+  assert.equal(a[14], 1);
+  assert.ok(a[vehicleAt(0) + 20] < 0.05);
+  view.terrain.at = () => mic.h + 10;
+  assert.ok(s.take(race, view)[vehicleAt(0) + 20] > 0.95);
+});

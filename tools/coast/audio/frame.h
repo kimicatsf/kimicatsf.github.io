@@ -27,7 +27,7 @@ struct Frame {
   float crowd, crowdPan, surf, surfPan;
   float south, southPan, mid, midPan;
   float gull, gullPan, bell, bellPan;
-  float powered, scenery, delayLeft, delayRight;
+  float roof, scenery, delayLeft, delayRight;
   Vehicle car[CARS];
   Wheel wheel[4];
   float airSpeed, cross, hand, steering;

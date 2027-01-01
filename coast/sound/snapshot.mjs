@@ -4,6 +4,8 @@ import { FINAL } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
 import { RATE } from '../core/step.mjs';
 import { Positions } from './geometry.mjs';
+import { walls } from './walls.mjs';
+import { PORTALS } from '../core/bore.mjs';
 
 export const DECK = 32 + 28 * 7 + 20 * 4;
 export const WORDS = DECK + 12;
@@ -90,6 +92,7 @@ export class Snapshot {
     const m = this.space.mic.set(race, view);
     a[10] = m.external ? 0 : 1;
     a[11] = m.serial;
+    walls(m, a);
     for (let i = 0; i < race.pack.length; i++) {
       const c = race.pack[i],
         e = c.engine;
@@ -169,7 +172,8 @@ export class Snapshot {
       windZ = 1.53;
     const drift = windX * c.F.x + windZ * c.F.z;
     const cross = windX * c.R.x + windZ * c.R.z;
-    const flow = smooth(2426, 2444, c.frame.s) * smooth(2614, 2592, c.frame.s);
+    const flow =
+      smooth(PORTALS[0] + 1, PORTALS[0] + 19, c.frame.s) * smooth(PORTALS[1] - 1, PORTALS[1] - 23, c.frame.s);
     let k = DECK;
     a[k++] = c.u - drift * (1 - flow);
     a[k++] = c.v - cross * (1 - flow);

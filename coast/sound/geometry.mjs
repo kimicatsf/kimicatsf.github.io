@@ -1,3 +1,4 @@
+import { PORTALS, RADIUS, SPRING, RISE } from '../core/bore.mjs';
 import { clamp, mix, smooth, sat } from '../core/math.mjs';
 import { RATE } from '../core/step.mjs';
 const { sqrt, max, min, round } = Math;
@@ -5,7 +6,7 @@ export const SOUND_SPEED = 343;
 const slots = 128,
   mask = slots - 1,
   width = 9;
-const inBore = (s) => s >= 2425 && s <= 2615;
+const inBore = (s) => s >= PORTALS[0] && s <= PORTALS[1];
 export const distance = (a, b) => sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + (b.z - a.z) ** 2);
 export function panFor(m, x, y, z, d) {
   return clamp(((x - m.x) * m.rx + (y - m.y) * m.ry + (z - m.z) * m.rz) / max(0.31, d), -1, 1);
@@ -74,6 +75,8 @@ class Trail {
 export class Microphone {
   constructor() {
     this.x = this.y = this.z = this.vx = this.vy = this.vz = 0;
+    this.foot = {};
+    this.slice = {};
     this.rx = 1;
     this.ry = this.rz = 0;
     this.serial = 0;
@@ -110,6 +113,7 @@ export class Microphone {
     }
     this.tick = race.ticks;
     this.external = external;
+    this.road = race.road;
     this.angle = view.cut;
     this.x = p.x;
     this.y = p.y + (external ? 0 : 0.52);
@@ -119,22 +123,48 @@ export class Microphone {
     this.rx = m?.[0] ?? axis.x;
     this.ry = m?.[1] ?? axis.y;
     this.rz = m?.[2] ?? axis.z;
-    this.inTunnel = external ? (view.tunnel ?? false) : inBore(c.frame.s);
+    if (external) {
+      const hint = jump ? undefined : this.foot.s;
+      race.road.project(this.x, this.z, hint, this.foot);
+      this.frame = this.foot;
+      const inside =
+        inBore(this.foot.s) && Math.abs(this.foot.d) < RADIUS && this.y < this.foot.y + SPRING + RISE;
+      this.inTunnel = view.tunnel ?? inside;
+    } else {
+      this.frame = c.frame;
+      this.inTunnel = inBore(c.frame.s);
+    }
     return this;
   }
 }
 
 function shade(m, s, d, terrain) {
-  if (m.inTunnel !== inBore(s.s)) return 0.91;
-  if (!terrain || d < 19) return 0;
+  const bore = m.inTunnel || inBore(s.s);
+  if ((!terrain && !bore) || d < 19) return 0;
   const count = min(22, round(d / 5));
   let occlusion = 0;
   // Sample a vertical slice of the relief along the path. A rise above
   // the ray first removes high frequencies and attenuates the direct wave.
   for (let i = 1; i < count; i++) {
     const t = i / count;
-    const y = terrain.at(mix(m.x, s.x, t), mix(m.z, s.z, t));
-    occlusion = max(occlusion, y - mix(m.y, s.y, t));
+    const x = mix(m.x, s.x, t),
+      z = mix(m.z, s.z, t),
+      y = mix(m.y, s.y, t);
+    if (bore) {
+      // A listener can see out through the open end. A turn in the
+      // gallery can also hide a competitor in the very same tunnel.
+      const f = m.road.project(x, z, mix(m.frame.s, s.s, t), m.slice);
+      if (inBore(f.s)) {
+        const crown = SPRING + RISE * sqrt(sat(1 - (f.d / RADIUS) ** 2));
+        const depth = max(Math.abs(f.d) - RADIUS, y - f.y - crown, f.y - 0.44 - y);
+        const margin = min(f.s - PORTALS[0], PORTALS[1] - f.s);
+        occlusion = max(occlusion, min(margin, depth));
+        if (occlusion >= 3.1) return 1;
+        continue;
+      }
+    }
+    if (!terrain) continue;
+    occlusion = max(occlusion, terrain.at(x, z) - y);
     if (occlusion >= 3.1) return 1;
   }
   return sat(occlusion * 0.34);
