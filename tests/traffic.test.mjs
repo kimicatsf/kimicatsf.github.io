@@ -91,3 +91,49 @@ test('a fast car leaves a fading wake along its actual path and the trailing car
   for (let i = 0; i < RATE; i++) step(pack, pad, cmds, false);
   assert.equal(follower.wake, 0);
 });
+
+import { Session, Replay } from '../coast/session.mjs';
+
+test('a standing launch and brief steering inputs leave a clear path to turn one on both grids', () => {
+  for (const mode of ['sprint', 'prix']) {
+    for (let level = 0; level < 3; level++) {
+      const game = new Session(road, { level, mode, seed: 770707 + level });
+      const { race } = game;
+      const corrections =
+        mode === 'sprint'
+          ? [
+              [448, 25],
+              [553, 17],
+              [801, 27, -1],
+            ]
+          : [
+              [352, 27],
+              [476, 23],
+              [585, 18],
+              [809, 27, -1],
+            ];
+      const command = { keys: true, throttle: 1, steer: 0 };
+      let clear = 0;
+      while (race.ticks < 7.5 * RATE) {
+        const t = race.ticks;
+        command.steer = 0;
+        for (const [key, duration, axis = 1] of corrections)
+          if (t >= key && t < key + duration) command.steer = axis;
+        game.tick(command);
+        if (t === 3 * RATE) {
+          const front = race.pack.at(-2);
+          clear = front.frame.s - race.player.frame.s - 4.24;
+        }
+        for (const car of race.pack) assert.ok(car.hit < 0.01, [mode, level, t].join(' '));
+      }
+      assert.ok(clear > 2 && clear < 8);
+      assert.ok(race.player.frame.s > 1025 && race.player.speed > 41.7);
+      assert.ok(race.pack[1].speed > 31);
+      if (level !== 1) continue;
+      const replay = new Replay(game);
+      replay.seek(game.tape.count);
+      const snapshot = (r) => r.pack.map((c) => [c.x, c.z, c.speed, c.engine.gear]);
+      assert.deepEqual(snapshot(replay.race), snapshot(race));
+    }
+  }
+});

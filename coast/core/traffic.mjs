@@ -30,7 +30,7 @@ export function character(index, level = 1, seed = DEFAULT_SEED) {
     line: 0.72 + 0.14 * rng(),
     bold: rng(),
     hand: rng() < 0.5 ? -1 : 1,
-    launch: Math.round((0.104 + 0.121 * (2 - level) + 0.246 * rng()) / DT),
+    launch: Math.round((0.106 + 0.012 * (2 - level) + 0.049 * rng()) / DT),
   };
 }
 
@@ -94,6 +94,8 @@ export class Competitor {
     this.reset();
   }
   reset() {
+    this.grid = 0;
+    this.formation = 0;
     this.active = 0;
     this.lane = 0;
     this.lateral = 0;
@@ -150,8 +152,16 @@ export class Competitor {
     let behind = -Infinity,
       ahead = Infinity,
       front = null;
-    let low = -3.45,
-      high = 3.45;
+    const amount = (this.formation = this.grid
+      ? smooth(11.7 - 0.64 * spec.bold, 8.36 - 0.47 * spec.bold, this.ticks * DT)
+      : 0);
+    // Bound the corridor by the actual road edges. A fixed distance
+    // from the fast line would squeeze a rival when the line crosses
+    // to the other side of the circuit.
+    const left = -f.half + 1.58 - me.d;
+    const right = f.half - 1.58 - me.d;
+    let low = left,
+      high = right;
     let influence = 0;
     for (const other of pack) {
       if (other === car || other.hidden || other.ghost) continue;
@@ -160,11 +170,13 @@ export class Competitor {
       const t = observe(traffic, this.others[count++], other, f.s);
       const closing = me.vel - t.vel;
       const overlap = me.reach + t.reach;
-      const beside = gap > -overlap - max(1.1, -closing * 0.51) && gap < overlap + max(1.7, closing * 0.47);
+      const beside = gap > -overlap - max(1.1, -closing * 1.09) && gap < overlap + max(1.7, closing * 0.47);
       const lateral = me.bias - t.bias;
-      if (beside && abs(lateral) > 1.62) {
-        const separation = me.space + t.space + 0.67;
-        const center = clamp(t.bias + t.rate * 0.15, -5, 5);
+      if (beside && abs(lateral) > 1.43) {
+        const separation = me.space + t.space + 0.865;
+        const closingSide = (t.rate - me.rate) * sign(lateral);
+        const lookout = 0.43 + (0.422 + 0.249 * amount) * smooth(0.18, 1.72, closingSide);
+        const center = clamp(t.bias + t.rate * lookout, -6, 6);
         if (lateral > 0) low = max(low, center + separation);
         else high = min(high, center - separation);
         influence = 1;
@@ -180,8 +192,8 @@ export class Competitor {
         front = t;
       }
     }
-    low = max(-3.58, min(low, 3.58));
-    high = min(3.58, max(high, -3.58));
+    low = clamp(low, left - 0.13, right + 0.13);
+    high = clamp(high, left - 0.13, right + 0.13);
     if (low > high) low = high = (low + high) * 0.5;
     let goal = 0;
     this.changing = Math.max(0, this.changing - INTERVAL);
@@ -227,10 +239,11 @@ export class Competitor {
       influence = max(influence, smooth(-8.9, -5.05, behind));
       if (!this.choice) goal = sign(me.bias) * 1.63;
     }
-    const stand = this.ticks * DT;
-    if (stand < 4.7 && abs(me.side) > 1.2) {
-      const amount = smooth(4.7, 2.5, stand);
-      goal = mix(goal, sign(me.side) * 2.1 - me.d, amount);
+    if (amount > 0) {
+      // Hold the starting column until there is room to fan out. The
+      // racing line crosses from right to left on this section.
+      const departure = this.grid * (1 + (0.52 + 0.19 * spec.bold) * smooth(0, 3.25, this.ticks * DT));
+      goal = mix(goal, departure - me.d, amount);
       influence = max(influence, amount);
     }
     if (this.changing && !goal && this.desire * this.choice > 0) {
@@ -265,6 +278,12 @@ export class Competitor {
         max(0, o.vel ** 2 + max(-3, clearance - 0.76) * (f.s > traffic.road.gravel ? 8.3 : 13.6)),
       );
       let cap = min(follow, emergency);
+      // During the launch a car accelerating in the same column opens
+      // space during our response time. Remove that allowance when the
+      // closing rate increases, the gap shrinks or the leader lifts.
+      if (amount > 0 && clearance > 2.45 && accelerating > 0 && closing < 1.65) {
+        cap += amount * smooth(2.45, 4.9, clearance) * smooth(1.65, 0.45, closing) * accelerating * 1.38;
+      }
       if (this.choice && aimed > room && clearance > 3.1 && abs(me.rate - o.rate) > 0.17) cap += 1.05;
       if (clearance < max(5, 0.635 * v + 1.65 * max(0, closing)) && cap < v + 9) {
         limit = min(limit, max(0, cap));
@@ -313,8 +332,8 @@ export class Competitor {
     const diff = this.conflict - this.active;
     this.merge += clamp((10 * diff - 6.2 * this.merge) * DT, -2.28 * DT, 2.28 * DT);
     const a = (this.active = sat(this.active + DT * this.merge));
-    const vmax = 1.824 + 0.746 * this.spec.bold;
-    const accel = mix(3.83, 2.451, this.info.loose || 0);
+    const vmax = 1.824 + 0.746 * this.spec.bold + this.formation * 0.834;
+    const accel = mix(3.83, 2.451, this.info.loose || 0) + this.formation * 2.11;
     this.lateral = clamp(
       this.lateral +
         clamp((10 * (this.desire - this.lane) - 5.9 * this.lateral) * DT, -accel * DT, accel * DT),
@@ -328,7 +347,7 @@ export class Competitor {
     const pair = traffic.both.at(t, this.peer);
     const fast = plan.line.at(t, this.goal);
     const frame = traffic.road.frame(t, this.cross);
-    const offset = (pair.d - fast.d + dir) * a;
+    const offset = (mix(pair.d, this.own.d, this.formation) - fast.d + dir) * a;
     const du = s + (0.155 * v) / line.scale;
     const wide = lanes[dir > 0 ? 2 : 0].at(du, this.wide);
     const middle = lanes[1].at(du, this.easy);
@@ -348,7 +367,8 @@ export class Competitor {
     const cmd = drive.run(car, aim, this.limit, target);
     // A slower rival opens the throttle less. No change is made inside
     // either the engine model or the tire calculation.
-    cmd.throttle = min(cmd.throttle, 0.48 + 0.625 * this.spec.power);
+    const launch = this.grid ? smooth(7.25, 5.87, this.ticks * DT) : 0;
+    cmd.throttle = min(cmd.throttle, mix(0.48 + 0.625 * this.spec.power, 1, launch));
     return cmd;
   }
 }

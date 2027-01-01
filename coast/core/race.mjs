@@ -80,6 +80,7 @@ export class Race {
     );
     this.pack = grid(road, this.players, options.aids);
     this.player = this.pack[0];
+    for (let i = 1; i < this.drivers.length; i++) this.drivers[i].grid = this.pack[i].frame.d;
     this.loops = timingLoops(road);
     this.duration = this.mode === 'free' ? 0 : startSequence(this.seed);
     this.ticks = -this.duration;
