@@ -24,7 +24,7 @@ BOLTS={'Rivet','Button fastener','Bonnet pin','Arch bolt','Stud pocket','Mould d
     'Fastener','Hex','Hex screw','Plate pin','Filler','Door ledge','Lock','Slider screw','Lock pin'}
 WHEEL={'Mixed compound','Barrel','Rim','Forged spoke','Vented rotor','Hub','Pinstripe','Retainer',
        'Centre cap','Compound','Dimension'}
-DRIVER={'Helmet','Chin','Visor','Helmet ear','Race suit','Collar','Harness'}
+DRIVER={'Helmet','Chin','Visor','Helmet ear','Helmet number','Mint scallop','Race suit','Collar','Harness'}
 
 
 def scenery_car(mode,occlusion):
@@ -35,6 +35,7 @@ def scenery_car(mode,occlusion):
         name=p.name.replace(' opposite','')
         if name in ('Competition number','Team','Tail','Plate','Nose number','Roof number',
                     'Sun strip','Bonnet outlet','Pressure release','Driver','Quarter light number',
+                    'Inspection','Backlight number','Partners',
                     'Front cover','Side repeater','Class plate','Sponsor','Stop array','Fender extractor'):
             # Restore separation lost to a coarser triangulation of the curved
             # panel. Insufficient clearance turns a logo into blinking shards.

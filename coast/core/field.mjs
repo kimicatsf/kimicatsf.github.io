@@ -11,3 +11,7 @@ export const FIELD = [
   { name: 'Diesel', no: '26', plate: 'DIESEL', colors: ['C6C1BE', '28252E', 'E8E5E1', '9B69D9'] },
   { name: 'Oscar', no: '77', plate: 'OSCAR', colors: ['C9F1DF', '29282C', 'ECEAE3', '9DD8C9'] },
 ];
+
+// Physics, pit crews, the HUD and the renderer must agree on each slot.
+// Human car first, then the pole sitter. Oscar appears in Time Trial.
+export const CARS = Object.freeze([0, 1, 3, 2, 5, 4, 6]);

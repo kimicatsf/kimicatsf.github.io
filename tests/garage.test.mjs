@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader, MeshoptDecoder, Vector3, Scene } from '../coast/vendor/engine.mjs';
+import { FIELD, CARS } from '../coast/core/field.mjs';
 import { FINISH } from '../coast/view/swatches.mjs';
 import { makeModel } from '../coast/view/paint.mjs';
 import { loadPatch } from '../coast/view/casing.mjs';
@@ -164,4 +165,43 @@ test('rubber squirm follows signed tire force and leaves the axle rigid', () => 
     assert.ok(Math.abs(s.dot(c.U)) < 1e-8);
     assert.ok(s.length() < 0.026);
   }
+});
+
+test('all eight sets of applied numbers, door and tail graphics stay in their registered cells', async () => {
+  const stage = { scene: new Scene(), uniforms: {}, maps: {} };
+  const panels = await decode('coupe');
+  const { position, uv, uv1 } = panels.Body.attributes;
+  assert.equal(new Set(CARS.map((i) => FIELD[i].no)).size, CARS.length);
+  const brands = new Set(),
+    cells = new Set();
+  for (let i = 0; i < FIELD.length; i++) {
+    const { uniforms: u } = makeModel(stage, { panels }, i);
+    const o = u.pitCell.value;
+    assert.equal(u.entrant.value, i);
+    cells.add(o.x + ',' + o.y);
+    brands.add(u.hubFinish.value.getHex());
+    const x0 = 512 * (i % 4),
+      y0 = 352 * (i >> 2);
+    let hood = 0,
+      door = 0,
+      tail = 0,
+      plate = 0;
+    for (let j = 0; j < position.count; j++) {
+      const m = Math.round(63 * uv1.getX(j));
+      if (m !== 40 && m !== 41) continue;
+      const x = (o.x + uv.getX(j)) * 2048 - x0;
+      const y = (1 - o.y - uv.getY(j)) * 1024 - y0;
+      assert.ok(x >= 2 && x <= 507 && y >= 3 && y <= 347, 'Artwork needs a gutter in the mip chain');
+      if (m === 41 && position.getZ(j) < -1.52) hood++;
+      if (m !== 40) continue;
+      if (y > 163 && y < 269 && x > 179 && x < 501) {
+        if (Math.abs(position.getX(j)) > 0.6) door++;
+        if (position.getZ(j) > 2) tail++;
+      }
+      if (x < 165) plate++;
+    }
+    assert.ok(hood > 20 && door > 25 && tail > 24 && plate > 4);
+  }
+  assert.equal(brands.size, 8);
+  assert.equal(cells.size, 8);
 });

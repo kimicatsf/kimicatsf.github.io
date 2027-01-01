@@ -11,6 +11,9 @@ import { coatings } from './coatings.mjs';
 import { livery } from './livery.mjs';
 import { unit, media, texture } from './stage.mjs';
 
+// Centers of the two-piece forged wheels, in entry order.
+// Unpainted lips and retaining nuts have their own finishes.
+const spoke = [0xbbb8b2, 0x43392f, 0xf9ebd7, 0xf0d9b5, 0x5c534b, 0xdbb775, 0x747282, 0x8e999e];
 function finishTable() {
   const data = new Uint8Array(64 * 2 * 4);
   FINISH.forEach(([, hex, rough, metal], i) => {
@@ -112,8 +115,29 @@ void main() {
   ao*=.84+.16*exp(-.67*optical);
   float alpha=1.;
   float aa=max(.00066,length(fwidth(pos))*.38);
-  if(m==0.)base=carPaint(pos,aa);
-  if(m==27.||m>=40.){
+  #ifndef ROTARY
+    if(m==0.) {
+      base=carPaint(pos,aa);
+      if(entrant==1||entrant==6||entrant==7){
+        // Sunny's double glitter and the two metallic entries.
+        vec2 flakes=texture2D(surfaceGrain,vec2(pos.x+.89*pos.z,pos.y-.48*pos.z)*11.).rg;
+        float twinkle=smoothstep(.74,.96,flakes.r+.14*flakes.g);
+        metal+=entrant==1?.14:.27;
+        rough+=.076*(flakes.g-.74);
+        base*=1.+.317*twinkle;
+      }
+    }
+    if(m==44.)base=bladePaint(pos,aa);
+    if(m==45. && entrant!=0)base=mix(enamel,contrast,.12);
+    if(m==23. && entrant!=0)base=accent;
+    if(m==38. && entrant!=0)base=mix(enamel,contrast,.35);
+  #endif
+  if(m==30.) {
+    base=hubFinish;
+    if(entrant==2||entrant==3)metal=.33;
+  }
+  if(m==11. && entrant!=0)base=mix(accent,enamel,.11);
+  if(m==27.||(m>=40.&&m<=43.)){
     bool race=m!=27. && m!=42.;
     vec4 decal=texture2D(printSheet,finish.xy+(race?pitCell:vec2(0.)));
     if(decal.a<.39) discard;
@@ -147,7 +171,7 @@ void main() {
   if(m==13.)base*=.37;
   if(m==39.)base*=.125;
   float dirt=0.;
-  if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.)){
+  if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.||m==44.)){
     dirt=soil*dirtMask(pos,aa);
     if(m==19.)dirt*=.47*smoothstep(.72,.905,abs(pos.x));
     if(m==7.||m==30.||m==42.)dirt=soil*(.149+.08*texture2D(surfaceGrain,pos.yz*2.).r);
@@ -169,7 +193,7 @@ void main() {
   vec3 diffuseCol=diffuse(base*(1.-metal),ao,n,shade);
   vec3 spec=ggx(f0,rough,n,v)*sunColor*(nl*shade);
   vec3 c=(1.-f)*diffuseCol+spec+env*f*(1.-.79*rough);
-  if(m<=3. || m==22. || m==23.) {
+  if(m<=3. || m==22. || m==23. || m==44. || m==45.) {
     c=mix(clearCoat(c,n,v,env,shade),c,dirt);
   }
   if(m==19. || m==36.) {
@@ -301,6 +325,8 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     trim: unit(dark),
     contrast: unit(foil),
     accent: unit(detail),
+    entrant: unit(entry),
+    hubFinish: unit(new T.Color(spoke[entry])),
   };
   const paint = new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });
   const glass = new T.ShaderMaterial({

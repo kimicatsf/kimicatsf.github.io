@@ -184,7 +184,7 @@ def endplate():
     outline=[(-2.115,1.055),(-2.144,1.185),(-2.093,1.267),(-2.023,1.283),
             (-1.823,1.223),(-1.748,1.171),(-1.723,1.093),(-1.878,1.116)]
     shape=curve([(.919,y,z) for y,z in outline],3,loop=True)
-    blade('Wing tip',SABLE,shape,X,.016)
+    blade('Wing tip',AERO,shape,X,.016)
     tube('Endplate pinstripe',MINT,[p+X*.008 for p in shape[3:17]],.0062,6)
     for y,z in [(-2.067,1.213),(-1.914,1.174),(-1.79,1.173)]:
         cylinder('Wing nut',TI,(.925,y,z),(.931,y,z),.0075,n=8)
@@ -196,14 +196,18 @@ def bracket():
     a=cap_at(x,-1.966)
     b=cap_at(x,-1.744)
     tube('Reinforcement',CARBON,[a,b],.027,n=9)
-    p=curve([a+Z*.011,(x,-1.926,1.024),(x,-1.929,1.088),(x,-2.043,1.155)],5)
-    q=curve([b,(x,-1.822,1.013),(x,-1.872,1.064),(x,-1.907,1.137)],5)
+    p=curve([a+Z*.011,(x,-1.926,1.024),(x,-1.929,1.088),(x,-2.043,1.126)],5)
+    q=curve([b,(x,-1.822,1.013),(x,-1.872,1.064),(x,-1.907,1.102)],5)
     outline=p+list(reversed(q))
     blade('Spoiler riser',CARBON,outline,X,.026)
     tube('Bracket return',SABLE,p,.016,7)
     tube('Bracket return',SABLE,q,.014,7)
-    for st in (-2.005,-1.921):
-        p=V((x,st,1.122))
+    # Follow the underside of the foil. Both risers stop inside it.
+    # Their top radius must clear the upper face and lettering.
+    grip=[wing_surface(x/.913,u)-Z*(.019+.025*sin(pi*u)**.65) for u in seq(10,.231,.814)]
+    tube('Blade socket',CARBON,grip,.011,9)
+    for st,h in ((-2.005,1.101),(-1.921,1.087)):
+        p=V((x,st,h))
         cylinder('Mount',TI,p-X*.022,p+X*.022,.009,n=8)
     for pin in [a,b]:
         cylinder('Anchor',TI,pin+Z*.021,pin+Z*.034,.0135,7)
@@ -214,12 +218,12 @@ def wing():
     ts=seq(40,-1,1)
     top=wing_surface
     def bottom(t,u):return top(t,u)-Z*(.015+.025*sin(pi*u)**.65)
-    surface('Rear foil',SABLE,top,ts,us,face=Z)
+    surface('Rear foil',AERO,top,ts,us,face=Z)
     surface('Wing underside',CARBON,bottom,ts,us,face=-Z)
     for v in (0,1):
         tube('Wing bead',MINT if v==0 else CARBON,
              [top(t,v)-Z*.009 for t in ts],.011,9)
-    surface('Gurney',CARBON,lambda t,u:top(t,0)+Z*.019*u,ts,1,face=-Y)
+    surface('Gurney',AERO,lambda t,u:top(t,0)+Z*.019*u,ts,1,face=-Y)
     surface('Racing stripe',MINT,lambda t,u:top(t,u)+Z*.0012,ts,seq(3,.022,.112),face=Z)
     twins(endplate)
     twins(bracket)

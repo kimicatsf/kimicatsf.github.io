@@ -46,10 +46,12 @@ SWATCHES = [
     ("Die-cut number",   "FFF6E5", .26, .16),
     ("Sidewall ink",     "DFDFD8", .74, .01),
     ("Die-cut dark",     "32241B", .26, .16),
+    ("Aero",             "32241B", .24, .24),
+    ("Helmet",           "FFF6E5", .20, .21),
 ]
 (
     COAT, SABLE, MINT, MILK, CARBON, BLACK, SEAL, TIRE, TI, AL, BRONZE, CALIPER,
     STOP, TAIL, RED_LENS, DRL, BEAM, MARKER, FOG, GLASS, LENS, MIRROR, HONEY, EAR,
     CLOTH, GLOW, RED, DECAL, GRILLE, CHROME, RIM, PAD, BUCKLE, DISC, AMBER, FRECKLE,
-    VISOR, INK, HARNESS, DAYLIGHT, ENTRY, NUMBER, CHALK, DARK_NO
+    VISOR, INK, HARNESS, DAYLIGHT, ENTRY, NUMBER, CHALK, DARK_NO, AERO, HELMET
 ) = range(len(SWATCHES))

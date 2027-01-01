@@ -1,3 +1,4 @@
+import { CARS } from '../core/field.mjs';
 import { Fragments } from './fragments.mjs';
 import { Clouds, loadClouds } from './cloud.mjs';
 import { Stage } from './stage.mjs';
@@ -96,7 +97,7 @@ export class Venue {
     await districts;
     progress(0.86);
     stage.sun(...this.sun);
-    this.fleet = new Fleet(stage, this.floor, data, [0, 1, 3, 2, 5, 4, 6]);
+    this.fleet = new Fleet(stage, this.floor, data, CARS);
     progress(0.96);
     return this;
   }

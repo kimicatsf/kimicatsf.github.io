@@ -1,3 +1,4 @@
+import { CARS } from './field.mjs';
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
 import { markContact } from './scars.mjs';
@@ -78,7 +79,7 @@ export class Race {
     this.laps = event.laps;
     this.level = options.level ?? 1;
     this.seed = this.mode === 'trial' ? TRIAL_SEED : (options.seed ?? TRIAL_SEED);
-    this.players = [0, 1, 3, 2, 5, 4, 6].slice(0, event.count);
+    this.players = CARS.slice(0, event.count);
     this.traffic = new Traffic(road);
     this.drivers = this.players.map(
       (id, i) => new Competitor(this.traffic, character(id, i ? this.level : 1, this.seed)),

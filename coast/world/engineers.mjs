@@ -1,5 +1,5 @@
 import * as T from '../vendor/engine.mjs';
-import { FIELD } from '../core/field.mjs';
+import { CARS, FIELD } from '../core/field.mjs';
 import { clamp, mix, smooth } from '../core/math.mjs';
 
 const uniforms = FIELD.map((team, i) => new T.Color('#' + team.colors[i === 0 ? 2 : 0]));
@@ -17,7 +17,7 @@ export function dress(p, job, index) {
   p.banner = -1;
   p.height = 0.932 + 0.107 * p.style;
   p.wardrobe[2] = -job;
-  if (index >= 0) p.focus = [0, 1, 3, 2, 5, 4, 6].indexOf(index);
+  if (index >= 0) p.focus = CARS.indexOf(index);
   if (job === guest) {
     p.wardrobe[0] = p.style < 0.4 ? 1 : p.style > 0.8 ? 3 : 0;
     return p;

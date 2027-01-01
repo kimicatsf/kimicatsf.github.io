@@ -9,7 +9,11 @@ from wheel import radial
 
 # All bounds are in pixels, top left origin. Textures are loaded by Three,
 # which flips the PNG rows. Geometry is parameterised left to right, top down.
-WORD=(5,710,518,176)
+WORD=(180,164,320,104)
+TOW=(9,721,124,148)
+PARTNERS=(148,718,365,94)
+CLASS=(152,824,134,58)
+TECH=(300,820,70,68)
 LOCATION=(538,771,518,61)
 MARK=(1071,710,264,169)
 STRIPE=(1344,710,264,169)
@@ -17,15 +21,18 @@ HEAD=(1620,710,310,174)
 BAND=(8,899,1020,116)
 CUP=(1042,906,646,108)
 TIRE_TYPE=(1716,906,316,108)
-NO=(10,8,292,146)
-SHOP=(323,48,187,84)
-PLATE=(4,172,338,160)
-NAME=(350,297,159,42)
+NO=(193,9,292,146)
+SHOP=(181,276,146,65)
+PLATE=(4,7,160,338)
+NAME=(345,282,159,42)
 
 
 def print_on(key,rect,pos,us,vs,normal,ink=DECAL):
     x,y,w,h=rect
-    uv=lambda t,v:((x+t*w)/2048,1-(y+v*h)/1024)
+    if rect==PLATE:
+        uv=lambda t,v:((x+(1-v)*w)/2048,1-(y+t*h)/1024)
+    else:
+        uv=lambda t,v:((x+t*w)/2048,1-(y+v*h)/1024)
     return surface(key,ink,pos,us,vs,face=normal,uv=uv,occlude=False)
 
 
@@ -40,7 +47,7 @@ def entry(sign):
     print_on('Competition number',NO,race_no,14,7,sign*X,NUMBER)
     def team(u,v):
         return door(-.347+sign*.472*(u-.5),.646-.158*v)
-    print_on('Team',WORD,team,14,8,sign*X)
+    print_on('Team',WORD,team,14,8,sign*X,ENTRY)
     def name(u,v):
         p=window(.235+sign*.182*(u-.5),.279-.126*v)
         p.x=sign*(p.x+.007)
@@ -53,8 +60,17 @@ def entry(sign):
     print_on('Quarter light number',NO,number,9,5,sign*X,NUMBER)
     # Small team sponsor.
     def table(u,v):
-        return door(.138+.218*(u-.5)*sign,.427-.091*v)
-    print_on('Sponsor',SHOP,table,7,3,sign*X)
+        return door(.164+.217*(u-.5)*sign,.434-.094*v)
+    print_on('Sponsor',SHOP,table,7,4,sign*X,ENTRY)
+    def sponsors(u,v):
+        return door(-.321+.426*(u-.5)*sign,.452-.105*v)
+    print_on('Partners',PARTNERS,sponsors,12,4,sign*X)
+    def tech(u,v):
+        # Behind the sliding window on the fixed pane.
+        p=window(.302+sign*.040*(u-.5),.817-.146*v)
+        p.x=sign*(p.x+.007)
+        return p
+    print_on('Inspection',TECH,tech,4,4,sign*X)
 
 
 def livery():
@@ -78,7 +94,16 @@ def livery():
     print_on('Plate',PLATE,plate,2,2,-Y,ENTRY)
     def script(u,v):
         return end((u-.5)*.356,.758-.118*v,.0225)
-    print_on('Tail',WORD,script,12,4,-Y)
+    print_on('Tail',WORD,script,12,4,-Y,ENTRY)
+    def rear_no(u,v):
+        return screen(.311+.387*u,.842-.212*v,False)+.008*unit((.04,-.44,1))
+    print_on('Backlight number',NO,rear_no,13,7,Z-Y,NUMBER)
+    def class_plate(u,v):
+        return end(.214+.171*u,.538-.073*v,.057)
+    print_on('Class sticker',CLASS,class_plate,7,3,-Y)
+    def arrow(u,v):
+        return end(-.334+.083*u,.515-.098*v,.057)
+    print_on('Tow',TOW,arrow,6,4,-Y)
     def crest(u,v):
         return wing_surface(1.24*(u-.5),.862-.674*v)+Z*.0024
     print_on('Rear plane',LOCATION,crest,20,12,Z)

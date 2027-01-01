@@ -100,8 +100,8 @@ def suit():
 def helmet():
     batch('Helmet')
     # Helmet shell and visor in head-local axes.
-    ellipsoid('Helmet',MILK,(0,-.01,0),(.142,.168,.166),36,23)
-    ellipsoid('Chin',MILK,(0,.067,-.078),(.124,.126,.067),23,13)
+    ellipsoid('Helmet',HELMET,(0,-.01,0),(.142,.168,.166),36,23)
+    ellipsoid('Chin',HELMET,(0,.067,-.078),(.124,.126,.067),23,13)
     def shell(a,b,dr=.0):
         return V(((.143+dr)*sin(a)*cos(b),(.169+dr)*cos(a)*cos(b)-.01,(.167+dr)*sin(b)))
     for region in [(-.82,-.698),(.49,.533)]:
