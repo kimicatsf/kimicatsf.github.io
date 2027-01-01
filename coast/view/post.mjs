@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { Temporal } from './temporal.mjs';
 
 // The car is tagged in alpha so its body and instruments stay sharp in a
 // chase shot. Reproject scenery using its depth and the previous camera.
@@ -148,9 +149,12 @@ export class Film {
     this.current = new T.Matrix4();
     this.history = new T.Matrix4();
     this.inverse = new T.Matrix4();
+    this.actors = [];
+    this.temporal = new Temporal(this, material);
     this.cut = true;
   }
-  resize(w, h, msaa) {
+  resize(w, h, msaa, aa = 0) {
+    this.temporal.resize(w, h, aa);
     const r = this.frame;
     if (r.samples !== msaa) {
       r.dispose();
@@ -163,7 +167,8 @@ export class Film {
     this.cut = true;
   }
   draw(cam, dt, options) {
-    const { renderer: r, frame: f, glow: g, finish, soften, quad, eye } = this;
+    this.temporal.restore(cam);
+    const { renderer: r, glow: g, finish, soften, quad, eye } = this;
     const u = finish.uniforms;
     const useBloom = options.bloom && this.float;
     this.current.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -175,7 +180,9 @@ export class Film {
     u.bloom.value = useBloom ? options.bloom : 0;
     u.fade.value = options.fade;
     u.noiseTime.value = (u.noiseTime.value + 1) % 173;
-    if (dt > 0) {
+    const f = this.temporal.integrate(dt);
+    u.source.value = f.texture;
+    if (dt >= 0) {
       this.history.copy(this.current);
       this.cut = false;
     }

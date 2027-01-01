@@ -44,9 +44,29 @@ export async function layers(file, across = 4, flip = true) {
 }
 
 export const DETAIL = {
-  lite: { near: 1024, far: 512, wide: 1024, samples: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
-  sport: { near: 1536, far: 1024, wide: 1536, samples: 0, ratio: 1.35, cap: 2.1e6, probe: 160, glow: 0.059 },
-  ultra: { near: 2048, far: 1536, wide: 2304, samples: 4, ratio: 1.65, cap: 3.7e6, probe: 256, glow: 0.064 },
+  lite: { near: 1024, far: 512, wide: 1024, samples: 0, aa: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
+  sport: {
+    near: 1536,
+    far: 1024,
+    wide: 1536,
+    samples: 0,
+    aa: 0.94,
+    ratio: 1.35,
+    cap: 2.1e6,
+    probe: 160,
+    glow: 0.059,
+  },
+  ultra: {
+    near: 2048,
+    far: 1536,
+    wide: 2304,
+    samples: 4,
+    aa: 0.81,
+    ratio: 1.65,
+    cap: 3.7e6,
+    probe: 256,
+    glow: 0.064,
+  },
 };
 
 function newCascade(size, span, reach, all = false) {
@@ -202,7 +222,7 @@ export class Stage {
     const width = Math.max(2, Math.round(w * scale)),
       height = Math.max(2, Math.round(h * scale));
     this.renderer.setSize(width, height, false);
-    this.film.resize(width, height, Math.min(q.samples, this.renderer.capabilities.maxSamples));
+    this.film.resize(width, height, Math.min(q.samples, this.renderer.capabilities.maxSamples), q.aa);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -249,6 +269,7 @@ export class Stage {
     for (const draw of this.auxiliary) draw(dt, time);
     this.reflect?.(dt);
     renderer.setRenderTarget(this.film.frame);
+    this.film.temporal.offset(camera);
     renderer.render(scene, camera);
     this.film.draw(camera, dt, this.fx);
     this.count++;

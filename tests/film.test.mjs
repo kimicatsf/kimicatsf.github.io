@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Film } from '../coast/view/post.mjs';
+import { taps } from '../coast/view/temporal.mjs';
+import { Matrix4, Object3D, PerspectiveCamera, Vector3 } from '../coast/vendor/engine.mjs';
+
+const fixture = (float = true) => {
+  const film = new Film({ extensions: { has: () => float }, setRenderTarget() {}, render() {} });
+  film.resize(960, 540, 0, 0.88);
+  const eye = new PerspectiveCamera(44, 16 / 9, 0.1, 7000);
+  const render = () => {
+    eye.updateMatrixWorld();
+    const fixed = eye.projectionMatrix.clone();
+    const aim = eye.projectionMatrixInverse.clone();
+    film.temporal.offset(eye);
+    assert.equal(eye.projectionMatrix.equals(fixed), !float);
+    film.draw(eye, 1 / 60, { exposure: 1, bloom: 0, blur: 0.7, fade: 1 });
+    assert.ok(eye.projectionMatrix.equals(fixed));
+    assert.ok(eye.projectionMatrixInverse.equals(aim));
+  };
+  return { film, eye, render };
+};
+
+test('subpixel sampling is centred and does not move the logical camera', () => {
+  assert.equal(new Set(taps.map((p) => p.join(','))).size, taps.length);
+  for (const axis of [0, 1]) {
+    assert.ok(Math.abs(taps.reduce((sum, p) => sum + p[axis], 0)) < 1e-8);
+    assert.ok(taps.every((p) => Math.abs(p[axis]) < 0.55));
+  }
+  const { render, film } = fixture();
+  for (let i = 0; i < 16; i++) {
+    render();
+    if (i)
+      assert.ok(
+        film.finish.uniforms.lastFromHere.value.elements.every(
+          (v, i) => Math.abs(v - new Matrix4().elements[i]) < 1e-6,
+        ),
+      );
+  }
+});
+
+test('reprojects each chassis into the previous frame even with both cars rotating', () => {
+  const { film, eye, render } = fixture();
+  const objects = (film.actors = [new Object3D(), new Object3D()]);
+  const point = new Vector3(0.6, 0.19, -1.7);
+  const sample = (m) => point.clone().applyMatrix4(m.matrixWorld).project(eye);
+  eye.position.set(102, 1.92, -35);
+  objects.forEach((actor, i) => {
+    actor.position.set(102 + i * 2, 0.35, -41 - i * 6);
+    actor.updateMatrixWorld();
+  });
+  render();
+  const u = film.temporal.resolve.uniforms;
+  assert.equal(u.confidence.value, 0);
+  const screen = objects.map(sample);
+  eye.rotation.y = 0.014;
+  eye.position.z -= 0.74;
+  objects.forEach((actor, i) => {
+    actor.position.x += 0.013;
+    actor.position.z -= i ? 0.24 : 0.72;
+    actor.rotation.y = i ? 0.074 : -0.036;
+    actor.updateMatrixWorld();
+  });
+  render();
+  assert.ok(u.confidence.value > 0.45);
+  objects.forEach((actor, i) => {
+    const now = sample(actor);
+    const predicted = now.applyMatrix4(u.vehicle.value[i]);
+    assert.ok(predicted.distanceTo(screen[i]) < 1e-8);
+  });
+  film.cut = true;
+  render();
+  assert.equal(u.confidence.value, 0);
+});
+
+test('no sampling offset on displays without a renderable floating-point target', () => {
+  const { film, render } = fixture(false);
+  render();
+  render();
+  assert.ok(!film.temporal.active);
+  assert.equal(film.finish.uniforms.source.value, film.frame.texture);
+});

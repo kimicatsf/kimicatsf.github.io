@@ -99,6 +99,7 @@ export class Fleet {
     this.players = players;
     this.data = data;
     this.models = players.map((id, i) => (i ? rival(stage, data, id) : makeModel(stage, data, id)));
+    stage.film.actors = this.models.map((model) => model.car);
     this.player = this.models[0];
     this.jacket = new Sleeves(this.player);
     this.mirror = new Mirror(this.probe, this.player);
