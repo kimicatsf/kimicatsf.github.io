@@ -80,3 +80,21 @@ test('live sampling budgets both landscape and portrait without changing the cap
   }
   assert.deepEqual(sampling(DETAIL.ultra, 1280, 720, false, 4), { samples: 4, aa: 0.81 });
 });
+
+test('thin-lens radius vanishes at focus and doubles with pupil diameter', async () => {
+  const { aperture } = await import('../coast/view/aperture.mjs');
+  for (const clip of [0.024, 0.113, 0.76])
+    for (const focus of [0.43, 5.22, 212]) {
+      const far = 7000;
+      const compute = (n) => aperture(focus, n, 0.052, 0.054, clip, far, 949);
+      const r = (z, n = 2) => {
+        const { shift, spread } = compute(n);
+        const depth = (far / (far - clip)) * (1 - clip / z);
+        return shift - spread * (1 - depth);
+      };
+      assert.ok(Math.abs(r(focus)) < 1e-8);
+      assert.ok(Math.abs(r(focus * 0.5) + compute(2).radius) < 1e-8);
+      assert.ok(Math.abs(r(far, 4) * 2 - r(far, 2)) < 1e-8);
+      assert.ok(r(far) > 0 && r(focus * 0.756) < 0);
+    }
+});

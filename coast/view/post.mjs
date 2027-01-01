@@ -3,6 +3,7 @@ import { LensFlare } from './flare.mjs';
 import { Fine } from './fine.mjs';
 import { Scatter } from './glare.mjs';
 import { Indirect } from './occlusion.mjs';
+import { Aperture } from './aperture.mjs';
 import { Temporal } from './temporal.mjs';
 
 // The car is tagged in alpha so its body and instruments stay sharp in a
@@ -150,6 +151,7 @@ export class Film {
     this.flare = new LensFlare(this, material);
     this.temporal = new Temporal(this, material);
     this.indirect = new Indirect(this, material);
+    this.aperture = new Aperture(this, material);
     this.fine = new Fine(this);
     this.cut = true;
   }
@@ -187,7 +189,8 @@ export class Film {
     u.mist.value = clouds ? (this.weather.following ? 2 : 1) : 0;
     const radiance = this.indirect.draw(cam, lighting);
     if (this.fine.enabled) this.fine.draw(cam);
-    const f = this.temporal.integrate(dt, radiance);
+    const recorded = this.temporal.integrate(dt, radiance);
+    const f = this.aperture.apply(cam, recorded, options.focus, options.stop);
     u.source.value = f.texture;
     if (useBloom) {
       const light = this.scatter.apply(f);

@@ -79,7 +79,7 @@ The script compiles a small C++20 sky visibility baker in a temporary directory,
 
 ## Fine detail in motion
 
-`coast/view/temporal.mjs` uses eight centred sample positions. It only offsets the main pass. The resolve uses the actual previous transform of each body, clips reprojected colour against local luminance and chroma, and rejects stale samples under the car. Camera cuts reset accumulation. Lite skips both history textures and runs without the sample offset. See [Yang, Liu and Salvi](https://www.leiy.cc/publications/TAA/TemporalAA.pdf) and [Steve Karolewics on racing game ghosting](https://stevekarolewics.com/articles/anti-ghosting-taa.html) for background.
+`coast/view/temporal.mjs` uses eight centred sample positions. It only offsets the main pass. The resolve uses the actual previous transform of each body, clips reprojected colour against local luminance and chroma, and rejects stale samples under the car. Camera cuts reset accumulation. Lite retains temporal sampling up to 1.15 megapixels on supported hardware. See [Yang, Liu and Salvi](https://www.leiy.cc/publications/TAA/TemporalAA.pdf) and [Steve Karolewics on racing game ghosting](https://stevekarolewics.com/articles/anti-ghosting-taa.html) for background.
 
 ## Controls and recorded runs
 
@@ -321,3 +321,11 @@ The [Polyphony sound presentation](https://cdn.polyphony.co.jp/GDC_2024_GT7_SOUN
 Run `node tools/coast/soundcheck.mjs` with Playwright installed in this directory. Set `CHANNEL=chrome` to use an installed Chrome or leave it out for Playwright Chromium. The test bundles a local page, activates audio with a click, measures before the muted output, pauses, restarts, suspends, resumes and tries the compatibility path. `BROWSER=webkit` selects one browser.
 
 The dashboard kitten has a second sound. `vocal.mjs` also builds `purr.bin` from the original purr at 24 kHz so it works without MP3 support. For `ambience.bin`, `python tools/coast/audio/bank.py /path/to/masters` reads 48 kHz stereo 16-bit `crowd.wav` and `gulls.wav` made with OpenAI Sound. The dry masters stay in the project's production archive. The runtime assets in this repository already include the edited effects. The 20 kHz crowd loop has a half-second overlap. Both banks use one byte per sample with square-root companding and gzip.
+
+### Lens and stationary car
+
+[aperture.mjs](../../coast/view/aperture.mjs) converts object distance from the depth buffer to a signed blur radius. Focus distance is in metres, `stop` is the f-number and the virtual sensor is 54 mm on its long side. A radius of zero stays sharp. The far and near fields use a rounded seven-blade pupil. Foreground coverage is premultiplied and can extend across a sharp edge. The gather is bounded to eight reduced pixels. It can only estimate the hidden background. The [GPUOpen notes on focus](https://gpuopen.com/manuals/fidelityfx_sdk/techniques/depth-of-field/) explain that limitation and the thin lens equation.
+
+Sport and Ultra reuse the ambient shading buffers once their contents have been consumed by temporal reconstruction. This keeps the reprojected image sharp. Two additional reduced targets shrink to 1 × 1 during ordinary driving. Run `node tools/coast/optics.mjs` to check sharp bars, edge spread, even fields and release of those surfaces.
+
+[cards.mjs](../../coast/view/cards.mjs) lights the stationary bodywork with narrow strip reflectors for the wheels and long soft sources above the shoulder and bonnet. The rig is disabled in races. See [Broncolor on car photography](https://broncolor.swiss/news/how-to-photoshoot-a-car) and [Epic’s automotive lighting study](https://www.unrealengine.com/tech-blog/how-to-set-up-automotive-studio-lighting-in-unreal-engine?lang=en). The six lenses in [nose.py](studio/nose.py) have a concave reflector, trim ring, recessed collar and a separate curved front with coordinates for the light image. The same finish identifiers are used for damage, light output and the low-detail vehicles.

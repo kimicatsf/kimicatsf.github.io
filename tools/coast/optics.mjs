@@ -319,9 +319,72 @@ function room([w, h, quality]) {
     Math.abs(roof[0] / open[0] - 0.041),
     Math.abs(unlit[0]),
   );
+  // A sharp waterline in green and parallel black/white bars in red.
+  // Pull through the focal plane. White balance and flat fields must
+  // survive the stops, including on displays with an odd pixel count.
+  const testChart = new T.ShaderMaterial({
+    uniforms: { d: { value: 0 } },
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `
+      uniform float d;
+      void main(){
+       float x=floor(gl_FragCoord.x);
+       gl_FragDepth=d;
+       gl_FragColor=vec4(mod(floor(x/3.),2.),step(.5,x/${w}.),.4,1.);
+      }`,
+  });
+  lens.fov = 29;
+  lens.updateProjectionMatrix();
+  const study = [];
+  for (const z of [2.19, 4.38, 470]) {
+    film.quad.material = testChart;
+    testChart.uniforms.d.value = (lens.far / (lens.far - lens.near)) * (1 - lens.near / z);
+    renderer.setRenderTarget(film.frame);
+    renderer.render(film.quad, film.eye);
+    const radius = 4;
+    const sensor = 0.054 * Math.min(w / h, 1);
+    const f = lens.projectionMatrix.elements[0] * sensor * 0.5;
+    const stop = (film.indirect.raw.width * f * f) / (sensor * 2 * radius * (4.38 - f));
+    const shot = film.aperture.apply(lens, film.frame, 4.38, stop);
+    copy.uniforms.source.value = shot.texture;
+    film.quad.material = copy;
+    renderer.setRenderTarget(target);
+    renderer.render(film.quad, film.eye);
+    renderer.readRenderTargetPixels(target, 0, 0, w, h, bytes);
+    let contrast = 0,
+      error = 0,
+      cnt = 0,
+      mid = 0;
+    for (let y = 11; y < h - 11; y += 5)
+      for (let x = 11; x < w - 11; x++) {
+        const j = 4 * (x + y * w);
+        cnt++;
+        contrast += Math.abs(bytes[j] / 127.5 - 1);
+        error = Math.max(error, Math.abs(bytes[j + 2] - 102));
+        if (Math.abs(x - w * 0.5) < 0.999) mid += Math.min(bytes[j + 1], 255 - bytes[j + 1]) / 255;
+      }
+    study.push([+(contrast / cnt).toFixed(4), error, +((mid * 5) / h).toFixed(4)]);
+  }
+  assertIdle();
+  function assertIdle() {
+    const direct = film.aperture.apply(lens, film.frame, 0, 0);
+    if (direct !== film.frame || film.aperture.front.width !== 1) throw Error('Idle focus pass');
+  }
   const clean = renderer.getContext().getError() === 0;
   renderer.dispose();
-  return { plane, joint, airError, fieldError, solar, bankError, consistent, power, streetError, clean };
+  return {
+    plane,
+    joint,
+    airError,
+    fieldError,
+    solar,
+    bankError,
+    consistent,
+    power,
+    streetError,
+    study,
+    clean,
+  };
 }
 // Keep the instrument screen in front of its protective housing for
 // the whole lap. Coordinate cancellation once blanked the display on
@@ -405,6 +468,11 @@ for (const type of [chromium, firefox, webkit]) {
       assert.deepEqual(errors, []);
       if (!result) continue;
       assert.ok(result.clean);
+      for (const [i, [contrast, error, mid]] of result.study.entries()) {
+        assert.ok(error <= 1);
+        if (i === 1) assert.ok(contrast > 0.998 && mid < 0.001);
+        else assert.ok(contrast < 0.36 && mid > 0.31);
+      }
       assert.ok(result.streetError < 0.002);
       assert.ok(Math.max(...result.airError) < 0.001);
       assert.ok(result.fieldError < 0.008);
