@@ -427,6 +427,8 @@ For a short camera test, create `/tmp/grid.config.json` with the following conte
 
 Run on Chrome with H.264 WebCodecs support. Set `mustFinish` to true and allow a longer duration for a complete session. The recording stops 1.8 seconds after crossing the line. `rawFile` can name a JSON array of normalized steering and trigger samples relative to the config file, one per physics tick including the grid. The sample file takes the place of the test driver and must reach the finish. Set `steering` to the input profile used to record it.
 
+To race the recorded car later, set `"mode":"trial"`, `"mustFinish":true` and `"cardIndex":0` in the config. A `cardIndex` from 0 through 6 selects one of the seven camera positions on the card. The recorder uses the in-game results page to download a PNG beside the film. It independently drives the saved inputs through the circuit and checks the finish time and weather before writing the card. Keep the original PNG intact. Re-exporting the image can strip its lap data.
+
 ```sh
 CHANNEL=chrome node tools/coast/capture/run.mjs /tmp/grid /tmp/grid.config.json
 node tools/coast/capture/sound.mjs /tmp/grid.states /tmp/grid.f32
