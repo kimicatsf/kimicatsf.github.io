@@ -41,7 +41,7 @@ void main(){
  vec3 wind=vec3(cos(a),0.,sin(a));
  // A marshal's flag is swung across a horizontal staff. The free edge
  // hangs under its own weight and trails the change of direction.
- if(place.w>16.5){
+ if(place.w>16.5&&place.w<19.5){
    float t=6.97*time+phase;
    vec3 tangent=normalize(vec3(pole.z,0.,-pole.x));
    wind=.317*wind+vec3(0.,-1.+.329*sin(t-.37),0.)+tangent*(.55*sin(t-.763)+.17*cos(2.*t));
@@ -95,6 +95,15 @@ void main(){
       vec2 pos=clamp(st,.004,.996);
       vec3 raw=texture(emblems,vec3(pos,printId)).rgb;
       tint=pow(raw,vec3(2.2));
+    }else if(printId>19.5){
+      // International signal flags. The hoist stays yellow when
+      // looking at Kilo across the back of the fabric.
+      vec3 sea=vec3(.011,.074,.366),sunflower=vec3(1.,.671,.018);
+      vec2 f=abs(fiber.xy-.5);
+      float aa=max(.001,.56*fwidth(fiber.x));
+      if(printId<20.5)tint=mix(sunflower,sea,smoothstep(.5-aa,.5+aa,fiber.x));
+      else if(printId<21.5)tint=mix(vec3(.009),sunflower,smoothstep(.271-aa,.271+aa,length(f)));
+      else tint=mix(vec3(.946,.943,.871),sea,smoothstep(.079-aa,.079+aa,abs(f.x-f.y)));
     }else if(printId>17.5){
       tint=printId<18.5?vec3(1.,.704,.009):vec3(.016,.62,.13);
     }else{

@@ -25,7 +25,7 @@ test('spectator tickets correspond to distinct seat positions with four camera d
   assert.equal(seats.total, 1729);
   assert.equal(new Set(attendees.map((fan) => [fan.x, fan.y, fan.z].join('/'))).size, seats.total);
   assert.equal(seats.batches.length, 4);
-  assert.equal(seats.poles.length, 18);
+  assert.equal(seats.poles.filter((p) => p.design <= 16).length, 18);
   assert.ok(attendees.filter((f) => f.banner >= 0).length > 53);
 });
 
@@ -143,4 +143,21 @@ test('waving flags follow the taller standing rig and stay clear of the driver',
       const f = road.project(a[0], a[2]);
       assert.ok(Math.abs(f.d) - (f.d < 0 ? f.left : f.right) > 0.64);
     }
+});
+
+test('one halyard flies Kilo India Mike India, clear of the race flag channel', () => {
+  const flags = seats.poles.filter((p) => p.design > 16);
+  assert.deepEqual(
+    flags.map((p) => p.design),
+    [20, 21, 22, 21],
+  );
+  const [head] = flags;
+  assert.ok(head.y > 42);
+  for (const [i, f] of flags.entries()) {
+    assert.equal(f.x, head.x);
+    assert.equal(f.z, head.z);
+    assert.equal(f.w, f.h);
+    assert.ok(f.h > 1.5 && f.pole - f.h > 0.35);
+    if (i) assert.ok(Math.abs(flags[i - 1].y - f.pole - f.y) < 1e-8);
+  }
 });

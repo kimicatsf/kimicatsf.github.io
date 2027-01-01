@@ -63,7 +63,7 @@ function pavement(town, side) {
     for (let k = 0; k < 8; k++) {
       const x = face[k],
         y = face[k + 1];
-      const quad = [x, y, [y[0], y[1] - 1.487, y[2]], [x[0], x[1] - 1.487, x[2]]];
+      const quad = [x, y, [y[0], y[1] - 4.148, y[2]], [x[0], x[1] - 4.148, x[2]]];
       root.face(sense === side ? quad : quad.reverse(), wall);
     }
   }
@@ -113,8 +113,12 @@ function retaining(town) {
           );
         root.block(corners, ink);
       };
-      run(0.606, 5, -2.53, wall);
-      run(0.828, 0.177, 0, lime, -0.062);
+      // Leave the opening between the two gate posts at the bathhouse.
+      if (side < 0 && j > 8 && j <= 10) run(0.606, 3.512, -3.092, wall);
+      else {
+        run(0.606, 5, -2.53, wall);
+        run(0.828, 0.177, 0, lime, -0.062);
+      }
       if (!(j % 2)) {
         b.box(-0.107, -1.532, 0, 0.858, 3.361, 0.587, joint);
         b.box(-0.112, 0.193, 0, 1.075, 0.212, 0.815, curb);

@@ -9,6 +9,7 @@ import { eastSlope } from './scene/heights.mjs';
 import { stalls } from './scene/produce.mjs';
 import { merchants } from './scene/merchants.mjs';
 import { pier } from './scene/pier.mjs';
+import { aquaticPark } from './scene/bathers.mjs';
 import { quayShade } from './scene/gathering.mjs';
 import { promenade } from './scene/promenade.mjs';
 import { starWheel } from './scene/observation.mjs';
@@ -50,7 +51,7 @@ const jobs = {
   bay: [drawBay],
   ferry: [hall],
   midway: [starWheel],
-  promenade: [promenade, quayShade],
+  promenade: [promenade, quayShade, aquaticPark],
   pier: [pier],
   fans: [crowd],
   shipping: [launch, regatta],

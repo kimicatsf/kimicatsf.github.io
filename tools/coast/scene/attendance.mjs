@@ -1,3 +1,4 @@
+import { parkCode } from './bathers.mjs';
 import { promenadeGuests } from './gathering.mjs';
 import { positions } from './posts.mjs';
 import { fieldTeam } from './serviceSite.mjs';
@@ -46,6 +47,7 @@ function flagstaffs({ road, land }) {
   for (let i = 0; i < 4; i++) shore(733 + i * 7.9, -17.3, [15, 16, 7, 15][i], 7.71);
   for (let i = 0; i < 3; i++) shore(913.4 + i * 14.31, -13.16, [7, 15, 16][i], 6.54, 3.04);
   for (let i = 0; i < 4; i++) shore(970 + i * 5.61, 19.48, [15, 16, 7, 15][i], 7.2);
+  parkCode(road, put);
   return row;
 }
 export function crowd(town) {

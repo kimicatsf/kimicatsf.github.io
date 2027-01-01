@@ -301,6 +301,50 @@ export function* sowField(road, terrain, print) {
   flower([732, 1, 7, 4.23, 14]);
   flower([922, -1, 12, 6.28, 13]);
   for (const row of bloom) flower(row);
+  // Longshore planting at the rounded bow of Aquatic Park. The
+  // stone quay replaces the verge here, with salt-tolerant ground
+  // cover on the exposed bluff and taller clumps at the retaining wall.
+  random = randomStream(43077);
+  for (let i = 0; i < 212; i++) {
+    const at = R(1967, 1995),
+      edge = R(4.3, 42);
+    const id = random() < 0.41 ? 9 : 8;
+    const size = R(0.77, 1.34);
+    const species = random() < 0.71 ? 11 : 14;
+    for (let j = 0; j < 12; j++) {
+      const s = at + R(-3.1, 3.1),
+        out = edge + R(-2.46, 2.46);
+      if ((s > 1979.96 && out < 13.57) || s > 1984.75 + Math.abs(out - 26.8) * 0.26) continue;
+      const shelter = smooth(1945, 1978, s) * smooth(1989, 1978, s);
+      const shrub = j < 3 && size > 0.881;
+      const h = shrub ? size * R(0.768, 1.592) * (1 + 0.549 * shelter) : R(0.282, 0.861);
+      sow(
+        s,
+        -1,
+        out,
+        shrub ? id : j < 6 ? species : 12,
+        h,
+        h * R(1.25, 2.36),
+        R(0.125, 0.533),
+        R(0.724, 1.246),
+      );
+    }
+  }
+  // A second belt ties the slope to the lower, shaded side of the quay.
+  for (let s = 1987; s < 2054; s += 0.213) {
+    if (s > 2012 && s < 2024) continue;
+    const h = R(0.829, 2.476);
+    sow(
+      s,
+      -1,
+      R(13.7, 15.209),
+      random() > 0.56 ? 8 : 9,
+      h,
+      h * R(1.17, 1.446),
+      R(0.1, 0.243),
+      R(0.586, 0.961),
+    );
+  }
   const cells = [...bins.values()];
   let pace = 0;
   for (const p of cells) {
