@@ -45,6 +45,7 @@ export function testLap(
     amp = coach ? 0.73 : 0.77,
     preview = coach ? 0.65 : 0.595,
     report,
+    recording,
   } = {},
 ) {
   const race = new Race(road, { mode: 'trial' });
@@ -99,7 +100,8 @@ export function testLap(
     const cmd = driver.sample(c, input, steering);
     if (coach && i >= 0) mentor.assist(c, cmd);
     report?.(race, input, cmd);
-    race.tick(cmd);
+    if (recording) recording.advance(race, cmd);
+    else race.tick(cmd);
     hit = Math.max(hit, c.hit);
     beta = Math.max(beta, Math.abs(Math.atan2(c.v, Math.max(4, c.u))));
     if (i > 5 * RATE) maxD = Math.max(maxD, Math.abs(c.frame.d - frame.d));
