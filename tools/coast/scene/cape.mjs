@@ -9,9 +9,14 @@ import { Frame } from './kit.mjs';
 export const point = new Frame().pivot(HEADLAND.x, HEADLAND.y, HEADLAND.z, HEADLAND.bearing);
 const { F, R, o } = point;
 export function promontory(x, z, old) {
-  if (x < -326 || x > -158 || z < 441 || z > 581) return old;
+  if (Math.abs(x - o[0]) > 144 || Math.abs(z - o[2]) > 144) return old;
   const u = (x - o[0]) * F[0] + (z - o[2]) * F[2];
   const v = (x - o[0]) * R[0] + (z - o[2]) * R[2];
+  if (u < -9.2 || Math.abs(v) > 45) return old;
+  // The saddle used to sit beside open water. Cut a sea channel in
+  // the inside bend so the suspended walkway spans a real inlet.
+  const cutaway = smooth(5, 30, u) * smooth(39, 9, Math.abs(v));
+  old = mix(old, Math.min(old, -7 + 2.75 * noise(x * 0.044, z * 0.058)), cutaway);
   if (u < 19) {
     const d = Math.max(-u - 2.8, u - 3.4, Math.abs(v) - 2.6);
     if (d >= 6.243) return old;

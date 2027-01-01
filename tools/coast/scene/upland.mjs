@@ -36,6 +36,14 @@ const blocks = [
   [307, 365, 115],
   [163, 237, 144],
   [244, 342, 138],
+  // Follow the hillside east as the dirt hook comes back under Steiner St.
+  [369, 446, 54],
+  [381, 451, 77],
+  [372, 477, 103],
+  [386, 459, 129],
+  [338, 421, 158],
+  [365, 452, -62],
+  [367, 453, -84],
 ];
 
 export function uplandLots(road, land) {
@@ -65,6 +73,11 @@ export function uplandLots(road, land) {
       // wall seated even if the foundations cross the watershed.
       base.o[1] = h + Math.min(0.73, rise * 0.179) - 0.118;
       const lot = bounds(base);
+      // Check against *every* road, including where the gravel follows
+      // the back of the street. Enclose the whole lot (stairs included).
+      const at = road.project(lot.c[0], lot.c[2]);
+      const verge = Math.abs(at.d) - (at.d < 0 ? at.left : at.right);
+      if (verge < Math.hypot(lot.x, lot.z) + 4.8) continue;
       if (lots.some((other) => clearance(lot, other) < 0.24)) continue;
       lots.push(lot);
       let id = Math.floor(rng() * 12);

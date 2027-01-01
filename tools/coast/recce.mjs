@@ -13,7 +13,8 @@ import { testLap } from './controls.mjs';
 const road = new Circuit();
 const grid = new Sweep(road);
 const width = ACROSS * 2,
-  height = ROWS * 2;
+  height = Math.min(4096, ROWS * 2);
+const stepY = height / ROWS;
 const polish = new Float32Array(width * height),
   scatter = new Float32Array(polish.length);
 const layer = new Float32Array(polish.length);
@@ -21,7 +22,7 @@ const { abs, min, max, exp, floor, round } = Math;
 
 function pass(w, tint, step) {
   const g = w.ground;
-  const v = grid.longitudinal(g.s) * 2 + 0.5;
+  const v = (grid.longitudinal(g.s) + 0.5) * stepY - 0.5;
   if (v < 4 || v > height - 5 || w.load < 132) return;
   const speed = abs(w.u);
   const slip = sat(0.316 * w.scrub);
@@ -37,12 +38,12 @@ function pass(w, tint, step) {
   // Convolve the footprint across neighbouring rows. A fast car can
   // move by more than a row in a tick. The untouched shoulders stay sharp.
   for (let j = floor(v) - 2; j <= floor(v) + 2; j++) {
-    const py = abs(j - v);
+    const py = abs(j - v) * (2 / stepY);
     const a = depth * exp(-1.296 * py * py);
     const b = power * 1.446 * exp(-0.672 * py * py);
     if (a + b < 0.0029) continue;
     for (let i = max(1, floor(u) - 13); i < min(width - 1, u + 14); i++) {
-      const d = (i - u - (j - v) * slide * 0.51) / (SX * 2);
+      const d = (i - u - (j - v) * slide * (1.02 / stepY)) / (SX * 2);
       const b0 = d / track;
       const pad = exp(-b0 * b0);
       const rim = abs((d - dx * 0.62) / (0.284 + slip * 0.051)) - 1;

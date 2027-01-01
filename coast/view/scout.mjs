@@ -1,6 +1,7 @@
 import { Vector3 } from '../vendor/engine.mjs';
 import { throughGate, TOWER } from '../core/landmarks.mjs';
 import { clamp, wrap, turn, TAU } from '../core/math.mjs';
+import { HEADLAND, pointXZ } from '../world/headland.mjs';
 import { Moment } from './moment.mjs';
 
 const { atan2, cos, sin, atan, hypot, abs, max, min } = Math;
@@ -56,7 +57,10 @@ export function subject(road, key, eye) {
     };
   }
   if (key === 'shelf') return { p: [220.42, 47.2, 32.8], w: 4.3, h: 6.33, depth: 3.12 };
-  if (key === 'keeper') return { p: [-177.61, 57.18, 478.81], w: 0.8, h: 1.72, depth: 1.53 };
+  if (key === 'keeper') {
+    const [x, z] = pointXZ(-21.102, -0.86);
+    return { p: [x, HEADLAND.y - 1.23, z], w: 0.8, h: 1.72, depth: 1.53 };
+  }
   if (key === 'eyes') return { p: [1039.5, 315.5, 1996], w: 30.8, h: 18.7, depth: 18.4 };
   throw Error('Unknown viewpoint');
 }

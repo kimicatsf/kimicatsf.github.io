@@ -9,6 +9,8 @@ import { media } from './ink.mjs';
 import { coastline } from '../../../coast/world/shore.mjs';
 import { ledges, transplant } from './substrate.mjs';
 import { clears } from './clearance.mjs';
+import { uplandLots } from '../scene/upland.mjs';
+import { safeForTree } from '../scene/footprint.mjs';
 import { planting } from './planting.mjs';
 
 const load = (file) => gunzipSync(readFileSync(new URL(file + '.bin', media)));
@@ -39,6 +41,9 @@ function record(p) {
   }
   return buf;
 }
+// A transplant can move a tree past a lot boundary. Recheck the new
+// root against the original footprints in the stored precision.
+const { lots } = uplandLots(road, land);
 const result = [];
 let changed = 0;
 for (const p of plan) {
@@ -49,6 +54,7 @@ for (const p of plan) {
     for (const angle of [0, 0.297, -0.297, 1.16, -1.16, Math.PI, 2.12, -2.12]) {
       const rec = record({ ...p, yaw: p.yaw + angle, width: p.width * scale });
       const q = decodePlants(rec)[0];
+      if (q.x < 551 && q.z < 267 && lots.some((lot) => !safeForTree(lot, q.x, q.z, 0.783))) break;
       if (clears(road, models, q)) {
         if (angle || scale !== 1) changed++;
         result.push(rec);

@@ -32,9 +32,46 @@ test('every asphalt centre sample lies on the actual pair of marks in the brand 
     );
   }
   near(road.gravel, 3212.345, 0.002);
-  near(road.length - road.gravel, 901.123, 0.002);
+  near(road.length, 4277, 0.002);
   assert.ok(road.frame(road.gravel).z > 650);
-  assert.ok(road.frame(road.gravel + 440).x < -180);
+});
+
+test('the dirt winds through the faint cheek strand, with room to turn at either end', () => {
+  // Measurements in the owner’s 538 × 334 cheek study. These points
+  // are independent of the control polygon. The middle fades in and out
+  // of the fur. Give it more latitude than the distinct patch above it.
+  const sample = [
+    [173, 240, 2],
+    [181, 230, 2],
+    [188, 220, 2],
+    [196, 210, 2],
+    [201, 200, 2],
+    [205, 190, 3],
+    [209, 180, 5.5],
+    [200, 175, 3],
+    [195, 170, 2],
+    [194, 165, 2],
+    [195, 160, 2],
+    [197, 155, 2],
+    [200, 150, 2],
+    [202, 145, 2],
+    [212, 140, 2],
+    [216, 130, 2],
+  ];
+  let previous = road.gravel;
+  for (const [px, py, allowance] of sample) {
+    const f = road.project((px - 163) * SCALE, (py - 101) * SCALE);
+    assert.ok(f.s > previous, 'out of sequence at ' + py);
+    assert.ok(Math.abs(f.d) / SCALE < allowance, 'off the pale strand at ' + py);
+    previous = f.s;
+  }
+  for (let s = road.gravel; s < road.length; s += 0.1) {
+    const f = road.frame(s);
+    assert.ok(13 + f.x / SCALE > 0, 'loop extends over eye');
+    assert.ok(Math.abs(f.k) < 1 / 24, 'turn too sharp at ' + s);
+    const other = road.project(f.x, f.z);
+    near(delta(f.s, other.s, road.length), 0, 1e-4);
+  }
 });
 
 test('both joins are driveable across the full width without a height, slope or grip step', () => {

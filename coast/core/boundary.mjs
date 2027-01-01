@@ -64,7 +64,9 @@ const outer = [
   [3758, 'gravel'],
   [3903, 'ranch'],
   [3995, 'gravel'],
-  [4080, 'city'],
+  [4103, 'ranch'],
+  [4160, 'stone'],
+  [4255, 'city'],
 ];
 const inner = [
   [0, 'city'],
@@ -105,7 +107,8 @@ const inner = [
   [3776, 'stone'],
   [3926, 'gravel'],
   [4041, 'ranch'],
-  [4095, 'city'],
+  [4135, 'stone'],
+  [4251, 'city'],
 ];
 export const sections = (sign) => (sign < 0 ? outer : inner);
 export function boundary(s, side) {

@@ -45,7 +45,8 @@ test('a lock-up lays down more rubber than anti-lock braking. Parked tires leave
 });
 
 test('material transfers from gravel to tarmac, then runs out. Lifting a wheel breaks the trace', () => {
-  const r = fixture(true, road.length - 18, 26);
+  // Start past the apex so the car can coast across the seam without steering.
+  const r = fixture(true, road.length - 10, 20);
   for (let i = 0; i < 236; i++) r.tick({});
   const p = pigment(r.transfer);
   assert.ok(p.earth > 20000 && p.rubber === 0);

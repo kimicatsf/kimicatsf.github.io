@@ -119,7 +119,7 @@ const coast = [
   [3233, 83, 16, 4, 1, 8],
   [3294, 45, 6, -2, 0.89, 7],
   [3372, 54, 5, -5, 0.88, 12],
-  [3446, 103, 20, 4, 1, 6],
+  [3446, 82, 17, 4, 1, 6],
   [3506, 72, 12, 3, 0.98, 7],
   [3560, 53, 6, -1, 0.9, 12],
   [3614, 66, 12, -2, 0.85, 10],
@@ -129,7 +129,10 @@ const coast = [
   [3864, 40, 3, -2, 0.83, 8],
   [3920, 64, 12, 4, 0.88, 11],
   [3972, 122, 18, 9, 0.91, 7],
-  [4053, 165, 22, 3, 0.76, 18],
+  [4053, 114, 19, 2, 0.86, 13],
+  [4114, 91, 26, 3, 0.83, 19],
+  [4183, 115, 21, 6, 0.8, 23],
+  [4247, 172, 26, 5, 0.6, 38],
 ];
 function section(s) {
   const i = coast.findLastIndex((v) => s >= v[0]);
@@ -147,7 +150,10 @@ function bump(x, z, cx, cz, rx, rz) {
 function interior(x, z) {
   const h =
     32 +
-    92 * bump(x, z, 105, 340, 240, 238) +
+    // The short return winds around the toe of the hill. Keep the ridge inland
+    // so the shoulder rounds off before the summit instead of forming a wall.
+    49 * bump(x, z, 367, 389, 162, 181) +
+    13 * bump(x, z, 159, 443, 102, 162) +
     42 * bump(x, z, 672, 226, 314, 141) +
     48 * bump(x, z, 1008, 272, 126, 116) +
     37 * bump(x, z, 327, 134, 236, 129) +
@@ -242,7 +248,7 @@ for (let j = 0; j < ROWS; j++)
         band(s, 1811, 1867, 1936, 2002) +
         band(s, 2672, 2742, 2811, 2872) +
         band(s, 2920, 2971, 3058, 3115) +
-        band(s, 3206, 3249, 3402, 3476) +
+        band(s, 3206, 3249, 3402, 3443) +
         band(s, 3507, 3553, 3628, 3678) +
         band(s, 3735, 3801, 3897, 3943);
       const cliff =
@@ -253,11 +259,14 @@ for (let j = 0; j < ROWS; j++)
       h = mix(h, Math.min(h, Math.max(-24, cliff)), overlook * smooth(0, 7, run));
     } else {
       const urban =
-        band(s, 24, 79, 475, 625) + band(s, 701, 760, 1003, 1076) + band(s, 1990, 2042, 2350, 2423);
+        band(s, 24, 79, 475, 625) +
+        band(s, 701, 760, 1003, 1076) +
+        band(s, 1990, 2042, 2350, 2423) +
+        band(s, 3822, 3910, 4111, 4148);
       const ledge = band(s, 2346, 2447, 2590, 2680);
       const fill = interior(x, z) + 8 * ledge;
       const near = edge + smooth(1, 18, run) * (urban * 0.68 * wide + chip + 0.37 * wide);
-      const finish = built + mix(53, 85, urban);
+      const finish = built + mix(53, 85, urban) + 44 * band(s, 3144, 3390, 3840, 3981);
       const t = smooth(built * 0.41, finish, run);
       h = mix(near, fill, t);
       h +=

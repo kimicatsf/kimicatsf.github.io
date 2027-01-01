@@ -3,7 +3,7 @@
 // Recording the time once lets a slow driver or a camera stay to watch.
 export const roosts = [
   [1753.4, 1756.9, 1758.7],
-  [3343.44, 3345.87, 3348.49, 3350.12, 3352.4, 3354.7],
+  [3343.44, 3345.87, 3348.16, 3350.54, 3352.91, 3355.3],
 ];
 export function disturb(flights, pack, t) {
   for (let i = 0; i < roosts.length; i++) {

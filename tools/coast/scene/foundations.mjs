@@ -36,7 +36,7 @@ export function gradeSites(road) {
   const batt = site(road, fort),
     approach = site(road, { s: CROSSING, d: 0, angle: BEARING });
   return (x, z, y, margin) => {
-    if (x < -158) return promontory(x, z, y);
+    if (x < 222 && z > 332 && z < 627 && margin > 1.5) return promontory(x, z, y);
     if (x < 954) y = park(x, z, terrace(x, z, y, margin), margin);
     if (margin < 1.5 || x < 954 || x > 1272 || z < 0 || z > 426) return y;
     const u = batt.u(x, z),

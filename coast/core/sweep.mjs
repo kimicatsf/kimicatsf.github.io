@@ -4,7 +4,7 @@
 import { clamp, mix, smooth } from './math.mjs';
 
 export const ACROSS = 160,
-  ROWS = 2048,
+  ROWS = 2208, // Whole 32-row blocks spanning both joins, including run-in.
   SX = 8,
   SY = 2,
   RUN_IN = 16;
@@ -17,6 +17,7 @@ const { abs, min, floor, round } = Math;
 export class Sweep {
   constructor(road) {
     this.offset = road.gravel - RUN_IN;
+    if ((road.length - this.offset + RUN_IN) * SY > ROWS) throw Error('Short gravel map');
     this.length = road.length;
     this.revision = 0;
     this.blocks = Array(BLOCKS).fill(clean);

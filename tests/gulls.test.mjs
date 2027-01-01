@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
+import { SEQUENCES } from '../tools/coast/scene/signals.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { Tape } from '../coast/core/tape.mjs';
@@ -61,7 +62,9 @@ test('the folded and extended wings share one rig at all three distances', () =>
 });
 test('the takeoffs clear the shoulder, one another and the outside chevrons', () => {
   const flock = ledges(road);
-  const boards = [3341, 3365].map((s) => edge(road, s, -1).at(0.86, railHeight(boundary(s, -1)) + 1.127));
+  const boards = SEQUENCES.flatMap(([dir, out, stations]) =>
+    stations.map((s) => edge(road, s, -dir).at(out, railHeight(boundary(s, -dir)) + 0.943)),
+  );
   for (const b of flock) {
     assert.ok(
       Math.abs(b.home[1] - 0.205 * b.scale - edge(road, b.s, -1).y - railHeight(boundary(b.s, -1))) < 0.03,

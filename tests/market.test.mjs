@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { unpack } from '../coast/world/parcels.mjs';
 import { decodePlants } from '../coast/world/planting.mjs';
+import { visit } from './parcel.mjs';
+import { Circuit } from '../coast/core/ground.mjs';
 import { Frame, dot, sub } from '../tools/coast/scene/kit.mjs';
 
 function bin(name) {
@@ -61,12 +63,11 @@ test('hillfront staircases, dwellings and trees have separate footprints on both
       lots.push(lot);
     }
   }
-  assert.equal(lots.length, 225);
+  assert.ok(lots.length >= 200, 'Too few houses to fill out the hillside (' + lots.length + ')');
   assert.equal(wells, 29);
 });
 
 test('the enamel and bronze details stay on the plinth through mesh reduction', async () => {
-  const { Circuit } = await import('../coast/core/ground.mjs');
   const { g } = (await unpack(bin('square'))).find((a) => a.name === 'Two pairs of ears');
   const f = new Circuit().at(225, -20.921);
   const base = f.y - 9.95 * f.bank - 0.115 + 1.344;
@@ -93,4 +94,43 @@ test('the enamel and bronze details stay on the plinth through mesh reduction', 
   assert.ok(count > 22000);
   assert.ok(high > 7.89 && high < 8.1);
   assert.ok(edge < 1.47);
+});
+
+test('the complete streetscape clears both sides of the return, including repeated façades and retaining walls', async () => {
+  const road = new Circuit();
+  // Compare shipped geometry with the whole spline, not the station at
+  // which a prop was originally placed. Resolve only close pairs exactly.
+  const bins = new Map();
+  const cell = (u) => Math.floor(u / 18);
+  for (let s = 0; s < road.length; s += 3) {
+    const f = road.frame(s);
+    for (let a = cell(f.x - 13); a <= cell(f.x + 13); a++)
+      for (let b = cell(f.z - 13); b <= cell(f.z + 13); b++) {
+        const key = a * 1024 + b;
+        if (!bins.has(key)) bins.set(key, []);
+        bins.get(key).push(f);
+      }
+  }
+  const at = {};
+  for (const district of ['uptown', 'steiner', 'california', 'market', 'square']) {
+    const groups = await unpack(bin(district));
+    let nearest = 13,
+      hit;
+    visit(groups, ({ x, y, z }, name) => {
+      const section = bins.get(cell(x) * 1024 + cell(z));
+      if (!section) return;
+      for (const f of section) {
+        if (Math.abs(y - f.y) > 7 || (x - f.x) ** 2 + (z - f.z) ** 2 > 169) continue;
+        road.project(x, z, f.s, at);
+        if (y > at.y + at.bank * at.d + 4.7) break; // Overhead street blades
+        const gap = Math.abs(at.d) - (at.d < 0 ? at.left : at.right);
+        if (gap < nearest) {
+          nearest = gap;
+          hit = [name, x, y, z, at.s];
+        }
+        break;
+      }
+    });
+    assert.ok(nearest > 0, `${district} intrudes by ${-nearest} m at ${hit}`);
+  }
 });

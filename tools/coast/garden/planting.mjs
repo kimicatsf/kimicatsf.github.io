@@ -7,6 +7,7 @@ import { waterfrontPalms } from '../scene/palms.mjs';
 import { roof } from '../../../coast/world/ridge.mjs';
 import { noise } from '../../../coast/world/noise.mjs';
 import { BEARING, CROSSING } from '../../../coast/world/span.mjs';
+import { keeperPath } from '../../../coast/world/headland.mjs';
 import { tree } from '../../../coast/world/forest.mjs';
 
 // Species are indices into the studio specimens. The drawn ellipses and
@@ -174,6 +175,12 @@ export function planting(road, terrain) {
     [4014, 14.7, H, 1.22],
     [4044, -14.6, H, 1.056],
     [4068, 15.3, C, 1.07, 0.363],
+    [4102, -15.3, W, 0.71, -1.41],
+    [4138, 16.77, O, 0.87, 0.61],
+    [4165, -16.8, C, 0.721, 0.74],
+    [4212, 16.9, W, 0.846, 1.32],
+    [4231, -19.408, E, 0.921, 1.866],
+    [4254, -14.735, H, 1.067, 2.115],
   ];
   for (const item of specimens) roadTree(...item);
   // Palms planted in rows alongside the waterfront. The height rhythm
@@ -337,6 +344,8 @@ export function planting(road, terrain) {
     [321, 381, -48, -29, 41],
     [179, 202, 22, 44, 22],
     [285, 303, 27, 43, 19],
+    [4040, 4261, -58, -17, 114],
+    [4168, 4241, 14, 37, 44],
   ]) {
     for (let i = 0; i < count; i++) {
       const s = R(a, b),
@@ -423,6 +432,8 @@ export function planting(road, terrain) {
     }
   }
   return plants.filter((p) => {
+    if (keeperPath(p.x, p.z, 3 + 1.7 * p.width)) return false;
+    if (p.x < 551 && p.z < 267 && !clear(p.x, p.z, 0.81)) return false;
     if (
       p.x > 558 &&
       p.x < 962 &&

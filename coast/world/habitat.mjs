@@ -112,6 +112,22 @@ export function* sowField(road, terrain, print) {
   let random;
   const R = (a, b) => a + (b - a) * random();
   const hash = (x, z, g) => (Math.floor(x / 24) * 128 + Math.floor(z / 24)) * 4 + g;
+  // A patch grown behind one barrier can spill across a second one
+  // inside the faint double turn. Index overlapping road sections once
+  // at startup. At four-metre sampling even the tightest bend needs
+  // less than half a metre of allowance for the chord and crossfall.
+  const reserve = new Map();
+  for (let s = 0; s < road.length; s += 4) {
+    const { x, z, left, right } = road.frame(s);
+    for (let i = Math.floor((x - 21) / 24); i <= Math.floor((x + 21) / 24); i++) {
+      for (let j = Math.floor((z - 21) / 24); j <= Math.floor((z + 21) / 24); j++) {
+        const id = i * 128 + j;
+        let list = reserve.get(id);
+        if (!list) reserve.set(id, (list = []));
+        list.push(x, z, Math.max(left, right) + 0.5);
+      }
+    }
+  }
   function sow(s, side, out, id, h, w, dry, light) {
     road.frame(s, f);
     const d = side < 0 ? -f.left - out : f.right + out;
@@ -119,6 +135,14 @@ export function* sowField(road, terrain, print) {
       z = f.z + f.fx * d;
     const floor = terrain.at(x, z);
     if (floor < 1.32 || keeperPath(x, z, w * 0.53)) return;
+    if (out > 7) {
+      const list = reserve.get(hash(x, z, 0) / 4);
+      if (list) {
+        const pad = 0.7 * w;
+        for (let i = 0; i < list.length; i += 3)
+          if ((x - list[i]) ** 2 + (z - list[i + 1]) ** 2 < (list[i + 2] + pad) ** 2) return;
+      }
+    }
     const group = id === 8 || id === 9 ? 2 : id === 12 || id === 13 ? 0 : 1;
     const cover = print?.sample(x, z) || 0;
     if (cover > 0.88 || (cover > 0.5 && random() < 0.61)) return;

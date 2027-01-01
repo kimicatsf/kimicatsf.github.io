@@ -44,7 +44,7 @@ test('altitude clears terrain and tree crowns across the full swept span', async
   const trees = await unpack(read('garden'));
   const frames = [];
   for (const { flags } of trees) frames[flags.species] = flags.frame;
-  const grove = decodePlants(read('planting')).filter((p) => p.x < -117);
+  const grove = decodePlants(read('planting')).filter((p) => p.x < passAt(0).x + 41);
   const ship = (await unpack(read('shipping'))).find((batch) => batch.flags.aircraft);
   const pos = ship.g.attributes.position,
     point = new Vector3();
@@ -83,7 +83,7 @@ test('the same flyover survives a seek or turnaround in the tunnel', () => {
   assert.ok(callFlight(2511, when + 91, when) > when + 109);
 });
 test('the sound source follows retarded time and shifts frequency on both sides of the pass', () => {
-  const m = { x: -121, y: 54, z: 458, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 1 };
+  const m = { x: 93, y: 54, z: 521, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 1 };
   const a = [],
     p = {};
   for (const time of [-6, -3, -1, 0, 1, 3, 6]) {

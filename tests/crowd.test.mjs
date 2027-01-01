@@ -113,7 +113,7 @@ test('waterfront guests have clear paths and leave the carriageway free', () => 
   const road = new Circuit();
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((k) => guests.filter((p) => p.zone === k).length),
-    [15, 51, 22, 387, 65],
+    [15, 51, 22, 387, 64],
   );
   const layouts = new Set();
   for (let i = 0; i < guests.length; i++) {

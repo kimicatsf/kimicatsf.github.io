@@ -3,7 +3,7 @@ import { band, clamp, hermite, hypot, mix, smooth, spline, wrap } from './math.m
 
 // Stations are horizontal metres from the first drop of ink, independent of
 // the timing line. These knots correspond to the two cheek stripes in the
-// 344 × 220 brand drawing. Only the return through the headlands is new.
+// 344 × 220 brand drawing. The uninked return uses the profile photograph.
 export const SCALE = 4.25;
 export const START = 885;
 export const stripes = [
@@ -54,20 +54,31 @@ export const stripes = [
   [26, 198.5],
   [8.6, 190.8],
 ];
+// The faint streak hooks back *inside* the cheek. In the 538 × 334
+// side-mark study these drawing coordinates have origin (150, 67).
+// Match the lower strand, pale gap and fleck under the first dip. Round
+// the tips to keep both ink strokes rideable without folding a shoulder.
 export const connector = [
-  [-6, 182],
-  [-16, 168],
-  [-20, 151],
-  [-34, 135],
-  [-39, 125],
-  [-38, 115],
-  [-27, 104],
-  [-23, 93],
-  [-24, 82],
-  [-31, 63],
-  [-28, 51],
-  [-17, 42],
-  [-3, 37],
+  [5.4053, 188.62583],
+  [3.8412, 182.0114],
+  [8.2395, 177.3587],
+  [16.0438, 176.1317],
+  [35.7146, 156.4812],
+  [51.3713, 133.2705],
+  [55.3774, 117.4884],
+  [52.4138, 110.7856],
+  [44.93242, 101.9971],
+  [45.7634, 90.6532],
+  [54.2068, 77.47],
+  [63.7469, 72.2127],
+  [67.123, 65.3556],
+  [64.8228, 60.8604],
+  [56.9633, 58.6374],
+  [39.3622, 52.3118],
+  [23.2643, 49.2665],
+  [10.1494, 49.6384],
+  [3.8713, 43.7511],
+  [6.2044, 36.30271],
 ];
 
 // Authored contours, metres above the bay. The approach to the tightest bend
@@ -112,10 +123,13 @@ const contours = [
   [3580, 50.5],
   [3655, 44],
   [3730, 40],
-  [3830, 42],
-  [3900, 44.5],
-  [3955, 43],
-  [4030, 37.5],
+  [3810, 41],
+  [3890, 44.5],
+  [3950, 44],
+  [4020, 41],
+  [4102, 39.5],
+  [4180, 38.25],
+  [4233, 35.75],
 ];
 
 function buildCentre() {

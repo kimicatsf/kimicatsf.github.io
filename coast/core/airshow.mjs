@@ -25,7 +25,7 @@ export function passAt(t, p = {}) {
   const side = t < 0 ? -1 : 1,
     u = Math.abs(t);
   const base = Math.min(u, start) * rate;
-  let x = -158 + AIR_RADIUS * (Math.cos(base) - 1);
+  let x = 137 + AIR_RADIUS * (Math.cos(base) - 1);
   let drift = AIR_RADIUS * Math.sin(base),
     theta = base,
     turn = rate;
@@ -44,10 +44,10 @@ export function passAt(t, p = {}) {
     x -= AIRSPEED * Math.max(0, u - start - span);
   }
   p.x = x;
-  p.z = 458 - side * drift;
+  p.z = 521 - side * drift;
   // Climb over the cypress treetops after the low pass above the bay.
   const climb = sat((t + 7.4) / 12);
-  p.y = 82 + 30 * climb ** 3 * (10 - 15 * climb + 6 * climb ** 2);
+  p.y = 91 + 30 * climb ** 3 * (10 - 15 * climb + 6 * climb ** 2);
   p.vx = -side * AIRSPEED * Math.sin(theta);
   p.vy = 75 * (climb * (1 - climb)) ** 2;
   p.vz = -AIRSPEED * Math.cos(theta);

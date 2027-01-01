@@ -41,6 +41,7 @@ test('a loaded tire sweeps only its own path, including through row boundaries a
   assert.deepEqual(image(sweep), after);
   w.ground.s = 0.02;
   sweep.contact(w, DT);
+  assert.ok(sweep.read(0.02, w.ground.d) > 0.015);
   assert.ok(Math.abs(sweep.read(0.001, w.ground.d) - sweep.read(road.length - 0.001, w.ground.d)) < 0.001);
   assert.equal(sweep.read(100, w.ground.d), 0);
   sweep.restore(initial);
