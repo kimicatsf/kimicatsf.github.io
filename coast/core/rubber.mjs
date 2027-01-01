@@ -1,3 +1,4 @@
+import { exp } from './scalar.mjs';
 import { TAU, clamp, smooth } from './math.mjs';
 
 export const SLICES = 16;
@@ -18,6 +19,8 @@ export function rubber() {
     liner: 43,
     sections: new Float64Array(SLICES).fill(59),
     cut: new Float64Array(SLICES),
+    grit: new Float64Array(SLICES),
+    coverage: 0,
     wear: 0,
     flat: 0,
     peak: 0,
@@ -60,13 +63,30 @@ export function response(t) {
 
 // Depth lost under the contact patch, measured inward from the original
 // radius. Keep the same continuous support as the thermal footprint.
-export function wornDepth(t, rotation) {
+function footprint(samples, rotation) {
   const spot = rotation * (SLICES / TAU);
   const mid = round(spot),
     s = spot - mid;
   const m = 0.75 - s * s,
     r = 0.5 * (0.5 + s) ** 2;
-  return m * t.cut[mid & MASK] + r * t.cut[(mid + 1) & MASK] + (1 - m - r) * t.cut[(mid - 1) & MASK];
+  return m * samples[mid & MASK] + r * samples[(mid + 1) & MASK] + (1 - m - r) * samples[(mid - 1) & MASK];
+}
+export function wornDepth(t, rotation) {
+  return footprint(t.cut, rotation);
+}
+export function residue(t, rotation) {
+  return t.coverage > 0 ? footprint(t.grit, rotation) : 0;
+}
+
+// A tread segment can touch the road again one revolution later. In a
+// lock-up only the segments in the footprint scrub clean. Use the exact
+// solution of dC/ds = k (target - C) so a fast slide cannot overshoot.
+// These rates per metre are tuneable properties of the fictional tire.
+function exchange(t, index, target, exposure) {
+  const old = t.grit[index];
+  const change = (target - old) * (1 - exp(-exposure));
+  t.grit[index] += change;
+  t.coverage += change / SLICES;
 }
 
 function abrade(t, bin, depth) {
@@ -96,6 +116,22 @@ export function treadHeat(t, w, air, airSpeed, rimSpeed, rimHeat, dt) {
   const patch = wi * midTemp + wl * left + wr * right;
   const { gravel, shoulder } = w.ground;
   const loose = max(gravel, shoulder);
+  if (w.load > 0 && (loose > 0 || t.coverage > 0)) {
+    const dirt = gravel + (1 - gravel) * shoulder;
+    const target = dirt * (1 - 0.51 * (w.swept || 0));
+    const scrub = w.scrub || 0;
+    const rate = (0.047 + 0.57 * target) * rimSpeed + (0.224 + 0.15 * target) * scrub;
+    const exposure = SLICES * dt * rate * sqrt(min(1.9, w.load / 3050));
+    if (exposure > 0) {
+      exchange(t, i, target, wi * exposure);
+      exchange(t, l, target, wl * exposure);
+      exchange(t, r, target, wr * exposure);
+      if (target === 0 && t.coverage < 1e-6) {
+        t.coverage = 0;
+        t.grit.fill(0);
+      }
+    }
+  }
   const contact = min(0.039, (1.44e-5 * w.load) / t.pressure);
   // A locked wheel holds one hot piece against fresh road. A spinning
   // wheel presents new rubber. On loose soil some work moves aggregate.

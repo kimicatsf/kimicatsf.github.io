@@ -33,7 +33,7 @@ function overlay(g) {
  <path d="${section}" stroke="var(--foam)" stroke-width="9"/>
  <g transform="translate(${x} ${y})"><path d="M0 -10L10 0 0 10 -10 0Z" fill="var(--honey)" stroke="#211817" stroke-width="3"/></g>`;
 }
-const titles = ['Pedals', 'Handling', 'Axles'];
+const titles = ['Pedals', 'Handling', 'Axles', 'Grip'];
 function chapter(g) {
   const d = g.desk;
   const m = d.source.race.mode;
@@ -86,7 +86,7 @@ function chart(g) {
   const d = g.desk;
   const [from, to] = d.bounds;
   const key = ref(d);
-  const axles = d.channel === 2;
+  const axles = d.channel >= 2;
   const ruler = [];
   for (let j = 0; j <= 10; j += 2) {
     const point = from + ((to - from) * j) / 10;
@@ -110,7 +110,7 @@ function chart(g) {
   <input data-input="point" type="range" min="0" max="${span}" step="1" value="${Math.round(span * d.position)}" data-default aria-label="Track distance">
  </div></div></figure>
  <div class="trace-guide">
- <span>${d.channel === 1 ? 'Positive steering and lateral values point right.' : axles ? 'Axle averages for heat and pressure. Total tire load per axle.' : d.reference ? 'A negative gap means you’re ahead.' : 'Move along the graph to inspect any point.'}</span>
+ <span>${d.channel === 1 ? 'Positive steering and lateral values point right.' : d.channel === 3 ? 'Grit clings to the tread as you leave the gravel.' : axles ? 'Axle averages for heat and pressure. Total tire load per axle.' : d.reference ? 'A negative gap means you’re ahead.' : 'Move along the graph to inspect any point.'}</span>
  <span class="loose">Gravel</span>
  </div>
  </div>`;
@@ -172,6 +172,7 @@ export function deskHelp() {
    <h3>Read the inputs</h3>
    <p>Throttle and brake show pedal travel before ABS or traction control. Handling shows position from the center line, steering angle at the rack, lateral force and forward acceleration. Values above zero indicate right or forward.</p>
    <h3>Follow the load</h3>
+   <p>Grip shows each axle’s peak cornering coefficient (μ). At 1.0, a tire under 3 kN of load could deliver 3 kN sideways if it wasn’t also accelerating or braking. Used shows the tire closest to its limit on that axle. Scrub is the faster sliding speed under either tire. Grit tracks how much dirt the two treads carry on average.</p>
    <p>Axles compares your front and rear wheels. Tread and brake disc temperatures and tire pressures are averages across each axle. Load adds both tire forces normal to the ground.</p>
    <h3>Take it with you</h3>
    <p>CSV saves the selected lap’s measurements in metric units. The logger keeps the first arrival at each point. Spins, stops and reversing still cost time.</p>

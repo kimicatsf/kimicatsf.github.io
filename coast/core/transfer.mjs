@@ -1,4 +1,3 @@
-import { exp } from './scalar.mjs';
 import { G, clamp, smooth, sat, delta } from './math.mjs';
 import { ROLL_RADIUS } from './tire.mjs';
 import { DT } from './step.mjs';
@@ -6,7 +5,7 @@ import { DT } from './step.mjs';
 // Pressure marks are expressed in station and lateral distance so a track
 // follows camber, kerbs and the loop seam. Neutral grey is clean. Rubber
 // darkens the surface. Tan material picked up off-line makes a pale track.
-// Only Sweep affects forces. These thin films are a record of the lap.
+// The rotating tire carries its own grit. This atlas only records prints.
 export const WIDTH = 512;
 export const PX = 16;
 export const HEIGHT = 128;
@@ -117,11 +116,6 @@ export class Transfer {
     const loose = sat(g.gravel + g.shoulder);
     const load = clamp(w.load / (317 * G), 0.1, 1.46);
     const dirt = w.coating || 0;
-    // On tarmac, model material leaving each revolution of the tire.
-    // On loose ground, the shoulders refill the grooves particularly fast.
-    const a = loose * (1 - 0.51 * (w.swept || 0));
-    const wipe = 1 - exp(-length * (0.046 + 0.012 * min(6, w.scrub) + 0.57 * a));
-    w.coating = dirt + (a - dirt) * wipe;
     if (loose > 0.994) return;
     const black = rubberMark(w);
     const pale = dirt * (1 - black) * 0.228;

@@ -81,7 +81,7 @@ uniform vec4 groundPlane;
 uniform float braking;
 uniform vec4 bulbs;
 uniform vec3 aero;
-varying vec2 disc;
+varying vec3 hubState;
 
 // Three bands in the Wien tail. The absolute scale is matched to the
 // exposure of our sky. The hat is cool and the speed increases outward.
@@ -229,6 +229,17 @@ void main() {
     rough=mix(rough,.94,dirt);
     metal*=1.-dirt;
   }
+  // Grains on the rolling surface clear long before dust on the flank.
+  // Use tire coordinates so the flecks rotate in the shutter pass too.
+  if(m==7. && hubState.z>.0001){
+    float face=smoothstep(.297,.339,length(pos.yz));
+    float sand=texture2D(surfaceGrain,pos.yz*3.1+pos.x*vec2(.89,3.5)).r;
+    float fine=texture2D(surfaceGrain,pos.yz*13.1+pos.x*vec2(-11.2,5.7)).r;
+    float grit=hubState.z*face*(.062+.34*smoothstep(.274,.69,sand*.61+fine*.39));
+    base=mix(base,vec3(.242,.156,.092),grit);
+    rough=mix(rough,.95,grit);
+    dirt=max(dirt,grit);
+  }
   float wound=0.;
   #ifndef ROTARY
     wound=scratches(pos,m,aa,base,rough,metal,n);
@@ -285,17 +296,17 @@ void main() {
     c=mix(c,night,blend);
   }
   #ifndef INNER
-  if(disc.x>415.){
+  if(hubState.x>415.){
     float radius=length(pos.yz);
     if(m==33.){
       float gate=smoothstep(.096,.111,radius)*(1.-smoothstep(.165,.173,radius));
       float t=clamp((radius-.108)/.06,0.,1.);
       float brushing=(3.63*sin(664.*radius)+1.67*sin(1440.*radius))*(1.-smoothstep(.002,.014,aa));
-      float rise=(disc.x-disc.y)*mix(.81,1.19,t);
-      c+=gate*iron(disc.y+rise+brushing);
+      float rise=(hubState.x-hubState.y)*mix(.81,1.19,t);
+      c+=gate*iron(hubState.y+rise+brushing);
     } else if((m==8.||m==30.) && radius>.095&&radius<.223){
       float bounce=.052*(1.-smoothstep(.063,.112,pos.x));
-      c+=bounce*iron(disc.x);
+      c+=bounce*iron(hubState.x);
     }
   }
   #endif
@@ -455,6 +466,7 @@ export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry 
     grasp: unit(new T.Vector4()),
     routeDot: unit(new T.Vector2()),
     pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),
+    treadGrit: unit(new T.Vector4()),
     padTrack: unit(new T.Vector4()),
     rotor: unit(new T.Vector4()),
     wheels: unit(new T.Vector4()),

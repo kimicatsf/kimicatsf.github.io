@@ -64,6 +64,7 @@ export function pose(model, c, reduced = false) {
     h.upright.rotation.z = -w.camber;
     h.rim.rotation.x = -w.rotation;
     h.speed = w.spin;
+    uniforms.treadGrit.value.setComponent(i, w.temp.coverage || 0);
     uniforms.padTrack.value.setComponent(i, w.temp.face);
     uniforms.rotor.value.setComponent(i, w.temp.disc);
     loadPatch(uniforms.patches.value.elements, uniforms.flex.value.elements, c, w, i);

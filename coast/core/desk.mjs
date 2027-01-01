@@ -114,6 +114,18 @@ const names = [
   'disc_rear_C',
   'load_front_N',
   'load_rear_N',
+  'lateral_mu_front',
+  'lateral_mu_rear',
+  'max_use_front_pct',
+  'max_use_rear_pct',
+  'max_scrub_front_mps',
+  'max_scrub_rear_mps',
+  'grit_front_pct',
+  'grit_rear_pct',
+  'grit_FL_pct',
+  'grit_FR_pct',
+  'grit_RL_pct',
+  'grit_RR_pct',
 ];
 const deg = 180 / Math.PI;
 function sample(p) {
@@ -145,6 +157,18 @@ function sample(p) {
     p.rearDisc,
     p.frontLoad,
     p.rearLoad,
+    p.frontGrip,
+    p.rearGrip,
+    p.frontUse * 100,
+    p.rearUse * 100,
+    p.frontScrub,
+    p.rearScrub,
+    p.frontGrit * 100,
+    p.rearGrit * 100,
+    p.gritFL * 100,
+    p.gritFR * 100,
+    p.gritRL * 100,
+    p.gritRR * 100,
   ];
 }
 function csvNumber(x) {

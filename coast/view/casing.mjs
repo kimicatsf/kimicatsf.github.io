@@ -36,7 +36,8 @@ uniform mat4 flex;
 uniform vec4 wheels;
 uniform vec4 padTrack;
 uniform vec4 rotor;
-varying vec2 disc;
+uniform vec4 treadGrit;
+varying vec3 hubState;
 
 // All parts of an upright share the hub as their local origin. The
 // chassis, crew and glazing use the ordinary rigid transform.
@@ -50,9 +51,9 @@ int hubIndex(){
 }
 void casingAt(inout vec3 p,inout vec3 n){
   int wheel=hubIndex();
-  disc=vec2(0.);
+  hubState=vec3(0.);
   if(wheel<0) return;
-  disc=vec2(padTrack[wheel],rotor[wheel]);
+  hubState=vec3(padTrack[wheel],rotor[wheel],treadGrit[wheel]);
   float radius=length(position.yz);
   if(radius<.231)return;
   vec4 ground=patches[wheel];

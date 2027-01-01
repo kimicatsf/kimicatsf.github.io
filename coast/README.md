@@ -27,7 +27,7 @@ The guide shows the line and where to brake. It leaves both pedals and steering 
 
 The course measures 4.113 km in plan. Its 3.212 km of asphalt runs along [the two ink strokes](../assets/kimi-cheek-tile.svg). A 901 m loose road carries the car around the headlands and joins the open ends. Click the small map on the title screen to compare it with the original art. The landmarks and hills have been rearranged for this fictional course.
 
-The third timing sector measures the full gravel stretch. Do most of your braking before the surface changes. Each tire crosses the seam separately. Steering hard while braking leaves less grip for either job. A racing line swept by other cars can stop you sooner than an untouched strip beside it. Watch for loose material just outside that line.
+The third timing sector measures the full gravel stretch. Do most of your braking before the surface changes. Each tire crosses the seam separately. Steering hard while braking leaves less grip for either job. A racing line swept by other cars can stop you sooner than an untouched strip beside it. Watch for loose material just outside that line. Each tire takes grit onto the asphalt. Grip returns as the tire rolls and scrubs clean. Open **Lap data → Grip** and zoom in on *Back on the ink* to see the transition.
 
 ## Find a race
 

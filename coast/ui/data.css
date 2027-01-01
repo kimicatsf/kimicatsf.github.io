@@ -241,10 +241,10 @@
   border-top-style: dashed;
   border-color: var(--ghost);
 }
-[data-scope='2'] .pen-key span::before {
+:is([data-scope='2'], [data-scope='3']) .pen-key span::before {
   border-color: var(--foam);
 }
-[data-scope='2'] .pen-key span + span::before {
+:is([data-scope='2'], [data-scope='3']) .pen-key span + span::before {
   border-color: var(--ear);
 }
 .trace-graph {
@@ -301,7 +301,7 @@
   line-height: 1.03;
   color: var(--ghost);
 }
-[data-scope='2'] .measure em {
+:is([data-scope='2'], [data-scope='3']) .measure em {
   color: var(--ear);
 }
 .strip-chart,

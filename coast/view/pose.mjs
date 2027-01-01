@@ -65,6 +65,7 @@ export function emptyPose() {
 
 function wheel(out, a, b, t) {
   blend(out, a, b, t, tire);
+  out.temp.coverage = mix(a.temp.coverage, b.temp.coverage, t);
   out.temp.face = mix(a.temp.face, b.temp.face, t);
   out.temp.disc = mix(a.temp.disc, b.temp.disc, t);
   out.rotation = wrap(a.rotation + t * turn(a.rotation, b.rotation), TAU);

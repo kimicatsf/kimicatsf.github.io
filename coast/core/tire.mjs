@@ -36,6 +36,16 @@ export function compound(wheel) {
     wheel.stiffY *= elasticity;
     wheel.rolling += 0.0135 * (t.resistance - 1);
   }
+  // The gravel already limits shear on loose ground. On returning to
+  // pavement, fines under this piece of tread still interrupt contact.
+  if (wheel.coating > 0 && gravel < 1 && shoulder < 1) {
+    const film = wheel.coating * (1 - gravel) * (1 - shoulder);
+    wheel.adhesionX *= 1 - 0.116 * film;
+    wheel.adhesionY *= 1 - 0.139 * film;
+    wheel.stiffX *= 1 - 0.071 * film;
+    wheel.stiffY *= 1 - 0.093 * film;
+    wheel.rolling += 0.0019 * film;
+  }
   if (wheel.swept > 0) {
     const contact = wheel.swept;
     wheel.adhesionX *= 1 + 0.083 * contact;

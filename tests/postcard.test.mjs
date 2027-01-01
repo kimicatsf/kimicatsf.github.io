@@ -84,8 +84,17 @@ test('a valid lap is re-driven with progress, and a cancelled verification stops
 });
 test('finish alone cannot certify a lap that exceeded track limits', async () => {
   const session = new Session(road, { mode: 'trial' });
-  testLap(road, { session, ticks: 35 });
+  // Hold left through the launch bend, then let the driver recover.
+  // Merely sampling the keyboard infrequently can still produce a clean lap.
+  testLap(road, {
+    session,
+    ticks: 24,
+    report(race, input) {
+      if (race.ticks >= 350 && race.ticks < 424) input.steer = -1;
+    },
+  });
   assert.ok(session.race.finished && !session.log.now.clean);
+  assert.equal(session.log.now.issue, 'Track limits');
   await assert.rejects(raceCard(road, writeCard(image, session.tape.ghost())), Error(invalid));
   await assert.rejects(raceCard(road, writeCard(image, input.slice(0, 160))), Error(invalid));
 });

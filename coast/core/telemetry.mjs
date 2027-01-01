@@ -29,6 +29,18 @@ export const channels = [
   'rearDisc',
   'frontLoad',
   'rearLoad',
+  'frontGrip',
+  'rearGrip',
+  'frontUse',
+  'rearUse',
+  'frontScrub',
+  'rearScrub',
+  'frontGrit',
+  'rearGrit',
+  'gritFL',
+  'gritFR',
+  'gritRL',
+  'gritRR',
 ];
 const stride = channels.length;
 const { min, max, abs } = Math;
@@ -46,6 +58,13 @@ function lower(x, n, v) {
     else h = mid;
   }
   return l;
+}
+// Maximum instantaneous lateral force per unit normal force with zero
+// longitudinal demand. Use vertical load weights so that a lifted inside
+// wheel contributes no grip to the reported value.
+function coefficient(l, r) {
+  const load = l.load + r.load;
+  return load < 3 ? 0 : (l.load * l.adhesionY + r.load * r.adhesionY) / load;
 }
 const weight = (x, a, b) => (b > a ? clamp((x - a) / (b - a), 0, 1) : 0);
 
@@ -132,6 +151,18 @@ export class Lap {
     v[i++] = (rl.temp.disc + rr.temp.disc) * 0.5;
     v[i++] = fl.load + fr.load;
     v[i++] = rl.load + rr.load;
+    v[i++] = coefficient(fl, fr);
+    v[i++] = coefficient(rl, rr);
+    v[i++] = max(fl.utilization, fr.utilization);
+    v[i++] = max(rl.utilization, rr.utilization);
+    v[i++] = max(fl.scrub, fr.scrub);
+    v[i++] = max(rl.scrub, rr.scrub);
+    v[i++] = (fl.temp.coverage + fr.temp.coverage) * 0.5;
+    v[i++] = (rl.temp.coverage + rr.temp.coverage) * 0.5;
+    v[i++] = fl.temp.coverage;
+    v[i++] = fr.temp.coverage;
+    v[i++] = rl.temp.coverage;
+    v[i++] = rr.temp.coverage;
   }
   invalidate(what, d) {
     if (!this.issue) {

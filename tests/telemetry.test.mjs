@@ -65,9 +65,9 @@ test('sector differences sum to the finish, including launch and the unpaved ret
     assert.ok(trace.at(d).brake >= 0.095);
     assert.ok(trace.at(d + 3).brake >= 0.095);
   }
-  assert.equal(lift.change, -44);
-  assert.match(observation(report), /44 m earlier/);
-  assert.match(observation(report, true), /144 ft earlier/);
+  assert.equal(lift.change, -43);
+  assert.match(observation(report), /43 m earlier/);
+  assert.match(observation(report, true), /141 ft earlier/);
   const self = compare(own, own);
   assert.ok(self.sections.every((x) => x.delta === 0));
   near(self.key.delta, 0);

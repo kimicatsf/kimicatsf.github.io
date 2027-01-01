@@ -85,6 +85,8 @@ async function check(page) {
   assert.equal((await state()).channel, 1);
   await tap('sheet-2');
   assert.match((await state()).selected, /Tread .+rear .+Pressure .+Load/);
+  await tap('sheet-3');
+  assert.match((await state()).selected, /Lateral .+rear .+Used .+Scrub .+Grit/);
   await tap('read-desk');
   await page.keyboard.press('Escape');
   await scene('data');
@@ -99,7 +101,7 @@ async function check(page) {
   const contents = await readFile(await file.path(), 'utf8');
   const [head, ...lines] = contents.trimEnd().split(/\r?\n/);
   assert.equal(lines.length, n);
-  assert.ok(head.includes('brake_pct') && head.includes('pressure_rear_bar'));
+  assert.ok(head.includes('brake_pct') && head.includes('pressure_rear_bar') && head.includes('grit_RR_pct'));
   assert.equal(lines.at(-1).split(',').length, head.split(',').length);
   assert.ok(Math.abs(+lines.at(-1).split(',')[1] - finish) < 0.000001);
   const map = page.locator('.study');

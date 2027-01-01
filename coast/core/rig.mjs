@@ -1,8 +1,8 @@
 import { atan2, sin, cos, tanRack } from './scalar.mjs';
 import { hypot, TAU, wrap } from './math.mjs';
 import { orient, alignment, reaction } from './alignment.mjs';
-import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, tire } from './tire.mjs';
-import { wornDepth } from './rubber.mjs';
+import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, compound, tire } from './tire.mjs';
+import { residue, wornDepth } from './rubber.mjs';
 import { conditioned, updateThermal } from './thermal.mjs';
 import { freshAir } from './wake.mjs';
 import { drive, makeEngine } from './power.mjs';
@@ -63,6 +63,7 @@ function wheel(index) {
     d: side * (front ? C.frontTrack : C.rearTrack) * 0.5,
     radius: ROLL_RADIUS,
     recession: 0,
+    coating: 0,
     rest: FREE_RADIUS - C.sprungHeight - (preload + W * g) / TIRE_RATE,
     preload,
     temp: conditioned(),
@@ -195,6 +196,7 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   // The first rendered grid pose and a recovery can precede the next
   // integration step. Initialise the hub origins and contact normals too.
   contacts(c, road, null);
+  for (const w of c.wheels) compound(w);
   return c;
 }
 
@@ -215,6 +217,7 @@ function contacts(c, road, sweep) {
     );
     // The belt smooths local variations in effective rolling radius.
     // Radial support still feels the full depth of a flat spot.
+    w.coating = residue(w.temp, w.rotation);
     const depth = (w.recession = wornDepth(w.temp, w.rotation));
     const radius = (w.radius = ROLL_RADIUS - 0.81 * w.temp.wear - 0.19 * depth);
     const a = road.contact(hub.x - U.x * radius, hub.z - U.z * radius, w.ground.s, w.ground);

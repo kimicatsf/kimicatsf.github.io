@@ -9,6 +9,21 @@ export function configuration(channel, imperial, reference) {
   const temp = (x) => (miles ? x * 1.8 + 32 : x);
   const heat = miles ? '°F' : '°C';
   const pressure = (x) => (miles ? x * 14.5037738 : x);
+  if (channel === 3)
+    return [
+      ['Lateral', 'μ', 'frontGrip', x1, foam, 2, 'rearGrip'],
+      ['Used', '%', 'frontUse', pct, milk, 0, 'rearUse'],
+      [
+        'Scrub',
+        miles ? 'mph' : 'km/h',
+        'frontScrub',
+        (x) => x * (miles ? 2.23693629 : 3.6),
+        honey,
+        1,
+        'rearScrub',
+      ],
+      ['Grit', '%', 'frontGrit', pct, ear, 0, 'rearGrit'],
+    ];
   if (channel === 2)
     return [
       ['Tread', heat, 'frontTread', temp, foam, 1, 'rearTread'],
@@ -37,7 +52,9 @@ function chooseStep(d) {
   return scale * (div <= 1 ? 1 : div <= 2 ? 2 : div <= 2.5 ? 2.5 : div <= 5 ? 5 : 10);
 }
 function range(v) {
-  if (v.key === 'throttle' || v.key === 'brake') return [0, 100];
+  if (['throttle', 'brake', 'frontGrit'].includes(v.key)) return [0, 100];
+  if (v.key === 'frontUse') return [0, Math.max(100, 10 * Math.ceil(v.hi / 10))];
+  if (v.key === 'frontGrip') return [0, Math.max(1.4, Math.ceil(10 * v.hi) / 10)];
   if (v.key === 'gear') return [min(0, v.lo), max(6, v.hi)];
   if (v.key === 'speed') return [0, 10 * ceil(v.hi / 10)];
   if (['line', 'steer', 'lateral', 'forward'].includes(v.key)) {
@@ -83,7 +100,7 @@ export function lines(desk, imperial, size) {
   for (let i = 0; i <= n; i++) {
     const d = mix(start, end, i / n);
     lap.at(d, a);
-    if (reference && channel !== 2) reference.at(d, b);
+    if (reference && channel < 2) reference.at(d, b);
     loose[i] = Number(a.s >= lap.road.gravel);
     a.gap = a.time - b.time;
     for (const row of list) {

@@ -138,7 +138,7 @@ float glassLines(vec3 p,float aa) {
 // moves backwards across a sliding car. A perpendicular impact leaves
 // a broad crushed patch and practically no parallel scoring.
 float scratches(vec3 p,float m,float aa,inout vec3 base,inout float rough,inout float metal,inout vec3 n) {
- if(cuts==0 || disc.x>0. || (abs(p.x)<.51&&abs(p.z)<1.22) || p.y>1.01)return 0.;
+ if(cuts==0 || hubState.x>0. || (abs(p.x)<.51&&abs(p.z)<1.22) || p.y>1.01)return 0.;
  float reach=0.;
  vec4 transfer=vec4(0.);
  vec2 st=vec2(0.);

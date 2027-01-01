@@ -49,7 +49,7 @@ test('station cursor, zoom, marker and simulation tick agree across all nine run
 test('all data views include the measured range and match both endpoints', () => {
   const d = new Desk(live);
   for (const imperial of [false, true])
-    for (d.channel = 0; d.channel <= 2; d.channel++) {
+    for (d.channel = 0; d.channel <= 3; d.channel++) {
       for (d.zoom of [false, true]) {
         const { list, n, start, end, loose } = lines(d, imperial, 721);
         assert.ok(loose.includes(1) || d.zoom);
@@ -94,7 +94,16 @@ test('contact loads, pressure, bulk brake temperatures and tread measurements ha
   close(last[0], road.length);
   close(last[1], r.you.finish);
   close(last[3], p.speed * 3.6);
-  close(last.at(-1), p.rearLoad);
+  const keys = labels.split(',');
+  close(last[keys.indexOf('load_rear_N')], p.rearLoad);
+  close(last[keys.indexOf('grit_RR_pct')], p.gritRR * 100);
+  const dusty = live.log.now.at(road.length - road.start - 9),
+    clear = live.log.now.at(road.length - road.start + 135);
+  assert.ok(dusty.frontGrit > 0.7 && dusty.rearGrit > 0.7 && clear.frontGrit < 0.03 && clear.rearGrit < 0.03);
+  assert.ok(clear.frontGrip > dusty.frontGrip * 1.25);
+  close(dusty.frontGrit, (dusty.gritFL + dusty.gritFR) / 2);
+  close(dusty.rearGrit, (dusty.gritRL + dusty.gritRR) / 2);
+  assert.ok(Math.max(dusty.frontUse, dusty.rearUse) <= dusty.usage + 0.00001);
 });
 test('rolling load and partial circuit share one reference, including the zero-distance wrap', () => {
   const leg = new Session(road, { mode: 'nine', lesson: 7, target: kiki });
