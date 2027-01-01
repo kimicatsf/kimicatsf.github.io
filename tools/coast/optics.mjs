@@ -116,7 +116,7 @@ function room([w, h, quality]) {
   lens.lookAt(0, -20, -1);
   lens.updateMatrixWorld();
   air.field.setSize(11, 11);
-  const unpack = (x) => (x === 0 ? 0 : 2 ** ((x >> 10) - 15) * (1 + (x % 1024) / 1024));
+  const unpack = (x) => (x < 1024 ? x / 2 ** 24 : 2 ** ((x >> 10) - 15) * (1 + (x % 1024) / 1024));
   function readAir(range) {
     screen.position.z = -range;
     renderer.setRenderTarget(map);
@@ -133,9 +133,42 @@ function room([w, h, quality]) {
     return +Math.max(...expected.map((k, i) => Math.abs(k - sample[i]))).toFixed(6);
   }
   const airError = [readAir(0.11), readAir(42), readAir(451)];
+  // Ensure a uniform scene has no net gain from the optical spread.
+  // Then keep the colour fixed and block the sun with an opaque plane.
+  const sky = new T.ShaderMaterial({
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: 'void main(){gl_FragColor=vec4(48.,1.,.03125,1.);}',
+    depthTest: true,
+    depthWrite: false,
+  });
+  lighting.sun.value.set(0.051, 0.131, -1).normalize();
+  const samplePixel = (target, x = 0, y = 0) => {
+    const data = new Uint16Array(4);
+    renderer.readRenderTargetPixels(target, x, y, 1, 1, data);
+    return Array.from(data, unpack);
+  };
+  film.indirect.lens(lens);
+  const { flare } = film;
+  const solar = [];
+  let fieldError = 0;
+  for (let frame = 0; frame < 4; frame++) {
+    sky.depthWrite = frame > 0;
+    film.quad.material = sky;
+    renderer.setRenderTarget(film.frame);
+    renderer.render(film.quad, film.eye);
+    const image = film.scatter.apply(film.frame);
+    const flat = samplePixel(image, image.width >> 1, image.height >> 1);
+    for (const [i, value] of [48, 1, 0.03125].entries()) {
+      fieldError = Math.max(fieldError, Math.abs(flat[i] / value - 1));
+    }
+    film.cut = frame === 0 || frame === 3;
+    flare.draw(lens, image, 1 / 60, lighting, { bloom: 0.04 });
+    const [value, , disc] = samplePixel(flare.mask[flare.lit]);
+    solar.push(+Math.max(value, disc).toFixed(5));
+  }
   const clean = renderer.getContext().getError() === 0;
   renderer.dispose();
-  return { plane, joint, airError, clean };
+  return { plane, joint, airError, fieldError, solar, clean };
 }
 for (const type of [chromium, firefox, webkit]) {
   const options =
@@ -161,6 +194,10 @@ for (const type of [chromium, firefox, webkit]) {
       if (!result) continue;
       assert.ok(result.clean);
       assert.ok(Math.max(...result.airError) < 0.001);
+      assert.ok(result.fieldError < 0.008);
+      assert.equal(result.solar[0], 1);
+      assert.ok(result.solar[1] < 0.058 && result.solar[2] < 0.004);
+      assert.equal(result.solar[3], 0);
       const { plane, joint } = result;
       assert.ok(Math.max(...plane) < 0.012);
       assert.ok(joint[0] > 0.22 && joint[0] < 0.57);

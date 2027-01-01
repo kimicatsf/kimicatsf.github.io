@@ -54,7 +54,7 @@ export const DETAIL = {
     ratio: 1.35,
     cap: 2.1e6,
     probe: 160,
-    glow: 0.059,
+    glow: 0.034,
   },
   ultra: {
     near: 2048,
@@ -65,7 +65,7 @@ export const DETAIL = {
     ratio: 1.65,
     cap: 3.7e6,
     probe: 256,
-    glow: 0.064,
+    glow: 0.036,
   },
 };
 
@@ -185,12 +185,15 @@ export class Stage {
     for (const map of this.staticCascades) map.last.x = 1e6;
   }
   async load() {
-    const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces', 'recce'];
+    const keys = ['corona', 'pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces', 'recce'];
     await Promise.all(
       keys.map(async (k) => {
-        this.maps[k] = await texture(k + '.webp', k !== 'pacific', k === 'pacific' ? 1 : 8);
+        const sky = k === 'pacific' || k === 'corona';
+        this.maps[k] = await texture(k + '.webp', !sky, sky ? 1 : 8);
       }),
     );
+    this.maps.corona.wrapS = T.ClampToEdgeWrapping;
+    this.film.flare.blades.material.uniforms.lobe.value = this.maps.corona;
     this.uniforms.skyMap.value = this.maps.pacific;
     this.sky = skyDome(this.uniforms);
     this.sky.layers.enable(5);

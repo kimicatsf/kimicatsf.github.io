@@ -153,7 +153,7 @@ export class Airlight {
       phase: unit(0),
       aerosol: unit(0.000706),
     };
-    this.strength = 0.34;
+    this.strength = 0.299;
   }
   resize(w, h, quality, enabled) {
     const high = quality === 'ultra',

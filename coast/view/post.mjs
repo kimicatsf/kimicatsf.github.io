@@ -1,4 +1,6 @@
 import * as T from '../vendor/engine.mjs';
+import { LensFlare } from './flare.mjs';
+import { Scatter } from './glare.mjs';
 import { Indirect } from './occlusion.mjs';
 import { Temporal } from './temporal.mjs';
 
@@ -69,7 +71,7 @@ vec3 encodeSRGB(vec3 x){
 void main(){
   vec4 sample0=texture2D(source,st);
   vec3 rgb=speedBlur(sample0);
-  if(bloom>.0001)rgb+=texture2D(light,st).rgb*bloom;
+  if(bloom>.0001)rgb=mix(rgb,texture2D(light,st).rgb,bloom);
   if(mist>.0){
     vec4 cloud=texture2D(suspended,st);
     // Bound visual extinction from a whole pack for the driver. External
@@ -91,31 +93,6 @@ void main(){
   gl_FragColor=vec4(outColor*fade,1.);
 }
 `;
-const filter = /* glsl */ `
-uniform sampler2D source;
-uniform vec2 stepUV;
-uniform float extract;
-varying vec2 st;
-vec3 sampleLight(vec2 uv){
-  vec3 p=texture2D(source,uv).rgb;
-  if(extract>.5){
-    float peak=max(p.r,max(p.g,p.b));
-    p*=max(0.,peak-.89)/max(peak,.001);
-    p=min(p,vec3(6.));
-  }
-  return p;
-}
-void main(){
-  vec2 s=stepUV;
-  vec3 c=sampleLight(st)*4.;
-  c+=sampleLight(st+vec2(s.x,s.y))+sampleLight(st+vec2(-s.x,s.y));
-  c+=sampleLight(st+vec2(s.x,-s.y))+sampleLight(st-vec2(s.x,s.y));
-  c+=(sampleLight(st+vec2(s.x,0.))+sampleLight(st-vec2(s.x,0.)))*2.;
-  c+=(sampleLight(st+vec2(0.,s.y))+sampleLight(st-vec2(0.,s.y)))*2.;
-  gl_FragColor=vec4(c/16.,1.);
-}
-`;
-
 const vert = /* glsl */ `
 varying vec2 st;
 void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
@@ -144,9 +121,8 @@ export class Film {
       type,
       depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
     });
-    this.glow = [0, 1].map(() => new T.WebGLRenderTarget(1, 1, { type, depthBuffer: false }));
+    this.scatter = new Scatter(this, material);
     this.finish = material(display);
-    this.soften = material(filter);
     this.finish.uniforms = {
       source: unit(this.frame.texture),
       depthField: unit(this.frame.depthTexture),
@@ -157,13 +133,12 @@ export class Film {
       pixel: unit(new T.Vector2()),
       exposure: unit(1),
       bloom: unit(0.062),
-      light: unit(this.glow[0].texture),
+      light: unit(null),
       noiseTime: unit(0),
       aspectRatio: unit(1),
       fade: unit(1),
       grade: unit(0),
     };
-    this.soften.uniforms = { source: unit(null), stepUV: unit(new T.Vector2()), extract: unit(0) };
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.finish);
     this.quad.frustumCulled = false;
     this.eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -171,6 +146,7 @@ export class Film {
     this.history = new T.Matrix4();
     this.inverse = new T.Matrix4();
     this.actors = [];
+    this.flare = new LensFlare(this, material);
     this.temporal = new Temporal(this, material);
     this.indirect = new Indirect(this, material);
     this.cut = true;
@@ -184,7 +160,7 @@ export class Film {
       r.samples = msaa;
     }
     r.setSize(w, h);
-    for (const buf of this.glow) buf.setSize(Math.ceil(w / 4), Math.ceil(h / 4));
+    this.scatter.resize(w, h, quality);
     this.finish.uniforms.pixel.value.set(1 / w, 1 / h);
     this.finish.uniforms.aspectRatio.value = w / h;
     this.cut = true;
@@ -192,9 +168,9 @@ export class Film {
   draw(cam, dt, options, lighting) {
     this.indirect.lens(cam);
     this.temporal.restore(cam);
-    const { renderer: r, glow: g, finish, soften, quad, eye } = this;
+    const { renderer: r, finish, quad, eye } = this;
     const u = finish.uniforms;
-    const useBloom = options.bloom && this.float;
+    const useBloom = options.bloom && this.scatter.count > 0;
     this.current.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.inverse.copy(this.current).invert();
     u.lastFromHere.value.multiplyMatrices(this.history, this.inverse);
@@ -210,22 +186,17 @@ export class Film {
     const radiance = this.indirect.draw(cam, lighting);
     const f = this.temporal.integrate(dt, radiance);
     u.source.value = f.texture;
+    if (useBloom) {
+      const light = this.scatter.apply(f);
+      u.light.value = light.texture;
+      this.flare.draw(cam, light, dt, lighting, options);
+    } else {
+      this.flare.active = false;
+      u.light.value = null;
+    }
     if (dt >= 0) {
       this.history.copy(this.current);
       this.cut = false;
-    }
-    if (useBloom) {
-      quad.material = soften;
-      for (let i = 0; i < 3; i++) {
-        const src = i ? g[1 - (i % 2)] : f,
-          buf = g[i % 2];
-        const d = [1.12, 1.37, 2.55][i];
-        soften.uniforms.source.value = src.texture;
-        soften.uniforms.stepUV.value.set(d / src.width, d / src.height);
-        soften.uniforms.extract.value = i === 0 ? 1 : 0;
-        r.setRenderTarget(buf);
-        r.render(quad, eye);
-      }
     }
     r.setRenderTarget(null);
     quad.material = finish;

@@ -106,3 +106,25 @@ test('contact shadows stay at reduced resolution and release their buffers on th
   assert.equal(fallback.film.indirect.enabled, false);
   assert.equal(fallback.film.indirect.output.width, 1);
 });
+
+test('glare pyramid follows the viewport and bypasses the low setting', () => {
+  const { film } = fixture();
+  const { scatter } = film;
+  for (const [w, h, n] of [
+    [1600, 900, 7],
+    [727, 433, 6],
+    [411, 806, 6],
+    [80, 20, 2],
+  ]) {
+    film.resize(w, h, 0, 0.81, 'sport');
+    assert.equal(scatter.count, n);
+    const source = scatter.apply(film.frame);
+    assert.equal(source, scatter.outward[0]);
+    assert.equal(source.width, Math.ceil(w / 2));
+    assert.equal(source.height, Math.ceil(h / 2));
+  }
+  film.resize(960, 540, 0, 0, 'lite');
+  assert.equal(scatter.count, 0);
+  assert.ok([...scatter.inward, ...scatter.outward].every((t) => t.width === 1 && t.height === 1));
+  assert.equal(fixture(false).film.scatter.count, 0);
+});

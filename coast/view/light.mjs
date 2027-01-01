@@ -26,6 +26,11 @@ vec3 skyRadiance(vec3 d,float lod) {
   float u=atan(d.z,d.x)/(2.*PI)+skyCoord.x;
   vec3 p=textureLod(skyMap,vec2(u,v),lod).rgb;
   vec3 c=(exp2(7.*p)-1.)*.125;
+  // The capture includes its own lens halo, about six times wider than
+  // the source. Replace that clipped region before tracing our lens.
+  float r=length(d-sun);
+  vec3 surrounding=vec3(1.83,1.886,1.741)*(1.+clamp((sun.y-d.y)*5.,-.322,.316));
+  c=mix(surrounding,c,smoothstep(.035,.092,r));
   float cosine=max(dot(sun,d),0.);
   c*=mix(vec3(1.38,1.57,1.88),vec3(2.54,1.65,.88),pow(cosine,3.));
   c*=mix(vec3(.88,.97,1.04),vec3(1.24,.93,.62),pow(cosine,7.));
@@ -35,7 +40,7 @@ vec3 skyRadiance(vec3 d,float lod) {
 vec3 sky(vec3 d){
   vec3 c=skyRadiance(d,0.);
   float r=length(d-sun);
-  return c+vec3(1.,.73,.37)*(24.*(1.-smoothstep(.005,.010,r))+.012/(r*r+.0015));
+  return c+vec3(1.,.811,.552)*(47.*(1.-smoothstep(.004,.00532,r))+.00195/(r*r+.00039));
 }
 vec3 hazeColor(vec3 dir) {
   return horizon(max(dot(dir,sun),0.));

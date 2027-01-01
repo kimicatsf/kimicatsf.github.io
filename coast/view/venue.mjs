@@ -152,6 +152,7 @@ export class Venue {
     shot.imperial = imperial;
     shot.reduced = reduced;
     stage.fx.blur = reduced ? 0 : blur;
+    stage.fx.flare = reduced ? 0 : seat === 'driver' ? 0.72 : 1;
     floor.uniforms.showGuide.value = guide ? 1 : 0;
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);
