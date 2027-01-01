@@ -31,8 +31,11 @@ node tools/coast/sources.mjs "$cache"
 node tools/coast/textures.mjs "$cache"
 node tools/coast/geology/extract.mjs "$cache"
 node tools/coast/imprint.mjs
+node tools/coast/recce.mjs
 node tools/coast/elevate.mjs
 ```
+
+On gravel, the road mesh samples the same uneven shoulders and depressions as the four tires. `recce.mjs` drives five dry practice runs. It bakes old tracks and displaced grit into `recce.webp`. Above those marks, a race keeps a fresh field of loose gravel in `Sweep`. A loaded tire clears it in proportion to travel, load, slip and the amount still loose. The renderer and contact solver both read that field. Compaction changes adhesion, stiffness and rolling resistance. The ground height itself stays fixed. Replay snapshots share untouched strips, and each time trial starts fresh. Rebuild the practice marks and the three rival command files (`node tools/coast/trials.mjs`) if vehicle dynamics change.
 
 The hills are built around the road. `elevate.mjs` samples the surface every two metres, calculates shared triangle splits and checks clearance against the road from barrier to barrier. Set `ART` to an existing temporary directory to also write a survey map. The compressed file stores elevation differences at 1/32 m and a split mask. Grounded objects use the final rendered triangles. The ocean uses the same survey for depth, distance to shore and the direction of breaking waves.
 

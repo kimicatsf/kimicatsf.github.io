@@ -181,7 +181,7 @@ export class Stage {
     for (const map of this.staticCascades) map.last.x = 1e6;
   }
   async load() {
-    const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces'];
+    const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces', 'recce'];
     await Promise.all(
       keys.map(async (k) => {
         this.maps[k] = await texture(k + '.webp', k !== 'pacific', k === 'pacific' ? 1 : 8);

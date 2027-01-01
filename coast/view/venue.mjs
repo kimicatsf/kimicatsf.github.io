@@ -123,6 +123,7 @@ export class Venue {
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);
     this.crowd.race = session.race;
+    floor.ruts.sync(session.race.sweep);
     this.city.signal.value = session.race.lights;
     this.city.board.sync(session.race.order);
     stage.draw(dt, time + 10);
