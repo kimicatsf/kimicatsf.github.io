@@ -424,7 +424,7 @@ export function parcels(road) {
       const p = streetSite(road, s, d, stoop(road, s, side), true);
       houses.push({ p, s, side, style });
       const f = road.frame(s + 5.3);
-      s += 10.637 / (1 - f.k * (d + side * 6.18));
+      s += 10.838 / (1 - f.k * (d + side * 6.18));
     }
   }
   return houses;

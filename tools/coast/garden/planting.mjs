@@ -1,4 +1,6 @@
 import { randomStream, TAU, mix } from '../../../coast/core/math.mjs';
+import { safeForTree } from '../scene/footprint.mjs';
+import { uplandLots, alleys, flowering } from '../scene/upland.mjs';
 import { plots } from '../scene/heights.mjs';
 import { waterfrontPalms } from '../scene/palms.mjs';
 import { roof } from '../../../coast/world/ridge.mjs';
@@ -299,7 +301,51 @@ export function planting(road, terrain) {
       roadTree(s, d + R(-1.3, 1.3), id, R(0.51, 0.803), R(-3, 3), R(0.672, 1.058));
     }
   }
+  const { lots } = uplandLots(road, terrain);
+  const clear = (x, z, r) => lots.every((b) => safeForTree(b, x, z, r));
+  // Trim the old background forest to the actual houses and terraces.
   const urban = plots(road, terrain).flat();
+  const old = plants.filter((p) => {
+    if (p.x < -87 || p.x > 489 || p.z < -149 || p.z > 236) return true;
+    return clear(p.x, p.z, 1.63);
+  });
+  plants.length = 0;
+  plants.push(...old);
+  for (const [s, d, id, w, h] of alleys) {
+    const f = road.at(s, d);
+    const y = terrain.at(f.px, f.pz) - 0.12;
+    const p = tree(id, f.px, y, f.pz, w, R(-3, 3), h, R(0.867, 1.292), R(0.92, 1.311), rng() < 0.5);
+    p.sx = f.fx * f.dy;
+    p.sz = f.fz * f.dy;
+    plants.push(p);
+  }
+  for (const [s, d, id, w, h] of flowering) {
+    const f = road.at(s, d);
+    if (clear(f.px, f.pz, 1.576)) roadTree(s, d, id, w, R(-3, 3), h);
+  }
+  // Spacing on steep ground is horizontal. Leave side streets open
+  // for a view into the park and across the racing cut.
+  for (const [a, b, d0, d1, count] of [
+    [-4, 354, -111, -39, 576],
+    [5, 362, 42, 142, 1049],
+    [-16, 46, 20, 42, 44],
+    [81, 101, -35, -19, 27],
+    [88, 114, 24, 41, 18],
+    [212, 276, -57, -37, 63],
+    [338, 399, 25, 84, 82],
+    [321, 381, -48, -29, 41],
+    [179, 202, 22, 44, 22],
+    [285, 303, 27, 43, 19],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const s = R(a, b),
+        d = R(d0, d1),
+        f = road.at(s, d);
+      if (!clear(f.px, f.pz, 1.545)) continue;
+      const id = park[Math.floor(rng() * park.length)];
+      roadTree(s, d, id, R(0.452, 0.842), R(-3, 3), R(0.72, 1.21));
+    }
+  }
   return plants.filter((p) => {
     if (p.x < 630 || p.z < 227 || p.z > 534) return true;
     return !urban.some(({ o, F, R }) => {

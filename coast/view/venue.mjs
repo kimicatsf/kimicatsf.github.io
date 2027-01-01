@@ -50,7 +50,7 @@ export class Venue {
         'pier',
         'market',
         'steiner',
-        'california',
+        'california', 'uptown',
       ].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);

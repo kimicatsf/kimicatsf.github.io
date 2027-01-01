@@ -194,7 +194,9 @@ export function plots(road, land, runs = eastRows, seed = 21418, side = 1) {
   return placements;
 }
 export function terrace(town, title, runs, seed = 21418, side = 1) {
-  const placements = plots(town.road, town.land, runs, seed, side);
+  populate(town, title, plots(town.road, town.land, runs, seed, side));
+}
+export function populate(town, title, placements) {
   for (let i = 0; i < house.length; i++)
     if (placements[i].length)
       dwelling(town.repeat(title + ' ' + i, placements[i], { to: 738, scale: false }), i);

@@ -38,3 +38,28 @@ test('the roofs and foundations of North Beach have separate plots with no trees
   }
   assert.equal(lots.length, 51);
 });
+
+test('hillfront staircases, dwellings and trees have separate footprints on both sides of the railway', async () => {
+  const { bounds, mainLot, clearance, safeForTree } = await import('../tools/coast/scene/footprint.mjs');
+  const groups = [...(await unpack(bin('steiner'))), ...(await unpack(bin('uptown')))];
+  const trees = decodePlants(bin('planting'));
+  const lots = [];
+  let wells = 0;
+  for (const { name, flags } of groups) {
+    for (const pose of flags.repeat.poses) {
+      const p = new Frame(null, pose.slice(9), pose.slice(0, 3), pose.slice(3, 6), pose.slice(6, 9));
+      if (name === 'Tree wells') {
+        const [x, , z] = p.o;
+        assert.equal(trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 0.034).length, 1);
+        wells++;
+      }
+      if (!/^(Steiner |Pacific Heights |Western Addition )/.test(name)) continue;
+      const lot = name.startsWith('Western') ? bounds(p) : mainLot(p, name.startsWith('Steiner'));
+      for (const a of lots) assert.ok(clearance(lot, a) > 0.08, 'overlapping lots near ' + p.o);
+      for (const t of trees) assert.ok(safeForTree(lot, t.x, t.z, 0.783), 'misplaced trunk near ' + p.o);
+      lots.push(lot);
+    }
+  }
+  assert.equal(lots.length, 225);
+  assert.equal(wells, 29);
+});
