@@ -72,7 +72,8 @@ test('scrubbing or watching from another seat leaves the cable car at the same w
   const stage = {
     scene: new T.Scene(),
     maps: {},
-    uniforms: {},
+    uniforms: { skyLight: { value: new T.Vector3(0, 0, 1) } },
+    film: { frame: { height: 720 } },
     origin: new T.Vector3(167, 45, 36),
     prepare: [],
   };
@@ -85,6 +86,12 @@ test('scrubbing or watching from another seat leaves the cable car at the same w
     return cars.map((m) => m.matrixWorld.toArray());
   }
   const a = draw(105.771);
+  const glow = stage.scene.getObjectByName('Scattering • Street lights');
+  assert.equal(glow.visible, false);
+  stage.uniforms.skyLight.value.y = 1;
+  assert.deepEqual(draw(105.771), a);
+  assert.equal(glow.visible, true);
+  assert.equal(glow.material.uniforms.pixelY.value, 1 / 720);
   assert.notDeepEqual(draw(107.311), a);
   stage.origin.set(1001, 39, 5);
   assert.deepEqual(draw(105.771), a);

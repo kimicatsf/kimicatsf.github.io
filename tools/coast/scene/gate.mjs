@@ -2,6 +2,7 @@
 // tower height, spacing, side spans, deck and cable widths follow the
 // district's published dimensions. The approach and geography are local
 // to this track. Station 0 here is under the arch, not the start line.
+import { deckPosts, cableMarkers, navalLights, pierLights } from '../../../coast/world/gateLight.mjs';
 import { paint, glow, STEEL, CONCRETE, PAINT, RUST } from './kit.mjs';
 
 import {
@@ -232,14 +233,6 @@ function span(town, a, b, n, { approach = false, close = false, name = 'Deck' } 
         trim.box(t, deckY(t) - 1.01, 13.47 * s, 0.216, 2.64, 0.74, orange);
         trim.box(m, deckY(m) - 1.82, s * 12.18, 2.18, 1.36, 1.4, cap);
       }
-      if (j % 2 === 0) {
-        const y = deckY(t),
-          k = 10.23 * s;
-        q.tube([t, y, k], [t, y + 8.53, k], 0.167, ox, 5, 0.097, false);
-        q.beam([t, y + 8.53, k], [t, y + 9.18, k - 1.36 * s], 0.169, 0.169, orange);
-        q.box(t, y + 9.12, k - 1.64 * s, 0.47, 0.26, 1.08, brass);
-        q.box(t, y + 8.97, k - 1.64 * s, 0.38, 0.144, 0.88, lamp);
-      }
     }
     if (close) {
       trim.box(t, deckY(t) + bottom - 1.08, 0, 0.89, 0.72, 26.06, beam);
@@ -331,7 +324,69 @@ function truss(town) {
   }
 }
 
+// Paired road lamps and the red outline lights above the main cable.
+// A vertical signal below midspan marks the shipping channel.
+function illumination(town) {
+  const p = gateBase(town, 'Navigation lights', { cast: false });
+  const sodium = glow(0xffad56, 11.8);
+  const lenses = { green: glow(0x43ffaa, 11.4), white: glow(0xfff9dc, 14.25), red: glow(0xff1a0b, 9.6) };
+  for (const t of deckPosts) {
+    const y = deckY(t);
+    for (const s of [-1, 1]) {
+      const k = 10.23 * s;
+      p.tube([t, y, k], [t, y + 8.53, k], 0.167, ox, 6, 0.096, false);
+      p.tube([t, y, k], [t, y + 1.47, k], 0.225, brass, 6, 0.17, false);
+      p.beam([t, y + 8.53, k], [t, y + 9.18, k - 1.36 * s], 0.169, 0.169, orange);
+      p.box(t, y + 9.12, k - 1.64 * s, 0.47, 0.26, 1.08, brass);
+      p.box(t, y + 8.97, k - 1.64 * s, 0.38, 0.206, 0.88, sodium);
+    }
+  }
+  for (const [x, y, z] of cableMarkers) {
+    p.box(x, y - 0.488, z, 0.553, 0.746, 0.47, brass);
+    p.box(x, y, z, 0.484, 0.467, 0.461, lenses.red);
+  }
+  for (const [x, y, z, ink] of navalLights) {
+    p.box(x, y + 0.49, z - 0.467 * Math.sign(z), 0.41, 2.09, 0.4, brass);
+    p.box(x, y, z, 0.626, 0.631, 0.691, lenses[ink]);
+  }
+  for (const [x, y, z, ink] of pierLights) {
+    p.tube([x, y - 1.15, z], [x, y, z], 0.14, brass, 8);
+    p.tube([x, y, z], [x, y + 0.32, z], 0.233, lenses[ink], 8);
+  }
+  // A bank of uplights at the foot and on the deck of each leg.
+  const glass = glow(0xffb56e, 6.81);
+  for (const x of [TOWER, FAR])
+    for (const sign of [-1, 1]) {
+      for (const row of [1, 0]) {
+        const y = row ? deckY(x) + 0.4 : 14.79;
+        for (const s of [-1, 1])
+          for (let j = -1; j <= 1; j++) {
+            const q = p.pivot(
+              x + s * (row ? 8.492 : 9.426),
+              y,
+              sign * (row ? 15.499 : 16.638) + j * 1.799,
+              0,
+              s * 0.29,
+            );
+            const ledge = sign * (row ? 15.499 : 16.638) + j * 1.799;
+            const base = row ? 8.51 : 9.43;
+            p.box(x + s * (base - 1.432), y - 0.525, ledge, 4.091, 0.33, 0.587, ox);
+            p.beam(
+              [x + s * (base - 3.4), y - 2.683, ledge],
+              [x + s * base, y - 0.514, ledge],
+              0.234,
+              0.236,
+              brass,
+            );
+            q.box(0, -0.221, 0, 1.667, 0.279, 0.591, brass);
+            q.tube([0, -0.162, 0], [0, 0.284, 0], 0.225, ox, 9, 0.322);
+            q.tube([0, 0.284, 0], [0, 0.317, 0], 0.287, glass, 9);
+          }
+      }
+    }
+}
 export function drawGate(town) {
+  illumination(town);
   tower(town, TOWER, true);
   tower(town, FAR, false);
   anchor(town, ANCHOR, 'South anchorage');

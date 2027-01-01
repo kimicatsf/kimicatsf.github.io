@@ -1,6 +1,8 @@
 import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
 import { projectors } from '../view/projectors.mjs';
+import { afterglow } from './afterglow.mjs';
+import { crossingLamps } from './gateLight.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
 import { Scoreboard } from './board.mjs';
@@ -49,6 +51,7 @@ ${lighting}
 ${projectors}
 ${roomView}
 ${striping}
+${crossingLamps}
 uniform highp sampler2DArray substrates;
 uniform highp sampler2DArray paper;
 uniform sampler2D weather;
@@ -180,6 +183,8 @@ void main(){
     float returnAmount=style>47.5?.091:.01;
     c+=base*ao*runningLights(wp,nm,returnAmount)*(.559-.24*metal);
   }
+  if(skyLight.y>.5)c+=bridgeLighting(wp,base,nm,style)*(.535+.465*ao);
+  if(style<.5&&energy>1.36)energy*=mix(.68,1.791,skyLight.y);
   c+=energy*(style>47.5?base:albedo.rgb);
   gl_FragColor=vec4(atmosphere(c,wp),0.);
 }
@@ -240,6 +245,7 @@ export class City {
   }
   add(groups) {
     for (const { name, flags, g } of groups) {
+      afterglow(this.stage, flags, name);
       const { cast = true, water = false, probe = true, from = 0, to = Infinity, scale = true } = flags;
       if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex);
       const bounds = flags.ride ? g.boundingSphere.clone() : g.boundingSphere;

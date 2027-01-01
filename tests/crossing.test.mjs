@@ -71,3 +71,32 @@ test('one instanced mesh per silhouette and all contact prints reproduce on rewi
   assert.notDeepEqual(check(14.9).data, start.data);
   assert.deepEqual(check(74.513), start);
 });
+
+import { deckPosts, cableMarkers, navalLights, pierLights } from '../coast/world/gateLight.mjs';
+import { ANCHOR, END, TOWER, FAR, cableY, cableZ } from '../coast/world/span.mjs';
+
+test('the bridge lights span the clear lanes, mark both cables and identify the channel to vessels', () => {
+  const bridge = deckPosts.filter((t) => t >= ANCHOR && t <= END);
+  assert.equal(2 * bridge.length, 128);
+  for (let i = 0; i < deckPosts.length; i++) {
+    const t = deckPosts[i];
+    if (i > 0) assert.ok(Math.abs(t - deckPosts[i - 1] - (END - ANCHOR) / 64) < 1e-8);
+    for (const tower of [TOWER, FAR]) assert.ok(Math.abs(t - tower) > 9);
+    for (const concrete of [-ANCHOR, ANCHOR, END]) assert.ok(Math.abs(t - concrete) > 4);
+  }
+  for (const s of [-1, 1]) {
+    const lamps = cableMarkers.filter(([, , z]) => Math.sign(z) === s);
+    assert.equal(lamps.length, 8);
+    for (const [x, y, z] of lamps) {
+      assert.ok(Math.abs(y - cableY(x) - 0.84) < 1e-6);
+      assert.equal(Math.abs(z), cableZ);
+    }
+    const stripes = navalLights.filter(([, , z]) => Math.sign(z) === s).sort((a, b) => a[1] - b[1]);
+    assert.deepEqual(
+      stripes.map((l) => l[3]),
+      ['green', 'white', 'white', 'white'],
+    );
+    assert.ok(stripes.every(([x]) => x === (TOWER + FAR) / 2));
+  }
+  assert.equal(pierLights.length, 7);
+});
