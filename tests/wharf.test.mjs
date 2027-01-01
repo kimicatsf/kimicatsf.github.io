@@ -212,3 +212,35 @@ test('street furniture survives alternating partial, empty and full view volumes
     assert.deepEqual([...set.mesh.instanceMatrix.array.slice(0, 16 * n)], expected);
   }
 });
+
+test('each row house keeps the full balcony in front of the driver after a mirror or sun pass', async () => {
+  const stage = { scene: new T.Scene(), maps: {}, uniforms: {}, origin: new T.Vector3(), prepare: [] };
+  const city = new City(stage, {});
+  for (const name of ['market', 'steiner', 'uptown'])
+    city.add((await dock(name)).filter((x) => x.flags.facade));
+  const view = { stage, volume: { intersectsSphere: () => true }, sees: () => true };
+  let houses = 0;
+  for (const set of city.sets) {
+    houses += set.spheres.length;
+    const { geometry: g } = set.mesh;
+    const [lite, sport] = set.facade;
+    assert.ok(lite > 0 && sport > lite && sport < g.index.count);
+    assert.equal(lite % 3, 0);
+    assert.equal(sport % 3, 0);
+    stage.origin.copy(set.spheres[0].center);
+    for (const [mode, q] of [
+      ['lite', 1.6],
+      ['sport', 1.22],
+      ['ultra', 1],
+    ]) {
+      stage.quality = mode;
+      for (const pass of ['far', 'main', 'probe', 'near', 'mirror', 'projector', 'wide', 'main']) {
+        set.select(stage.origin, q, -1, { ...view, [pass]: true });
+        const full = ['main', 'near', 'projector'].includes(pass) || mode === 'ultra';
+        assert.ok(set.mesh.visible);
+        assert.deepEqual(g.drawRange, { start: 0, count: full ? Infinity : mode === 'lite' ? lite : sport });
+      }
+    }
+  }
+  assert.equal(houses, 261);
+});

@@ -318,7 +318,7 @@ export function flats(town) {
   const all = parcels(town.road);
   for (let i = 0; i < colours.length; i++) {
     const locations = all.filter((h) => h.style === 8 + i).map((h) => h.p);
-    const p = town.repeat('Pacific Heights ' + i, locations, { to: 644, scale: false });
+    const p = town.repeat('Pacific Heights ' + i, locations, { to: 644, scale: false, facade: true });
     const detail = town
       .batch('Ironwork ' + i, { to: 137, probe: false, cast: false, repeat: p.data.flags.repeat })
       .pivot(...p.o);

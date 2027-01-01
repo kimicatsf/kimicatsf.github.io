@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { reflectionDue } from './schedule.mjs';
 import { deform } from './creases.mjs';
 import { DETAIL, unit, V } from './stage.mjs';
 
@@ -46,7 +47,7 @@ export class Probe {
     stage.uniforms.lightPass.value = 1;
     if (stage.film.cut || this.last.distanceToSquared(center) > 100) {
       lens.update(renderer, scene);
-    } else if (dt > 0 && (stage.quality !== 'lite' || stage.count % 3 === 0)) {
+    } else if (dt > 0 && reflectionDue(stage.count, stage.quality, this.mirror?.visible)) {
       lens.updateMatrixWorld();
       const side = this.cells[this.next];
       this.next = (this.next + 1) % 6;
@@ -115,12 +116,14 @@ export function imageDistance(radius, range) {
   return (radius * range) / (2 * range + radius);
 }
 
+const mirrorWidth = (quality) => (quality === 'lite' ? 192 : 288);
+
 class Feed {
   constructor(stage, model, surface) {
     this.surface = surface;
     this.stage = stage;
     this.model = model;
-    const width = stage.quality === 'lite' ? 192 : 288,
+    const width = mirrorWidth(stage.quality),
       height = width / 2;
     const eye = (this.eye = new T.PerspectiveCamera(29.8, width / height, 0.42, 1300));
     for (const i of [1, 2, 3]) eye.layers.enable(i);
@@ -180,15 +183,21 @@ class Feed {
       eye.lookAt(point);
     }
   }
-  capture(frustum, interval) {
+  capture(frustum, interval, phase) {
     const { stage, surface, eye, target } = this;
     surface.updateWorldMatrix(false, false);
     if (!frustum.intersectsObject(surface)) {
       this.last = -100;
       return;
     }
-    if (!stage.film.cut && stage.count - this.last < interval) return;
+    // Refresh both on a cut. On re-entry, even a mirror that has
+    // missed its slot must show the current road immediately.
+    if (!stage.film.cut && this.last >= 0 && (this.last === stage.count || stage.count % interval !== phase))
+      return;
     this.last = stage.count;
+    // Auto quality can change while the driver is on the grid.
+    const width = mirrorWidth(stage.quality);
+    if (width !== target.width) target.setSize(width, width / 2);
     this.aim();
     // Include the player's own sidepod and rear tyre at the inner edge.
     stage.uniforms.lightPass.value = 2;
@@ -244,7 +253,8 @@ export class Mirror {
       this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     const period = stage.quality === 'ultra' ? 1 : stage.quality === 'sport' ? 2 : 4;
-    for (const f of this.feeds) f.capture(this.frustum, period);
+    this.feeds[0].capture(this.frustum, period, 0);
+    this.feeds[1].capture(this.frustum, period, period >> 1);
   }
   dispose() {
     for (const f of this.feeds) f.dispose();

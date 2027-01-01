@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { media, binary } from './media.mjs';
+import { farStep } from './schedule.mjs';
 import { plate } from './residency.mjs';
 import { readLamps } from './lanterns.mjs';
 import { air } from './light.mjs';
@@ -444,7 +445,7 @@ export class Stage {
     for (const c of this.staticCascades) this.shadows(c, 0, 1);
     this.shadows(this.wide, 0, 1);
     this.shadows(this.near, 17, 0);
-    this.shadows(this.far, 89, 14);
+    this.shadows(this.far, 89, farStep(this.count, this.quality));
     scene.overrideMaterial = null;
     for (const draw of this.auxiliary) draw(dt, time);
     this.reflect?.(dt);

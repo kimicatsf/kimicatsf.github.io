@@ -9,6 +9,7 @@ export class Fittings {
     g.translate(-origin[0], -origin[1], -origin[2]);
     const mesh = (this.mesh = new T.InstancedMesh(g, material, poses.length));
     const { center, radius } = g.boundingSphere;
+    this.facade = flags.facade;
     this.from = from;
     this.perLeg = flags.perLeg || 0;
     this.to = to;
@@ -27,6 +28,12 @@ export class Fittings {
   }
   select(eye, quality, leg = -1, view) {
     const { mesh, buffer, active, spheres } = this;
+    if (this.facade) {
+      const simple = view?.wide || view?.far || view?.probe || view?.mirror;
+      const mode = simple && view.stage?.quality;
+      const [lite, sport] = this.facade;
+      mesh.geometry.setDrawRange(0, mode === 'lite' ? lite : mode === 'sport' ? sport : Infinity);
+    }
     const q = this.scale ? quality : 1;
     const near = this.from / q,
       far = this.to / q;

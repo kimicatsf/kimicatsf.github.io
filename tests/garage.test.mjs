@@ -711,3 +711,72 @@ test('the mobile shadow shares the Formula silhouette from the sides, above and 
   }
   assert.ok(sum / count > 0.907);
 });
+
+test('both convex mirrors stay current across staggered updates and refresh immediately after a cut', async () => {
+  const { Mirror } = await import('../coast/view/probe.mjs');
+  const { reflectionDue, farStep } = await import('../coast/view/schedule.mjs');
+  const { PerspectiveCamera } = await import('../coast/vendor/engine.mjs');
+  const camera = new PerspectiveCamera(78, 2.2, 0.028, 6400);
+  camera.position.set(JIG.eyes[0], JIG.eyes[2], -JIG.eyes[1]);
+  camera.updateMatrixWorld();
+  const stage = {
+    camera,
+    film: { float: false, cut: true },
+    scene: new Scene(),
+    uniforms: { lightPass: { value: 0 } },
+    maps: {},
+    count: 10,
+    quality: 'lite',
+  };
+  const panels = await decode('compact/formula');
+  const model = makeModel(stage, { panels });
+  const mirror = new Mirror({ stage }, model);
+  let draws = 0;
+  stage.renderer = {
+    setRenderTarget() {},
+    render() {
+      draws++;
+    },
+  };
+  mirror.visible = true;
+  for (const [q, rate] of [
+    ['lite', 4],
+    ['sport', 2],
+    ['ultra', 1],
+    ['lite', 4],
+  ]) {
+    stage.quality = q;
+    stage.film.cut = true;
+    stage.count += 7;
+    draws = 0;
+    mirror.capture();
+    assert.equal(draws, 2);
+    stage.film.cut = false;
+    let count = 0,
+      probe = 0;
+    const updates = [0, 0];
+    for (let k = 0; k < 48; k++) {
+      const f = ++stage.count;
+      draws = 0;
+      mirror.capture();
+      const reflect = reflectionDue(f, q, true);
+      count += draws;
+      probe += Number(reflect);
+      for (const [i, side] of mirror.feeds.entries()) {
+        assert.equal(side.target.width, q === 'lite' ? 192 : 288);
+        assert.equal(side.target.height, side.target.width / 2);
+        assert.ok(f - side.last < rate);
+        if (f === side.last) updates[i]++;
+      }
+      if (q === 'lite') {
+        assert.ok(draws <= 1);
+        if (draws) assert.equal(reflect, false);
+        if (farStep(f, q) === 12) assert.equal(draws + Number(reflect), 0);
+      }
+    }
+    assert.deepEqual(updates, [48 / rate, 48 / rate]);
+    assert.equal(count, 96 / rate);
+    assert.equal(probe, q === 'lite' ? 16 : 48);
+  }
+  mirror.dispose();
+});

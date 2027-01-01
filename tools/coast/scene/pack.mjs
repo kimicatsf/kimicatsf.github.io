@@ -28,6 +28,33 @@ function share(coords, color, indices) {
   return { count: seen.size, triangles: Uint32Array.from(indices, (i) => remap[i]) };
 }
 
+// The same row house can appear in a mirror, on the car, in a
+// shadow and in the main view. Store two shorter draw ranges in the
+// same element buffer. Shortest altitude is twice area / longest
+// side. The long, thin faces on a window casing go last, even when
+// their diagonals span several metres.
+function relief(p, indices) {
+  const house = [],
+    trim = [],
+    fine = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = 3 * indices[i],
+      b = 3 * indices[i + 1],
+      c = 3 * indices[i + 2];
+    const x = p[b] - p[a],
+      y = p[b + 1] - p[a + 1],
+      z = p[b + 2] - p[a + 2],
+      u = p[c] - p[a],
+      v = p[c + 1] - p[a + 1],
+      w = p[c + 2] - p[a + 2];
+    const l = Math.max(Math.hypot(x, y, z), Math.hypot(u, v, w), Math.hypot(u - x, v - y, w - z));
+    const width = Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) / l;
+    const list = width < 0.085 ? fine : width < 0.155 ? trim : house;
+    list.push(a / 3, b / 3, c / 3);
+  }
+  return { facade: [house.length, house.length + trim.length], order: house.concat(trim, fine) };
+}
+
 function encodeBatch({ name, p, n, uv, ink, indices, flags }, payload) {
   let count = p.length / 3;
   if (n.length !== count * 3 || ink.length !== count * 9 || uv.length !== count * 2)
@@ -62,6 +89,11 @@ function encodeBatch({ name, p, n, uv, ink, indices, flags }, payload) {
     const result = share(coords, color, indices);
     count = result.count;
     indices = result.triangles;
+  }
+  if (flags.facade) {
+    const { facade, order } = relief(p, indices);
+    flags = { ...flags, facade };
+    indices = order;
   }
   const faces = encoder.encodeIndexBuffer(
     new Uint8Array(Uint32Array.from(indices).buffer),

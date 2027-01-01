@@ -437,7 +437,7 @@ export function drawSteiner(town) {
   const houses = parcels(town.road);
   for (let i = 0; i < profiles.length; i++) {
     const spots = houses.filter((x) => x.style === i).map((x) => x.p);
-    const p = town.repeat('Steiner ' + i, spots, { to: 664, scale: false });
+    const p = town.repeat('Steiner ' + i, spots, { to: 664, scale: false, facade: true });
     const b = town
       .batch('Turned work ' + i, { to: 127, probe: false, cast: false, repeat: p.data.flags.repeat })
       .pivot(...p.o);
