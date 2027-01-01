@@ -16,26 +16,29 @@ float noise12(vec2 v){
   p += dot(p,p.yzx+19.19);
   return fract((p.x+p.y)*p.z);
 }
+vec3 horizon(float scatter) {
+  float glow=scatter*scatter*scatter;
+  return vec3(.338,.426,.555)+glow*vec3(.57,.22,-.07)+pow(glow,5.)*vec3(1.98,.57,-.094);
+}
 vec3 skyRadiance(vec3 d,float lod) {
   float v=asin(clamp(d.y,0.,1.))*(2./PI);
   v=(v*skyCoord.y)/(1.+(skyCoord.y-1.)*v);
   float u=atan(d.z,d.x)/(2.*PI)+skyCoord.x;
-  vec3 p=textureLod(skyMap,vec2(u,1.-v),lod).rgb;
+  vec3 p=textureLod(skyMap,vec2(u,v),lod).rgb;
   vec3 c=(exp2(7.*p)-1.)*.125;
   float cosine=max(dot(sun,d),0.);
-  c*=mix(vec3(2.52,2.51,2.58),vec3(2.94,2.32,1.67),pow(cosine,3.));
-  c=mix(c,vec3(1.18,1.22,1.27)+vec3(1.2,.81,.38)*pow(cosine,8.),.26*(1.-smoothstep(-.04,.28,d.y)));
+  c*=mix(vec3(1.38,1.57,1.88),vec3(2.54,1.65,.88),pow(cosine,3.));
+  c*=mix(vec3(.88,.97,1.04),vec3(1.24,.93,.62),pow(cosine,7.));
+  c=mix(horizon(cosine),c,smoothstep(-.018,.185,d.y));
   return min(c,vec3(18.));
 }
 vec3 sky(vec3 d){
   vec3 c=skyRadiance(d,0.);
   float r=length(d-sun);
-  return c+vec3(1.,.84,.55)*(24.*(1.-smoothstep(.005,.010,r))+.012/(r*r+.0015));
+  return c+vec3(1.,.73,.37)*(24.*(1.-smoothstep(.005,.010,r))+.012/(r*r+.0015));
 }
 vec3 hazeColor(vec3 dir) {
-  float scatter=max(dot(dir,sun),0.);
-  float glow=scatter*scatter*scatter;
-  return vec3(.735,.84,1.03)+glow*vec3(.65,.33,.10)+pow(glow,5.)*vec3(1.5,.85,.36);
+  return horizon(max(dot(dir,sun),0.));
 }
 vec3 atmosphere(vec3 col,vec3 point) {
   vec3 dp=point-cameraPosition;
@@ -111,7 +114,7 @@ vec3 groundLight(vec3 base,float roughness,float ao,vec3 n,vec3 v,float sunVis) 
   float nv=max(dot(n,v),0.);
   vec3 c=diffuse(base,ao,n,sunVis);
   vec3 f0=vec3(.035);
-  c+=sunColor*(nl*sunVis)*ggx(f0,roughness,n,v);
+  c+=sunColor*(nl*sunVis)*ggx(f0,roughness,n,v)*mix(.45,.92,nv);
   float fresnel=.036+.24*pow5(1.-nv);
   c+=ambient(vec3(0.,1.,0.))*fresnel*ao*(1.-.81*roughness);
   return c;

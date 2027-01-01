@@ -26,6 +26,7 @@ uniform sampler2D bitumen;
 uniform sampler2D stone;
 uniform sampler2D coarse;
 uniform sampler2D patina;
+uniform sampler2D traces;
 uniform float startStation;
 uniform float lapLength;
 uniform float showGuide;
@@ -75,16 +76,24 @@ void main(){
   vec2 p=vec2(d,s);
   vec3 v=normalize(cameraPosition-wp);
   float range=distance(cameraPosition,wp);
-  vec2 macro=texture2D(patina,wp.xz*.034).rg-.5;
-  vec2 breakup=texture2D(patina,wp.xz*.117).rg-.5;
-  float blotch=macro.r*.69+breakup.g*.25;
-  float sand=clamp(loose+loose*(1.-loose)*(macro.g*2.7+breakup.r*3.3),0.,1.);
-  float sides=clamp(verge+verge*(1.-verge)*(macro.r*2.6+breakup.g*3.7),0.,1.);
+  vec2 mean=vec2(.735,.645);
+  vec2 macro=texture2D(patina,wp.xz*.034).rg-mean;
+  vec2 breakup=texture2D(patina,wp.xz*.117).rg-mean;
+  vec2 stones=texture2D(coarse,wp.xz*.21).rg-.5;
+  vec2 scrape=texture2D(patina,p*vec2(.63,.064)).rg-mean;
+  float blotch=macro.r*.91+breakup.g*.47+.42*scrape.x;
+  float sand=clamp(loose+loose*(1.-loose)*(macro.g*3.2+breakup.r*5.6+stones.x*3.),0.,1.);
+  float border=macro.r*3.8+breakup.g*4.3+stones.y*2.68;
+  float sides=clamp(verge+verge*(1.-verge)*border,0.,1.);
+  float scatter=smoothstep(-1.+kerb*1.32,.99,edge+.78*blotch+.11*border);
+  sides=max(sides,.32*scatter*sat(.42+.74*border));
+  float chipLine=smoothstep(-3.,.71,edge+.46*border);
+  sides=max(sides,sand*smoothstep(-1.15,.98,edge+.94*border)*.76);
   float offset=sin(s*.027)*.22+.48*sin(s*.009);
   vec3 road=unpackSurface(texture2D(bitumen,p*.242+offset*.04).rgb);
   vec3 grain=unpackSurface(texture2D(stone,vec2(d*.415,roadDist*1707.)).rgb);
   vec3 chips=unpackSurface(texture2D(coarse,wp.xz*.311).rgb);
-  float frost=sat(sides+.24*sand*(1.-wear.z));
+  float frost=sat(sides+sand*(.42*(1.-wear.z)+.46*chipLine));
   vec3 detail=mix(mix(road,grain,sand),chips,frost);
   float y=detail.z;
   float chipsInTar=smoothstep(.71,.95,abs(y)*2.+blotch*.28+.4)*.4;
@@ -92,34 +101,44 @@ void main(){
   vec3 n=normalize(nrm);
   vec3 side=normalize(cross(vec3(t.x,0.,t.y),n));
   vec3 along=cross(n,side);
-  vec2 slopes=detail.xy*mix(.54,.86,max(sand,sides));
+  vec2 slopes=detail.xy*mix(.88,1.02,max(sand,sides))+breakup*.115;
+  slopes+=sand*scrape*.13;
   vec3 nm=normalize(n+side*slopes.x+along*slopes.y);
 
   // Several passes along the braking line, feathered at the edges, then
   // a continuous sheen on each rubbered-in track. Leave quiet tarmac too.
-  float groove=d-wear.x+blotch*.44;
+  float groove=d-wear.x+blotch*.19+.075*sin(.13*s);
   float central=1.-smoothstep(.85,3.6,abs(groove));
   float zone=clamp(wear.y,0.,1.);
   float wheel=abs(groove)-.813;
   float track=stripe(wheel,.18,.39+dd);
   float skips=texture2D(patina,vec2(d*1.7,s*.041)).g;
-  float black=(.15+.28*zone)*central+(.09+.20*zone)*track*(.6+skips*.85);
+  float practiced=texture2D(traces,vec2(.5+groove*.101,roadDist*47.)).r;
+  practiced*=1.-smoothstep(3.24,4.95,abs(groove));
+  practiced*=sat(.56+zone*1.12+.19*sin(s*.082)+macro.g*.61);
+  float split=texture2D(traces,(wp.xz+offset*.48)*.084).g;
+  float cracks=sat(split*1.26)*sat(.24-smoothstep(.75,1.,zone)*.13+.27*kerb-blotch*1.61+.24*breakup.g);
+  float black=(.08+.23*zone)*central+(.026+.165*zone)*track*(.28+skips*.85);
+  black+=practiced*(.71+zone*.51+scrape.y)*(.57+.41*zone);
   float joint=stripe(abs(d+offset)-halfRoad*.50,.018,dd*.65)*.37;
   joint+=stripe(s-47.*floor((s+6.)/47.)-30.+.17*d,.012,ds*.8)*.22;
   float seam=stripe(abs(d)-.026,.027,dd)*.13;
-  vec3 tar=vec3(.089,.087,.091)*(1.+blotch*.73+y*.86-joint-seam);
+  vec3 tar=vec3(.096,.094,.099)*(1.+blotch*.87+y*1.16-joint-seam-.69*cracks);
+  tar+=vec3(.018,.011,.004)*smoothstep(.01,.15,macro.g);
   tar*=1.-min(.66,black);
-  float rough=clamp(.72-.23*central-.09*track+.29*y+blotch*.15,.31,.92);
+  float rough=clamp(.77-.163*central-.044*track+.41*y+blotch*.36-.09*practiced+.17*cracks,.404,.95);
 
   // The old highway runs through the city and the cypress forest. The
   // start complex and the fort use racing paint and the gravel has none.
   float highway=max(window(s,12.,729.,23.),window(s,1570.,3189.,32.));
   float gold=stripe(a-.102,.051,dd*.72)*highway;
-  float line=stripe(edge+.28,.083,dd*.78);
-  float shoulder=stripe(edge+.55,.025,dd)*(1.-highway);
+  float shift=y*.028+stones.x*.021+breakup.r*.016;
+  float line=stripe(edge+.28+shift,.083,dd*.78);
+  float shoulder=stripe(edge+.55+shift*.72,.025,dd)*(1.-highway);
   float dash=window(mod(s+.49,9.),0.,3.,min(1.48,.05+ds))*stripe(a-halfRoad*.55,.064,dd)*highway;
   float prime=clamp(line+shoulder*.73+dash*.76,0.,1.);
-  float scuff=clamp(.83+blotch*.3+y*.54-chipsInTar-(.35+zone*.22)*black,.12,1.);
+  float wearOff=chipsInTar+.5*smoothstep(.17,.39,-stones.y+.64*scrape.y);
+  float scuff=clamp(.91+blotch*.64+y*.78-wearOff-(.45+zone*.37)*black-cracks*1.28,.055,1.);
   vec3 ink=vec3(.75,.708,.577);
   float start=s-startStation;
   if(abs(start+16.)<52.){
@@ -144,21 +163,30 @@ void main(){
   float stripeIdx=floor(s/2.05);
   float varied=mod(stripeIdx,2.);
   vec3 curb=mix(vec3(.058,.246,.208),vec3(.82,.775,.633),varied);
-  float rumble=kerb*window(edge,-.04,1.17,.095+dd);
+  float rumble=kerb*window(edge+shift*1.1,-.04,1.17,.065+dd);
   float notch=mod(s+1.025,2.05)-1.025;
-  curb*=clamp(1.+1.4*y+blotch-.45*stripe(notch,.018,ds),.13,1.5);
+  float skip=texture2D(traces,vec2(edge*.31+.32,s*.028)).r;
+  curb*=clamp(.94+1.72*y+blotch-skip*.53-.46*stripe(notch+shift,.018,ds)-.79*cracks-.34*wearOff-.54*black,.064,1.47);
   curb*=mix(.69,1.,smoothstep(.02,.37,edge));
   tar=mix(tar,curb,rumble);
   rough=mix(rough,.68,rumble);
-  float ruts=wear.z*.26+.19*central+.105*track;
-  vec3 earth=mix(vec3(.22,.12,.065),vec3(.535,.316,.152),clamp(.33+macro.g*1.45+breakup.g*.47,0.,1.));
-  earth*=clamp(1.+1.26*y-.61*ruts+.05*skips,.22,1.95);
+  float wander=.63*sin(roadDist*194.77874)+.35*sin(roadDist*81.68141);
+  float lay=d-wander;
+  float trail=texture2D(traces,vec2(.5+.107*lay,roadDist*227.)).b*(1.-smoothstep(2.74,4.09,abs(lay)));
+  float stack=1.-smoothstep(.08,.49,abs(abs(lay)-1.05)+scrape.x*.11);
+  float tire=sat(.739+.24*sin(roadDist*87.9646)+.81*macro.g);
+  float ruts=(wear.z*.157+.162*stack+.41*trail)*tire+.175*central+.166*track+.231*practiced;
+  vec3 earth=mix(vec3(.216,.113,.056),vec3(.537,.316,.156),clamp(.545+macro.g*1.61+breakup.g*.91+.42*scrape.y,0.,1.));
+  earth*=clamp(1.+1.99*y-.73*ruts+.06*skips-.17*chipLine+.78*scrape.x,.192,1.92);
+  earth+=vec3(.034,.017,.007)*sat(1.-1.53*abs(lay));
   vec3 base=mix(tar,earth,sand);
-  base=mix(base,vec3(.205,.142,.089)*max(.24,1.+1.34*y+blotch*.96),sides);
+  base=mix(base,vec3(.182,.128,.082)*max(.24,1.+1.79*y+blotch*1.53+.72*breakup.g),sides);
   rough=mix(rough,.89,max(sand,sides));
   float shade=visibility(wp,n);
-  float ao=mix(1.,.78,max(0.,smoothstep(.57,1.,sides)));
+  float ao=mix(1.,.83,smoothstep(.57,1.,sides));
+  ao*=1.-sand*.084*stack*tire-.14*cracks*(1.-sand);
   vec3 outCol=groundLight(max(base,vec3(.004)),rough,ao,nm,v,shade)*contactOcclusion(wp.xz);
+  outCol*=1.-(1.-sand)*(.31*cracks+practiced*.21);
   if(showGuide>.001){
     float hint=window(range,7.,99.,16.)*stripe(d-wear.x,.23,dd+.035);
     float chevron=window(mod(s+.74*abs(d-wear.x),3.),0.,.82,.17);
@@ -243,6 +271,7 @@ export function pave(stage, road, profile) {
     stone: unit(maps.gravel),
     coarse: unit(maps.scree),
     patina: unit(maps.wear),
+    traces: unit(maps.traces),
     startStation: unit(START),
     lapLength: unit(road.length),
     showGuide: unit(0),

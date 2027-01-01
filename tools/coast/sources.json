@@ -58,5 +58,40 @@
     "key": "dirt_aerial_03_diff_1k.jpg",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt_aerial_03/dirt_aerial_03_diff_1k.jpg",
     "digest": "963ae022dcc8af3e2c3c7ba0e055b761e3855ecd7a224e0bbd9434bc22532b58"
+  },
+  {
+    "key": "aerial_grass_rock_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg",
+    "digest": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d"
+  },
+  {
+    "key": "grass_ground_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+    "digest": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+  },
+  {
+    "key": "withered_grass_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/withered_grass/withered_grass_diff_1k.jpg",
+    "digest": "8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee"
+  },
+  {
+    "key": "dirt_aerial_02_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirt_aerial_02/dirt_aerial_02_diff_1k.jpg",
+    "digest": "6a039c20e1e702733b88c429c06994cc9403c1a049e72af70750db1ea3e3e743"
+  },
+  {
+    "key": "rock_face_03_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg",
+    "digest": "ea48e0e47ad42c8bd312476178b1248ec66f0eb19156a26a1c222f2a40caaf2d"
+  },
+  {
+    "key": "rock_face_03_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_nor_gl_1k.jpg",
+    "digest": "c6423169583f31715cf0636954bad524e806848a5f2861fcea6794275f726ff0"
+  },
+  {
+    "key": "rock_face_03_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_rough_1k.jpg",
+    "digest": "9e3d9a2fd75244892e7acb6bab2eaed1279299510a7970672c0ee27ff1c19fea"
   }
 ]

@@ -19,3 +19,6 @@ The No. 77 rally coupe and the course are original work for this site. The [chee
 | [Gravel Road](https://polyhaven.com/a/gravel_road) | Amal Kumar | The link between the stripes |
 | [Stony Dirt Path](https://polyhaven.com/a/stony_dirt_path) | eye-candy.xyz | Loose shoulder |
 | [Aerial Asphalt 01](https://polyhaven.com/a/aerial_asphalt_01) and [Dirt Aerial 03](https://polyhaven.com/a/dirt_aerial_03) | Rob Tuytel | Rubber, dust and weathering |
+| [Rock Face 03](https://polyhaven.com/a/rock_face_03) | Dario Barresi and Rico Cilliers | Wet cliff rock and stratification |
+| [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) and [Dirt Aerial 02](https://polyhaven.com/a/dirt_aerial_02) | Rob Tuytel | Exposed soil and rock |
+| [Grass Ground](https://polyhaven.com/a/grass_ground) and [Withered Grass](https://polyhaven.com/a/withered_grass) | Charlotte Baglioni | Coastal hills and dry grass |

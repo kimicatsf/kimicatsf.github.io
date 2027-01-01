@@ -27,7 +27,11 @@ The converted files are under `coast/media`. To rebuild, use a temporary source 
 cache="$(mktemp -d)"
 node tools/coast/sources.mjs "$cache"
 node tools/coast/textures.mjs "$cache"
+node tools/coast/imprint.mjs
+node tools/coast/elevate.mjs
 ```
+
+The hills are built around the road. `elevate.mjs` samples the surface every two metres, calculates shared triangle splits and checks clearance against the road from barrier to barrier. Set `ART` to an existing temporary directory to also write a survey map. The compressed file stores elevation differences at 1/32 m and a split mask. Grounded objects use the final rendered triangles. The ocean uses the same survey for depth, distance to shore and the direction of breaking waves.
 
 ## Dynamics
 

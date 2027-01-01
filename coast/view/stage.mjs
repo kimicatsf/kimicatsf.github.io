@@ -51,7 +51,7 @@ function skyDome(uniforms) {
       void main(){
         vec3 d=normalize(direction);
         vec3 c=sky(d);
-        c=mix(hazeColor(d)*.86,c,smoothstep(-.1,.028,d.y));
+        c=mix(hazeColor(d),c,smoothstep(-.10,-.01,d.y));
         gl_FragColor=vec4(c,0.);
       }
     `,
@@ -90,11 +90,11 @@ export class Stage {
     this.maps = {};
     this.uniforms = {
       sun: unit(V()),
-      sunColor: unit(V(2.22, 1.648, 1.09)),
+      sunColor: unit(V(2.58, 1.61, 0.873)),
       clockSeconds: unit(0),
       skyMap: unit(null),
       skyCoord: unit(new T.Vector2()),
-      airDensity: unit(0.00102),
+      airDensity: unit(0.00052),
       lightPass: unit(0),
       shadowScale: unit(new T.Vector4()),
       nearMatrix: unit(null),
@@ -102,8 +102,10 @@ export class Stage {
       sunNear: unit(null),
       sunFar: unit(null),
     };
-    this.sun(-0.97, 0.231);
+    this.sun(-0.565, 0.202);
     this.setQuality(quality);
+    this.prepare = [];
+    this.auxiliary = [];
     this.count = 0;
   }
   sun(azimuth, elevation) {
@@ -120,7 +122,7 @@ export class Stage {
     if (this.far) this.far.last.x = 1e6;
   }
   async load() {
-    const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear'];
+    const keys = ['pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces'];
     await Promise.all(
       keys.map(async (k) => {
         this.maps[k] = await texture(k + '.webp', k !== 'pacific', k === 'pacific' ? 1 : 8);
@@ -128,6 +130,7 @@ export class Stage {
     );
     this.uniforms.skyMap.value = this.maps.pacific;
     this.sky = skyDome(this.uniforms);
+    this.sky.layers.enable(5);
     this.scene.add(this.sky);
     return this;
   }
@@ -190,10 +193,12 @@ export class Stage {
     this.view.y = 0;
     this.view.normalize();
     this.origin.copy(camera.position);
+    for (const update of this.prepare) update(dt, time);
     scene.overrideMaterial = this.depthMat;
     this.shadows(this.near, 17, 0);
     this.shadows(this.far, 89, 14);
     scene.overrideMaterial = null;
+    for (const draw of this.auxiliary) draw(dt, time);
     this.reflect?.(dt);
     renderer.setRenderTarget(this.film.frame);
     renderer.render(scene, camera);

@@ -120,3 +120,26 @@ if (!process.env.SKY_ONLY) packSurface('asphalt_04', 'asphalt');
 if (!process.env.SKY_ONLY) packSurface('gravel_road', 'gravel');
 if (!process.env.SKY_ONLY) packSurface('stony_dirt_path', 'scree');
 if (!process.env.SKY_ONLY) packWear();
+
+function packMeadow() {
+  const dry = load('withered_grass_diff'),
+    low = load('aerial_grass_rock_diff'),
+    cover = load('grass_ground_diff'),
+    wide = load('dirt_aerial_02_diff');
+  const out = Buffer.alloc(dry.length);
+  for (let i = 0; i < out.length; i += 3) {
+    // Dry fibre detail stays in luma. Colour differences carry broader
+    // variations in ground cover and an independent weathering pattern.
+    const fibre = (pixel(dry, i) - 152) * 1.32;
+    const patches = (cover[i + 1] - cover[i] + 14) * 6.6 + (pixel(cover, i) - 96) * 0.69;
+    const exposed = (low[i + 2] - 37) * 0.91 + (pixel(wide, i) - 100) * 1.2;
+    out[i] = toByte(128 + fibre + patches);
+    out[i + 1] = toByte(128 + fibre - 0.5094 * patches - 0.1942 * exposed);
+    out[i + 2] = toByte(128 + fibre + exposed);
+  }
+  save('meadow', out, 1024, 1024, 83);
+}
+if (!process.env.SKY_ONLY) {
+  packSurface('rock_face_03', 'strata');
+  packMeadow();
+}
