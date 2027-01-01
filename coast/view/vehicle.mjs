@@ -1,4 +1,5 @@
 import { afterfire } from '../core/power.mjs';
+import { impressions } from './creases.mjs';
 import { loadPatch } from './casing.mjs';
 import { Rotary } from './rotary.mjs';
 import { Exhaust } from './pipe.mjs';
@@ -68,6 +69,7 @@ export function pose(model, c) {
     uniforms.culvert.value.set(f.fx, f.dy, f.fz, f.bank);
   } else uniforms.laneFrame.value.w = 0;
   uniforms.reverse.value = c.engine.gear < 0 ? 1 : 0;
+  impressions(uniforms, c.scars);
   uniforms.soil.value = clamp(c.dust || 0, 0, 1);
   if (model.nodes.Hands) driver(model, c);
 }
@@ -145,6 +147,7 @@ export class Fleet {
         this.exhaust.place(i, model, car, n);
         u.activePipes.value += model.uniforms.exhaust.value;
         u.clearances.value[n].set(gap(car, 0), gap(car, 1), gap(car, 2), gap(car, 3));
+        u.optics.value[n].copy(model.uniforms.bulbs.value);
         u.beams.value[n].set(
           car.y + 0.103,
           car.F.y,

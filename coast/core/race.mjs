@@ -1,5 +1,6 @@
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
+import { markContact } from './scars.mjs';
 import { Transfer } from './transfer.mjs';
 import { Sweep } from './sweep.mjs';
 import { RATE, DT, step } from './step.mjs';
@@ -32,6 +33,8 @@ function grid(road, players, aids) {
     const s = road.start - 5.405 - 6 * slot;
     const lateral = players.length === 1 ? 0 : slot % 2 ? 2.18 : -2.18;
     const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }), road, s, lateral);
+    c.entry = players[index];
+    c.scars = [];
     c.dust = 0;
     c.scuff = 0;
     c.ghost = false;
@@ -47,6 +50,7 @@ function condition(c) {
     dirt += Math.min(1.24, g.gravel + g.shoulder * 1.18) * (1 + Math.min(1.2, wheel.scrub * 0.14));
   }
   c.dust = sat(c.dust + DT * Math.min(1, c.speed * 0.042) * (dirt * 0.0041 - 0.00076 * c.dust));
+  if (c.hit && !c.ghost) markContact(c, DT);
   c.scuff = sat(c.scuff + Math.max(0, c.hit - 0.63) * 0.032 + c.scrape * 0.002 * DT);
 }
 

@@ -46,7 +46,7 @@ function apply(c, x, z, ix, iz) {
   c.wr -= spin * c.R.y;
 }
 
-function record(c, x, z, speed, wall, nx = 0, nz = 0, change = speed, slide = 0) {
+function record(c, x, z, speed, wall, nx = 0, nz = 0, change = speed, slide = 0, peer = -1, span = 0) {
   if (speed <= c.hit) return;
   c.hit = speed;
   c.hitX = c.x + x;
@@ -56,9 +56,22 @@ function record(c, x, z, speed, wall, nx = 0, nz = 0, change = speed, slide = 0)
   c.hitNZ = nz;
   c.deltaV = change;
   c.slide = slide;
+  // Latch the contact in the sheet metal's rest frame before separation
+  // or the next substep changes the centre of mass or heading.
+  const f = 1 / hypot(c.F.x, c.F.z),
+    u = c.F.x * f,
+    v = c.F.z * f;
+  const patch = (c.patch ??= {});
+  patch.x = u * z - v * x;
+  patch.z = -u * x - v * z;
+  patch.nx = u * nz - v * nx;
+  patch.nz = -u * nx - v * nz;
+  patch.peer = peer;
+  patch.span = span;
+  patch.clearance = 0;
 }
 
-function vehicleImpact(a, b, x, z, nx, nz) {
+function vehicleImpact(a, b, x, z, nx, nz, span) {
   const sx = x - a.x,
     sz = z - a.z,
     tx = x - b.x,
@@ -75,8 +88,8 @@ function vehicleImpact(a, b, x, z, nx, nz) {
   apply(a, sx, sz, -t * nz, t * nx);
   apply(b, tx, tz, t * nz, -t * nx);
   const change = hypot(j, t) * IM;
-  record(a, sx, sz, -normal, 0, nx, nz, change, tangent);
-  record(b, tx, tz, -normal, 0, -nx, -nz, change, tangent);
+  record(a, sx, sz, -normal, 0, nx, nz, change, tangent, b.entry, span);
+  record(b, tx, tz, -normal, 0, -nx, -nz, change, tangent, a.entry, span);
 }
 
 // Solve both bumper corners and a shared sliding direction together.
@@ -183,6 +196,7 @@ function manifold(c, contacts, n, side, depth) {
     nz = 0,
     speed = 0,
     slide = 0,
+    second = 0,
     ix = 0,
     iz = 0;
   for (let i = 0; i < n; i++) {
@@ -197,11 +211,15 @@ function manifold(c, contacts, n, side, depth) {
     iz += a.nz * j + a.nx * a.shear;
     speed = max(speed, a.closing);
     slide += a.along * j;
+    second += j * (a.xArm * a.xArm + a.zArm * a.zArm);
     force += j;
   }
   if (force > 0) {
     const inv = 1 / force;
-    record(c, x * inv, z * inv, speed, side, nx * inv, nz * inv, hypot(ix, iz) * IM, slide * inv);
+    // RMS radius of the active contact points. A square hit spreads
+    // force across the bumper. A single loaded corner gives zero.
+    const span = Math.sqrt(max(0, second * inv - (x * x + z * z) * inv * inv));
+    record(c, x * inv, z * inv, speed, side, nx * inv, nz * inv, hypot(ix, iz) * IM, slide * inv, -1, span);
     c.scrape = max(c.scrape, abs(slide * inv) * min(1, force * 0.02));
   }
 }
@@ -262,6 +280,10 @@ export function walls(c, road) {
   if (c.hit > before) {
     c.hitX += nx * maxDepth;
     c.hitZ += nz * maxDepth;
+    const o = road.project(c.hitX, c.hitZ, f.s, (c.wallFoot ??= {}));
+    const ground = road.surface ? road.surface(o, o.d) : o.h;
+    const patch = c.patch;
+    patch.clearance = C.sprungHeight + (ground - c.y - patch.x * c.R.y + patch.z * c.F.y) / max(0.55, c.U.y);
   }
   return true;
 }
@@ -324,7 +346,8 @@ export function cars(a, b) {
     hi,
   );
   const normal = p.x * nx + p.z * nz - support(p, nx, nz) + 0.5 * depth;
-  vehicleImpact(a, b, nx * normal - nz * tangent, nz * normal + nx * tangent, nx, nz);
+  const span = (hi - lo) * 0.375 * (1 - smooth(0.005, 0.107, min(abs(longitudinal), abs(lateral))));
+  vehicleImpact(a, b, nx * normal - nz * tangent, nz * normal + nx * tangent, nx, nz, span);
   const shift = 0.5 * depth;
   a.x += nx * shift;
   a.z += nz * shift;

@@ -112,19 +112,23 @@ export class GravelSpray {
     const surface = this.road.contact(x, z, c.frame.s, this.patch);
     const up = clamp(c.y - surface.h, 0.155, 0.706);
     const side = Math.sign(wall);
-    const nx = side * surface.fz,
-      nz = -side * surface.fx;
+    const nx = c.hitNX ?? side * surface.fz,
+      nz = c.hitNZ ?? -side * surface.fx;
     const count = floor(1.16 * amount + r());
     for (let i = 0; i < count; i++) {
       const hot = (!wall || (!edge.blocks && !edge.timber)) && r() < (edge.rails ? 0.88 : 0.489);
       const p = this.newGrain(t),
         a = p.arcs[0];
       p.hot = hot;
+      // One or two thin painted chips break away on a large impulse.
+      // The reel reuses each slot, so tread stones must clear this tag.
+      p.flake = !hot && energy > 3.16 && r() < 0.36 ? 1 + (c.entry ?? 0) : 0;
       p.spin = (r() - 0.5) * 53;
       p.seed = r();
       p.limit = hot ? 0.126 + r() * 0.295 : 0.35 + r() * 0.6;
       p.radius = hot ? 0.0038 + r() * 0.0033 : 0.013 + r() * 0.019;
-      p.drag = hot ? 2.87 : 0.629;
+      if (p.flake) p.radius *= 1.46;
+      p.drag = hot ? 2.87 : p.flake ? 1.84 : 0.629;
       const speed = 1.18 + min(19, energy) * 0.31;
       const carry = r() * 0.59 + 0.063;
       const reflect = (0.33 + r() * 0.94) * speed;
@@ -152,6 +156,7 @@ export class GravelSpray {
         a = p.arcs[0];
       origin(a, c, w);
       p.hot = false;
+      p.flake = 0;
       p.limit = maxAge;
       p.radius = 0.008 + 0.017 * r() ** 2 + 0.008 * min(1, q.shoulder);
       p.seed = r();

@@ -1,13 +1,17 @@
 import * as T from '../vendor/engine.mjs';
+import { FIELD } from '../core/field.mjs';
 import { sat, smooth } from '../core/math.mjs';
 import { eachView, Stream } from './instances.mjs';
 import { GravelSpray } from './shingle.mjs';
 import { lighting } from './light.mjs';
 import { V, unit } from './stage.mjs';
 
+const paint = FIELD.map((row) => new T.Color('#' + row.colors[0]));
 const shardVertex = /*glsl*/ `
 attribute vec4 place;
 attribute vec4 turns;
+uniform vec3 chip[8];
+varying float fleck;
 varying vec3 wp;
 varying vec3 wn;
 varying vec3 tint;
@@ -16,25 +20,30 @@ void main(){
  float r=turns.y;
  vec3 q=position;
  q*= .904+.162*sin(dot(q,vec3(12.,6.,9.))+r*43.);
- q*=vec3(1.32,.65+.26*r,.91);
+ fleck=step(.5,turns.w);
+ q*=mix(vec3(1.32,.65+.26*r,.91),vec3(1.31,.076,.72),fleck);
  q.yz=rotate(cos(turns.x),sin(turns.x))*q.yz;
  q.xz=rotate(cos(turns.z),sin(turns.z))*q.xz;
  wp=place.xyz+q*place.w;
  wn=normalize(q);
  tint=mix(vec3(.018,.013,.011),vec3(.211,.167,.144),r*r);
  tint=mix(tint,vec3(.364,.32,.272),smoothstep(.91,1.,r));
+ if(fleck>.5)tint=chip[int(turns.w)-1];
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }
 `;
 const shardFragment = /*glsl*/ `
 ${lighting}
+varying float fleck;
 varying vec3 wp;
 varying vec3 wn;
 varying vec3 tint;
 void main(){
  vec3 face=normalize(cross(dFdx(wp),dFdy(wp)));
  vec3 n=normalize(wn*.35+face);
- vec3 c=diffuse(tint,.73,n,visibility(wp,n));
+ float light=visibility(wp,n);
+ vec3 c=diffuse(tint,.73,n,light);
+ if(fleck>.5)c+=ggx(vec3(.053),.27,n,normalize(cameraPosition-wp))*sunColor*max(dot(n,sun),0.)*light;
  gl_FragColor=vec4(c,.304);
 }
 `;
@@ -80,7 +89,7 @@ export class Fragments {
     this.stage = stage;
     this.spray = new GravelSpray(road);
     const chips = new T.ShaderMaterial({
-      uniforms: stage.uniforms,
+      uniforms: { ...stage.uniforms, chip: unit(paint) },
       vertexShader: shardVertex,
       fragmentShader: shardFragment,
     });
@@ -161,6 +170,7 @@ export class Fragments {
       s.turns[i] = turn;
       s.turns[i + 1] = p.seed;
       s.turns[i + 2] = turn * (1.42 + p.seed);
+      s.turns[i + 3] = p.flake;
     }
   }
 }

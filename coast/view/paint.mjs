@@ -6,6 +6,7 @@ import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { FIELD } from '../core/field.mjs';
 import { casing } from './casing.mjs';
+import { scarUniforms, deform, abrade } from './creases.mjs';
 import { coatings } from './coatings.mjs';
 import { livery } from './livery.mjs';
 import { unit, media, texture } from './stage.mjs';
@@ -25,14 +26,17 @@ function finishTable() {
 
 const vertex = /* glsl */ `
 ${casing}
+${deform}
 attribute vec2 uv1;
 varying vec3 wp;
 varying vec3 norm;
 varying vec3 pos;
 varying vec4 finish;
 void main(){
-  wp=(modelMatrix*vec4(position,1.)).xyz;
-  norm=mat3(modelMatrix)*normal;
+  vec3 p=position,n=normal;
+  wrinkle(p,n);
+  wp=(modelMatrix*vec4(p,1.)).xyz;
+  norm=mat3(modelMatrix)*n;
   casingAt(wp,norm);
   pos=position;
   finish=vec4(uv,uv1);
@@ -51,6 +55,7 @@ uniform vec4 culvert;
 uniform float liveReflection;
 uniform vec4 groundPlane;
 uniform float braking;
+uniform vec4 bulbs;
 varying vec2 disc;
 
 // Three bands in the Wien tail. The absolute scale is matched to the
@@ -91,11 +96,11 @@ vec3 clearCoat(vec3 base,vec3 n,vec3 v,vec3 env,float shade) {
 }
 ${livery}
 ${coatings}
+${abrade}
 void main() {
   vec3 n=normalize(norm);
   vec3 v=normalize(cameraPosition-wp);
-  float nv=max(dot(n,v),.001),nl=max(dot(n,sun),0.);
-  vec3 r=reflect(-v,n);
+
   float m=floor(finish.z*63.+.5);
   float ao=clamp(finish.w,.06,1.);
   vec4 color=texture2D(table,vec2((m+.5)/64.,.25));
@@ -150,6 +155,13 @@ void main() {
     rough=mix(rough,.94,dirt);
     metal*=1.-dirt;
   }
+  float wound=0.;
+  #ifndef ROTARY
+    wound=scratches(pos,m,aa,base,rough,metal,n);
+    dirt=max(dirt,wound);
+  #endif
+  float nv=max(dot(n,v),.001),nl=max(dot(n,sun),0.);
+  vec3 r=reflect(-v,n);
   vec3 f0=mix(vec3(.04),base,metal);
   vec3 env=reflected(r,rough)*ao;
   float fresnel=pow5(1.-nv);
@@ -193,10 +205,19 @@ void main() {
       c+=bounce*iron(disc.x);
     }
   }
-  if(m==12. || m==13. || m==18.)c+=vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
-  if(m==15. || m==16.)c+=vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
-  if(m==17.)c+=vec3(1.,.29,.032)*.57;
-  if(m==39.)c+=reverse*vec3(2.9,2.7,2.4);
+  float lamp=pos.z<0.?(pos.x<0.?bulbs.x:bulbs.y):(pos.x<0.?bulbs.z:bulbs.w);
+  if(abs(pos.x)<.194)lamp=1.;
+  if(m==12. || m==13. || m==18.)c+=lamp*vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
+  if(m==15. || m==16.)c+=lamp*vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
+  if(m==17.)c+=lamp*vec3(1.,.29,.032)*.57;
+  if(m==39.)c+=lamp*reverse*vec3(2.9,2.7,2.4);
+  #ifndef ROTARY
+    if(lamp<.89 && (m==20.||m==34.||m==14.||m==15.||m==16.||m==13.)) {
+      float lines=glassLines(pos,aa)*(1.-lamp);
+      c=mix(c,vec3(.21,.217,.233)+env*.35,lines*.88);
+    }
+  #endif
+  if(wound>0.&&(m>=12.&&m<=18.||m==39.))c*=1.-.85*wound;
   if(exhaust>.0&&pos.z>1.78){
     vec3 dp=vec3(abs(pos.x),pos.yz)-vec3(.081,.316,2.265);
     float r2=dot(dp,dp);
@@ -258,6 +279,7 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     groundPlane: unit(new T.Vector4(0, 0, 0, 1)),
     surroundings: unit(null),
     ...stage.uniforms,
+    ...scarUniforms(),
     table: unit(table),
     printSheet: unit(sheet),
     pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),

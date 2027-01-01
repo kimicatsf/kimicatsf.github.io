@@ -98,6 +98,7 @@ export function interpolatePose(road, out, a, b, t) {
   out.staged = b.staged;
   out.ghost = b.ghost;
   out.hidden = b.hidden;
+  out.scars = b.scars;
   out.hit = b.hit;
   out.wallHit = b.wallHit;
   out.hitX = b.hitX;

@@ -72,6 +72,7 @@ vec3 coverLight(vec3 base,float rough,vec3 specular,float ao,vec3 n,vec3 v,
 export const wash = /* glsl */ `
 uniform vec4 footprint[8];
 uniform vec4 beams[8];
+uniform vec4 optics[8];
 uniform int bodies;
 // Projector cut-off and soft paired spots. The chassis heading and
 // pitch come from the interpolated pose, so the beam follows heave,
@@ -95,11 +96,14 @@ vec3 movingLights(vec3 p,vec3 n) {
     float vertical=(y+.062*t)/(.56+t*.105);
     float cone=exp(-lateral*lateral*.76-vertical*vertical)*cover*smoothstep(.1,1.42,t);
     float beam=cone*(.296+.92*sat(dot(n.xz,-f.zw)))*16.8/(6.+.147*t*t);
-    light+=vec3(.724,.84,1.)*beam*b.z;
+    float spread=.38+.13*t;
+    float lamp=mix(optics[i].x,optics[i].y,smoothstep(-spread,spread,z));
+    light+=vec3(.724,.84,1.)*beam*b.z*lamp;
   }else if(x<-1.95&&len2<64.){
     float halo=(.23+1.91*b.w)*smoothstep(1.95,2.37,-x);
     float t=x+2.16;
-    light+=vec3(1.,.016,.003)*halo*exp(-1.79*edge*edge-.31*t*t-1.36*y*y);
+    float tail=mix(optics[i].z,optics[i].w,smoothstep(-.58,.58,z));
+    light+=vec3(1.,.016,.003)*halo*tail*exp(-1.79*edge*edge-.31*t*t-1.36*y*y);
   }
  }
  return light;
