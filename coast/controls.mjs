@@ -12,6 +12,8 @@ const pedals = new Set([
   'ArrowRight',
   'Space',
   'KeyB',
+  'KeyZ',
+  'KeyX',
 ]);
 const events = {
   KeyC: 'camera',
@@ -59,6 +61,7 @@ export class Controls {
     this.last = '';
     this.held = 0;
     this.back = false;
+    this.look = 0;
     this.bind();
   }
   clear() {
@@ -67,6 +70,7 @@ export class Controls {
     this.once = {};
     this.pad = {};
     this.back = false;
+    this.look = 0;
     this.paintTouches();
   }
   use(kind) {
@@ -155,7 +159,9 @@ export class Controls {
       for (let k = 0; k < pads.length; k++) {
         const p = pads[k];
         if (!p || p.mapping !== 'standard') continue;
-        const score = normal(p.buttons.some((button) => button.pressed)) + 0.1 * Math.abs(p.axes[0] || 0);
+        const score =
+          normal(p.buttons.some((button) => button.pressed)) +
+          0.1 * (Math.abs(p.axes[0] || 0) + Math.abs(p.axes[2] || 0));
         if (!active || score > weight) {
           active = p;
           weight = score;
@@ -181,13 +187,14 @@ export class Controls {
     pad.brake = deadzone(analog(6), 0.025, 1);
     pad.hand = normal(press(0));
     pad.back = press(1);
+    pad.look = deadzone(active.axes[2] || 0, 0.153, 0.963);
     let held = 0;
     for (let i = 0; i < 16; i++) if (press(i)) held |= 1 << i;
     if (this.id !== active.index) {
       this.id = active.index;
       this.held = held;
     }
-    if (held || pad.steer || pad.throttle || pad.brake) this.use('pad');
+    if (held || pad.steer || pad.throttle || pad.brake || pad.look) this.use('pad');
     const rising = held & ~this.held;
     this.held = held;
     const racing = this.live();
@@ -223,6 +230,7 @@ export class Controls {
     this.once.shift = 0;
     this.once.reverse = this.once.reset = false;
     this.back = raw.back;
+    this.look = normal(has('KeyX')) - normal(has('KeyZ')) || pad.look || 0;
     return raw;
   }
 }

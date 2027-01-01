@@ -72,7 +72,7 @@ def scenery_car(mode,occlusion):
                 take(p,group='Body')
         elif p.group=='Glass':
             take(p)
-        elif p.group=='Body' or name in DASH or name in DRIVER:
+        elif p.group=='Body' or name in DASH or name in DRIVER or name=='Wing mirror':
             take(p,group='Body')
     if far:
         # Thin isolated lenses collapse under far decimation. A single

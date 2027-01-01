@@ -31,6 +31,7 @@ export class Spring {
 
 const stateKeys = [
   'yaw',
+  'glance',
   'rise',
   'lean',
   'bank',
@@ -68,6 +69,7 @@ export class Lens {
     this.hitSide = 0;
     this.shot = {};
     this.clock = 0;
+    this.look = 0;
   }
   reset() {
     this.last = '';
@@ -156,7 +158,7 @@ export class Lens {
     const drift = clamp(atan2(c.v, max(3, abs(c.u))), -1.176, 1.176) * smooth(3, 10, c.speed);
     const swing = reverse ? -1 : 1;
     const axle = this.ease('yaw', yaw + drift * 0.662 * swing, low ? 20 : 17.3, true);
-    const theta = axle + swing * (0.027 * load + 0.085 * this.rate) * motion;
+    const theta = axle + this.look * 1.232 + swing * (0.027 * load + 0.085 * this.rate) * motion;
     const sx = cos(theta) * swing,
       sz = sin(theta) * swing;
     const road = c.frame;
@@ -248,10 +250,12 @@ export class Lens {
     let field;
     pos.set(c.x, c.y, c.z).addScaledVector(c.U, -METRICS.sprungHeight);
     if (cockpit) {
-      const shift = clamp(-0.031 * load * motion, -0.045, 0.045);
+      // Lean past the lateral padding to see a rival alongside.
+      const glance = abs(this.look);
+      const shift = clamp(-0.031 * load * motion, -0.045, 0.045) + this.look * 0.016;
       pos
         .addScaledVector(r, -0.327 + shift + 0.36 * stagger)
-        .addScaledVector(c.F, -0.37 - push * 0.039 * motion)
+        .addScaledVector(c.F, -0.37 - push * 0.039 * motion + 0.068 * glance)
         .addScaledVector(c.U, 1.135 - 0.018 * vertical + stagger);
       aim
         .copy(pos)
@@ -271,11 +275,27 @@ export class Lens {
         .addScaledVector(c.U, (hood ? -0.094 : -0.034) + 0.527 * pitch);
       field = verticalFov((hood ? 53.5 : 51.4) + speed * 4.06 * motion, aspect, 1.01, 79.4);
     }
+    if (Math.abs(this.look) > 0.0001) {
+      aim.sub(pos);
+      const x = aim.dot(f),
+        z = aim.dot(r),
+        v = aim.dot(c.U);
+      const yaw = this.look * (cockpit ? 1.063 : 1.269) + (1 - abs(this.look)) * atan2(z, x);
+      const projection = Math.hypot(x, z);
+      aim
+        .copy(pos)
+        .addScaledVector(f, projection * cos(yaw))
+        .addScaledVector(r, projection * sin(yaw))
+        .addScaledVector(c.U, v);
+    }
     this.apply(field, cockpit ? 0.028 : 0.079, (cockpit ? 0.016 : 0.007) * load * motion + stagger * 0.89);
   }
-  drive(c, mode, time, dt, { reduced = false, back = false } = {}) {
+  drive(c, mode, time, dt, { reduced = false, back = false, look = 0 } = {}) {
     const seat = back ? 'back' : mode;
     this.spring(c, seat, time, dt, reduced);
+    const target = back ? 0 : clamp(look, -1, 1);
+    if (reduced && Math.abs(target - this.look) > 0.4) this.stage.film.cut = true;
+    this.look = this.springs.glance.update(target, 27.1, this.dt, this.cut || reduced);
     if (seat === 'driver' || seat === 'hood' || seat === 'bumper') this.inside(c, seat, time);
     else this.follow(c, seat === 'low', back, time);
     this.shot.cockpit = seat === 'driver';

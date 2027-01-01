@@ -113,7 +113,6 @@ export class Clouds {
       type: stage.film.float ? T.HalfFloatType : T.UnsignedByteType,
       depthBuffer: false,
     });
-    this.rear = this.raster.clone();
     const uniforms = (this.uniforms = {
       ...stage.uniforms,
       fleck: unit(variation()),
@@ -149,9 +148,8 @@ export class Clouds {
       else this.veil.update(field, stage.uniforms.sun.value, stage.origin, stage.view);
     });
   }
-  draw(cam, frame) {
+  draw(cam, frame, r = this.raster) {
     const { stage, stream, uniforms } = this;
-    const r=cam===stage.camera?this.raster:this.rear;
     const { volumes: view, renderer } = stage;
     const list = this.eddies.project(view, this.following, view.detail);
     stream.count = list.length;

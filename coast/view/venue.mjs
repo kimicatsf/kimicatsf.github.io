@@ -132,6 +132,7 @@ export class Venue {
     const {
       seat = 'chase',
       back = false,
+      look = 0,
       guide = false,
       reduced = false,
       imperial = false,
@@ -144,7 +145,7 @@ export class Venue {
       lens.reset();
       session.cut = false;
     }
-    const shot = lens.drive(c, seat, time, dt, { reduced, back });
+    const shot = lens.drive(c, seat, time, dt, { reduced, back, look });
     shot.imperial = imperial;
     shot.reduced = reduced;
     stage.fx.blur = reduced ? 0 : blur;

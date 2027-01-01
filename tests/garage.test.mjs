@@ -274,3 +274,69 @@ test('The sprung wiper hugs the exported curved screen and returns to the origin
   assert.deepEqual(position.array, Wiper.attributes.position.array);
   assert.notEqual(position.array, Wiper.attributes.position.array);
 });
+
+test('Convex door mirrors project different quarters from the actual driver eye, independent of the roof camera', async () => {
+  const { Mirror, imageDistance } = await import('../coast/view/probe.mjs');
+  const { PerspectiveCamera } = await import('../coast/vendor/engine.mjs');
+  const camera = new PerspectiveCamera(57, 16 / 9, 0.028, 6400);
+  const stage = {
+    camera,
+    film: { float: true, cut: true },
+    scene: new Scene(),
+    uniforms: { lightPass: { value: 0 } },
+    maps: {},
+    count: 0,
+    quality: 'ultra',
+  };
+  const panels = await decode('coupe');
+  const model = makeModel(stage, { panels });
+  const mirror = new Mirror({ stage }, model);
+  const [main, ...sides] = mirror.feeds;
+  camera.position.set(-0.327, 1.135, 0.37);
+  const targets = new Set();
+  stage.renderer = {
+    setRenderTarget(target) {
+      targets.add(target);
+    },
+    render(scene, cam) {
+      cam.updateMatrixWorld();
+      assert.equal(model.car.visible, cam !== main.eye);
+      for (const feed of mirror.feeds) assert.ok(!feed.surface.layers.test(cam.layers));
+    },
+  };
+  mirror.visible = true;
+  const ray = new Vector3();
+  for (const [i, f] of sides.entries()) {
+    const side = i ? 1 : -1;
+    camera.lookAt(f.origin);
+    camera.updateMatrixWorld();
+    mirror.capture();
+    assert.ok(targets.has(f.target));
+    assert.ok(f.axis.x * side > 0.224 && f.axis.x * side < 0.33 && f.axis.z > 0.945 && f.axis.y < -0.045);
+    assert.ok(
+      Math.abs(
+        f.eye.position.distanceTo(f.origin) - imageDistance(0.812, camera.position.distanceTo(f.origin)),
+      ) < 1e-7,
+    );
+    const { position, normal } = f.surface.geometry.attributes;
+    for (let k = 0; k < normal.count; k++) {
+      const n = new Vector3().fromBufferAttribute(normal, k).normalize();
+      ray.fromBufferAttribute(position, k).sub(camera.position).reflect(n);
+      const local = f.eye.worldToLocal(ray.add(f.eye.position));
+      const bound = -local.z * Math.tan((f.eye.fov * Math.PI) / 360);
+      assert.ok(Math.abs(local.y) < bound && Math.abs(local.x) < bound * f.eye.aspect);
+    }
+    const old = f.axis.clone();
+    camera.position.z -= 0.035;
+    f.aim();
+    assert.ok(old.distanceTo(f.axis) > 0.01);
+    camera.position.z += 0.035;
+    assert.notEqual(f.mist, main.mist);
+  }
+  assert.equal(targets.size, 3);
+  assert.ok(model.car.visible);
+  assert.equal(stage.uniforms.lightPass.value, 0);
+  mirror.visible = false;
+  for (const f of sides) assert.equal(f.surface.material, model.paint);
+  mirror.dispose();
+});

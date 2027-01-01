@@ -101,7 +101,8 @@ def filler():
     cylinder('Socket',SABLE,p+.008*X,p+.011*X,.012,7)
 
 
-def mirror_pod():
+def mirror_pod(sign):
+    first=len(parts)
     # The blade is anchored at the hinge and follows a swan-neck bracket.
     mount=window(.847,.119)
     ellipsoid('Mirror foot',SEAL,mount,(.041,.085,.032),16,8)
@@ -110,10 +111,15 @@ def mirror_pod():
             (.86,.29+.036*j,.932),(.916,.274+.038*j,.976),(.97,.237+.041*j,1.012)],5)
         tube('Mirror bracket',CARBON,arm,[mix(.016,.009,u) for u in seq(len(arm)-1)],8)
     center=V((.985,.204,1.008))
-    # Local tangent runs rearwards to tilt the glass toward the driver.
-    horizontal=unit((1,-.21,.13))
-    vertical=unit((-horizontal.z,.05,1))
-    forward=vertical.cross(horizontal).normalized()
+    # Each optical axis bisects the direction to the driver's eye and
+    # its own quarter of the road. Build in the positive half first.
+    eye=V((-.327*sign,-.37,1.135))
+    toward=unit(eye-center)
+    rear=unit((.277,-1.,-.074))
+    forward=-unit(toward+rear)
+    horizontal=unit((1,0,.105))
+    horizontal=unit(horizontal-horizontal.dot(forward)*forward)
+    vertical=unit(horizontal.cross(forward))
     def oval(a):
         t=sin(a);s=cos(a)
         x=.119*s*pow(1.5-.5*s*s,.52)
@@ -125,13 +131,23 @@ def mirror_pod():
     ts=seq(28,0,tau)
     surface('Mirror upper',MINT,body,seq(16,-.04,pi+.04),seq(10),face=Z)
     surface('Mirror under',CARBON,body,seq(16,pi-.04,tau+.04),seq(10),face=-Z)
+    radius=.812
+    origin=center+forward*(radius-.0102)
+    def silver(a,t):
+        radial=oval(a)*(.93*t)
+        return radial-forward*sqrt(radius*radius-radial.length_squared)
     def bezel(a,t):
-        return center+oval(a)*mix(1,.93,t)-forward*(.004*sin(pi*t))
+        return mix(center+oval(a),origin+silver(a,1),t)-forward*(.006*sin(pi*t))
     surface('Mirror bezel',SEAL,bezel,ts,4,loop_u=True,face=-Y)
-    def glass(a,t):
-        return center+oval(a)*(.93*t)-forward*.009*(1.-t*t)
-    surface('Wing mirror',MIRROR,glass,ts,seq(5),face=-Y,loop_u=True)
     tube('Sightline',SABLE,[body(.055,t) for t in seq(12,.018,.91)],.0053,6)
+    batch('LeftMirror' if sign<0 else 'RightMirror')
+    surface('Wing mirror',MIRROR,lambda a,t:origin+silver(a,t),ts,seq(5),
+            norm=silver,uv=lambda a,t:(t,.5),face=-Y,loop_u=True)
+    batch('Body')
+    if sign<0:
+        originals=parts[first:]
+        del parts[first:]
+        for part in originals:mirror(part)
 
 
 def wipers():
@@ -188,7 +204,8 @@ def wipers():
 
 
 def doors():
-    for component in (shutlines,pull,vent,mirror_pod):
+    for component in (shutlines,pull,vent):
         twins(component)
+    for sign in (-1,1):mirror_pod(sign)
     filler()
     wipers()
