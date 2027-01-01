@@ -77,6 +77,9 @@ export class Frame {
     this.U = U;
     this.R = R;
   }
+  inBatch(target) {
+    return new Frame(target.data, this.o, this.F, this.U, this.R);
+  }
   vec(a, b, c) {
     const { F, U, R } = this;
     return [F[0] * a + U[0] * b + R[0] * c, F[1] * a + U[1] * b + R[1] * c, F[2] * a + U[2] * b + R[2] * c];
@@ -217,6 +220,18 @@ export class Town {
     const b = { name, flags, p: [], n: [], uv: [], ink: [], indices: [] };
     this.batches.push(b);
     return new Frame(b);
+  }
+  // Bake the repeated prop in isolation. Its axes stay local, so the
+  // same buffers can be used in both the colour and shadow passes.
+  repeat(name, sites, flags = {}) {
+    if (!sites.length) throw Error('No locations for ' + name);
+    const origin = [-320, 0, -800 - this.batches.length * 120];
+    const poses = sites.map(({ F, U, R, o }) => {
+      const matrix = [...F, ...U, ...R, ...o];
+      if (!matrix.every(Number.isFinite)) throw Error('Invalid placement in ' + name);
+      return matrix.map((v) => Math.round(v * 1e6) / 1e6);
+    });
+    return this.batch(name, { ...flags, repeat: { origin, poses } }).pivot(...origin);
   }
   // Put an object where the road is, with optional vertical construction.
   station(frame, s, d, h = 0, upright = true) {

@@ -5,6 +5,7 @@ import { decodeTerrain } from '../../coast/world/height.mjs';
 import { Town } from './scene/kit.mjs';
 import { pack } from './scene/pack.mjs';
 import { bakeVisibility } from './scene/ambient.mjs';
+import { promenade } from './scene/promenade.mjs';
 import { starWheel } from './scene/observation.mjs';
 import { hall } from './scene/ferry.mjs';
 import { drawBay } from './scene/bay.mjs';
@@ -21,6 +22,7 @@ const jobs = {
   bay: [drawBay],
   ferry: [hall],
   midway: [starWheel],
+  promenade: [promenade],
 };
 const selected = process.argv.slice(2);
 for (const [name, builders] of Object.entries(jobs)) {

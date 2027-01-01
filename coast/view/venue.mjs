@@ -40,7 +40,7 @@ export class Venue {
     progress(0.46);
     const city = (this.city = new City(stage, maps));
     const districts = Promise.all(
-      ['gate', 'portal', 'bay', 'ferry', 'midway'].map((name) => city.load(name)),
+      ['gate', 'portal', 'bay', 'ferry', 'midway', 'promenade'].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);
     this.floor = pave(stage, road, this.profile);

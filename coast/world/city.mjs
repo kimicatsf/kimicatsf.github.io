@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
+import { Fittings } from './fittings.mjs';
 import { observation } from './wheel.mjs';
 import { roomView } from './interior.mjs';
 import { cityAcrossBay } from './windows.mjs';
@@ -143,11 +144,13 @@ export class City {
       fragmentShader: fragment,
     });
     this.detail = [];
+    this.sets = [];
     this.root = new T.Group();
     this.root.name = 'San Francisco';
     stage.scene.add(this.root);
     stage.prepare.push(() => {
       const quality = stage.quality === 'ultra' ? 1 : stage.quality === 'lite' ? 1.6 : 1.22;
+      for (const set of this.sets) set.select(stage.origin, quality);
       for (const { mesh, bounds, from, to, scale } of this.detail) {
         const distance =
           Math.max(0, bounds.center.distanceTo(stage.origin) - bounds.radius) * (scale ? quality : 1);
@@ -160,16 +163,20 @@ export class City {
       const { cast = true, water = false, probe = true, from = 0, to = Infinity, scale = true } = flags;
       if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex);
       const bounds = flags.ride ? g.boundingSphere.clone() : g.boundingSphere;
-      const mesh = flags.ride
-        ? observation(this.stage, g, this.moving, flags.ride)
-        : new T.Mesh(g, flags.horizon ? this.horizon : this.material);
+      const set = flags.repeat ? new Fittings(g, this.moving, flags) : null;
+      const mesh = set
+        ? set.mesh
+        : flags.ride
+          ? observation(this.stage, g, this.moving, flags.ride)
+          : new T.Mesh(g, flags.horizon ? this.horizon : this.material);
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
       if (water) mesh.layers.enable(5);
       if (flags.horizon && flags.shade !== false) mesh.layers.enable(8);
       this.root.add(mesh);
-      if (to < Infinity || from > 0) this.detail.push({ mesh, bounds, from, to, scale });
+      if (set) this.sets.push(set);
+      else if (to < Infinity || from > 0) this.detail.push({ mesh, bounds, from, to, scale });
     }
     return this;
   }

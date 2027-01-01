@@ -72,3 +72,67 @@ test('the wheel is a rotating assembly and a single instanced cabin mesh, includ
   assert.ok(Math.abs(a.min.y + 2.491) < 0.001);
   assert.ok(a.max.y < 0.124);
 });
+
+const dock = async (name) =>
+  unpack(gunzipSync(readFileSync(new URL('../coast/media/' + name + '.bin', import.meta.url))));
+
+test('the promenade clears both barriers and all street blades give more than six metres of headroom', async () => {
+  const groups = await dock('promenade');
+  const a = road.frame(2191);
+  const stage = {
+    scene: new T.Scene(),
+    maps: {},
+    uniforms: {},
+    origin: new T.Vector3(a.x, a.y, a.z),
+    prepare: [],
+  };
+  const city = new City(stage, {}).add(groups);
+  const v = new T.Vector3(),
+    matrix = new T.Matrix4(),
+    f = {};
+  let min = Infinity,
+    over = Infinity,
+    poles = 0;
+  for (const mesh of city.root.children) {
+    const { position } = mesh.geometry.attributes;
+    if (mesh.name === 'Embarcadero lanterns') poles = mesh.count;
+    for (let i = 0; i < (mesh.count ?? 1); i++) {
+      if (mesh.isInstancedMesh) mesh.getMatrixAt(i, matrix);
+      else matrix.identity();
+      for (let j = 0; j < position.count; j++) {
+        v.fromBufferAttribute(position, j).applyMatrix4(matrix);
+        const hint = a.s + (v.x - a.x) * a.fx + (v.z - a.z) * a.fz;
+        road.project(v.x, v.z, hint, f);
+        const gap = Math.abs(f.d) - (f.d > 0 ? f.right : f.left);
+        if (gap < 0.08) {
+          assert.equal(mesh.name, 'Embarcadero signs');
+          over = Math.min(over, v.y - road.surface(f, f.d));
+        } else min = Math.min(min, gap);
+      }
+    }
+  }
+  assert.ok(min > 0.08, 'promenade cut into verge ' + min);
+  assert.ok(over > 6 && Number.isFinite(over), 'blade clearance ' + over);
+  assert.equal(poles, 32);
+});
+test('moving the camera back and forth preserves the active street furniture matrices', async () => {
+  const stage = { scene: new T.Scene(), maps: {}, uniforms: {}, origin: new T.Vector3(), prepare: [] };
+  const city = new City(stage, {}).add(await dock('promenade'));
+  const set = city.sets.find((s) => s.mesh.name === 'Benches');
+  const eye = stage.origin;
+  let previous;
+  for (const s of [2012, 2200, 2383, 2969, 2081, 2377, 2012]) {
+    const f = road.frame(s);
+    eye.set(f.x, f.y + 2.1, f.z);
+    set.select(eye, 1);
+    const expected = [];
+    set.spheres.forEach((sphere, i) => {
+      if (sphere.distanceToPoint(eye) < set.to) expected.push(...set.buffer.slice(i * 16, i * 16 + 16));
+    });
+    const rows = set.mesh.visible ? set.mesh.count : 0;
+    const actual = [...set.mesh.instanceMatrix.array.slice(0, 16 * rows)];
+    assert.deepEqual(actual, expected);
+    if (!previous) previous = actual;
+    if (s === 2012) assert.deepEqual(actual, previous);
+  }
+});
