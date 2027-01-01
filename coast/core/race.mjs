@@ -1,3 +1,4 @@
+import { callFlight } from './airshow.mjs';
 import { CARS } from './field.mjs';
 import { course } from './lessons.mjs';
 import { clamp, delta, randomStream, sat } from './math.mjs';
@@ -112,6 +113,7 @@ export class Race {
     this.order = this.reports.slice();
     rank(this.order);
     this.notices = [];
+    this.flyby = Infinity;
     this.flights = new Float64Array(roosts.length).fill(Infinity);
     this.inputs = this.pack.map(empty);
     this.waiting = new Float64Array(event.count);
@@ -216,6 +218,7 @@ export class Race {
     step(pack, this.road, inputs, true, this.sweep);
     const tick = ++this.ticks;
     disturb(this.flights, pack, this.time);
+    this.flyby = callFlight(this.player.frame.s, this.time, this.flyby);
     if (lights !== this.lights) this.notices.push({ kind: 'light', tick, count: this.lights });
     for (let i = 0; i < pack.length; i++) {
       const c = pack[i];

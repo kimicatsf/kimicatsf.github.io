@@ -597,3 +597,22 @@ test('passing the market then the wharf changes the side and distance of the che
   assert.equal(pier.gain, reverse.gain);
   assert.equal(pier.pan, -reverse.pan);
 });
+
+test('radial and propeller share the shaft speed and the scenery fader', () => {
+  for (const rate of [44100, 48000]) {
+    const bus = newBus(rate);
+    const state = bus.state;
+    state[0] = state[1] = state[29] = 1;
+    state[SOUNDS + 7] = 0.818;
+    state[SOUNDS + 8] = -0.83;
+    state[SOUNDS + 9] = 34;
+    render(bus, 0.35);
+    const { l, r } = render(bus);
+    assert.ok(power(l) > power(r) * 2);
+    for (const order of [2, 4.5]) {
+      assert.ok(strength(l, 34 * order, rate) > 0.15 * power(l));
+    }
+    state[1] = 0;
+    assert.ok(power(render(bus, 0.8).l.subarray(-2400)) < 1e-7);
+  }
+});

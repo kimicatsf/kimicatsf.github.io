@@ -146,8 +146,9 @@ struct Trumpet {
     const float a = base.take(rate);
     const float b = shift.take(rate * 1.0027f);
     // Clipped diaphragm oscillation plus a small fractional detune.
-    const float fog = sine(a) + .444f * sine(wrap(2 * a + .045f)) + .293f * sine(wrap(3 * a + .673f)) +
-                      .177f * sine(wrap(5 * a + .29f)) + .079f * sine(wrap(7 * b));
+    const float fog = sine(a) + .444f * sine(wrap(2 * a + .045f)) +
+                      .293f * sine(wrap(3 * a + .673f)) + .177f * sine(wrap(5 * a + .29f)) +
+                      .079f * sine(wrap(7 * b));
     const float y = throat.to(fog + .25f * sine(b), damping);
     p.split(level * y, pan);
   }
@@ -247,13 +248,67 @@ struct Tree {
       return;
     const float t = oscillator.take(dt * frequency);
     const float env = sat(age / .0026f) * sat((span - age) * 87) * (.64f + .36f / (1 + age * 51));
-    const float wave = env * level * mix * (sine(t) + .22f * sine(wrap(t * 3)) + .085f * sine(wrap(t * 2)));
+    const float wave =
+        env * level * mix * (sine(t) + .22f * sine(wrap(t * 3)) + .085f * sine(wrap(t * 2)));
     age += dt;
     p.add(wave, wave);
   }
 };
 
+// A direct-drive four-stroke radial fires nine times in two turns.
+// The blade passage rate is twice shaft speed. Vary the balance
+// with position so the exhaust builds as the tail turns toward us.
+struct Airshow {
+  Phase cycle, governor;
+  Random noise;
+  Knob revolutions, bearing, strength, aft, fluctuation, roughness, treble;
+  float level, pan, prop, motor, drift, medium, high, freq, scale;
+  void init() {
+    noise.seed = 0x1b6b62d;
+    drift = poleHz(9);
+    medium = poleHz(652);
+    high = poleHz(2327);
+    scale = root(hz / 48000);
+  }
+  void set(const Frame &f, float t, bool cut) {
+    if (cut || (level < .000002f && f.plane > 0)) {
+      revolutions.x = f.planeHz;
+      bearing.x = f.planePan;
+      aft.x = f.planeAxis;
+    }
+    const float direction = aft.toward(f.planeAxis, 41, t);
+    if (f.planeHz > 0)
+      revolutions.toward(f.planeHz, 87, t);
+    freq = .5f * dt * revolutions.x;
+    motor = .9f + .23f * direction;
+    prop = 1 - .54f * square(direction);
+    pan = .757f * bearing.toward(f.planePan, 44, t);
+    const float gain = strength.toward(f.plane, 29, t);
+    level = (.073f + .046f * sat(gain)) * gain;
+  }
+  void add(Pair &p) {
+    if (level < .000001f || freq == 0)
+      return;
+    const float random = noise.noise() * scale;
+    const float hunt = .0021f * governor.tone(.823f) + .078f * fluctuation.to(random, drift);
+    const float turn = cycle.take(freq * (1 + hunt));
+    const float blade = wrap(4 * turn), bang = wrap(9 * turn + .157f);
+    const float hum = sine(turn);
+    const float pop = sine(bang) + .57f * sine(wrap(2 * bang + .137f)) +
+                      .319f * sine(wrap(3 * bang + .038f)) + .143f * sine(wrap(5 * bang));
+    const float rasp = roughness.to(random, medium);
+    const float air = treble.to(random, high) - rasp;
+    const float beat = sine(blade);
+    const float low = .585f * beat + .349f * sine(wrap(2 * blade + .23f)) +
+                      .172f * sine(wrap(3 * blade)) + .071f * sine(wrap(6 * blade));
+    const float wash = (.483f + .244f * beat) * air + .691f * rasp;
+    const float sample = prop * (low + wash) + motor * ((.477f + .116f * hum) * pop + .21f * rasp);
+    p.split(level * sample, pan);
+  }
+};
+
 struct Bay {
+  Airshow ship;
   Bleachers fans;
   Flock birds;
   Grip brass;
@@ -263,6 +318,7 @@ struct Bay {
   Knob gain, cab, lpL, lpR;
   float pass, level, mix, serial;
   void init() {
+    ship.init();
     fans.init();
     brass.init();
     line.init();
@@ -275,6 +331,7 @@ struct Bay {
     line.set(f);
     mix = cab.toward(f.cabin, 28, t);
     level = gain.toward(f.ambience * (1 - .571f * mix) * (1 - .953f * f.tunnel), 24, t);
+    ship.set(f, t, serial != f.changed);
     fans.set(f, t);
     birds.set(f, t, serial != f.changed);
     brass.set(f, t);
@@ -287,6 +344,7 @@ struct Bay {
   void add(Pair &p) {
     Pair scene = {};
     if (level > .00001f) {
+      ship.add(scene);
       fans.add(scene);
       breakers.add(scene);
       birds.add(scene);

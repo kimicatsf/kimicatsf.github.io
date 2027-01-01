@@ -78,6 +78,7 @@ function state(r) {
       firstThrottle,
       notices,
       flights: r.flights,
+      flyby: r.flyby,
       reports,
       order,
       drivers,

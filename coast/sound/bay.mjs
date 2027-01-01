@@ -1,3 +1,4 @@
+import { overhead } from './overhead.mjs';
 import { TAU, smooth, wrap, clamp, band, sat } from '../core/math.mjs';
 import { MAIN, TOWER, throughGate, terracePlan, waterfront, hillParties } from '../core/landmarks.mjs';
 import { roosts } from '../core/roosts.mjs';
@@ -50,6 +51,7 @@ function breakers(m, terrain, a) {
 export class Bay {
   constructor(road) {
     this.road = road;
+    this.aircraft = {};
     const at = throughGate(road);
     this.south = point(at(TOWER, 12.192, 0));
     this.mid = point(at(TOWER + MAIN / 2, 71, 0));
@@ -153,5 +155,6 @@ export class Bay {
     }
     this.startled(m, race, view.flock, a, j + 2);
     this.ring(m, race, view.bells, a, j + 4);
+    overhead(m, race.time - race.flyby, view.terrain, a, j + 7, this.aircraft);
   }
 }

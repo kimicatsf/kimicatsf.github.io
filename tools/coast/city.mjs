@@ -42,6 +42,7 @@ import { markers } from './scene/signals.mjs';
 import { finishBoards } from './scene/finish.mjs';
 import { trackOfficials } from './scene/posts.mjs';
 import { launch } from './scene/catamaran.mjs';
+import { floatplane } from './scene/floatplane.mjs';
 import { regatta } from './scene/sloop.mjs';
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
@@ -55,7 +56,7 @@ const jobs = {
   promenade: [promenade, quayShade, aquaticPark],
   pier: [pier],
   fans: [crowd],
-  shipping: [launch, regatta],
+  shipping: [launch, regatta, floatplane],
   posts: [trackOfficials],
   signals: [markers, rally, transponders],
   stages: [finishBoards],

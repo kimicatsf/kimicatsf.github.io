@@ -10,6 +10,7 @@ import { eachView, fixedBounds } from '../view/instances.mjs';
 import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
 import { Crossing, striping } from './commuters.mjs';
+import { aircraft } from './flyover.mjs';
 import { vessel } from './shipping.mjs';
 import { yacht } from './regatta.mjs';
 import { observation } from './wheel.mjs';
@@ -242,6 +243,7 @@ export class City {
     this.detail = [];
     this.sets = [];
     this.leg = -1;
+    this.flight = -Infinity;
     this.parks = [];
     this.root = new T.Group();
     this.root.name = 'San Francisco';
@@ -275,22 +277,24 @@ export class City {
         this.crossing = new Crossing(this.stage);
         this.material.uniforms.movers.value = this.crossing.map;
       }
-      const mesh = set
-        ? set.mesh
-        : flags.commuters
-          ? this.crossing.fleet(g, this.moving, flags.commuters)
-          : flags.sail
-            ? yacht(this.stage, g, flags.sail, this.material.uniforms)
-            : flags.ship
-              ? vessel(this.stage, g, this.moving, flags.ship)
-              : flags.shuttle
-                ? service(this.stage, g, this.moving, flags.shuttle)
-                : flags.ride
-                  ? observation(this.stage, g, this.moving, flags.ride)
-                  : new T.Mesh(
-                      g,
-                      flags.contact ? this.contact : flags.horizon ? this.horizon : this.material,
-                    );
+      const mesh = flags.aircraft
+        ? aircraft(this, g, flags.aircraft)
+        : set
+          ? set.mesh
+          : flags.commuters
+            ? this.crossing.fleet(g, this.moving, flags.commuters)
+            : flags.sail
+              ? yacht(this.stage, g, flags.sail, this.material.uniforms)
+              : flags.ship
+                ? vessel(this.stage, g, this.moving, flags.ship)
+                : flags.shuttle
+                  ? service(this.stage, g, this.moving, flags.shuttle)
+                  : flags.ride
+                    ? observation(this.stage, g, this.moving, flags.ride)
+                    : new T.Mesh(
+                        g,
+                        flags.contact ? this.contact : flags.horizon ? this.horizon : this.material,
+                      );
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
@@ -302,7 +306,15 @@ export class City {
       if (water) mesh.layers.enable(5);
       if (flags.horizon && flags.shade !== false) mesh.layers.enable(8);
       this.root.add(mesh);
-      if (!set && !flags.commuters && !flags.sail && !flags.ship && !flags.shuttle && !flags.ride)
+      if (
+        !set &&
+        !flags.commuters &&
+        !flags.sail &&
+        !flags.ship &&
+        !flags.shuttle &&
+        !flags.ride &&
+        !flags.aircraft
+      )
         fixedBounds(this.stage, mesh);
       if (set) this.sets.push(set);
       else if (to < Infinity || from > 0) this.detail.push({ mesh, bounds, from, to, scale });

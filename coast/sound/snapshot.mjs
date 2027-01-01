@@ -11,7 +11,7 @@ import { PORTALS } from '../core/bore.mjs';
 const VEHICLE = 29;
 export const DECK = 32 + VEHICLE * 7 + 20 * 4;
 export const SOUNDS = DECK + 12;
-export const WORDS = SOUNDS + 7;
+export const WORDS = SOUNDS + 11;
 export const vehicleAt = (i) => 32 + i * VEHICLE;
 export const wheelAt = (i) => 32 + 7 * VEHICLE + i * 20;
 const { abs, max } = Math;

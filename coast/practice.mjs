@@ -33,6 +33,7 @@ export function rehearse(r, source) {
     r.you.distance = r.you.start = delta(leg.from, car.frame.s, road.length);
     r.sweep.restore(lead.sweep.checkpoint());
     r.transfer.restore(lead.transfer.checkpoint());
+    r.flyby = lead.flyby - offset;
     for (let i = 0; i < lead.flights.length; i++) r.flights[i] = lead.flights[i] - offset;
   }
   return {
