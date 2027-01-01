@@ -363,3 +363,24 @@ Further browser tests use the same settings as warmup.
 - `node tools/coast/pressure.mjs` checks the test rig, faders, manual gearbox, pause and storage.
 - `node tools/coast/thumbs.mjs` checks eight display sizes, pressing the throttle, sliding onto the brakes, selecting reverse and cancelling a touch. Chromium exercises two simultaneous touch points. Firefox and WebKit exercise pointer capture.
 - `node tools/coast/endurance.mjs` runs a complete timed lap with the normal browser clock. An automated driver changes the W, A, S and D key states at quarter-second intervals as needed. The test checks the browser finish against a second run in Node and prints frame intervals, elapsed frame count and the number of intervals over 25 ms. Select a quality using `QUALITY=ultra` or leave Auto on. Reported frame rates apply only to the specific device, browser, viewport and workload.
+
+## Gameplay films
+
+The browser recorder in `tools/coast/capture` is for development only. It captures the actual WebGL canvas and its instruments. Each 60 Hz frame follows two 120 Hz control samples, with no change to the car or the clock. An automated driver presses the triggers and turns a virtual standard gamepad. The simulation remains interactive in the public build. Use the separate endurance test to measure live performance.
+
+For a short camera test, create `/tmp/grid.config.json` with the following contents.
+
+```json
+{"duration":31.5,"pilot":{"wait":78},"cuts":[[10.5,"driver"],[19.38,"chase"],[27.1,"low"]],"sky":"sunrise","level":0,"seed":77,"guide":true}
+```
+
+Run on Chrome with H.264 WebCodecs support. Set `mustFinish` to true and allow a longer duration for a complete session. The recording stops 1.8 seconds after crossing the line. `rawFile` can name a JSON array of normalized steering and trigger samples relative to the config file, one per physics tick including the grid. The sample file takes the place of the test driver and must reach the finish. Set `steering` to the input profile used to record it.
+
+```sh
+CHANNEL=chrome node tools/coast/capture/run.mjs /tmp/grid /tmp/grid.config.json
+node tools/coast/capture/sound.mjs /tmp/grid.states /tmp/grid.f32
+ffmpeg -r 60 -f h264 -i /tmp/grid.264 -f f32le -ar 48000 -ac 2 -i /tmp/grid.f32 \
+  -vf "setpts=N/(60*TB),format=yuv420p" -c:v libx264 -crf 16 -c:a aac -b:a 256k -movflags +faststart /tmp/grid.mp4
+```
+
+Use distinct paths for config and output. The output includes an H.264 stream, a state file for the game's own audio engine, and a JSON record of finish, timing loops, frame counts and a 10 Hz trace. The capture checks for missing, repeated or reordered timestamps before accepting the stream. The sound utility renders 800 stereo samples per frame at 48 kHz through the same WebAssembly mixer as the browser.

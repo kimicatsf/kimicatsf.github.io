@@ -319,7 +319,7 @@ class Game{
     }
     return this.library.get(key);
   }
-  async launch(mode){
+  async launch(mode,seed){
     this.mode=mode;
     const {p,dom}=this;
     const turn=++this.turn;
@@ -356,7 +356,7 @@ class Game{
     this.stack=[];
     this.report=null;
     try{
-      this.drive.start(mode,opponent);
+      this.drive.start(mode,opponent,seed);
       this.drive.venue.render(1/60,1,this.drive.drivingView());
       await frame();
       if(turn!==this.turn)return;

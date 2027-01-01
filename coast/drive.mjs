@@ -117,11 +117,11 @@ export class Drive {
       }));
     }
   }
-  start(mode,opponent){
+  start(mode,opponent,seed=(Math.random()*0x100000000)>>>0){
     const g=this.game;
     const {controls,p,journal}=g;
     const options=setup(mode,p,journal.scheme);
-    if(mode==='prix'||mode==='sprint')options.seed=(Math.random()*0x100000000)>>>0;
+    if(mode==='prix'||mode==='sprint')options.seed=seed;
     if(opponent){
       options.target=opponent;
       options.versus=mode==='nine'?2:p.rival;
