@@ -13,7 +13,9 @@ struct Rival {
   Induction intake;
   Impact impact;
   Mode pitch;
-  Ring tyre;
+  Ring tyre, spray;
+  Mode droplets;
+  float sprayLevel;
   Knob track, loose, rough, speed;
   Random air;
   float spine, grit, road, flow, motor, level, dark, age;
@@ -25,8 +27,9 @@ struct Rival {
     impact.init(unsigned(index));
     air.seed = unsigned(index) * 0xfe9b871u + 0x25478459u;
     dark = poleHz(1416);
+    droplets.tune(3920, .864f);
   }
-  void set(const Frame &f, const Vehicle &v, int n) {
+  void set(const Frame &f, const Vehicle &v, int n, float depth) {
     const float t = dt * itof(n);
     cycle.set(v, n);
     exhaust.set(cycle, n);
@@ -38,7 +41,9 @@ struct Rival {
     flow = speed.toward(sat(v.speed / 64), 25, t);
     const float scale = root(hz / 48000);
     pitch.tune(795 + 308 * slip + 74 * cycle.voice, 3.91f + 14 * slip);
-    spine = scale * slip * 1.28f;
+    const float damp = depth / (.41f + depth);
+    spine = scale * slip * 1.28f * (1 - .31f * damp);
+    sprayLevel = scale * flow * .685f * damp;
     grit = scale * flow * (.101f + .436f * dust);
     road = scale * flow * (.155f + .18f * dust);
     level = f.effects;
@@ -50,7 +55,8 @@ struct Rival {
     const float b = air.noise();
     const float path = road * rough.to(a, dark);
     const float tire = tyre.band(b, pitch) * spine;
-    const float wheel = path + grit * b * .17f + tire;
+    const float water = sprayLevel > 0 ? sprayLevel * spray.band(b, droplets) : 0;
+    const float wheel = path + grit * b * .17f + tire + water;
     const float signal = cycle.sample(a);
     const float fire = shift.burn(air.noise());
     const float shell = exhaust.sample(signal, fire, air.noise());
@@ -80,7 +86,7 @@ struct Neighbours {
       }
       if (!r.direct.live)
         r.direct.filled = 0;
-      r.set(f, v, n);
+      r.set(f, v, n, f.water[i]);
       for (int j = 0; j < n; j++)
         r.sample(sum[j]);
     }

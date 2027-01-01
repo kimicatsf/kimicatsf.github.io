@@ -8,7 +8,7 @@ import { Circuit } from '../coast/core/ground.mjs';
 import { Stream } from '../coast/sound/stream.mjs';
 import { switchSound } from '../coast/sound/switches.mjs';
 import { Motor } from '../coast/sound/kernel.mjs';
-import { Snapshot, SOUNDS, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
+import { Snapshot, SOUNDS, WEATHER, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
 
 const code = new WebAssembly.Module(readFileSync(new URL('../coast/media/audio.wasm', import.meta.url)));
 const newBus = (rate = 48000) => new Motor(code, rate);
@@ -615,4 +615,52 @@ test('radial and propeller share the shaft speed and the scenery fader', () => {
     state[1] = 0;
     assert.ok(power(render(bus, 0.8).l.subarray(-2400)) < 1e-7);
   }
+});
+
+test('Rain is stereo and local to the camera. The underpass stops roof impacts and ambience scales the sky', () => {
+  const rain = (rate, ambient = 1, opening = 1) => {
+    const bus = constant(0, 0, rate, { seat: 'driver', engine: 0, effects: 0, ambient });
+    bus.state[WEATHER] = 1;
+    bus.state[WEATHER + 1] = opening;
+    return render(bus, 0.7);
+  };
+  for (const rate of [24000, 44100, 48000, 96000]) {
+    const { l, r } = rain(rate);
+    assert.ok(l.every(Number.isFinite) && r.every(Number.isFinite));
+    assert.ok(power(l) > 0.000023 && power(l) < 0.003);
+    assert.ok(power(l.map((x, i) => x - r[i])) > power(l) * 0.19);
+  }
+  assert.equal(power(rain(48000, 0).l), 0);
+  assert.equal(power(rain(48000, 1, 0).l), 0);
+});
+test('Each loaded wheel displaces water. Airborne tires and stationary tread do not hiss', () => {
+  const race = new Race(new Circuit(), { mode: 'free', wet: true });
+  const snap = new Snapshot();
+  const c = race.player;
+  Object.assign(c.wheels[0], { water: 1.45, load: 0 });
+  Object.assign(c.wheels[1], { water: 0.747, load: 2920 });
+  const f = snap.take(race);
+  assert.equal(f[WEATHER], 1);
+  assert.equal(f[WEATHER + 3], 0);
+  assert.ok(Math.abs(f[WEATHER + 4] - 0.747) < 1e-6);
+  const sweep = (mm, velocity) => {
+    const run = (wet) => {
+      const bus = constant(0, 0, 48000, { engine: 0, ambient: 0 });
+      const a = bus.state;
+      a[WEATHER] = 1;
+      a[WEATHER + 3] = wet;
+      a[wheelAt(0) + 17] = velocity;
+      a[wheelAt(0)] = velocity / 0.326;
+      return render(bus, 0.41);
+    };
+    const a = run(mm),
+      b = run(0);
+    const rms = (k) => power(a[k].map((x, i) => x - b[k][i]).subarray(8000));
+    return [rms('l'), rms('r')];
+  };
+  const [l, r] = sweep(0.56, 38);
+  assert.ok(l > r * 2 && r > 0);
+  assert.ok(sweep(0.16, 38)[0] < l);
+  assert.ok(sweep(0.56, 23)[0] < l);
+  assert.equal(sweep(1, 0)[0], 0);
 });

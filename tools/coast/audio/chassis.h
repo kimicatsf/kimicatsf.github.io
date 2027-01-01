@@ -17,7 +17,7 @@ struct Blade {
     rate = poleHz(653);
     parked = relax(dt / .021f);
   }
-  void set(float phase, float t) {
+  void set(float phase, float t, float wet) {
     if (ready && ((last < .522f && phase >= .522f) || (last < 1 && phase == 1))) {
       stop.strike(152, .033f, .094f);
       link.strike(767, .0064f, .032f);
@@ -31,7 +31,7 @@ struct Blade {
     const float q = phase < .54f ? sat((phase - .053f) / .471f) : sat((1 - phase) / .46f);
     g = travel.toward(q * q * (3 - 2 * q), 73, t);
     speed = 4 * q * (1 - q);
-    hose.toward(phase < .176f ? 1 : 0, 48, t);
+    hose.toward(phase < .176f && !wet ? 1 : 0, 48, t);
   }
   void add(Pair &p, float white, float weight) {
     const float turn = motor.to(speed, parked);
@@ -52,6 +52,7 @@ struct Controls {
   Ring left, right, leather, bushing;
   Mode pad[2], seam, shaft;
   Blade blade;
+  float bladeGain;
   float lever, press, angle, rack, weight, brakes, vibration, tick, lastValve, norm;
   bool ready;
   void init() {
@@ -92,7 +93,8 @@ struct Controls {
     brakes = pedal * sat(v.speed * .73f) * square(sat(1 - v.speed * .092f)) * (1 - f.staged);
     vibration =
         limit(absVal(f.rightG) * .72f + absVal(f.forwardG) * .33f + absVal(f.verticalG - 1) * .89f, 0, 2);
-    blade.set(v.wiper, t);
+    blade.set(v.wiper, t, f.wet);
+    bladeGain = 1 - .459f * f.wet;
   }
   Pair sample() {
     const float a = dash.noise(), b = dash.noise();
@@ -104,7 +106,7 @@ struct Controls {
     Pair p = {};
     p.split((.186f + .814f * weight) * knock + .759f * weight * (gloves + stress), .19f);
     p.add((l + .52f * r) * squeak * .328f, (r + .52f * l) * squeak * .328f);
-    blade.add(p, b, .088f + .912f * weight);
+    blade.add(p, b, (.088f + .912f * weight) * bladeGain);
     return p;
   }
 };

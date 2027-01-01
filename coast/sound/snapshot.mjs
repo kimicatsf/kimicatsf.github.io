@@ -1,4 +1,5 @@
 import { clamp, sat, smooth, TAU } from '../core/math.mjs';
+import { bridge, exposed } from '../core/canopy.mjs';
 import { boundary } from '../core/boundary.mjs';
 import { FINAL } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
@@ -10,7 +11,8 @@ import { walls } from './walls.mjs';
 const VEHICLE = 29;
 export const DECK = 32 + VEHICLE * 7 + 20 * 4;
 export const SOUNDS = DECK + 12;
-export const WORDS = SOUNDS + 11;
+export const WEATHER = SOUNDS + 11;
+export const WORDS = WEATHER + 3 + 4 + 7;
 export const vehicleAt = (i) => 32 + i * VEHICLE;
 export const wheelAt = (i) => 32 + 7 * VEHICLE + i * 20;
 const { abs, max } = Math;
@@ -97,6 +99,11 @@ export class Snapshot {
     a[10] = m.external ? 0 : 1;
     a[11] = m.serial;
     walls(m, a);
+    if (race.wet) {
+      a[WEATHER] = 1;
+      a[WEATHER + 1] = m.inTunnel ? 0 : exposed(race.canopy ?? bridge(race.road), m.x, m.z, m.frame.s);
+      a[WEATHER + 2] = race.player.pane?.mist || 0;
+    }
     if (view.climate) {
       if (this.bay?.road !== race.road) this.bay = new Bay(race.road);
       this.bay.frame(m, race, view, a, SOUNDS);
@@ -112,6 +119,11 @@ export class Snapshot {
           g = w.ground;
         const loose = sat(g.shoulder + g.gravel);
         shaft += w.spin;
+        if (race.wet) {
+          const depth = (w.water || 0) * smooth(82, 1360, w.load);
+          if (!i) a[WEATHER + 3 + j] = depth;
+          a[WEATHER + 7 + i] += 0.25 * depth;
+        }
         slide = max(
           slide,
           smooth(0.92, 3.8, w.scrub) *

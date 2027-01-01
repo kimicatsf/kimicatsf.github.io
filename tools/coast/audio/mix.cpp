@@ -1,6 +1,7 @@
 #include "perspective.h"
 #include "tread.h"
 #include "wind.h"
+#include "rain.h"
 #include "chassis.h"
 #include "impact.h"
 #include "field.h"
@@ -13,6 +14,7 @@ struct Bus {
   Pickup mic;
   Contact rubber;
   Wind gale;
+  Shower shower;
   Controls cabin;
   Impact crunch;
   Room room;
@@ -28,6 +30,7 @@ struct Bus {
     mic.init();
     rubber.init();
     gale.init();
+    shower.init();
     cabin.init();
     crunch.init(0);
     traffic.init();
@@ -50,6 +53,7 @@ struct Bus {
     const float blendTime = relax(dt / .012f);
     engine.set(f.car[0], n);
     rubber.set(f, n);
+    shower.set(f, n);
     gale.set(f, dt * itof(n));
     cabin.set(f, dt * itof(n));
     crunch.set(f.car[0], dt * itof(n));
@@ -57,6 +61,7 @@ struct Bus {
       engine.sample();
       Pair dry = mic.sample(f, engine);
       Pair road = rubber.sample();
+      shower.wheels(road);
       crunch.add(road);
       Pair air = gale.sample();
       Pair hands = cabin.sample();
@@ -74,6 +79,7 @@ struct Bus {
       Pair out = {a, b};
       if (f.scenery)
         bay.add(out);
+      shower.sky(out);
       room.add(out);
       if (f.scenery)
         bay.line.add(out, f.effects);
