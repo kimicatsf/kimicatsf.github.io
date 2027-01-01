@@ -170,10 +170,18 @@ def arch(y,is_front):
         cylinder('Arch bolt',TI,p,p+.002*X,.0049,n=7)
     # Flexible protection follows the back of each opening.
     pad=y-.443
-    block('Gravel flap',TIRE,(.832,pad,.215),(.232,.017,.257),.006,rotation=Matrix.Rotation(-.115,3,'X'))
-    block('Flap clamp',TI,(.832,pad-.018,.303),(.225,.012,.018),.003)
-    for x in (.765,.819,.872,.917):
+    # The flap flexes back below the curved clamp. Keep the tread and
+    # shoulder visible past the inside and outside corners.
+    bottom=.127 if is_front else .148
+    steps=[(.706,.334),(.89,.334),(.899,.29),(.883,bottom+.028),
+           (.874,bottom+.012),(.859,bottom+.005),(.739,bottom),
+           (.726,bottom+.005),(.718,bottom+.019),(.706,.251)]
+    blade('Gravel flap',TIRE,[(x,pad+(z-.334)*.223,z) for x,z in steps],Y,.012)
+    block('Flap clamp',TI,(.809,pad-.018,.303),(.181,.012,.018),.003)
+    for x in (.735,.78,.836,.881):
         cylinder('Rivet',AL,(x,pad-.031,.303),(x,pad-.023,.303),.0045,n=6)
+    for x in (.753,.77,.787,.804,.821,.838):
+        tube('Flap rib',PAD,[(x,pad+(z-.334)*.223-.006,z) for z in (bottom+.023,.281)],.0028,5)
 
 
 def sills():

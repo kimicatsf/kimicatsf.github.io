@@ -10,9 +10,36 @@ import { Mirror, Probe } from './probe.mjs';
 // below the sprung mass. Do not floor the body or wheels by sampling the road
 // a second time. That would hide flight, braking dive, roll and wheel travel.
 const basis = new T.Matrix4();
+// Plane fitted to the four current contact heights. The car can roll,
+// dive, or leave the road independently of the plane.
+export function grounding(plane, c) {
+  const { F, R, wheels } = c;
+  const a = wheels[0].ground.h,
+    b = wheels[1].ground.h;
+  const k = wheels[2].ground.h,
+    l = wheels[3].ground.h;
+  const fy = ((a + b - k - l) * 0.5) / (CAR.back + CAR.front);
+  const ry = 0.5 * ((b - a) / CAR.frontTrack + (l - k) / CAR.rearTrack);
+  const x = ry * F.z - R.z * fy;
+  const y = R.z * F.x - R.x * F.z;
+  const z = R.x * fy - ry * F.x;
+  const h = (a + b) * 0.5 - CAR.front * fy;
+  const originX = c.x - CAR.sprungHeight * c.U.x;
+  const originZ = c.z - CAR.sprungHeight * c.U.z;
+  plane
+    .set(x, y, z, -(x * originX + y * h + z * originZ))
+    .multiplyScalar(1 / Math.max(0.1, Math.hypot(x, y, z)));
+}
+
+function gap(c, i) {
+  const w = c.wheels[i];
+  return Math.max(0, w.hub.y - w.ground.h - CAR.radius * c.U.y);
+}
+
 export function pose(model, c) {
   const { car, hubs, uniforms } = model;
   const { F, U, R } = c;
+  grounding(uniforms.groundPlane.value, c);
   basis.set(R.x, U.x, -F.x, 0, R.y, U.y, -F.y, 0, R.z, U.z, -F.z, 0, 0, 0, 0, 1);
   car.quaternion.setFromRotationMatrix(basis);
   car.position.set(c.x - CAR.sprungHeight * U.x, c.y - CAR.sprungHeight * U.y, c.z - CAR.sprungHeight * U.z);
@@ -101,6 +128,7 @@ export class Fleet {
         u.ownSpeed.value = car.speed;
       }
       if (n < u.footprint.value.length && model.car.visible) {
+        u.clearances.value[n].set(gap(car, 0), gap(car, 1), gap(car, 2), gap(car, 3));
         u.beams.value[n].set(
           car.y + 0.103,
           car.F.y,

@@ -126,6 +126,7 @@ export class Stage {
       airDensity: unit(0.00052),
       lightPass: unit(0),
       footprint: unit(Array.from({ length: 8 }, () => new T.Vector4())),
+      clearances: unit(Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0))),
       beams: unit(Array.from({ length: 8 }, () => new T.Vector4())),
       bodies: unit(0),
       shadowScale: unit(new T.Vector4()),

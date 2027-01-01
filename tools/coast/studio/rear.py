@@ -104,20 +104,31 @@ def exhaust():
 
 
 def diffuser():
-    section=[(-.844,.294),(-.794,.249),(-.621,.224),(-.463,.242),(-.36,.218),
-             (-.191,.213),(-.146,.229),(0,.225),(.146,.229),(.191,.213),
-             (.36,.218),(.463,.242),(.621,.224),(.794,.249),(.844,.294)]
+    # Pull up and forward behind the tire to show the returning tread.
+    # A deeper centre saddle feeds the two exhaust cutouts. The profile
+    # wraps over the top of the rear plank and tapers out to the fenders.
+    side=[(.122,.236),(.153,.246),(.214,.263),(.317,.26),(.397,.247),
+          (.45,.224),(.536,.219),(.591,.229),(.678,.286),(.765,.319),(.846,.334)]
+    section=[(-x,z) for x,z in reversed(side)]+[(0,.235)]+side
     def form(i,v):
         x,z=section[i]
-        return end(x,mix(z,.367+.053*smooth(.09,.28,abs(x)),v),.044+.007*sin(v*pi))
+        return end(x,mix(z,.369+.049*smooth(.09,.28,abs(x)),v),.047+.007*sin(v*pi))
     grid=list(range(len(section)))
     surface('Venturi valance',CARBON,form,grid,6,face=-Y)
-    surface('Valance return',CARBON,lambda i,v:form(i,0)+Y*(.51*v)-Z*(.043*v),grid,5,face=-Z)
-    tube('Lower lip',TI,[form(i,0) for i in grid],.008,7)
-    for x in [-.701,-.463,-.349,-.24,.24,.349,.463,.701]:
-        p=end(x,.172+.035*abs(x),.053)
-        blade('Strake',CARBON,[p,p+V((0,.175,-.025)),p+V((0,.428,.043)),p+V((0,.428,.105)),
-                           p+V((0,.018,.134))],X,.021)
+    def bottom(i,v):
+        p=form(i,0)
+        return p+Y*(mix(.43,.147,smooth(.57,.776,abs(p.x)))*v)-Z*(.049*v)
+    surface('Valance return',CARBON,bottom,grid,5,face=-Z)
+    tube('Lower lip',CARBON,[form(i,0) for i in grid],.009,7)
+    for sign in (-1,1):
+        for x in (.538,.442,.332,.226):
+            p=end(sign*x,.148+.018*abs(x),.064)
+            blade('Strake',CARBON,[p,p+V((0,.175,-.016)),p+V((0,.428,.043)),p+V((0,.428,.113)),
+                              p+V((0,.024,.134)),p+V((0,.001,.084))],X,.019)
+            # A fine wear strip along the leading bevel picks up the sky.
+            tube('Strake trim',TI,[p-Y*.002,p+V((0,.001,.078))],.0038,5)
+        outside=grid[:5] if sign<0 else grid[-5:]
+        tube('Wake accent',MINT,[form(i,.12)-.006*Y for i in outside],.005,6)
     # Centre cut-out for the two exhausts.
     p=V((0,-2.148,.318))
     block('Heat shield',SEAL,p,(.365,.020,.158),.012,2)

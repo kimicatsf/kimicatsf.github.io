@@ -172,9 +172,9 @@ export class Lens {
     u.crossVectors(r, f).normalize();
     r.crossVectors(f, u);
     const portrait = smooth(1.42, 0.65, aspect);
-    const back = (low ? 5.72 : 6.645) + motion * (0.235 * push - 0.067 * speed) + 0.63 * portrait;
+    const back = (low ? 6.19 : 7.06) + motion * (0.235 * push - 0.067 * speed) + 0.63 * portrait;
     const lift =
-      (low ? 1.612 : 2.49) +
+      (low ? 1.463 : 2.087) +
       motion * (0.074 * speed + 0.041 * push + 0.021 * this.vertical) +
       0.47 * portrait;
     pos
@@ -188,8 +188,8 @@ export class Lens {
     const pinch = this.contain(c, low ? 1.17 : 1.73);
     aim
       .set(c.x, c.y, c.z)
-      .addScaledVector(f, low ? 4.25 : 4.06)
-      .addScaledVector(u, low ? 0.064 : 0.081);
+      .addScaledVector(f, low ? 5.7 : 5.41)
+      .addScaledVector(u, low ? 0.187 : 0.193);
     aim.addScaledVector(r, glance + shock * 0.084 * sin(time * 67.1));
     aim.y += 0.138 * shock * cos(time * 55.2) + -0.625 * portrait;
     if (pinch > 0) {
@@ -198,7 +198,7 @@ export class Lens {
       u.addScaledVector(f, 1.42 * pinch).normalize();
       aim.lerp(c, 0.957 * pinch);
     }
-    const degrees = (low ? 48.5 : 45.1) + motion * (speed * 5.31 + push * 0.52) + 2.82 * portrait;
+    const degrees = (low ? 43.2 : 42.5) + motion * (speed * 5.31 + push * 0.52) + 2.82 * portrait;
     const roll =
       motion *
       (clamp(load, -1, 1) * (low ? 0.017 : 0.011) + 0.066 * shock * this.hitSide * sin(time * 41.53));

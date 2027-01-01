@@ -98,6 +98,11 @@ test('GPU attachment points follow actual unsprung travel and steering on a grad
     assert.ok(actual.distanceTo(expected) < 1e-6);
     assert.equal(upright.rotation.y, -w.steer);
     assert.equal(rim.rotation.x, -w.rotation);
+    // Left and right printed rims must both preserve text orientation.
+    assert.ok(Math.abs(rim.matrixWorld.determinant() - 1) < 1e-6);
+    const plane = model.uniforms.groundPlane.value;
+    const clearance = plane.dot({ x: actual.x, y: actual.y, z: actual.z, w: 1 });
+    assert.ok(Math.abs(clearance - METRICS.radius) < 0.052, 'tire height relative to contact patch');
   });
   assert.equal(model.uniforms.braking.value, 1);
   assert.ok(model.nodes.Steering.rotation.z > 0);

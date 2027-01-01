@@ -35,18 +35,27 @@ uniform float showGuide;
 uniform float ownSpeed;
 ${fluorescent}
 ${wash}
+// A tight lobe matches each tire. Two wider integrals approximate the
+// footprint of the floorpan blocking diffuse light from the sky. A tire
+// loses its contact shadow as it rises away from a crest.
+uniform vec4 clearances[8];
 float contactOcclusion(vec2 p) {
   float amount=0.;
   for(int i=0;i<8;i++){
     if(i>=bodies)break;
     vec4 f=footprint[i];
     vec2 d=p-f.xy;
-    if(dot(d,d)>13.)continue;
-    float u=dot(d,f.zw),v=abs(dot(d,vec2(-f.w,f.z)));
-    vec2 edge=max(vec2(abs(u+.04)-1.46,v-.51),vec2(0.));
-    vec2 hub=vec2((abs(u+.0835)-1.2875)*.82,v-.81);
-    float bell=.76*exp(-4.*dot(edge,edge));
-    float tread=.95*exp(-32.*dot(hub,hub));
+    if(dot(d,d)>18.)continue;
+    float u=dot(d,f.zw),t=dot(d,vec2(-f.w,f.z)),v=abs(t);
+    vec4 heights=clearances[i];
+    vec2 axle=mix(heights.zw,heights.xy,smoothstep(-1.29,1.18,u));
+    float h=mix(axle.x,axle.y,smoothstep(-.79,.79,t));
+    float corner=smoothstep(.438,1.21,v);
+    vec2 edge=max(vec2(abs(u+.027)-1.829+.227*corner,v-.659),vec2(0.));
+    vec2 farEdge=max(vec2(abs(u+.04)-1.857+.253*corner,v-.603),vec2(0.));
+    vec2 hub=vec2((abs(u+.0835)-1.2875)*.866,v-.81);
+    float bell=.528*exp(-7.4*dot(edge,edge)-4.5*h)+.391*exp(-1.48*dot(farEdge,farEdge)-1.34*h);
+    float tread=.98*exp(-39.*dot(hub,hub)-19.*h);
     amount=max(amount,1.-(1.-bell)*(1.-tread));
   }
   return 1.-amount;
