@@ -8,7 +8,8 @@ const js = await build({
   stdin: {
     contents: `export * as T from '../../coast/vendor/engine.mjs';
  export {Film} from '../../coast/view/post.mjs';
- export {shell} from '../../coast/view/airlight.mjs';`,
+ export {shell} from '../../coast/view/airlight.mjs';
+ export {banks} from '../../coast/view/marine.mjs';`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
   },
   write: false,
@@ -166,9 +167,41 @@ function room([w, h, quality]) {
     const [value, , disc] = samplePixel(flare.mask[flare.lit]);
     solar.push(+Math.max(value, disc).toFixed(5));
   }
+  const fixed = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  fixed.needsUpdate = true;
+  // A ray inside a constant bank should integrate to 1-exp(-sigma*d).
+  // Check all four render attachments, then point up into clear air.
+  const weather = {
+    ...lighting,
+    cloudChart: v(fixed),
+    gate: v(new T.Vector4(630, 0, 0, -1)),
+    stratus: v(new T.Vector3(0.0032, 164, -399)),
+  };
+  const bank = air.marine;
+  bank.target.setSize(11, 11);
+  const traverse = (y) => {
+    lens.position.y = y;
+    lens.lookAt(0, y, -1);
+    lens.updateMatrixWorld();
+    air.draw(lens, weather);
+    return Array.from({ length: 4 }, (_, k) => {
+      const values = new Uint16Array(4);
+      renderer.readRenderTargetPixels(bank.target, 5, 5, 1, 1, values, undefined, k);
+      return Array.from(values, unpack);
+    }).flat();
+  };
+  const lit = traverse(40),
+    empty = traverse(420);
+  const bankError = +Math.max(
+    ...lit.slice(0, 6).map((a, i) => Math.abs(a + Math.exp(-0.0032 * (window.coast.banks[i] - 86)) - 1)),
+  ).toFixed(6);
+  const consistent =
+    lit[8] > 0 &&
+    empty.every((v) => v === 0) &&
+    lit.every((v, i) => v >= 0 && v <= 1 && (i % 8 === 0 || v >= lit[i - 1]) && (i < 8 || v <= lit[i - 8]));
   const clean = renderer.getContext().getError() === 0;
   renderer.dispose();
-  return { plane, joint, airError, fieldError, solar, clean };
+  return { plane, joint, airError, fieldError, solar, bankError, consistent, clean };
 }
 for (const type of [chromium, firefox, webkit]) {
   const options =
@@ -198,6 +231,8 @@ for (const type of [chromium, firefox, webkit]) {
       assert.equal(result.solar[0], 1);
       assert.ok(result.solar[1] < 0.058 && result.solar[2] < 0.004);
       assert.equal(result.solar[3], 0);
+      assert.ok(result.bankError < 0.001);
+      assert.ok(result.consistent);
       const { plane, joint } = result;
       assert.ok(Math.max(...plane) < 0.012);
       assert.ok(joint[0] > 0.22 && joint[0] < 0.57);

@@ -23,6 +23,8 @@ export function throughGate(road) {
   return (t, y, z) => [a.x + t * u - z * v, y, a.z + t * v + z * u];
 }
 export function suspensions(stage, road) {
+  const center = road.frame(CROSSING);
+  stage.uniforms.gate.value.set(center.x, center.z, Math.cos(BEARING), Math.sin(BEARING));
   const q = new Wires(),
     at = throughGate(road);
   for (const [a, b, n] of [

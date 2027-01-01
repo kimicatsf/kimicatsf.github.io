@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { lineWork } from '../view/fine.mjs';
 import { unit } from '../view/stage.mjs';
 import { air } from '../view/light.mjs';
 
@@ -29,7 +30,7 @@ void main(){
 const fragment = /* glsl */ `
 varying vec3 light;
 varying vec2 across;
-void main(){
+void shadeLine(){
   float u=across.x,h=across.y;
   float pixel=max(.04,length(vec2(dFdx(u),dFdy(u))));
   float a=max(.0,min(u+pixel*.5,h)-max(u-pixel*.5,-h))/pixel;
@@ -69,17 +70,7 @@ export class Wires {
     );
     g.setIndex(this.indices);
     const size = new T.Vector2();
-    const mat = new T.ShaderMaterial({
-      uniforms: { ...stage.uniforms, size: unit(size) },
-      vertexShader: vertex,
-      fragmentShader: fragment,
-      transparent: true,
-      depthWrite: false,
-      side: T.DoubleSide,
-    });
-    mat.forceSinglePass = true;
-    const mesh = new T.Mesh(g, mat);
-    mesh.layers.set(7);
+    const mesh = lineWork(stage, vertex, fragment, { ...stage.uniforms, size: unit(size) })(g);
     if (water) mesh.layers.enable(5);
     mesh.name = name;
     mesh.matrixAutoUpdate = false;

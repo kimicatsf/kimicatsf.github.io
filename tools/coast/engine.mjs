@@ -14,6 +14,7 @@ export {
   Color,
   CubeCamera,
   Curve,
+  CustomBlending,
   CylinderGeometry,
   DataTexture,
   DataArrayTexture,
@@ -50,6 +51,8 @@ export {
   NoColorSpace,
   NormalBlending,
   Object3D,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   OrthographicCamera,
   PerspectiveCamera,
   Plane,
@@ -64,6 +67,7 @@ export {
   ShaderMaterial,
   Sphere,
   SphereGeometry,
+  SrcAlphaFactor,
   SRGBColorSpace,
   Texture,
   TextureLoader,
@@ -80,6 +84,7 @@ export {
   WebGLCubeRenderTarget,
   WebGLRenderer,
   WebGLRenderTarget,
+  ZeroFactor,
 } from 'three';
 export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';

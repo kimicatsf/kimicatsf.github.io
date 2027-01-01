@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { lineWork } from '../view/fine.mjs';
 import { unit } from '../view/stage.mjs';
 import { air, lighting } from '../view/light.mjs';
 import { wash } from './underpass.mjs';
@@ -138,7 +139,7 @@ float strand(float x,float width){
   float a=max(0.,min(d+aa*.5,width)-max(d-aa*.5,-width))/aa;
   return mix(a,2.*width,smoothstep(.4,1.15,aa));
 }
-void main(){
+void shadeLine(){
   float a=strand((st.x+.66*st.y)*9.7,.017);
   float b=strand((st.x-.66*st.y)*9.7,.017);
   float cable=strand(st.y*1.658+.17,.012);
@@ -159,22 +160,13 @@ export function rails(stage, road) {
     fragmentShader: fragment,
     side: T.DoubleSide,
   });
-  const mesh = new T.ShaderMaterial({
-    uniforms: stage.uniforms,
-    vertexShader: vertex,
-    fragmentShader: meshFragment,
-    side: T.DoubleSide,
-    transparent: true,
-    depthWrite: false,
-  });
-  mesh.forceSinglePass = true;
+  const mesh = lineWork(stage, vertex, meshFragment);
   const tiles = kerbMeshes(road).map(({ metal, weave }) => {
     const edge = new T.Mesh(metal, material);
     edge.matrixAutoUpdate = false;
     group.add(edge);
-    const fence = weave ? new T.Mesh(weave, mesh) : null;
+    const fence = weave ? mesh(weave) : null;
     if (fence) {
-      fence.layers.set(7);
       fence.matrixAutoUpdate = false;
       group.add(fence);
     }

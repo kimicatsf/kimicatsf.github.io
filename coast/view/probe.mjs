@@ -148,6 +148,7 @@ class Feed {
       depthTexture: new T.DepthTexture(width, height, T.UnsignedIntType),
       type: stage.film.float ? T.HalfFloatType : T.UnsignedByteType,
     });
+    this.haze = new T.WebGLRenderTarget(1, 1, { type: this.target.texture.type, depthBuffer: false });
     this.mist = new T.WebGLRenderTarget(1, 1, { type: this.target.texture.type, depthBuffer: false });
     this.material = new T.ShaderMaterial({
       uniforms: {
@@ -227,6 +228,7 @@ class Feed {
     const weather = stage.film.weather?.draw(eye, target, this.mist);
     const u = this.material.uniforms;
     u.receiver.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
+    u.viewFeed.value = stage.film.indirect.airlight.reflect(eye, stage.uniforms, target, this.haze);
     u.spray.value = weather ?? null;
     u.hazy.value = weather ? 1 : 0;
   }
@@ -234,6 +236,7 @@ class Feed {
     this.activate(false);
     this.target.dispose();
     this.mist.dispose();
+    this.haze.dispose();
     this.material.dispose();
     if (!this.side) {
       this.surface.removeFromParent();

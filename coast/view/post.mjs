@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { LensFlare } from './flare.mjs';
+import { Fine } from './fine.mjs';
 import { Scatter } from './glare.mjs';
 import { Indirect } from './occlusion.mjs';
 import { Temporal } from './temporal.mjs';
@@ -149,6 +150,7 @@ export class Film {
     this.flare = new LensFlare(this, material);
     this.temporal = new Temporal(this, material);
     this.indirect = new Indirect(this, material);
+    this.fine = new Fine(this);
     this.cut = true;
   }
   resize(w, h, msaa, aa = 0, quality = 'lite') {
@@ -184,12 +186,13 @@ export class Film {
     u.suspended.value = clouds ?? null;
     u.mist.value = clouds ? (this.weather.following ? 2 : 1) : 0;
     const radiance = this.indirect.draw(cam, lighting);
+    if (this.fine.enabled) this.fine.draw(cam);
     const f = this.temporal.integrate(dt, radiance);
     u.source.value = f.texture;
     if (useBloom) {
       const light = this.scatter.apply(f);
       u.light.value = light.texture;
-      this.flare.draw(cam, light, dt, lighting, options);
+      this.flare.draw(cam, light, dt, lighting, options, radiance);
     } else {
       this.flare.active = false;
       u.light.value = null;

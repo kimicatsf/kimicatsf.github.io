@@ -221,7 +221,7 @@ export class LensFlare {
     this.blades = new T.Mesh(new T.PlaneGeometry(2, 2), blades);
     this.blades.frustumCulled = false;
   }
-  draw(cam, target, dt, light, settings) {
+  draw(cam, target, dt, light, settings, radiance = this.film.frame) {
     const { film, vector, aperture, mask, ghosts } = this;
     const { renderer, quad, eye, finish } = film;
     const strength = this.strength * (settings.flare ?? 1);
@@ -258,6 +258,7 @@ export class LensFlare {
     const jitter = film.indirect.uniforms;
     origin.x -= jitter.shift.value.x / film.frame.width;
     origin.y -= jitter.shift.value.y / film.frame.height;
+    uv.source.value = radiance.texture;
     uv.suspended.value = finish.uniforms.suspended.value;
     uv.dust.value = finish.uniforms.mist.value;
     uv.last.value = mask[this.lit].texture;

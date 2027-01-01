@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { Marine, marine } from './marine.mjs';
 import { extinction, variation } from './veil.mjs';
 
 // Cumulative inscattering measured along a low-resolution bundle of
@@ -115,6 +116,7 @@ float optical(vec2 uv,float distance){
  }
  return amount;
 }
+${marine}
 vec3 openAir(vec3 c,float depth){
  if(shaft<=0.)return c;
  vec3 v=vec3((gl_FragCoord.xy-.5*dimensions+shift)/focus,-1.);
@@ -122,14 +124,34 @@ vec3 openAir(vec3 c,float depth){
  if(d<.95)return c;
  float cosine=clamp(dot(normalize(v),lightEye),-1.,1.);
  float hg=.225*phaseHG(cosine,.378)+.775*phaseHG(cosine,.747);
- float depthLit=optical(st,d)*smoothstep(.95,5.54,d);
+ float depthLit=optical(gl_FragCoord.xy/dimensions,d)*smoothstep(.95,5.54,d);
  // A broad shoulder increases separation where a sunlit patch of
  // air borders deep shade. The underlying atmosphere handles skylight
  // extending beyond the last sample.
  float energy=depthLit*shaft;
- return c*exp(-energy*.4)+incident*(energy*hg);
+ return marineLight(c,d,cosine)*exp(-energy*.4)+incident*(energy*hg);
 }
 `;
+
+const relay = /*glsl*/ `
+uniform vec2 dimensions;
+uniform float focus;
+uniform vec2 shift;
+uniform vec2 span;
+uniform vec2 depthToDistance;
+uniform sampler2D image;
+uniform sampler2D depthField;
+varying vec2 st;
+${inscatter}
+void main(){
+  vec3 ray=vec3((st*2.-1.)*span,-1.);
+  float z=texture2D(depthField,st).r;
+  float d=depthToDistance.x/(1.-z+depthToDistance.y);
+  float lengthM=z>.9999999?3100.:d*length(ray);
+  vec4 c=texture2D(image,st);
+  float cosine=clamp(dot(normalize(ray),lightEye),-1.,1.);
+  gl_FragColor=vec4(marineLight(c.rgb,lengthM,cosine),c.a);
+}`;
 
 const unit = (value) => ({ value });
 export class Airlight {
@@ -137,7 +159,9 @@ export class Airlight {
     this.film = film;
     this.field = new T.WebGLRenderTarget(1, 1, { count: 2, type: T.HalfFloatType, depthBuffer: false });
     this.shader = factory(trace);
+    this.marine = new Marine(this, factory);
     this.output = {
+      ...this.marine.uniforms,
       airNear: unit(this.field.textures[0]),
       airFar: unit(this.field.textures[1]),
       lightEye: unit(new T.Vector3()),
@@ -153,6 +177,18 @@ export class Airlight {
       phase: unit(0),
       aerosol: unit(0.000706),
     };
+    this.remote = new Marine(this, factory);
+    this.bridge = factory(relay);
+    this.bridge.uniforms = {
+      ...this.output,
+      ...this.remote.uniforms,
+      polar: this.marine.uniforms.polar,
+      span: this.local.span,
+      dimensions: unit(new T.Vector2()),
+      depthToDistance: unit(new T.Vector2()),
+      image: unit(null),
+      depthField: unit(null),
+    };
     this.strength = 0.299;
   }
   resize(w, h, quality, enabled) {
@@ -160,16 +196,14 @@ export class Airlight {
       spacing = high ? 5.1 : 7.4;
     this.field.setSize(enabled ? Math.ceil(w / spacing) : 1, enabled ? Math.ceil(h / spacing) : 1);
     this.local.steps.value = high ? 7 : 4;
+    this.marine.resize(w, h, quality, enabled);
+    // Shared by all three rear cameras and the bay's reflection.
+    this.remote.target.setSize(enabled ? (high ? 155 : 96) : 1, enabled ? (high ? 89 : 54) : 1);
+    this.remote.slices.value = high ? 6 : 4;
   }
-  draw(cam, lighting) {
-    const { renderer, quad, eye, weather, temporal } = this.film;
-    const { field, shader, local, output } = this;
-    output.shaft.value = 0;
-    if (!lighting || this.strength <= 0) return;
-    if (this.light !== lighting) {
-      this.light = lighting;
-      shader.uniforms = { ...lighting, ...local };
-    }
+  orient(cam, lighting) {
+    const { weather, temporal } = this.film;
+    const { local, output } = this;
     if (!local.turbulence.value) local.turbulence.value = weather?.uniforms.fleck.value ?? variation();
     local.origin.value.setFromMatrixPosition(cam.matrixWorld);
     local.eyeToWorld.value.copy(cam.matrixWorld);
@@ -178,9 +212,41 @@ export class Airlight {
     local.phase.value = temporal.active ? temporal.index : 0;
     output.lightEye.value.copy(lighting.sun.value).transformDirection(cam.matrixWorldInverse);
     output.incident.value.copy(lighting.sunColor.value);
+  }
+  reflect(cam, lighting, frame, output) {
+    const { film, bridge, remote } = this;
+    if (!film.indirect.enabled || !lighting.gate.value.w || lighting.stratus.value.x <= 0)
+      return frame.texture;
+    this.orient(cam, lighting);
+    this.local.phase.value = 0;
+    remote.draw(lighting);
+    const { width, height } = frame;
+    output.setSize(width, height);
+    const u = bridge.uniforms;
+    u.dimensions.value.set(width, height);
+    u.image.value = frame.texture;
+    u.depthField.value = frame.depthTexture;
+    u.depthToDistance.value.set(cam.near * cam.far, cam.near).multiplyScalar(1 / (cam.far - cam.near));
+    film.quad.material = bridge;
+    film.renderer.setRenderTarget(output);
+    film.renderer.render(film.quad, film.eye);
+    return output.texture;
+  }
+  draw(cam, lighting) {
+    const { renderer, quad, eye } = this.film;
+    const { field, shader, local, output } = this;
+    output.shaft.value = 0;
+    output.layerOn.value = 0;
+    if (!lighting || this.strength <= 0) return;
+    if (this.light !== lighting) {
+      this.light = lighting;
+      shader.uniforms = { ...lighting, ...local };
+    }
+    this.orient(cam, lighting);
     output.shaft.value = this.strength;
     quad.material = shader;
     renderer.setRenderTarget(field);
     renderer.render(quad, eye);
+    this.marine.draw(lighting);
   }
 }

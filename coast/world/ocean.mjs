@@ -150,8 +150,10 @@ class BayMirror {
     this.lens.layers.set(5);
     this.u = uniforms;
     this.target = new T.WebGLRenderTarget(16, 16, {
+      depthTexture: new T.DepthTexture(16, 16, T.UnsignedIntType),
       type: stage.film.float ? T.HalfFloatType : T.UnsignedByteType,
     });
+    this.haze = new T.WebGLRenderTarget(1, 1, { type: this.target.texture.type, depthBuffer: false });
     this.u.reflection.value = this.target.texture;
     this.direction = V();
     this.last = -1e6;
@@ -189,6 +191,7 @@ class BayMirror {
     renderer.setRenderTarget(target);
     renderer.render(scene, lens);
     stage.uniforms.lightPass.value = 0;
+    u.reflection.value = stage.film.indirect.airlight.reflect(lens, stage.uniforms, target, this.haze);
   }
 }
 export function pacific(stage, terrain) {

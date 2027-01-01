@@ -143,6 +143,9 @@ export class Stage {
       clockSeconds: unit(0),
       skyMap: unit(null),
       skyCoord: unit(new T.Vector2()),
+      gate: unit(new T.Vector4(0, 0, 0, 0)),
+      stratus: unit(new T.Vector3(0.00426, 106, 318)),
+      cloudChart: unit(null),
       airDensity: unit(0.000461),
       lightPass: unit(0),
       veil: unit(null),
@@ -185,15 +188,16 @@ export class Stage {
     for (const map of this.staticCascades) map.last.x = 1e6;
   }
   async load() {
-    const keys = ['corona', 'pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces', 'recce'];
+    const keys = ['stratus', 'corona', 'pacific', 'asphalt', 'gravel', 'scree', 'wear', 'traces', 'recce'];
     await Promise.all(
       keys.map(async (k) => {
         const sky = k === 'pacific' || k === 'corona';
-        this.maps[k] = await texture(k + '.webp', !sky, sky ? 1 : 8);
+        this.maps[k] = await texture(k + '.webp', !sky, sky || k === 'stratus' ? 1 : 8);
       }),
     );
     this.maps.corona.wrapS = T.ClampToEdgeWrapping;
     this.film.flare.blades.material.uniforms.lobe.value = this.maps.corona;
+    this.uniforms.cloudChart.value = this.maps.stratus;
     this.uniforms.skyMap.value = this.maps.pacific;
     this.sky = skyDome(this.uniforms);
     this.sky.layers.enable(5);
@@ -297,6 +301,8 @@ export class Stage {
     for (const draw of this.auxiliary) draw(dt, time);
     this.reflect?.(dt);
     renderer.setRenderTarget(this.film.frame);
+    if (this.film.fine.enabled) camera.layers.disable(10);
+    else camera.layers.enable(10);
     this.film.temporal.offset(camera);
     renderer.render(scene, camera);
     this.film.draw(camera, dt, this.fx, this.uniforms);
