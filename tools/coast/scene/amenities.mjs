@@ -80,6 +80,7 @@ function bottle(p) {
   p.tube([0, 0.651, 0], [0, 0.681, 0], 0.056, silver, 8);
 }
 
+const bulb = paint(0xf6fcff, 21, 0.296, 0.028, 0, 8.3);
 function floodlights(p) {
   for (let i = 0; i < 3; i++) {
     const f = p.pivot(0, 0, 0, (i * Math.PI * 2) / 3);
@@ -94,7 +95,7 @@ function floodlights(p) {
     f.box(0, 0, 0, 0.169, 0.409, 0.55, iron);
     f.box(-0.083, 0, 0, 0.057, 0.377, 0.516, silver);
     f.box(-0.116, 0, 0, 0.017, 0.328, 0.486, milk);
-    for (let j = 0; j < 4; j++) f.box(-0.134, -0.122 + j * 0.078, 0, 0.016, 0.031, 0.476, white);
+    for (let j = 0; j < 4; j++) f.box(-0.134, -0.122 + j * 0.078, 0, 0.016, 0.031, 0.476, bulb);
   }
 }
 

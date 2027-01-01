@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <thread>
+#include <string_view>
 #include <vector>
 
 using std::max;
@@ -110,11 +111,54 @@ struct Index {
 };
 float reciprocal(float x) {return std::abs(x)<1.e-8f?std::copysign(1.e8f,x):1.f/x;}
 
+// One square octahedral distance map per light. The centre points down
+// and every direction around a lamp is stored once. No singularity at
+// its nadir. The configured inner gap steps out of the source housing.
+int lamps(const Index& index, const vector<Sample>& sources){
+  vector<size_t> offsets;
+  size_t total=0;
+  for(auto src:sources){
+    const int side=int(src.n.z);
+    if(side!=32&&side!=64&&side!=128)return 7;
+    offsets.push_back(total);
+    total+=side*side;
+  }
+  vector<uint8_t> data(total);
+  std::atomic<size_t> next{0};
+  auto run=[&](){
+    for(;;){
+      const size_t j=next.fetch_add(1);
+      if(j>=sources.size())break;
+      const Vec s=sources[j].n;
+      const int side=int(s.z);
+      for(int v=0;v<side;v++)for(int u=0;u<side;u++){
+        float x=(2*u+1.f)/side-1.f,z=(2*v+1.f)/side-1.f;
+        float y=std::abs(x)+std::abs(z)-1.f;
+        if(y>0){
+          x-=std::copysign(y,x);
+          z-=std::copysign(y,z);
+        }
+        Vec d=Vec{x,y,z}.unit();
+        Ray ray={sources[j].pos+d*s.y,d,{reciprocal(d.x),reciprocal(d.y),reciprocal(d.z)}};
+        float dist=s.y+index.trace(0,ray,s.x-s.y);
+        data[offsets[j]+v*side+u]=uint8_t(std::round(255*std::clamp(dist/s.x,0.f,1.f)));
+      }
+    }
+  };
+  vector<std::thread> pool;
+  int workers=std::clamp(int(std::thread::hardware_concurrency())-2,1,12);
+  for(int i=1;i<workers;i++)pool.emplace_back(run);
+  run();
+  for(auto& t:pool)t.join();
+  return std::fwrite(data.data(),1,total,stdout)==total?0:6;
+}
+
 int main(int argc,char** argv){
   if(argc!=2)return 2;
+  bool lightMaps=std::string_view(argv[1])=="lamps";
   int rays=std::atoi(argv[1]);
   uint32_t header[3];
-  if(rays<=0||rays>4096||std::fread(header,sizeof(uint32_t),3,stdin)!=3)return 3;
+  if((!lightMaps&&(rays<=0||rays>4096))||std::fread(header,sizeof(uint32_t),3,stdin)!=3)return 3;
   uint32_t np=header[0],nf=header[1],ns=header[2];
   vector<Vec> p(np);
   vector<Face> f(nf);
@@ -129,7 +173,9 @@ int main(int argc,char** argv){
     Vec a=p[face.a],b=p[face.b],c=p[face.c];
     index.triangles.push_back({a,b-a,c-a,(a+b+c)*(1.f/3),lower(a,lower(b,c)),upper(a,upper(b,c))});
   }
+  if(!nf)return 5;
   index.build(0,nf);
+  if(lightMaps)return lamps(index,samples);
   vector<Vec> hemi;
   for(int i=0;i<rays;i++){
     double a=2.399963229728653*i;

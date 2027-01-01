@@ -157,7 +157,38 @@ function bleachers(p) {
   }
 }
 
+// One two-way cradle on each front-edge truss, plus a diffused
+// strip over the uppermost seats. Type 21 is a dusk-only fitting.
+const moduleLight = paint(0xe5f1ff, 21, 0.31, 0.011, 0, 10.2);
+const rowLight = paint(0xffddac, 21, 0.4, 0.014, 0, 6.7);
+export const lampMount = -0.398;
+function cradle(f, terminal) {
+  const z = -half;
+  const x = lampMount;
+  f.box(-0.524, 11.931, z, 0.492, 0.139, 0.186, nickel);
+  f.box(x, 11.264, z, 0.102, 1.699, 0.118, nickel);
+  f.box(x, 10.65, z, 0.224, 0.159, 2.327, iron);
+  for (let j = -1; j <= 1; j++) {
+    const arm = f.pivot(x, 10.88, z + j * 0.745, -j * 0.365, 0.683);
+    arm.box(0, 0, 0, 0.197, 0.48, 0.706, nickel);
+    arm.box(-0.084, 0, 0, 0.156, 0.439, 0.668, iron);
+    arm.box(-0.137, 0, 0, 0.053, 0.374, 0.617, silver);
+    for (let k = -2; k <= 2; k++) arm.box(-0.169, 0.067 * k, 0, 0.018, 0.053, 0.603, moduleLight);
+    for (let k = -2; k <= 2; k++) arm.box(0.098, 0.083 * k, 0, 0.066, 0.031, 0.642, iron);
+    f.box(x + 0.223, 10.95, z + j * 0.745, 0.304, 0.324, 0.53, carbon);
+    f.box(x + 0.337, 10.85, z + j * 0.745, 0.241, 0.182, 0.47, rowLight);
+  }
+  for (const side of sides) {
+    f.beam([x, 11.682, z], [x, 10.657, z + 1.102 * side], 0.052, 0.052, iron);
+    if (!terminal) f.box(9.747, 10.964, side * 3.246, 0.107, 0.949, 0.126, nickel);
+  }
+  if (terminal) return;
+  f.box(9.747, 10.52, 0, 0.371, 0.123, 7.505, nickel);
+  f.box(9.747, 10.446, 0, 0.278, 0.043, 7.286, rowLight);
+}
+
 function sail(f, terminal = false) {
+  cradle(f, terminal);
   // Ruled fabric bows along the unsupported front edge and has a higher
   // crown at the centre cable. The red selvedge follows the true curve.
   const m = 16,

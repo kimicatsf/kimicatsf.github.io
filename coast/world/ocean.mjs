@@ -90,7 +90,7 @@ void main(){
   float crest=wp.y+.37*a.z+.21*b.z;
   float shade=visibility(wp,vec3(0.,1.,0.));
   float bright=sat(.31+dot(n,sun)*1.15+.29*crest);
-  liquid*=.49+bright*shade;
+  liquid*=(.49+bright*shade)*mix(vec3(1.),vec3(.197,.252,.376),skyLight.y);
   vec3 result=mix(liquid,reflected,fresnel*.46);
   float white=max(0.,sin(breaker))*(.3+.32*surf);
   float froth=sat(nearShore*(.15+white+shallow*.18+.86*(a.z+b.z)+.42*c.z));
@@ -101,7 +101,7 @@ void main(){
     max(dot(n,sun),0.)*sunColor*shade;
   result+=min(shine*(1.-.98*smoothstep(670.,3800.,range))*.96,vec3(8.,7.,4.));
   vec3 bubbles=diffuse(vec3(.82,.88,.873),1.,n,shade);
-  result=mix(result,vec3(.026,.228,.216),sat(.68*trail.y));
+  result=mix(result,vec3(.026,.228,.216)*skyFill,sat(.68*trail.y));
   result=mix(result,bubbles,sat(foam+trail.x));
   result*=1.-.52*sat(trail.z);
   gl_FragColor=vec4(mix(result,atmosphere(result,wp),.67),0.);

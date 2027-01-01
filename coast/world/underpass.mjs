@@ -32,7 +32,7 @@ vec3 fluorescentColor(float side) {
 // when the reflection passes close to the tube, and carry the reflected
 // ray along the grade to sample the seams in the light fitting.
 vec3 coverLight(vec3 base,float rough,vec3 specular,float ao,vec3 n,vec3 v,
-                vec3 lane,vec3 along){
+                vec3 lane,vec3 along,vec3 world){
  vec3 side=normalize(vec3(-along.z,0.,along.x));
  vec3 vertical=cross(side,along);
  vec3 r=reflect(-v,n);
@@ -53,6 +53,11 @@ vec3 coverLight(vec3 base,float rough,vec3 specular,float ao,vec3 n,vec3 v,
    float d=max(.31,length(delta));
    vec2 a=delta/d;
    vec3 source=fluorescentColor(signZ);
+   #ifdef ROAD_RECEIVER
+    vec3 ray=a.x*side+a.y*vertical;
+    // The length of the fluorescent strip softens cast shadows.
+    source*=.14+.86*carTransmission(world,ray,d,.397);
+   #endif
    float scatter=sat(.21-a.y*.63+a.x*signZ*.28);
    float nl=sat(dot(nz,a));
    lit+=base*source*ao*flicker*(.371+scatter*.75)*(nl+.142)*(1.58/(d+1.27));

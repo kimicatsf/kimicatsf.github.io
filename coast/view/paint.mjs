@@ -246,7 +246,7 @@ void main() {
     vec2 lat=vec2(-axis.z,axis.x);
     vec3 coords=vec3(laneFrame.w+dot(diff.xz,axis.xz),dot(diff.xz,lat),diff.y-dot(diff.xz,axis.xz)*culvert.y);
     float blend=boreCover(coords.x);
-    vec3 night=coverLight(base*(1.-metal),rough,f0,ao,n,v,coords,axis);
+    vec3 night=coverLight(base*(1.-metal),rough,f0,ao,n,v,coords,axis,wp);
     if(m==19.||m==36.)night*=.21;
     // The moving cube already contains the tubes on the player's
     // car. Retain this parallax but suppress stale sky at the portals.
@@ -269,6 +269,8 @@ void main() {
     }
   }
   if(skyLight.y>.5&&spectral<.001){
+    float windowGlass=m==19.||m==36.?.075:1.;
+    c+=lanterns(wp,n,v,(1.-f)*base*(1.-metal)*windowGlass,f0,rough)*mix(ao,1.,.21);
     vec3 spill=runningLights(wp,n,.018);
     c+=spill*ao*(base*(1.-metal*.89)*.364+f*.083);
   }

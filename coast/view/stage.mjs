@@ -1,4 +1,6 @@
 import * as T from '../vendor/engine.mjs';
+import { media, binary } from './media.mjs';
+import { readLamps } from './lanterns.mjs';
 import { air } from './light.mjs';
 import { setSky, advectSky } from './weather.mjs';
 import { Headlights } from './projectors.mjs';
@@ -6,8 +8,7 @@ import { Film } from './post.mjs';
 
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const unit = (value) => ({ value });
-export const media = (name) =>
-  globalThis.COAST_MEDIA?.[name] ?? new URL('../media/' + name, import.meta.url).href;
+export { media };
 
 export async function texture(file, repeat = true, aniso = 4) {
   const t = await new T.TextureLoader().loadAsync(media(file));
@@ -153,6 +154,7 @@ export class Stage {
       gate: unit(new T.Vector4(0, 0, 0, 0)),
       stratus: unit(new T.Vector3(0.00426, 106, 318)),
       cloudChart: unit(null),
+      lampBook: unit(null),
       airDensity: unit(0.000461),
       lightPass: unit(0),
       veil: unit(null),
@@ -204,6 +206,7 @@ export class Stage {
   }
   async load() {
     const keys = [
+      'lamps',
       'stratus',
       'corona',
       'pacific',
@@ -218,6 +221,10 @@ export class Stage {
     ];
     await Promise.all(
       keys.map(async (k) => {
+        if (k === 'lamps') {
+          this.uniforms.lampBook.value = readLamps(await binary('lamps.bin'));
+          return;
+        }
         const sky = k === 'pacific' || k === 'tide' || k === 'sunbreaks' || k === 'corona';
         this.maps[k] = await texture(k + '.webp', !sky, sky || k === 'stratus' ? 1 : 8);
       }),

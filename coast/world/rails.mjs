@@ -22,6 +22,7 @@ void main(){
 }`;
 
 const fragment = /* glsl */ `
+#define ROAD_RECEIVER
 ${lighting}
 ${wash}
 uniform sampler2D weather;
@@ -46,6 +47,7 @@ void main(){
   if(lightPass>.5){
     vec3 shadePass=diffuse(color,ao,n,shade);
     if(skyLight.y>.5&&distance(wp,cameraPosition)<136.)shadePass+=color*ao*runningLights(wp,n,0.);
+    shadePass+=ao*lanterns(wp,n,view,color,vec3(.021),.56);
     gl_FragColor=vec4(atmosphere(shadePass,wp),0.);
     return;
   }
@@ -128,6 +130,7 @@ void main(){
   if(skyLight.y>.5&&kind<7.5&&distance(wp,cameraPosition)<193.){
     float reflector=kind>4.5&&kind<5.5?3.12:.035;
     c+=color*ao*runningLights(wp,surface,reflector);
+    c+=ao*lanterns(wp,surface,view,color*(1.-metal*.739),f0,r);
     glint*=.19;
   }
   c+=glint*base;

@@ -1,14 +1,6 @@
 import * as T from '../vendor/engine.mjs';
-import { media } from '../view/stage.mjs';
-
-// Both the height survey and the district packages use gzip inside the
-// file, so standalone data URLs and a static HTTP server behave alike.
-export async function binary(file) {
-  const raw = await fetch(media(file));
-  if (!raw.ok) throw new Error('Cannot load ' + file);
-  const stream = raw.body.pipeThrough(new DecompressionStream('gzip'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
+import { binary } from '../view/media.mjs';
+export { binary };
 
 export async function unpack(bytes) {
   const decoder = T.MeshoptDecoder;

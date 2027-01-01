@@ -171,6 +171,11 @@ void main(){
     float resolved=1.-smoothstep(.119,.544,max(d.x,d.y));
     c+=texture2D(classification,st).rgb*mix(2.615,4.1*diode,resolved);
   }
+  if(style>20.5&&style<21.5)energy*=skyLight.y;
+  if(skyLight.y>.5&&range<225.){
+    float weight=(1.-smoothstep(162.,225.,range))*mix(ao,1.,.36);
+    c+=weight*lanterns(wp,nm,v,base*(1.-metal*.788),mix(vec3(.029),base,metal),r);
+  }
   if(skyLight.y>.5&&range<154.){
     float returnAmount=style>47.5?.091:.01;
     c+=base*ao*runningLights(wp,nm,returnAmount)*(.559-.24*metal);

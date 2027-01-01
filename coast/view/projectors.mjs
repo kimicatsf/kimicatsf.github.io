@@ -144,6 +144,42 @@ float reflector(float horizontal,float vertical,float dist){
 vec3 localCar(vec3 offset,vec3 f,vec3 u){
  return vec3(dot(offset,f),dot(offset,u),dot(offset,cross(f,u)));
 }
+#ifdef ROAD_RECEIVER
+// A source on a pole sees two convex parts of each car. Test the ray
+// against the silhouette of both rounded boxes by separating axes. The
+// penumbra widens with distance from the receiver to the occluder.
+float edgeOfBody(vec3 pos,vec3 dir,vec3 halfExtent,vec3 scale,float extent){
+  vec3 d=abs(dir);
+  vec3 edge=(abs(cross(dir,pos))-halfExtent.yzx*d.zxy-halfExtent.zxy*d.yzx)*scale;
+  float a=dot(-pos,dir), b=dot(abs(dir),halfExtent);
+  return max(max(edge.x,max(edge.y,edge.z)),max(-a,a-extent)-b);
+}
+float carTransmission(vec3 p,vec3 dir,float extent,float spread){
+ float coverage=0.;
+ for(int k=0;k<8;k++){
+  if(k>=bodies)break;
+  vec4 f=footprint[k],b=beams[k];
+  vec3 q=p-vec3(f.x,b.x-.103,f.y);
+  if(dot(q,q)>111.)continue;
+  float t=-dot(q,dir);
+  vec3 gap=q+dir*t;
+  if(t< -2.32||t>extent+2.32||dot(gap,gap)>8.)continue;
+  vec3 forward=vec3(f.z,b.y,f.w),up=lampUp[k].xyz;
+  vec3 local=localCar(q,forward,up);
+  vec3 d=localCar(dir,forward,up);
+  vec3 scale=inversesqrt(max(vec3(.00001),1.-d*d));
+  float floorpan=edgeOfBody(local+vec3(.043,.031,0.),d,vec3(1.899,.216,.793),scale,extent)-.147;
+  float canopy=edgeOfBody(local-vec3(-.294,.476,0.),d,vec3(.973,.173,.622),scale,extent)-.19;
+  float wing=edgeOfBody(local-vec3(-1.946,.542,0.),d,vec3(.109,.018,.953),scale,extent)-.037;
+  float width=.048+max(.18,t)*spread;
+  float sdf=min(floorpan,canopy);
+  float block=1.-smoothstep(-width,width,sdf);
+  block=max(block,(1.-smoothstep(-width,width,wing))*min(1.,.143/width));
+  coverage=max(coverage,block);
+ }
+ return 1.-.928*coverage;
+}
+#endif
 // Identical cone and shadow lookup on the road, cars, walls and dust.
 // The optional view term is for glass beads embedded in signs and paint.
 vec3 runningLights(vec3 p,vec3 n,float beads){

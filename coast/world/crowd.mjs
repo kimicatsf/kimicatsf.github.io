@@ -154,6 +154,7 @@ void main(){
  }
  // Fill from the light passing through the linen roof.
  c+=base.rgb*vec3(.079,.061,.045)*ao;
+ c+=ao*lanterns(wp,n,v,clothColour,vec3(.026),slot>5.5?.434:.804);
  gl_FragColor=vec4(atmosphere(c,wp),0.);
  #else
  gl_FragColor=vec4(1.);

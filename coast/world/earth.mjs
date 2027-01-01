@@ -106,6 +106,7 @@ void main(){
     }
   }
   if(skyLight.y>.5&&distance(wp,cameraPosition)<158.)c+=vegetation*ao*runningLights(wp,n,.0);
+  if(distance(wp,cameraPosition)<162.) c+=ao*lanterns(wp,n,v,vegetation,vec3(.018),.886);
   gl_FragColor=vec4(atmosphere(c,wp),0.);
 }
 `;

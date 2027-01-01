@@ -9,6 +9,7 @@ const js = await build({
     contents: `export * as T from '../../coast/vendor/engine.mjs';
  export {Film} from '../../coast/view/post.mjs';
  export {shell} from '../../coast/view/airlight.mjs';
+ export {localLights,readLamps} from '../../coast/view/lanterns.mjs';
  export {Headlights,projectors,projector} from '../../coast/view/projectors.mjs';
  export {banks} from '../../coast/view/marine.mjs';`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
@@ -260,9 +261,59 @@ function room([w, h, quality]) {
     return samplePixel(film.frame, 3, 3)[0];
   };
   const power = [reading(16), reading(16, 0), reading(16, 1, 0), reading(0), reading(3), reading(-3)];
+  // A single overhead lamp on the boundary of four tiles.
+  // Shift a car in and out of the shadow ray. Then place a ceiling
+  // between the lamp and the asphalt and compare again.
+  const { localLights, readLamps } = window.coast;
+  const end = 2048 * 4 * 129;
+  const chart = new Uint8Array(end + 1024);
+  chart.set([192, 0, 1, 1]);
+  chart.set([48, 0, 48, 192, 48, 0, 48, 72, 255, 143, 71, 128, 128, 49, 0, 5], 16);
+  for (const i of [47, 48]) for (const j of [47, 48]) chart[8192 + 16 * (i + 256 * j)] = 1;
+  chart.fill(255, end);
+  const table = readLamps(chart);
+  const street = new T.ShaderMaterial({
+    uniforms: { ...sources, lampBook: v(table) },
+    vertexShader: plate.vertexShader,
+    fragmentShader: `#define ROAD_RECEIVER
+    uniform vec3 skyLight;
+    float pow5(float x){return x*x*x*x*x;}
+    ${localLights}
+    ${projectors}
+    void main(){
+      vec3 c=lanterns(vec3(0.),vec3(0.,1.,0.),vec3(1.,0.,0.),vec3(1.),vec3(0.),.73);
+      float t=carTransmission(vec3(0.,0.,-2.),normalize(vec3(0.,1.,1.73)),12.,.026);
+      gl_FragColor=vec4(c.r,c.g,t,1.);
+    }`,
+  });
+  const surface = () => {
+    film.quad.material = street;
+    renderer.setRenderTarget(film.frame);
+    renderer.render(film.quad, film.eye);
+    return samplePixel(film.frame, 4, 3).slice(0, 3);
+  };
+  sources.footprint.value[0].x = 5;
+  const open = surface();
+  sources.footprint.value[0].x = 0;
+  const covered = surface();
+  sources.bodies.value = 0;
+  table.image.data.fill(25, 2048 * 4 * 160);
+  table.needsUpdate = true;
+  const roof = surface();
+  sources.skyLight.value.y = 0;
+  const unlit = surface();
+  const streetError = Math.max(
+    Math.abs(open[0] - ((1 - 0.25 ** 2) ** 2 * 36) / (36 + 0.664)),
+    Math.abs(open[1] / open[0] - 143 / 255),
+    Math.abs(open[2] - 1),
+    Math.abs(covered[0] / open[0] - 0.072),
+    Math.abs(covered[2] - 0.072),
+    Math.abs(roof[0] / open[0] - 0.041),
+    Math.abs(unlit[0]),
+  );
   const clean = renderer.getContext().getError() === 0;
   renderer.dispose();
-  return { plane, joint, airError, fieldError, solar, bankError, consistent, power, clean };
+  return { plane, joint, airError, fieldError, solar, bankError, consistent, power, streetError, clean };
 }
 for (const type of [chromium, firefox, webkit]) {
   const options =
@@ -287,6 +338,7 @@ for (const type of [chromium, firefox, webkit]) {
       assert.deepEqual(errors, []);
       if (!result) continue;
       assert.ok(result.clean);
+      assert.ok(result.streetError < 0.002);
       assert.ok(Math.max(...result.airError) < 0.001);
       assert.ok(result.fieldError < 0.008);
       assert.equal(result.solar[0], 1);

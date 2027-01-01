@@ -136,6 +136,7 @@ void main(){
    color+=sunColor*ggx(vec3(.027),.82,n,v)*sat(dot(n,sun))*shade;
   }
   if(skyLight.y>.5&&distance(wp,cameraPosition)<132.)color+=tint*ao*runningLights(wp,n,.0)*.72;
+  color+=ao*lanterns(wp,n,v,tint,vec3(.019),.716);
   gl_FragColor=vec4(atmosphere(color,wp),0.);
   #endif
 }
@@ -219,6 +220,7 @@ void main(){
     float reach=zone>.001?texture(sunFar,farP):1.;
     if(zone<.999)reach=mix(distantLight(samplePoint,n),reach,zone);
     vec3 c=foliage(tint*vec3(.94,1.,1.02),n,v,.924,treeLight*(.071+.929*reach),.34);
+    if(distance(wp,cameraPosition)<147.) c+=lanterns(wp,n,v,tint,vec3(.016),.77)*.72;
     gl_FragColor=vec4(atmosphere(c,wp),0.);
   #endif
 }

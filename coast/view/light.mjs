@@ -1,5 +1,6 @@
 // Shared light transport for the sky, terrain, road and painted bodywork.
 // Scene shaders return linear radiance. The display transform runs once.
+import { localLights } from './lanterns.mjs';
 import { highLayer } from './weather.mjs';
 export const air = /* glsl */ `
 ${highLayer}
@@ -83,6 +84,7 @@ vec3 atmosphere(vec3 col,vec3 point) {
 
 export const lighting = /* glsl */ `
 ${air}
+${localLights}
 uniform highp sampler2DShadow sunNear;
 uniform highp sampler2DShadow sunFar;
 uniform mat4 nearMatrix;

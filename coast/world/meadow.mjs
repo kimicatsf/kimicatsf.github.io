@@ -254,6 +254,7 @@ void main(){
  float weight=mix(.473,.903,tip)*(1.-.54*bare);
  vec3 c=foliage(rgb,n,v,ao,shade*(.39+.74*h),weight);
  if(skyLight.y>.5)c+=rgb*ao*runningLights(wp,n,.0)*.817;
+ c+=ao*lanterns(wp,n,v,rgb,vec3(.021),.73);
  gl_FragColor=vec4(atmosphere(c,wp),0.);
  #endif
 }

@@ -111,7 +111,7 @@ void main(){
  vec3 c=vec3(0.);
  if(inside<.998)c=groundLight(base,r,ao,nm,v,visibility(wp,n));
  if(inside>.001){
-   vec3 inner=coverLight(base*(1.-.63*metal),r,mix(vec3(.037),base,metal),ao,nm,v,local.xyz,axis);
+   vec3 inner=coverLight(base*(1.-.63*metal),r,mix(vec3(.037),base,metal),ao,nm,v,local.xyz,axis,wp);
    if(kind<2.5)inner+=movingLights(wp,nm)*base*ao;
    // Diffuse fill on the glazed vault immediately above the lamps.
    float range=distance(vec2(a,h),fluorescentCentre);

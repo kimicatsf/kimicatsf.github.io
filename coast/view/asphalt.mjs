@@ -28,6 +28,7 @@ void main(){
 `;
 
 const fragment = /* glsl */ `
+#define ROAD_RECEIVER
 ${lighting}
 ${extinction}
 ${contactPrint}
@@ -235,11 +236,12 @@ void main(){
   float indoor=boreCover(s);
   float spill=smoothstep(-7.,4.,boreMargin(s));
   if(spill>.001){
-    vec3 interior=coverLight(base,max(.296,rough*.68),vec3(.044),ao,nm,v,vec3(s,d,.0),along);
+    vec3 interior=coverLight(base,max(.296,rough*.68),vec3(.044),ao,nm,v,vec3(s,d,.0),along,wp);
     outCol=mix(outCol,interior,indoor);
     if(skyLight.y<.5)outCol+=base*ao*movingLights(wp,nm)*spill;
   }
   if(skyLight.y>.5&&range<211.){
+    outCol+=ao*lanterns(wp,nm,v,base,vec3(.026),max(.39,rough*.83))*(1.-smoothstep(135.,210.,range));
     float beads=(1.-sand)*sat((prime+gold)*scuff)*.057;
     outCol+=base*ao*runningLights(wp,nm,beads)*mix(1.,.653,sand);
   }
