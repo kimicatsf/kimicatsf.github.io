@@ -235,16 +235,20 @@ export class Airlight {
     film.renderer.render(film.quad, film.eye);
     return output.texture;
   }
+  bind(lighting) {
+    if (this.light === lighting) return;
+    this.light = lighting;
+    Object.assign(this.shader.uniforms, lighting, this.local);
+    this.marine.bind(lighting);
+    this.remote.bind(lighting);
+  }
   draw(cam, lighting) {
     const { renderer, quad, eye } = this.film;
-    const { field, shader, local, output } = this;
+    const { field, shader, output } = this;
     output.shaft.value = 0;
     output.layerOn.value = 0;
     if (!lighting || this.strength <= 0) return;
-    if (this.light !== lighting) {
-      this.light = lighting;
-      shader.uniforms = { ...lighting, ...local };
-    }
+    this.bind(lighting);
     this.orient(cam, lighting);
     output.shaft.value = this.strength;
     quad.material = shader;

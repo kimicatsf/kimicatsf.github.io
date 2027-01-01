@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { finish } from './build.mjs';
 import { roadDetail } from './ribbon.mjs';
 import { bed, Ruts } from './loam.mjs';
 import { contactPrint, Imprint } from './imprint.mjs';
@@ -384,24 +385,30 @@ function section(road, line, profile, from, to, fine, start, end) {
   return g;
 }
 
-export function pavement(road, profile) {
+export const pavement = (road, profile) => finish(layRoad(road, profile));
+export function* layRoad(road, profile) {
   const n = Math.ceil(road.length / 115);
   const dense = (i) => i === 0 || (road.length * (i + 1)) / n > road.gravel - 24;
-  return Array.from({ length: n }, (_, i) =>
-    section(
-      road,
-      profile.line,
-      profile,
-      (road.length * i) / n,
-      (road.length * (i + 1)) / n,
-      dense(i),
-      !dense((i + n - 1) % n),
-      !dense((i + 1) % n),
-    ),
-  );
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    parts.push(
+      section(
+        road,
+        profile.line,
+        profile,
+        (road.length * i) / n,
+        (road.length * (i + 1)) / n,
+        dense(i),
+        !dense((i + n - 1) % n),
+        !dense((i + 1) % n),
+      ),
+    );
+    yield;
+  }
+  return parts;
 }
 
-export function pave(stage, road, profile) {
+export function pave(stage, road, profile, parts = pavement(road, profile)) {
   const { maps } = stage;
   const ruts = new Ruts(road);
   const imprint = new Imprint(road, stage.compact);
@@ -428,7 +435,7 @@ export function pave(stage, road, profile) {
   };
   const material = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
   const root = new T.Group();
-  for (const geometry of pavement(road, profile)) {
+  for (const geometry of parts) {
     const mesh = new T.Mesh(geometry, material);
     mesh.renderOrder = -1;
     mesh.layers.set(1);

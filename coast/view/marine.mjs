@@ -198,15 +198,17 @@ export class Marine {
     this.slices.value = quality === 'ultra' ? 11 : 6;
     this.target.setSize(enabled ? Math.ceil(w / gap) : 1, enabled ? Math.ceil(h / gap) : 1);
   }
+  bind(lighting) {
+    if (this.source === lighting) return;
+    Object.assign(this.material.uniforms, lighting, this.airlight.local, { slices: this.slices });
+    this.source = lighting;
+  }
   draw(lighting) {
     const { material, airlight, target, uniforms } = this;
     uniforms.layerOn.value = 0;
     if (!lighting?.gate?.value.w || !lighting.cloudChart.value || lighting.stratus.value.x <= 0) return;
     const { renderer, quad, eye } = airlight.film;
-    if (this.source !== lighting) {
-      material.uniforms = { ...lighting, ...airlight.local, slices: this.slices };
-      this.source = lighting;
-    }
+    this.bind(lighting);
     uniforms.layerOn.value = 1;
     quad.material = material;
     renderer.setRenderTarget(target);

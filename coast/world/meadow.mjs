@@ -4,8 +4,8 @@ import { lighting } from '../view/light.mjs';
 import { unit } from '../view/stage.mjs';
 import { Stream, eachView, shaderPair } from '../view/instances.mjs';
 import { leafLighting, wind } from './leaves.mjs';
-import { shoulders, Aggregate } from './chips.mjs';
-import { habitat, STRIDE } from './habitat.mjs';
+import { deposit, Aggregate } from './chips.mjs';
+import { sowField, STRIDE } from './habitat.mjs';
 import { randomStream, mix, TAU } from '../core/math.mjs';
 
 // Near and far sprays share the same central fronds. Only the outer
@@ -279,13 +279,17 @@ function send(batch, l, i, amount) {
   u[k + 3] = amount;
 }
 
+export function* plant(stage, road, terrain, trees, ruts) {
+  const survey = yield* sowField(road, terrain, stage.groundPrint);
+  const verge = ruts ? yield* deposit(road, ruts) : null;
+  return new Meadow(stage, trees, ruts, survey, verge);
+}
 export class Meadow {
-  constructor(stage, road, terrain, { sprays }, ruts) {
-    const { cells, counts } = habitat(road, terrain, stage.groundPrint);
+  constructor(stage, { sprays }, ruts, { cells, counts }, verge) {
     this.counts = counts;
     this.bins = cells;
     if (ruts) {
-      const { cuttings, stones, roots, flakes } = shoulders(road, ruts);
+      const { cuttings, stones, roots, flakes } = verge;
       cells.push(...cuttings);
       this.chips = new Aggregate(stage, stones, ruts);
       this.roadside = { roots, flakes };

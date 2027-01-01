@@ -1,4 +1,5 @@
 import { randomStream, TAU, smooth, sat, mix } from '../core/math.mjs';
+import { finish } from '../view/build.mjs';
 import { keeperPath } from './headland.mjs';
 import { biome } from './hills.mjs';
 import { noise } from './noise.mjs';
@@ -103,7 +104,8 @@ function radius(s, side) {
 // A loose spatial index in 24 m squares. Group by general scale
 // to skip whole cells outside the current camera's useful range.
 export const STRIDE = 12;
-export function habitat(road, terrain, print) {
+export const habitat = (road, terrain, print) => finish(sowField(road, terrain, print));
+export function* sowField(road, terrain, print) {
   const bins = new Map(),
     counts = new Int32Array(8);
   const f = {};
@@ -282,6 +284,7 @@ export function habitat(road, terrain, print) {
       verge(side, a, b, density);
       hedge(side, a, b, density);
       moor(side, a, b, density);
+      yield;
     }
   }
   // The public side of the race village is a bank of native scrub.
@@ -299,7 +302,9 @@ export function habitat(road, terrain, print) {
   flower([922, -1, 12, 6.28, 13]);
   for (const row of bloom) flower(row);
   const cells = [...bins.values()];
+  let pace = 0;
   for (const p of cells) {
+    if (++pace % 24 === 0) yield;
     p.items = new Float32Array(p.items);
     if (print) {
       const l = p.items;

@@ -2,7 +2,8 @@ import { CARS } from '../core/field.mjs';
 import { Fragments } from './fragments.mjs';
 import { Clouds, loadClouds } from './cloud.mjs';
 import { Stage } from './stage.mjs';
-import { pave } from './asphalt.mjs';
+import { pave, layRoad } from './asphalt.mjs';
+import { assemble } from './build.mjs';
 import { garage } from './paint.mjs';
 import { Fleet } from './vehicle.mjs';
 import { Lens } from './camera.mjs';
@@ -21,7 +22,7 @@ import { westCables } from '../world/western.mjs';
 import { Forest, nursery } from '../world/forest.mjs';
 import { quarry, Outcrops } from '../world/outcrops.mjs';
 import { coastline, tideline } from '../world/shore.mjs';
-import { Meadow } from '../world/meadow.mjs';
+import { plant } from '../world/meadow.mjs';
 import { tunnel } from '../world/lining.mjs';
 import { rails } from '../world/rails.mjs';
 
@@ -34,10 +35,12 @@ export class Venue {
     this.hooked = new WeakSet();
     this.sun = [-0.553, 0.198];
   }
-  async load(progress = () => {}) {
+  async load(progress = () => {}, breathe = null) {
     const { road, stage } = this;
-    const build = stage.load();
-    const ready = Promise.all([
+    progress(0.08);
+    // Observe rejections as soon as a transfer starts. A texture failure
+    // must reach the retry screen even while another file is pending.
+    const [data, terrain, maps, trees, seams, fans, clouds, textures] = await Promise.all([
       garage(stage.compact),
       readTerrain(),
       substrates(stage.compact),
@@ -45,12 +48,12 @@ export class Venue {
       quarry(stage.compact),
       district('fans'),
       loadClouds(stage.compact),
+      stage.load().then(() => {
+        progress(0.27);
+        return groundTextures(stage);
+      }),
     ]);
-    progress(0.08);
-    await build;
-    progress(0.27);
-    const ground = groundTextures(stage);
-    const [data, terrain, maps, trees, seams, fans, clouds] = await ready;
+    this.textures = textures;
     this.terrain = terrain;
     stage.sight = new Sight(terrain);
     progress(0.46);
@@ -82,26 +85,33 @@ export class Venue {
         'shipping',
       ].map((name) => city.load(name)),
     );
-    const textures = (this.textures = await ground);
-    this.floor = pave(stage, road, this.profile);
-    hills(stage, road, terrain, textures);
-    progress(0.68);
-    const rocks = coastline(road, terrain);
-    this.outcrops = new Outcrops(stage, terrain, textures, seams, rocks);
-    pacific(stage, tideline(terrain, rocks));
-    suspensions(stage, road);
-    westCables(stage);
-    marin(stage, road, textures);
-    rails(stage, road);
-    tunnel(stage, road, maps);
-    this.forest = new Forest(stage, trees);
-    this.meadow = new Meadow(stage, road, terrain, trees, this.floor.ruts);
-    if (stage.compact) stage.groundPrint.compact();
-    this.crowd = new Crowd(stage, fans, maps.paper);
-    this.gulls = new WesternGulls(stage, road);
-    this.clouds = new Clouds(stage, clouds);
-    this.fragments = new Fragments(stage, road);
-    await districts;
+    const surface = async () => {
+      const parts = await assemble(layRoad(road, this.profile), breathe);
+      this.floor = pave(stage, road, this.profile, parts);
+      await breathe?.();
+      hills(stage, road, terrain, textures);
+      progress(0.62);
+      await breathe?.();
+      const rocks = coastline(road, terrain);
+      this.outcrops = new Outcrops(stage, terrain, textures, seams, rocks);
+      pacific(stage, tideline(terrain, rocks));
+      await breathe?.();
+      suspensions(stage, road);
+      westCables(stage);
+      marin(stage, road, textures);
+      await breathe?.();
+      rails(stage, road);
+      tunnel(stage, road, maps);
+      this.forest = new Forest(stage, trees);
+      progress(0.71);
+      this.meadow = await assemble(plant(stage, road, terrain, trees, this.floor.ruts), breathe);
+      if (stage.compact) stage.groundPrint.compact();
+      this.crowd = new Crowd(stage, fans, maps.paper);
+      this.gulls = new WesternGulls(stage, road);
+      this.clouds = new Clouds(stage, clouds);
+      this.fragments = new Fragments(stage, road);
+    };
+    await Promise.all([districts, surface()]);
     progress(0.86);
     stage.sun(...this.sun);
     this.fleet = new Fleet(stage, this.floor, data, CARS);

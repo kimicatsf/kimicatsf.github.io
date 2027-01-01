@@ -3,6 +3,7 @@
 // keeps the roadside repeatable when we change the rest of the meadow.
 import * as T from '../vendor/engine.mjs';
 import { randomStream, smooth, mix, sat, TAU } from '../core/math.mjs';
+import { finish } from '../view/build.mjs';
 import { noise } from './noise.mjs';
 import { eachView, Stream, shaderPair } from '../view/instances.mjs';
 import { projectors } from '../view/projectors.mjs';
@@ -30,7 +31,8 @@ function sprig(cell, p, angle, id, h, w, dry, lum, range) {
 
 // Cover follows the latest state of the tires. Keep every stalk within
 // the soft shoulder and no protruding stones large enough to snag a tire.
-export function shoulders(road, ruts) {
+export const shoulders = (road, ruts) => finish(deposit(road, ruts));
+export function* deposit(road, ruts) {
   const random = randomStream(6727312);
   const r = (a, b) => mix(a, b, random());
   const cuttings = [],
@@ -43,6 +45,7 @@ export function shoulders(road, ruts) {
     end = road.length - 9.72;
   for (const side of [-1, 1]) {
     for (let from = start; from < end; from += 18) {
+      yield;
       const to = min(from + 18, end);
       const mid = road.at((from + to) / 2, side * 6.43);
       const block = () => ({ items: [], group: 0, x: mid.px, y: mid.h, z: mid.pz, r: 14 });

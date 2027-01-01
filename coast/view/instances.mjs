@@ -113,6 +113,7 @@ export class Stream {
     mesh.matrixAutoUpdate = false;
     mesh.visible = false;
     mesh.name = name;
+    if (shadow) (stage.shadowPrograms ??= new Map()).set(shadow, mesh);
     mesh.layers.set(shadow ? 0 : 1);
     if (water) mesh.layers.enable(5);
     stage.scene.add(mesh);
