@@ -86,3 +86,46 @@ test('Arbitrary seeks across a wash restore the exact actuator, grime and drying
     assert.deepEqual(play.seek(i).player.pane, frames[i - 1]);
   }
 });
+
+test('The blade sweeps the collected water one sector at a time and parks inside the tunnel', () => {
+  const p = clearScreen(),
+    c = car(0);
+  c.u = 0;
+  for (let i = 0; i < 240; i++) spray(p, c, DT, 1);
+  assert.ok(p.total > 0.97 && p.cycles === 1);
+  assert.ok(p.wipe[0] > 0 && p.wipe.at(-1) === 0);
+  const total = p.total;
+  for (let i = 0; i < 750; i++) spray(p, c, DT, 0);
+  assert.equal(p.total, total);
+  assert.equal(p.cycles, 1);
+  assert.equal(p.phase, 1);
+  assert.ok(p.wipe.every((t) => Math.abs(t - total) < 0.00001));
+  const count = (velocity, wake) => {
+    const p = clearScreen(),
+      c = car(0, wake);
+    for (const w of c.wheels) w.water = 0.813;
+    c.u = velocity;
+    for (let i = 0; i < 960; i++) spray(p, c, DT, 1);
+    return p;
+  };
+  const still = count(0, 0),
+    run = count(39, 0),
+    following = count(39, 0.26);
+  assert.ok(run.cycles > still.cycles);
+  assert.ok(following.total > run.total && run.total > still.total);
+});
+
+test('A seek in the rain restores each droplet clock even on opposite strokes', () => {
+  const race = new Race(new Circuit(), { mode: 'sprint', wet: true, seed: 77 });
+  const tape = new Tape(race);
+  const checks = [58, 121, 179, 217, 245, 529, 590, 723];
+  const saved = [];
+  for (let i = 1; i <= 750; i++) {
+    tape.advance(race, { throttle: 0.82 });
+    if (checks.includes(i)) saved.push([i, structuredClone(race.player.pane)]);
+  }
+  const play = tape.player();
+  for (const [i, p] of saved.reverse()) {
+    assert.deepEqual(play.seek(i).player.pane, p);
+  }
+});

@@ -64,6 +64,17 @@ await visit(
       delete water.draw;
       for (let t = 0; t < 1110; t++) g.session.tick({ throttle: 0.9 });
       v.render(1 / 60, 1, { seat: 'driver' });
+      const modes = [];
+      for (const quality of ['lite', 'sport', 'ultra']) {
+        s.setQuality(quality);
+        const { glass } = s.film;
+        v.render(1 / 60, 1, { seat: 'driver' });
+        const wet = glass.lens.visible || glass.pane.visible;
+        v.render(1 / 60, 1, { seat: 'driver', reduced: true });
+        const hidden = !(glass.pane.visible || glass.lens.visible);
+        modes.push(wet && hidden && gl.getError() === 0);
+      }
+      const cycles = r.player.pane.cycles;
       const speed = r.player.speed;
       const marks = r.sweep.water?.revision;
       const observed = [r.wet, !!water.grid, water.wet.value, s.uniforms.shower.value];
@@ -72,9 +83,11 @@ await visit(
       await g.launch('trial');
       v.render(1 / 60, 1, { seat: 'driver' });
       const dry = [g.session.race.wet, water.wet.value, s.uniforms.shower.value];
-      return { data, observed, speed, marks, dry };
+      return { data, observed, speed, marks, dry, modes, cycles };
     });
     console.log(report);
+    assert.deepEqual(report.modes, [true, true, true]);
+    assert.ok(report.cycles >= 3);
     assert.deepEqual(report.observed, [true, true, 1, 1]);
     assert.deepEqual(report.dry, [false, 0, 0]);
     assert.ok(report.speed > 8 && report.marks > 20);

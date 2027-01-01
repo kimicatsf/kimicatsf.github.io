@@ -113,6 +113,13 @@ export function interpolatePose(road, out, a, b, t) {
     p.cycles = a1.cycles;
     p.previous = a1.previous;
     p.since = a1.since;
+    if (a1.wipe) {
+      (p.wipe ??= new Float32Array(a1.wipe.length)).set(a1.wipe);
+      p.total = a1.total;
+      p.flow = a1.flow;
+      p.mist = a1.mist;
+      p.rain = a1.rain;
+    } else p.wipe = null;
   } else out.pane = null;
   if (b.movement) {
     const h = (out.movement ??= {});

@@ -1,3 +1,4 @@
+import { bridge, exposed } from './canopy.mjs';
 import { callFlight } from './airshow.mjs';
 import { CARS } from './field.mjs';
 import { course } from './lessons.mjs';
@@ -98,6 +99,7 @@ export class Race {
     this.players = CARS.slice(0, event.count);
     this.wet = !!options.wet && canRain(this.mode);
     this.sweep.water = this.wet ? new Sheet(road) : null;
+    this.canopy = this.wet ? bridge(road) : null;
     this.traffic = new Traffic(road, this.sweep.water);
     this.drivers = this.players.map(
       (id, i) => new Competitor(this.traffic, character(id, i ? this.level : 1, this.seed)),
@@ -228,7 +230,8 @@ export class Race {
       const c = pack[i];
       condition(c);
       if (!i) {
-        spray(c.pane, c, DT);
+        const rain = this.wet ? exposed((this.canopy ??= bridge(this.road)), c.x, c.z, c.frame.s) : null;
+        spray(c.pane, c, DT, rain);
         reachFor(c.movement, c, DT);
         rock(c.lucky, c, DT);
       }
