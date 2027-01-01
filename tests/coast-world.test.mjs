@@ -300,3 +300,26 @@ test('every occluded box has solid ground above all four upper corners along eac
   assert.equal(profile.set(715, terrain.at(715, 394), 394), false);
   assert.equal(profile.hidden(50, 3, 27, 2, 1), false);
 });
+
+test('headlight depth strips share rail vertices without altering the painted walls or lamp bake', () => {
+  const full = kerbMeshes(road);
+  const live = kerbMeshes(road, true);
+  let detail = 0,
+    lamp = 0;
+  assert.equal(full.length, live.length);
+  for (let i = 0; i < live.length; i++) {
+    const data = live[i].metal;
+    const ref = full[i].metal;
+    const { faces, shadow } = data.userData;
+    assert.ok(shadow > 0);
+    assert.equal(data.drawRange.start, 0);
+    assert.equal(data.drawRange.count, faces);
+    assert.equal(faces, ref.index.count);
+    assert.equal(faces + shadow, data.index.count);
+    assert.deepEqual(data.index.array.subarray(0, faces), ref.index.array);
+    assert.ok(data.index.array.subarray(faces).every((j) => j < data.attributes.position.count));
+    detail += faces;
+    lamp += shadow;
+  }
+  assert.ok(lamp < detail * 0.2);
+});

@@ -25,6 +25,7 @@ class Details {
     this.c = [];
     this.uv = [];
     this.ix = [];
+    this.outline = [];
   }
   face(a, b, c, d, side, color, tag, ao, u0, u1, t0, t1) {
     const i = this.p.length / 3;
@@ -56,14 +57,24 @@ class Details {
     if (side > 0) this.ix.push(i, i + 3, i + 2, i, i + 2, i + 1);
     else this.ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
-  finish() {
+  // The dipped beams only see a few samples across a face. Share its
+  // real edge vertices, retaining the opening between adjacent rails.
+  cover(first, last = first) {
+    this.outline.push(first, first + 1, last + 2, first, last + 2, last + 3);
+  }
+  finish(withShadow = false) {
     if (!this.ix.length) return;
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normalAO', new T.Uint8BufferAttribute(this.n, 4, true));
     g.setAttribute('surface', new T.Uint8BufferAttribute(this.c, 4, true));
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2));
-    g.setIndex(this.ix);
+    if (withShadow) {
+      g.userData.faces = this.ix.length;
+      g.userData.shadow = this.outline.length;
+      g.setIndex(this.ix.concat(this.outline));
+      g.setDrawRange(0, this.ix.length);
+    } else g.setIndex(this.ix);
     g.computeBoundingSphere();
     return g;
   }
@@ -75,6 +86,16 @@ function panel(g, a, b, from, to, ink, id, q0, q1, level = 1) {
   g.face(a.at(z, h), b.at(z, h), b.at(z1, h1), a.at(z1, h1), a.side, ink, id, level, q0, q1, h, h1);
 }
 function run(g, a, b, shape, c, mode, u, v) {
+  const first = g.p.length / 3;
+  // Link the lower and upper lip of a steel blade, the front of
+  // a timber, or the base and coping of a continuous wall.
+  if (mode === STEEL) g.cover(first, first + 24);
+  else if (mode === WOOD) g.cover(first + 4, first + 8);
+  else {
+    const top = first + (mode === PAD ? 3 : 4) * 4;
+    g.cover(first, top - 4);
+    g.cover(top);
+  }
   for (let j = 0; j < shape.length - 1; j++) {
     const p = shape[j],
       q = shape[j + 1];
@@ -91,6 +112,8 @@ function pillar(g, e, out, low, h, w, d, c, style, lean = 0) {
     e.at(out + d / 2, low, w / 2),
     e.at(out + d / 2, low, -w / 2),
   ];
+  const first = g.p.length / 3;
+  if (low < 0) g.cover(first);
   const top = p.map((v) => [v[0] + e.rx * lean, v[1] + h, v[2] + e.rz * lean]);
   for (let j = 0; j < 4; j++)
     g.face(
@@ -312,7 +335,7 @@ function fencePost(g, e, h, f) {
   pillar(g, e, 0.354, h - 0.141, 0.39, 0.17, 0.18, 0x817968, ARM);
 }
 
-export function kerbMeshes(road) {
+export function kerbMeshes(road, withShadow = false) {
   const rng = randomStream(73352);
   const n = Math.ceil(road.length / 98);
   const tiles = Array.from({ length: n }, () => ({ metal: new Details(), weave: new Details() }));
@@ -378,5 +401,5 @@ export function kerbMeshes(road) {
       }
     }
   }
-  return tiles.map(({ metal, weave }) => ({ metal: metal.finish(), weave: weave.finish() }));
+  return tiles.map(({ metal, weave }) => ({ metal: metal.finish(withShadow), weave: weave.finish() }));
 }

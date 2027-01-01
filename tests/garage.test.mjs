@@ -627,3 +627,87 @@ test('the dash insert keeps the whole loop clear of the number and the caption',
     assert.ok(point.x > 264 && point.x < 695 && point.y > 36 && point.y < 242);
   }
 });
+
+import { silhouette } from '../coast/view/silhouette.mjs';
+
+// Orthographic shadow masks in the car's local frame. Cast both the
+// moving-car reference and the mobile depth mesh into the same image.
+// Compare occupied pixels, not the number or density of faces.
+function overlap(bodies, shadowMesh, a, b) {
+  const resolve = 48,
+    N = resolve * 6,
+    offset = N / 2;
+  const u = [Math.cos(a), 0, Math.sin(a)],
+    v = [-Math.sin(a) * Math.sin(b), Math.cos(b), Math.cos(a) * Math.sin(b)];
+  const shadow = (items) => {
+    const stencil = new Uint8Array(N * N);
+    const project = (n, x, y, z) => (n[0] * x + n[1] * y + n[2] * z) * resolve + offset;
+    function draw(g) {
+      const p = g.attributes.position;
+      const ix = g.index.array,
+        X = new Float32Array(p.count),
+        Y = new Float32Array(p.count);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i),
+          z = p.getZ(i);
+        X[i] = project(u, x, y, z);
+        Y[i] = project(v, x, y, z);
+      }
+      for (let i = 0; i < ix.length; i += 3) {
+        const A = ix[i],
+          B = ix[i + 1],
+          C = ix[i + 2];
+        const ax = X[A],
+          ay = Y[A],
+          bx = X[B],
+          by = Y[B],
+          cx = X[C],
+          cy = Y[C];
+        const det = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (Math.abs(det) < 1e-5) continue;
+        const minX = Math.ceil(Math.min(ax, bx, cx)),
+          maxX = Math.max(ax, bx, cx);
+        const minY = Math.ceil(Math.min(ay, by, cy)),
+          maxY = Math.max(ay, by, cy);
+        for (let y = minY; y <= maxY; y++)
+          for (let x = minX; x <= maxX; x++) {
+            const s = ((x - ax) * (cy - ay) - (y - ay) * (cx - ax)) / det;
+            if (s < 0 || s > 1) continue;
+            const t = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / det;
+            if (t >= 0 && s + t <= 1) stencil[x + N * y] = 1;
+          }
+      }
+    }
+    for (let g of items) draw(g);
+    return stencil;
+  };
+
+  const p = shadow(bodies),
+    q = shadow([shadowMesh]);
+  let both = 0,
+    either = 0;
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] && q[i]) both++;
+    if (p[i] || q[i]) either++;
+  }
+  return both / either;
+}
+test('the mobile shadow shares the Formula silhouette from the sides, above and at road level', async () => {
+  const mesh = silhouette(),
+    far = await decode('distant');
+  assert.ok(mesh.index.count / 3 <= 540);
+  let sum = 0,
+    count = 0;
+  for (const wing of [far.Wing0, far.Wing1, far.Wing2, far.Wing3]) {
+    for (const pitch of [0, 0.2, 0.71, Math.PI / 2]) {
+      for (const yaw of [0, 0.4, 0.8, 1.22, Math.PI / 2, Math.PI * 1.09]) {
+        const score = overlap([far.Body, wing], mesh, yaw, pitch);
+        assert.ok(score > 0.86, `silhouette diverged at ${yaw}, ${pitch} (${score})`);
+        count++;
+        sum += score;
+      }
+    }
+  }
+  assert.ok(sum / count > 0.907);
+});

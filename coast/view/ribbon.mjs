@@ -3,12 +3,16 @@
 import * as T from '../vendor/engine.mjs';
 import { eachView, fixedBounds } from './instances.mjs';
 
-export function sparseRibbon(rows, width) {
+export function sparseRibbon(rows, width, lamp = false) {
   const fine = width === 63;
   const full = Array.from({ length: width }, (_, i) => i);
   const center = (width - 1) / 2;
   // Preserve the kerb crest, seal and outer edge on each shoulder.
-  const offsets = fine ? [5, 11, 17, 20, 22, 24, 27, 30, 31] : [2, 4, 6, 8, 10, 12, 14, 15];
+  const offsets = fine
+    ? lamp
+      ? [3, 6, 9, 12, 15, 18, 20, 22, 24, 27, 30, 31]
+      : [5, 11, 17, 20, 22, 24, 27, 30, 31]
+    : [2, 4, 6, 8, 10, 12, 14, 15];
   const sparse = [
     ...offsets
       .slice()
@@ -17,7 +21,7 @@ export function sparseRibbon(rows, width) {
     center,
     ...offsets.map((d) => center + d),
   ];
-  const count = Math.ceil(rows / (fine ? 7 : 4));
+  const count = Math.ceil(rows / (fine ? (lamp ? 3 : 7) : 4));
   const indices = new Uint16Array(6 * ((count - 1) * (sparse.length - 1) + width - 1));
   let cursor = 0,
     start = 0,
@@ -49,15 +53,21 @@ export function ribbonRanges(g) {
   const { columns, intervals, remap, regular } = g.userData;
   const { array, count } = g.index;
   const far = sparseRibbon(intervals, columns);
+  // The lamp sees gravel almost edge-on. Retain extra cross sections in
+  // the loose surface so that a hollow cannot become a false shadow.
+  const lamp = columns === 63 ? sparseRibbon(intervals, columns, true) : null;
   const middle = count,
     distance = middle + (regular?.length ?? 0);
-  const combined = new Uint16Array(distance + far.length);
+  const light = distance + far.length;
+  const combined = new Uint16Array(light + (lamp?.length ?? 0));
   combined.set(array);
   if (regular) {
     combined.set(regular, middle);
-    for (let k = 0; k < far.length; k++) far[k] = remap[far[k]];
+    for (const strip of lamp ? [far, lamp] : [far])
+      for (let k = 0; k < strip.length; k++) strip[k] = remap[strip[k]];
   }
   combined.set(far, distance);
+  if (lamp) combined.set(lamp, light);
   g.setIndex(new T.BufferAttribute(combined, 1));
   g.setDrawRange(0, count);
   delete g.userData.remap;
@@ -69,6 +79,8 @@ export function ribbonRanges(g) {
     count: regular?.length ?? count,
     distance,
     reduced: far.length,
+    light: lamp ? light : distance,
+    depth: lamp?.length ?? far.length,
   };
 }
 
@@ -79,11 +91,15 @@ export function roadDetail(stage, root) {
     if (!view.camera.layers.test(root.children[0].layers)) return;
     const lens = Math.max(1, view.camera.projectionMatrix.elements[5] * 0.52);
     const radius = view.probe ? 13 : view.mirror ? 36 : view.main ? 220 * view.detail * lens : 120;
+    // Twelve small headlight maps can cover the same piece of road on
+    // the grid. These need neither tread detail nor the visible curbs.
+    const beam = view.projector && stage.quality === 'lite';
     const close = view.main || view.near ? 46 * view.detail * lens : 0;
-    for (const { g, count, near, middle, distance, reduced } of sections) {
+    for (const { g, count, near, middle, distance, reduced, light, depth } of sections) {
       const s = g.boundingSphere;
       const d2 = view.position.distanceToSquared(s.center);
-      if (d2 > (s.radius + radius) ** 2) g.setDrawRange(distance, reduced);
+      if (beam) g.setDrawRange(light, depth);
+      else if (d2 > (s.radius + radius) ** 2) g.setDrawRange(distance, reduced);
       else if (close > 0 && d2 < (s.radius + close) ** 2) g.setDrawRange(0, near);
       else g.setDrawRange(middle, count);
     }

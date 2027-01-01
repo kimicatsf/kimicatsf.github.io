@@ -1,5 +1,5 @@
 import * as T from '../vendor/engine.mjs';
-import { fixedBounds } from '../view/instances.mjs';
+import { eachView, fixedBounds } from '../view/instances.mjs';
 import { lineWork } from '../view/fine.mjs';
 import { unit } from '../view/stage.mjs';
 import { air, lighting } from '../view/light.mjs';
@@ -173,7 +173,7 @@ export function rails(stage, road) {
     side: T.DoubleSide,
   });
   const mesh = lineWork(stage, vertex, meshFragment);
-  const tiles = kerbMeshes(road).map(({ metal, weave }) => {
+  const tiles = kerbMeshes(road, true).map(({ metal, weave }) => {
     const edge = new T.Mesh(metal, material);
     edge.renderOrder = -2;
     edge.matrixAutoUpdate = false;
@@ -188,6 +188,16 @@ export function rails(stage, road) {
     return { edge, fence, center: metal.boundingSphere.center };
   });
   stage.scene.add(group);
+  eachView(stage, (view) => {
+    if (!view.camera.layers.test(tiles[0].edge.layers)) return;
+    const low = view.projector && stage.quality === 'lite';
+    for (const { edge } of tiles) {
+      const g = edge.geometry;
+      const { faces, shadow } = g.userData;
+      if (low && shadow) g.setDrawRange(faces, shadow);
+      else g.setDrawRange(0, faces);
+    }
+  });
   stage.prepare.push(() => {
     const limit = stage.quality === 'lite' ? 392 : stage.quality === 'sport' ? 628 : 846;
     for (const { edge, fence, center } of tiles) {

@@ -1,4 +1,5 @@
 import { projector } from './projectors.mjs';
+import { silhouette } from './silhouette.mjs';
 import { afterfire } from '../core/power.mjs';
 import { impressions } from './creases.mjs';
 import { loadPatch } from './casing.mjs';
@@ -134,6 +135,8 @@ export class Fleet {
     // Ghosts are deliberately excluded so their lap cannot darken yours.
     this.models.forEach((model, i) => {
       const proxy = new T.Mesh(data.entries[players[i]].distant, stage.depthMat);
+      model.outline = proxy.geometry;
+      model.shadow = data.shadow ??= silhouette();
       proxy.name = 'Moving shadow silhouette';
       proxy.layers.set(projector.layer);
       proxy.layers.enable(12);
@@ -179,6 +182,7 @@ export class Fleet {
         continue;
       }
       model.car.visible = true;
+      model.proxy.geometry = stage.quality === 'lite' ? model.shadow : model.outline;
       pose(model, car, reduced);
       model.uniforms.blink.value = car.ghost
         ? 0.16 + 0.15 * Math.sin(13 * stage.uniforms.clockSeconds.value)

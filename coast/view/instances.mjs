@@ -29,6 +29,7 @@ export class RenderView {
     this.wide = camera === stage.wide.cam;
     this.light = this.near || this.far || this.wide;
     this.main = camera === stage.camera;
+    this.projector = camera === stage.headlights?.camera;
     const p = stage.uniforms.lightPass.value;
     this.probe = p === 1;
     this.mirror = p === 2;

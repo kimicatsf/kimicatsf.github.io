@@ -181,7 +181,11 @@ test('local curb and shoulder subdivisions leave no gaps as either side switches
         y.fill(r.s, r.start, r.start + r.x.length);
       }
       assert.ok(regular && regular.length < detail.length);
-      const matrix = [detail, regular, sparseRibbon(n, width).map((v) => remap[v])];
+      const matrix = [
+        detail,
+        regular,
+        ...[true, false].map((lamp) => sparseRibbon(n, width, lamp).map((v) => remap[v])),
+      ];
       for (const data of matrix) closed(data, width, 0, count - width, x, y);
     }
 });
@@ -195,8 +199,10 @@ test('the raised curb seen by a nearby driver follows the physical surface on bo
     for (const geometry of compact ? pavement(road, pace(new Line(road)), true) : pieces) {
       const { position, uv } = geometry.attributes;
       // The renderer combines ranges once, after road construction.
-      const { g, near, middle, count, distance, reduced } = ribbonRanges(geometry.clone());
-      assert.equal(distance + reduced, g.index.count);
+      const { g, near, middle, count, distance, reduced, light, depth } = ribbonRanges(geometry.clone());
+      assert.equal(light + depth, g.index.count);
+      assert.equal(light, distance + (geometry.userData.columns === 63 ? reduced : 0));
+      assert.ok(depth >= reduced && depth < count * 0.2);
       assert.equal(middle + count, distance);
       assert.ok(g.index.array.every((id) => id < position.count));
       assert.equal(near, geometry.index.count);
