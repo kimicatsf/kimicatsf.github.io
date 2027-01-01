@@ -73,6 +73,7 @@ function state(r) {
       redirect,
       firstThrottle,
       notices,
+      flights: r.flights,
       reports,
       order,
       drivers,

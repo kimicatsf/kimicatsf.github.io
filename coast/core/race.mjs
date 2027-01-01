@@ -5,6 +5,7 @@ import { resting, reachFor } from './reach.mjs';
 import { clearScreen, spray } from './windscreen.mjs';
 import { markContact } from './scars.mjs';
 import { Transfer } from './transfer.mjs';
+import { roosts, disturb } from './roosts.mjs';
 import { Sweep } from './sweep.mjs';
 import { RATE, DT, step } from './step.mjs';
 import { timingLoops, rank, Transponder } from './timing.mjs';
@@ -103,6 +104,7 @@ export class Race {
     this.order = this.reports.slice();
     rank(this.order);
     this.notices = [];
+    this.flights = new Float64Array(roosts.length).fill(Infinity);
     this.inputs = this.pack.map(empty);
     this.waiting = new Float64Array(event.count);
     this.ghostUntil = new Float64Array(event.count);
@@ -198,6 +200,7 @@ export class Race {
     for (let i = 0; i < pack.length; i++) inputs[i] = this.command(i, control);
     step(pack, this.road, inputs, true, this.sweep);
     const tick = ++this.ticks;
+    disturb(this.flights, pack, this.time);
     if (lights !== this.lights) this.notices.push({ kind: 'light', tick, count: this.lights });
     for (let i = 0; i < pack.length; i++) {
       const c = pack[i];

@@ -1,5 +1,5 @@
 import * as T from '../vendor/engine.mjs';
-import { sections, edgeStyle, edge, railHeight } from './kerbside.mjs';
+import { sections, edgeStyle, edge, railHeight, panelCount, panelDivisions } from './kerbside.mjs';
 import { randomStream } from '../core/math.mjs';
 
 const STONE = 0,
@@ -323,8 +323,7 @@ export function kerbMeshes(road) {
         end = list[i + 1]?.[0] ?? road.length,
         style = edgeStyle[name];
       const height = railHeight(style);
-      const spacing = style.blocks ? 1.7 : style.wall ? 3.87 : style.timber ? 2.71 : style.wood ? 2.03 : 2.46;
-      const segments = Math.ceil((end - start) / spacing),
+      const segments = panelCount(start, end, style),
         size = (end - start) / segments;
       let a = edge(road, start, side);
       for (let j = 0; j < segments; j++) {
@@ -349,14 +348,7 @@ export function kerbMeshes(road) {
             );
           endCap(g, a, style, ink, true);
         }
-        // Split wide posts on tight radii. In particular the inner
-        // hairpin has less length available for the same change in yaw.
-        const radius = Math.max(
-          Math.abs(road.frame(s + size * 0.5).k),
-          Math.abs(road.frame(s).k),
-          Math.abs(road.frame(s + size).k),
-        );
-        const repeat = Math.ceil(Math.max(1, size * Math.sqrt(radius / 0.082)));
+        const repeat = panelDivisions(road, s, size);
         let dist = 0;
         for (let k = 0; k < repeat; k++) {
           const x = j + k / repeat,

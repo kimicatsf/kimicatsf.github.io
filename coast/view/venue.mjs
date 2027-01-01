@@ -10,6 +10,7 @@ import { pace, Line } from '../core/line.mjs';
 import { readTerrain } from '../world/height.mjs';
 import { hills, groundTextures } from '../world/hills.mjs';
 import { pacific } from '../world/ocean.mjs';
+import { WesternGulls } from '../world/gulls.mjs';
 import { Crowd } from '../world/crowd.mjs';
 import { district } from '../world/parcels.mjs';
 import { City, substrates } from '../world/city.mjs';
@@ -93,6 +94,7 @@ export class Venue {
     this.forest = new Forest(stage, trees);
     this.meadow = new Meadow(stage, road, terrain, trees, this.floor.ruts);
     this.crowd = new Crowd(stage, fans, maps.paper);
+    this.gulls = new WesternGulls(stage, road);
     this.clouds = new Clouds(stage, clouds);
     this.fragments = new Fragments(stage, road);
     await districts;
@@ -154,6 +156,8 @@ export class Venue {
     fleet.place(pack, shot);
     fleet.ghost(session.ghost);
     this.crowd.race = session.race;
+    this.gulls.starts = session.race.flights;
+    this.gulls.time = time;
     floor.ruts.sync(session.race.sweep);
     floor.imprint.sync(session.race.transfer);
     this.city.signal.value = session.race.lights;
