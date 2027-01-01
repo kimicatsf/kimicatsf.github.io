@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader, MeshoptDecoder, Vector3, Scene } from '../coast/vendor/engine.mjs';
 import { FIELD, CARS } from '../coast/core/field.mjs';
 import { FINISH } from '../coast/view/swatches.mjs';
-import { assemble, makeModel } from '../coast/view/paint.mjs';
+import { assemble, makeModel, refinish } from '../coast/view/paint.mjs';
 import { loadPatch } from '../coast/view/casing.mjs';
 import { interpolatePose, emptyPose } from '../coast/view/pose.mjs';
 import { pose } from '../coast/view/vehicle.mjs';
@@ -14,6 +14,8 @@ import { step, LOCK } from '../coast/core/step.mjs';
 import { driver, Sleeves, paddleStroke } from '../coast/view/cabin.mjs';
 import { dashboardPoint, shiftPoint } from '../coast/view/instruments.mjs';
 import { MAX_RPM, ratioFor, torqueAt } from '../coast/core/power.mjs';
+import { SWIVEL, MAX_LEAN } from '../coast/core/bobble.mjs';
+import { FINISHES } from '../coast/core/club.mjs';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -85,6 +87,8 @@ for (const key of ['coupe', 'grid', 'distant']) {
         'Upshift',
         'Downshift',
         'Hydraulic',
+        'Lucky',
+        'Kitten',
       ])
         assert.ok(panels[k], k);
       panels.Wheel.computeBoundingBox();
@@ -93,6 +97,48 @@ for (const key of ['coupe', 'grid', 'distant']) {
   });
 }
 
+test('the dashboard casting turns about the collar and leaves the view above the hood clear', async () => {
+  const panels = await decode('coupe');
+  const model = makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels });
+  const car = place(makeCar(), new Circuit(), 1712, 0, 0);
+  const { Kitten, Lucky } = model.nodes;
+  const swivel = new Vector3().copy(SWIVEL);
+  const pos = Kitten.geometry.attributes.position;
+  Lucky.geometry.computeBoundingBox();
+  assert.ok(Lucky.geometry.boundingBox.containsPoint(swivel));
+  const point = new Vector3();
+  let top = 0;
+  for (let i = 0; i < 20; i++) {
+    const angle = i * 0.1 * Math.PI;
+    car.lucky = { pitch: MAX_LEAN * Math.cos(angle), roll: MAX_LEAN * Math.sin(angle) };
+    pose(model, car);
+    Kitten.updateMatrix();
+    assert.ok(point.copy(swivel).applyMatrix4(Kitten.matrix).distanceTo(swivel) < 1e-7);
+    for (let j = 0; j < pos.count; j++) {
+      point.fromBufferAttribute(pos, j).applyMatrix4(Kitten.matrix);
+      top = Math.max(top, point.y);
+      assert.ok(point.x > -0.06);
+    }
+  }
+  assert.ok(top > 0.97 && top < 1.029);
+  pose(model, car, true);
+  Kitten.updateMatrix();
+  assert.equal(Kitten.rotation.x, 0);
+  assert.equal(Kitten.rotation.z, 0);
+});
+test('refinishing stays on the same moving chassis and the same shader uniforms', async () => {
+  const panels = await decode('coupe');
+  const model = makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels });
+  const original = model.uniforms.enamel.value;
+  for (const scheme of [...FINISHES, FINISHES[0]]) {
+    refinish(model, scheme.id);
+    assert.equal(model.uniforms.enamel.value, original);
+    assert.equal(model.uniforms.edition.value, scheme.id);
+    for (const [i, k] of ['enamel', 'trim', 'contrast', 'accent', 'hubFinish'].entries()) {
+      assert.equal(model.uniforms[k].value.getHexString().toUpperCase(), scheme.palette[i]);
+    }
+  }
+});
 test('GPU attachment points follow actual unsprung travel and steering on a grade', async () => {
   const panels = await decode('coupe');
   const stage = { scene: new Scene(), uniforms: {}, maps: {} };

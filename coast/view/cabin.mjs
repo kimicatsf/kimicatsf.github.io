@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { unit, V } from './stage.mjs';
+import { SWIVEL } from '../core/bobble.mjs';
 import { Wrist } from './wrist.mjs';
 import { dashboardPoint, shiftPoint } from './instruments.mjs';
 import { clamp, smooth, TAU } from '../core/math.mjs';
@@ -268,8 +269,13 @@ export class Sleeves {
 
 // A quick steering rack, around 486 degrees from stop to stop. The driver's
 // hands feed the rim through at high lock instead of crossing through the arms.
-export function driver(model, c) {
-  const { Steering, Hands, RightHand, Helmet } = model.nodes;
+export function driver(model, c, reduced = false) {
+  const { Steering, Hands, RightHand, Helmet, Kitten } = model.nodes;
+  if (Kitten) {
+    const a = reduced ? null : c.lucky;
+    Kitten.rotation.set(a?.pitch ?? 0, 0, a?.roll ?? 0);
+    Kitten.position.copy(SWIVEL).negate().applyQuaternion(Kitten.quaternion).add(SWIVEL);
+  }
   const angle = -c.steer * 7.65;
   Steering.rotation.z = angle;
   const left = feed(Steering, Hands, angle, -1);

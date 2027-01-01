@@ -3,6 +3,7 @@ import { course } from './lessons.mjs';
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
 import { resting, reachFor } from './reach.mjs';
+import { figurine, rock } from './bobble.mjs';
 import { clearScreen, spray } from './windscreen.mjs';
 import { markContact } from './scars.mjs';
 import { Transfer } from './transfer.mjs';
@@ -43,6 +44,7 @@ function grid(road, players, aids) {
     if (!index) {
       c.pane = clearScreen();
       c.movement = resting();
+      c.lucky = figurine();
     }
     c.scars = [];
     c.dust = 0;
@@ -155,7 +157,10 @@ export class Race {
     }
     const before = c.wheels;
     place(c, this.road, s, p.d);
-    if (!i) c.movement = resting();
+    if (!i) {
+      c.movement = resting();
+      c.lucky = figurine();
+    }
     // A short tow does not replace the hot brakes or the tires.
     for (let j = 0; j < 4; j++) c.wheels[j].temp = before[j].temp;
     r.replace(c.frame.s);
@@ -218,6 +223,7 @@ export class Race {
       if (!i) {
         spray(c.pane, c, DT);
         reachFor(c.movement, c, DT);
+        rock(c.lucky, c, DT);
       }
       if (!c.staged && !c.ghost) for (const wheel of c.wheels) this.transfer.contact(wheel);
       const split = reports[i].sample(c, tick);

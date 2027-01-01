@@ -44,7 +44,7 @@ function gap(c, i) {
   return Math.max(0, w.hub.y - w.ground.h - CAR.radius * c.U.y);
 }
 
-export function pose(model, c) {
+export function pose(model, c, reduced = false) {
   const { car, hubs, uniforms } = model;
   const { F, U, R } = c;
   grounding(uniforms.groundPlane.value, c);
@@ -77,9 +77,9 @@ export function pose(model, c) {
     uniforms.culvert.value.set(f.fx, f.dy, f.fz, f.bank);
   } else uniforms.laneFrame.value.w = 0;
   uniforms.reverse.value = c.engine.gear < 0 ? 1 : 0;
-  impressions(uniforms, c.scars);
+  impressions(uniforms, c.scars, model.playerPaint);
   uniforms.soil.value = clamp(c.dust || 0, 0, 1);
-  if (model.nodes.Hands) driver(model, c);
+  if (model.nodes.Hands) driver(model, c, reduced);
 }
 
 function modelFor(stage, data, entry, panels) {
@@ -121,6 +121,7 @@ export class Fleet {
     this.models = players.map((id, i) => (i ? rival(stage, data, id) : makeModel(stage, data, id)));
     stage.film.actors = this.models.map((model) => model.car);
     this.player = this.models[0];
+    for (const model of this.models) model.playerPaint = this.player.uniforms.enamel.value;
     // A low-detail silhouette for each moving pair of projector shadows.
     // Ghosts are deliberately excluded so their lap cannot darken yours.
     this.models.forEach((model, i) => {
@@ -155,7 +156,7 @@ export class Fleet {
         continue;
       }
       model.car.visible = true;
-      pose(model, car);
+      pose(model, car, reduced);
       model.uniforms.blink.value = car.ghost
         ? 0.16 + 0.15 * Math.sin(13 * stage.uniforms.clockSeconds.value)
         : 0;

@@ -24,7 +24,7 @@ function exposure(d, x, z, h) {
   const near = 1 - smooth(0.037, 1.76, s * s + l * l + y * y);
   return smooth(0.022, 0.085, d.depth * near);
 }
-export function impressions(u, scars) {
+export function impressions(u, scars, playerPaint = competitor[0]) {
   const lamp = u.bulbs.value.set(1, 1, 1, 1);
   const n = (u.cuts.value = scars?.length || 0);
   for (let i = 0; i < n; i++) {
@@ -41,7 +41,7 @@ export function impressions(u, scars) {
     b[j + 1] = d.nz;
     b[j + 2] = d.radius;
     b[j + 3] = d.drag;
-    const color = d.peer < 0 ? barrier[-1 - d.peer] : competitor[d.peer];
+    const color = d.peer < 0 ? barrier[-1 - d.peer] : d.peer === 0 ? playerPaint : competitor[d.peer];
     color.toArray(c, j);
     for (let k = 0; k < 4; k++) {
       const front = k < 2;

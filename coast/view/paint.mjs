@@ -136,10 +136,10 @@ void main() {
   float aa=max(.00066,length(fwidth(pos))*.38);
   #ifndef ROTARY
     if(m>=47.&&m<=51.||m==55.)textile(m,finish.xy,pos,aa,base,rough);
-    if(m==52.||m==54.){
+    if(m==52.||m==54.||m==63.){
       vec4 pad=texture2D(detailPrint,finish.xy);
       if(pad.a<.35)discard;
-      base=pow(pad.rgb,vec3(2.2));
+      if(m!=63.)base=pow(pad.rgb,vec3(2.2));
     }
     if(m==0.) {
       base=carPaint(pos,aa);

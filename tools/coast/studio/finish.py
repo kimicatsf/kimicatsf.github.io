@@ -58,11 +58,20 @@ SWATCHES = [
     ("Shift lens",       "252427", .27, .19),
     ("Navigation",       "232624", .32, .11),
     ("Flocked surface",  "282526", .94, .03),
+    ("Porcelain",        "FFF6E5", .31, .02),
+    ("Jade glaze",       "A5CFBD", .32, .01),
+    ("Sable glaze",      "32241B", .32, .03),
+    ("Blush",            "EFA2AF", .39, .01),
+    ("Chestnut",         "785337", .45, .00),
+    ("Fawn",             "C59A6F", .42, .00),
+    ("Snow",             "FFFDF8", .34, .00),
+    ("Underglaze",       "684B39", .37, .00),
 ]
 (
     COAT, SABLE, MINT, MILK, CARBON, BLACK, SEAL, TIRE, TI, AL, BRONZE, CALIPER,
     STOP, TAIL, RED_LENS, DRL, BEAM, MARKER, FOG, GLASS, LENS, MIRROR, HONEY, EAR,
     CLOTH, GLOW, RED, DECAL, GRILLE, CHROME, RIM, PAD, BUCKLE, DISC, AMBER, FRECKLE,
     VISOR, INK, HARNESS, DAYLIGHT, ENTRY, NUMBER, CHALK, DARK_NO, AERO, HELMET, PLANE,
-    SUEDE, PALM, KID, PIPING, THREAD, TEXTILE, SHIFT, NAV, FLOCK
+    SUEDE, PALM, KID, PIPING, THREAD, TEXTILE, SHIFT, NAV, FLOCK,
+    PORCELAIN, JADE, GLAZE, BLUSH, CHESTNUT, FAWN, SNOW, UNDERGLAZE
 ) = range(len(SWATCHES))

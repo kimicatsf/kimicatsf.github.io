@@ -25,6 +25,8 @@ The hero, grid and distant meshes share one finish table. Keep `-vtf` in the pac
 
 The six finishes in `coast/core/club.mjs` share the same body and tires. `wraps.mjs` creates a 2048 × 2560 sheet from vector art in millimetres. The top row is Sea glass. The side coordinate folds up over each fender in `view/livery.mjs`. A separate, unmirrored layer sets lettering on the opposite door. `Journal` records discoveries and the active finish in local storage. The chosen finish is independent of every time and replay command.
 
+The little ceramic casting in `studio/shelf.py` rocks about a pivot at the collar. A damped torsion spring in `coast/core/bobble.mjs` responds to the acceleration at that point on the car. The spring model uses a small-angle approximation with travel stops. Its state travels with the rest of the car in a replay. Reduced motion holds it still.
+
 ## Surfaces
 
 The converted files are under `coast/media`. To rebuild, use a temporary source cache outside the repository. The manifest pins the original files and their checksums. Artists and licences are listed in [credits](../../coast/CREDITS.md).

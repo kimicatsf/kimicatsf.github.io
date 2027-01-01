@@ -119,6 +119,12 @@ export function interpolatePose(road, out, a, b, t) {
     h.reach = mix(k.reach, b.movement.reach, t);
     h.lever = mix(k.lever, b.movement.lever, t);
   } else out.movement = null;
+  if (b.lucky) {
+    const s = (out.lucky ??= {});
+    const p = a.lucky ?? b.lucky;
+    s.pitch = mix(p.pitch, b.lucky.pitch, t);
+    s.roll = mix(p.roll, b.lucky.roll, t);
+  } else out.lucky = null;
   out.hit = b.hit;
   out.wallHit = b.wallHit;
   out.hitX = b.hitX;

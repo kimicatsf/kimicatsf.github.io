@@ -11,6 +11,7 @@ from graphics import graphics
 from doors import doors
 from driver import steering, suit, helmet
 from cabin import cabin
+from shelf import lucky
 from nose import nose
 from rear import rear, wing
 from wheel import wheels
@@ -35,6 +36,7 @@ suit()
 helmet()
 steering()
 graphics()
+lucky()
 if opt.blend:save_blender(opt.blend)
 occlusion=save_game(opt.output,opt.rays)
 if opt.rivals:
