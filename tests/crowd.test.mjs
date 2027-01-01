@@ -11,7 +11,9 @@ async function tribunes() {
   return new Crowd({ scene: new Scene(), uniforms: {}, maps: {} }, figures, null);
 }
 const seats = await tribunes();
-const attendees = seats.sections.flatMap((s) => s.attendees);
+const ticketHolders = seats.sections.flatMap((s) => s.attendees);
+const attendees = ticketHolders.filter((p) => !p.job);
+const crew = ticketHolders.filter((p) => p.job);
 const point = [];
 const fleet = [new Vector4()];
 function approach(fan, z = 0) {
@@ -64,4 +66,42 @@ test('both two-link arms keep their length as the shoulders lean and gestures ch
       }
     }
   }
+});
+
+test('standing crew keep a two-paw grip on tablets and impact wrenches', () => {
+  assert.ok(crew.length >= 87);
+  assert.equal(seats.assigned, crew.length);
+  assert.equal(seats.crew.length, 4);
+  const rot = (a, b, t) => [a * Math.cos(t) - b * Math.sin(t), a * Math.sin(t) + b * Math.cos(t)];
+  function body(fan, side) {
+    const [a, b, c] = wrist(fan, side, []);
+    const [x, z] = rot((a - fan.x) / fan.height, (c - fan.z) / fan.height, -Math.atan2(fan.sin, fan.cos));
+    const [h, lateral] = rot((b - fan.y) / fan.height - 0.764, z, -fan.look[3]);
+    const [forward, y] = rot(x, h, -fan.look[2]);
+    return [forward, y + 0.474, lateral];
+  }
+  let checks = 0;
+  for (const p of crew)
+    for (const t of [-4, 0, 0.87, 5.1, 7.111, 18.486]) {
+      approach(p, 29 * Math.sin(t));
+      poseFan(p, t, fleet, 1);
+      assert.ok([...p.left, ...p.right, ...p.look].every(Number.isFinite));
+      if (p.job !== 1 && p.job !== 3) continue;
+      const a = body(p, -1),
+        b = body(p, 1);
+      const targets =
+        p.job === 1
+          ? [
+              [-0.341, 0.746, -0.144],
+              [-0.341, 0.747, 0.143],
+            ]
+          : [
+              [-0.349, 0.731, -0.103],
+              [-0.336, 0.625, 0.128],
+            ];
+      for (const [i, pos] of [a, b].entries())
+        for (const [j, x] of pos.entries()) assert.ok(Math.abs(x - targets[i][j]) < 1e-6);
+      checks++;
+    }
+  assert.ok(checks > 150);
 });

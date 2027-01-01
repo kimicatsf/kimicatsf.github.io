@@ -7,6 +7,7 @@ import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
 import { observation } from './wheel.mjs';
 import { roomView } from './interior.mjs';
+import { groundContact } from './contact.mjs';
 import { cityAcrossBay } from './windows.mjs';
 
 const vertex = /* glsl */ `
@@ -170,6 +171,7 @@ export class City {
     this.stage = stage;
     this.signal = unit(0);
     this.board = new Scoreboard();
+    this.contact = groundContact();
     this.material = new T.ShaderMaterial({
       uniforms: {
         ...stage.uniforms,
@@ -216,10 +218,14 @@ export class City {
           ? service(this.stage, g, this.moving, flags.shuttle)
           : flags.ride
             ? observation(this.stage, g, this.moving, flags.ride)
-            : new T.Mesh(g, flags.horizon ? this.horizon : this.material);
+            : new T.Mesh(g, flags.contact ? this.contact : flags.horizon ? this.horizon : this.material);
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
+      if (flags.contact) {
+        mesh.layers.set(3);
+        mesh.renderOrder = -3;
+      }
       if (water) mesh.layers.enable(5);
       if (flags.horizon && flags.shade !== false) mesh.layers.enable(8);
       this.root.add(mesh);

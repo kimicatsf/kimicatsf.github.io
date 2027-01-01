@@ -2,6 +2,7 @@
 // gesture once for a visible ticket, then reuse that pose across the light,
 // car reflections, mirror and main camera within this frame.
 import * as T from '../vendor/engine.mjs';
+import { dress, atWork } from './engineers.mjs';
 import { Pennants } from './pennants.mjs';
 import { lighting } from '../view/light.mjs';
 import { eachView, Stream, shaderPair } from '../view/instances.mjs';
@@ -28,7 +29,9 @@ void main(){
   float joint=floor(surface.x*255.+.5);
   float variant=floor(surface.z*255.+.5);
   if(variant>.5){
-    if(variant==4.?wardrobe.z>1.5:wardrobe.x!=variant){
+    bool hide=variant==7.?wardrobe.z!=-3.:variant==6.?wardrobe.z!=-4.:variant==5.?wardrobe.z!=-1.:
+      variant==4.?(wardrobe.z>1.5||wardrobe.z<0.):wardrobe.x!=variant;
+    if(hide){
       gl_Position=vec4(2.,2.,2.,1.);
       return;
     }
@@ -55,8 +58,10 @@ void main(){
       v.yz=roll*v.yz;n.yz=roll*n.yz;
       v+=vec3(-.023,.881,side*.197);
     }else if(joint>1.5){
-      v.z*=width;
-      v.y=1.124+(v.y-1.124)*size;
+      if(variant!=6.){
+        v.z*=width;
+        v.y=1.124+(v.y-1.124)*size;
+      }
       vec3 pivot=vec3(0.,1.07,0.);
       mat2 turn=rot(-look.x);
       mat2 nod=rot(look.y);
@@ -76,7 +81,8 @@ void main(){
   v.xz=world*v.xz;
   n.xz=world*n.xz;
   v.y-=.464;
-  wp=v*jacket.w+place.xyz+vec3(.0,.464,.0);
+  float baseHeight=wardrobe.z<0.?.754*jacket.w:.464;
+  wp=v*jacket.w+place.xyz+vec3(.0,baseHeight,.0);
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
   #ifndef SHADOW
     vec3 c=finish.rgb*finish.rgb;
@@ -100,7 +106,7 @@ void main(){
     else if(slot>3.5&&slot<4.5)c*=mix(fur,vec3(1.),.589);
     else if(slot>4.5&&slot<5.5)c=mix(c*.47,vec3(.966),step(.513,wardrobe.y))*fur;
     else if(slot>6.5&&slot<7.5)c=mix(c,vec3(.596,.259,.05),step(.224,wool.g));
-    if(slot>5.5&&slot<9.5&&wardrobe.w>0.){
+    if(slot>5.5&&slot<9.5&&wardrobe.w>0.&&variant!=6.){
       float dy=abs(position.y-1.134);
       float shut=smoothstep(.001,.043,wardrobe.w*.113+dy-.049);
       c=mix(c,fur*.824,shut);
@@ -307,6 +313,7 @@ export function poseFan(cat, t, fleet, count) {
   eyes[3] = 0.035 * idle + 0.068 * beat * energy;
   arm(cat.left, -1, cat, t, idle, energy, clap, beat);
   arm(cat.right, 1, cat, t, idle, energy, clap, beat);
+  if (cat.job) atWork(cat, t, idle, beat, activity);
   if (cat.banner >= 0) holdFlag(cat, t, beat);
 }
 
@@ -342,11 +349,18 @@ export class Crowd {
       fragmentShader: fragment,
     });
     this.batches = [];
+    this.crew = [];
+    this.assigned = 0;
     const seats = figures[0].flags.seats;
     this.total = 0;
-    for (const section of seats) {
-      const attendees = section.map((s) => spectator(s, rng));
-      this.total += attendees.length;
+    for (const section of [...seats, ...figures[0].flags.crews]) {
+      const attendants = section[0].length > 4;
+      const attendees = section.map((s) => {
+        const p = spectator(s, rng);
+        return attendants ? dress(p, s[4], s[5]) : p;
+      });
+      if (attendants) this.assigned += attendees.length;
+      else this.total += attendees.length;
       const { x, y, z } = attendees[Math.floor(attendees.length * 0.5)];
       let radius = 0;
       for (const p of attendees) radius = Math.max(radius, Math.hypot(p.x - x, p.y - y, p.z - z) + 2);
@@ -355,13 +369,15 @@ export class Crowd {
     for (const { g, flags, name } of figures) {
       const [x, y, z] = flags.origin;
       g.translate(-x, -y, -z);
-      this.batches[flags.level] = new Stream(
+      const staff = flags.rig === 'crew';
+      const set = staff ? this.crew : this.batches;
+      set[flags.level] = new Stream(
         stage,
         name,
         g,
         material,
         shadow,
-        this.total,
+        staff ? this.assigned : this.total,
         ['place', 'coat', 'jacket', 'look', 'wardrobe', 'leftPaw', 'rightPaw'],
         false,
       );
@@ -394,13 +410,13 @@ export class Crowd {
             (p.x - position.x) ** 2 + (p.y + 0.807 - position.y) ** 2 + (p.z - position.z) ** 2,
           );
           if (d > far * p.noise) continue;
-          const q = d * p.noise;
+          const q = d * p.noise * (p.job ? 0.64 : 1);
           const which = q < high ? 0 : q < med ? 1 : q < low ? 2 : 3;
           if (stage.count !== p.frame) {
             poseFan(p, u.clockSeconds.value, u.footprint.value, u.bodies.value);
             p.frame = stage.count;
           }
-          copyFan(this.batches[which], p);
+          copyFan((p.job ? this.crew : this.batches)[which], p);
           if (p.banner >= 0 && d < (main ? 128 : 72)) {
             const a = p.pennant;
             this.flags.add(a[0], a[1], a[2], a[3], 1, a[4], p.banner, 0.702, 0.49, 0.304, 0.009, p.offset);
@@ -411,6 +427,7 @@ export class Crowd {
     for (let i = 0; i < this.batches.length; i++) {
       if (main) this.levels[i] = this.batches[i].count;
       this.batches[i].flush(view.light);
+      this.crew[i].flush(view.light);
     }
   }
 }
@@ -435,7 +452,7 @@ export function wrist(p, sign, point) {
     y2 = x1 * si(e) + y1 * co(e);
   const z2 = y2 * si(t) + z1 * co(t);
   point[0] = p.x + (x2 * p.cos - z2 * p.sin) * p.height;
-  point[1] = p.y + 0.464 + (y2 * co(t) - z1 * si(t) + 0.01) * p.height;
+  point[1] = p.y + (p.job ? 0.754 * p.height : 0.464) + (y2 * co(t) - z1 * si(t) + 0.01) * p.height;
   point[2] = p.z + (x2 * p.sin + z2 * p.cos) * p.height;
   return point;
 }

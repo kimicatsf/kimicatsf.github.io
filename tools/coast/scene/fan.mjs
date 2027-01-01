@@ -348,3 +348,190 @@ function accessories(p, lod) {
   p.tube([-0.222, 0.021, -0.032], [-0.222, 0.021, 0.032], 0.012, rim, 6);
   p.beam([0.097, 0.162, -0.106], [0.097, 0.162, 0.106], 0.028, 0.046, cushion);
 }
+
+// The standing uniform shares the head and the shoulder rig with the
+// grandstand figures. Its feet are 290 mm lower in that same local frame.
+// A longer inseam and a separate pelvis keep the soles planted.
+function overalls(p, level) {
+  const n = [12, 8, 5, 4][level];
+  const wool = ink(0, 0x323135);
+  const boot = ink(0, 0x191919);
+  const webbing = shirt(0);
+  for (const side of sides) {
+    const q = p.pivot(0.036 * side, 0, 0.125 * side, -0.173 * side);
+    const foot = [0, -0.188, 0],
+      knee = [-0.024, 0.135, -side * 0.01],
+      hip = [-0.015 * side, 0.47, -side * 0.039];
+    q.tube(foot, knee, 0.081, wool, n, 0.086, false);
+    q.tube(knee, hip, 0.088, wool, n, 0.108, level < 2);
+    if (level === 3) continue;
+    egg(q, -0.039, -0.223, 0, 0.142, 0.067, 0.085, boot, n, level === 0 ? 5 : 3);
+    q.tube([0, -0.221, 0], [-0.008, -0.116, 0], 0.097, boot, n, 0.088);
+    if (level > 1) continue;
+    egg(q, -0.04, -0.265, 0, 0.152, 0.025, 0.089, lining, n, 4);
+    q.tube([-0.008, -0.126, 0], [-0.008, -0.101, 0], 0.091, webbing, n, 0.092);
+    egg(q, -0.023, 0.132, -0.008 * side, 0.093, 0.119, 0.094, ink(0, 0x292831), n, 5);
+    q.beam([0.001, -0.103, side * 0.084], [-0.019, 0.11, side * 0.087], 0.024, 0.013, webbing);
+    q.beam([-0.022, 0.121, 0.086 * side], [-0.013 * side, 0.422, 0.071 * side], 0.024, 0.013, webbing);
+    q.box(-0.026, 0.311, 0.063 * side, 0.149, 0.147, 0.054, wool);
+    q.box(-0.026, 0.359, 0.073 * side, 0.154, 0.059, 0.058, ink(0, 0x424043));
+    q.box(-0.034, 0.342, 0.105 * side, 0.048, 0.01, 0.015, sole);
+    if (level === 0)
+      for (let i = 0; i < 4; i++)
+        q.box(-0.111 + i * 0.017, -0.18 + i * 0.009, 0, 0.008, 0.006, 0.096, webbing);
+  }
+  p.tube([0, 0.397, 0], [0, 0.521, 0], 0.173, wool, n, 0.203, true);
+  if (level > 1) return;
+  p.tube([0, 0.471, 0], [0, 0.527, 0], 0.207, boot, n, 0.208);
+  p.box(-0.21, 0.5, 0, 0.021, 0.063, 0.129, silver);
+  p.box(-0.222, 0.501, 0, 0.013, 0.042, 0.099, lining);
+  p.box(0.074, 0.531, 0.208, 0.12, 0.206, 0.058, boot);
+  p.tube([0.096, 0.629, 0.203], [0.14, 0.74, 0.199], 0.009, boot, 6);
+  // Radio pack, snap clip and a laminated pass.
+  const card = p.pivot(-0.181, 0.709, -0.072, -0.374, -0.253);
+  card.box(0, 0, 0, 0.019, 0.112, 0.077, lining);
+  card.box(-0.011, -0.006, 0, 0.008, 0.083, 0.066, seam);
+  card.box(-0.016, 0.007, 0.011, 0.005, 0.047, 0.031, ink(1, 0x435251));
+  card.box(-0.016, -0.029, 0, 0.005, 0.012, 0.058, jersey);
+  if (level === 0) {
+    for (const s of sides) card.beam([0, 0.041, s * 0.011], [0.014, 0.221, s * 0.058], 0.006, 0.013, lining);
+    p.tube([0.101, 0.629, 0.212], [0.102, 0.654, 0.211], 0.013, ink(0, 0xd35e2e), 6);
+  }
+  // A tabby tail clears the rear of the overalls and curls at the tip.
+  const points = [
+    [0.11, 0.485, 0],
+    [0.256, 0.414, 0.019],
+    [0.333, 0.281, 0.023],
+    [0.37, 0.144, 0.05],
+    [0.466, 0.039, 0.078],
+    [0.565, 0.029, 0.082],
+    [0.628, 0.093, 0.096],
+    [0.606, 0.171, 0.111],
+  ];
+  for (let i = 1; i < points.length; i++)
+    p.tube(
+      points[i - 1],
+      points[i],
+      0.054 - i * 0.0021,
+      i % 2 === 1 ? stripe(0) : fur(0),
+      n,
+      0.054 - (i + 1) * 0.0021,
+      false,
+    );
+  egg(p, 0.606, 0.171, 0.111, 0.038, 0.036, 0.037, stripe(0), n, 4);
+}
+
+function radio(neck, lod) {
+  const wire = ink(2, 0x343333, 0, 2),
+    tip = ink(2, 0x202125, 0, 2);
+  const boom = [
+    [0.068, -0.002, 0.248],
+    [-0.003, -0.038, 0.248],
+    [-0.118, -0.084, 0.226],
+    [-0.229, -0.093, 0.155],
+    [-0.253, -0.086, 0.085],
+  ];
+  stroke(neck, boom, 0.0077, wire, { segments: lod === 0 ? 7 : 4, steps: 2 });
+  egg(neck, -0.258, -0.082, 0.076, 0.03, 0.021, 0.04, tip, 8, 4);
+}
+
+function tablet(p, lod) {
+  const bezel = ink(1, 0x232529, 0, 5);
+  const screen = ink(1, 0x446566, 6, 5);
+  const strip = ink(1, 0xd5cebc, 0, 5);
+  const teal = ink(1, 0x80e7ce, 0, 5);
+  const q = p.pivot(-0.355, 0.755, 0.0, 0, 0.874);
+  q.box(0, 0, 0, 0.024, 0.218, 0.311, bezel);
+  if (lod > 1) return;
+  q.box(-0.014, 0.056, 0.112, 0.014, 0.071, 0.064, screen);
+  q.tube([-0.019, 0.064, 0.122], [-0.025, 0.064, 0.122], 0.016, bezel, 8);
+  q.box(0.013, 0.004, 0, 0.004, 0.189, 0.282, screen);
+  q.box(-0.014, 0, 0, 0.006, 0.054, 0.02, strip);
+  q.box(-0.014, 0, 0.029, 0.006, 0.054, 0.009, strip);
+  q.box(0.016, 0.082, 0.0, 0.004, 0.013, 0.276, teal);
+  for (let i = 0; i < 4; i++) {
+    q.box(0.018, 0.056 - 0.031 * i, 0.088, 0.004, 0.012, 0.081, strip);
+    q.box(0.018, 0.056 - 0.031 * i, -0.062, 0.004, 0.012, 0.12 + (i % 3) * 0.02, i === 2 ? teal : strip);
+  }
+}
+
+function pressCamera(p, lod) {
+  const body = ink(2, 0x17171a, 0, 6),
+    ring = ink(2, 0x242521, 0, 6),
+    glass = ink(2, 0x16212c, 10, 6);
+  const white = ink(2, 0xdad8d5, 0, 6),
+    red = ink(2, 0x953133, 0, 6);
+  const n = [16, 9, 7, 4][lod];
+  const q = p.pivot(-0.324, 1.139, 0.055);
+  q.box(0, 0, 0, 0.107, 0.145, 0.234, body);
+  q.box(0, 0.063, 0.037, 0.089, 0.062, 0.092, ring);
+  let x = -0.04;
+  const part = (distance, radius, material, cap = false) => {
+    q.tube([x, 0, 0], [x - distance, 0, 0], radius, material, n, radius, cap);
+    x -= distance;
+  };
+  if (lod < 2) {
+    q.box(0.024, 0.002, 0.092, 0.114, 0.148, 0.053, ring);
+    q.box(0.057, 0.02, -0.012, 0.012, 0.091, 0.12, glass);
+    q.tube([-0.021, 0.072, -0.069], [-0.021, 0.091, -0.069], 0.025, ring, 8);
+    q.tube([-0.017, 0.068, 0.092], [-0.017, 0.081, 0.092], 0.019, white, 8);
+    part(0.045, 0.071, ring);
+    part(0.034, 0.078, white);
+    part(0.052, 0.085, ring);
+    part(0.083, 0.084, white);
+    part(0.035, 0.09, red);
+    part(0.119, 0.097, white);
+    part(0.013, 0.096, ring);
+  } else part(0.376, 0.091, white, true);
+  part(0.098, 0.102, body, true);
+  part(0.003, 0.087, glass, true);
+  if (lod === 0) {
+    q.tube([x, 0.049, -0.023], [x - 0.002, 0.049, -0.023], 0.015, ink(2, 0x488389, 6, 6), 9);
+    q.tube([x, 0.021, 0.02], [x - 0.002, 0.021, 0.02], 0.023, ink(2, 0x212941, 6, 6), 10);
+  }
+}
+
+export function paddockCat(p, lod) {
+  const neck = p.pivot(-0.041, 1.124, 0);
+  if (lod < 2) faceSculpt(neck, lod === 0);
+  else silhouette(neck, lod === 2);
+  if (lod <= 1) {
+    accessories(neck, lod);
+    radio(neck, lod);
+  }
+  torso(p, lod);
+  overalls(p, lod);
+  for (const sign of sides) sleeves(p, lod, sign);
+  if (lod < 3) {
+    tablet(p, lod);
+    pressCamera(p, lod);
+    nutRunner(p, lod);
+  }
+}
+
+function nutRunner(p, lod) {
+  const black = ink(1, 0x242426, 0, 7),
+    chrome = ink(1, 0xc9cac3, 6, 7),
+    barrel = ink(1, 0xc63f20, 0, 7);
+  const gray = ink(1, 0x575656, 0, 7),
+    indicator = ink(1, 0xffd796, 0, 7);
+  const q = p.pivot(-0.345, 0.759, 0.065, 0, 0, -0.119);
+  const n = lod === 0 ? 13 : 7;
+  q.tube([0, 0, -0.133], [0, 0, 0.138], 0.081, barrel, n, 0.069);
+  q.beam([0, -0.021, 0.038], [0, -0.211, 0.071], 0.072, 0.059, black);
+  q.tube([0, 0, -0.133], [0, 0, -0.212], 0.053, gray, n, 0.043);
+  q.tube([0, 0, -0.197], [0, 0, -0.299], 0.029, chrome, n, 0.034);
+  q.box(0, -0.218, 0.074, 0.123, 0.079, 0.164, black);
+  if (lod > 1) return;
+  q.tube([0, 0, -0.264], [0, 0, -0.329], 0.044, black, n, 0.045);
+  q.tube([0, 0, -0.318], [0, 0, -0.327], 0.047, barrel, n, 0.047);
+  q.tube([0, 0, 0.119], [0, 0, 0.161], 0.072, black, n, 0.064);
+  for (let j = 0; j < 3; j++)
+    q.tube([0, 0, 0.053 + 0.018 * j], [0, 0, 0.061 + 0.018 * j], 0.081, black, n, 0.081);
+  q.tube([0, 0, -0.094], [0, 0, -0.131], 0.086, black, n, 0.081);
+  q.tube([0, 0, -0.111], [0, 0, -0.119], 0.09, chrome, n, 0.086);
+  q.box(-0.009, -0.094, 0.01, 0.039, 0.05, 0.04, gray);
+  q.box(-0.066, -0.202, 0.073, 0.015, 0.021, 0.152, barrel);
+  q.box(-0.067, -0.229, 0.016, 0.014, 0.017, 0.042, indicator);
+  q.box(-0.079, 0.021, -0.005, 0.012, 0.016, 0.048, chrome);
+}

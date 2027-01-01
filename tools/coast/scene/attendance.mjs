@@ -1,6 +1,7 @@
 import { terraces, seatSites } from './stands.mjs';
-import { bayPlace } from './paddock.mjs';
-import { spectator } from './fan.mjs';
+
+import { teamsAtWork, bayPlace } from './trackTeam.mjs';
+import { spectator, paddockCat } from './fan.mjs';
 import { randomStream } from '../../../coast/core/math.mjs';
 
 function seated(road) {
@@ -46,6 +47,7 @@ function flagstaffs({ road, land }) {
 }
 export function crowd(town) {
   const seats = seated(town.road);
+  const crews = teamsAtWork(town);
   for (let i = 0; i < 4; i++) {
     const origin = [0, -30 - 5 * i, 0];
     const flags = {
@@ -53,11 +55,17 @@ export function crowd(town) {
       level: i,
       origin,
       seats: i === 0 ? seats : undefined,
+      crews: i === 0 ? crews : undefined,
       poles: i === 0 ? flagstaffs(town) : undefined,
       ambient: 0.686,
       smooth: true,
     };
     const p = town.batch('Spectators ' + i, flags).pivot(...origin);
     spectator(p, i);
+  }
+  for (let i = 0; i < 4; i++) {
+    const origin = [0, -61 - i * 5, 0];
+    const q = town.batch('Pit crew ' + i, { rig: 'crew', origin, level: i, ambient: 0.719, smooth: true });
+    paddockCat(q.pivot(...origin), i);
   }
 }

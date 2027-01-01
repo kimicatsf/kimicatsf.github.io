@@ -2,8 +2,10 @@
 // the fence. A second, very shallow plane along the garages keeps all seven
 // thresholds on its apron. Frontage reads in Z, apron extends toward -X.
 import { paint, glow, tint, GLASS, CONCRETE, TIN, STEEL, SIDING } from './kit.mjs';
+import { contactLayer, patch, trolleyShade } from './occlusion.mjs';
+import { bayPlace, teams, facePlace, teamsAtWork } from './trackTeam.mjs';
 import { cast, relief } from './letters.mjs';
-import { streetSite } from './street.mjs';
+
 import { interior, windowWall } from './masonry.mjs';
 import { edge } from '../../../coast/world/kerbside.mjs';
 import { FIELD } from '../../../coast/core/field.mjs';
@@ -53,9 +55,6 @@ const floor = paint(0x87837d, CONCRETE, 0.364, 0.716, 0.095);
 const rubber = paint(0x242424, 0, 0.623, 0.642, 0);
 const lit = glow(0xe6f1ff, 8.23);
 
-export const teams = [3, 2, 1, 0, 4, 6, 5];
-export const facePlace = (road) => streetSite(road, 876, 28.6, 22.514, true, -0.0157);
-export const bayPlace = (road, i) => facePlace(road).pivot(0, 0, (i - 3) * 14);
 export function teamColors(i) {
   const entry = FIELD[teams[i]];
   const [color, deep, trim, accent] = entry.colors.map((c) => paint(c, 0, 0.426, 0.344, 0.039, 0.053));
@@ -445,6 +444,19 @@ export function paddock(town) {
     for (const z of [-3.676, 3.634]) {
       hvac.push(p.pivot(7.615, 9.314, z, pi / 2));
     }
+  }
+  const shade = contactLayer(town, 'On the apron');
+  teamsAtWork(town, shade);
+  for (const f of cabinets) trolleyShade(f.inBatch(shade), false);
+  for (const f of dollies) trolleyShade(f.inBatch(shade), true);
+  for (const f of bays) {
+    const q = f.inBatch(shade);
+    for (const s of sides) {
+      patch(q, 4.323, 0.017, s * 3.115, 4.438, 1.66, 0.638, 0.817);
+      patch(q, 0.241, 0.018, s * 5.763, 1.734, 1.898, 0.737, 0.59);
+      patch(q, 5.363, 0.018, s * 6.209, 5.912, 1.867, 0.638, 0.698);
+    }
+    patch(q, 4.406, 0.019, 0, 8.08, 8.947, 0.227, 0.872);
   }
   toolbox(town.repeat('Pit carts', cabinets, { to: 150, probe: false }));
   trolley(town.repeat('Tyre carriers', dollies, { to: 131, probe: false }));
