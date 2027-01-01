@@ -29,6 +29,12 @@ The No. 77 rally coupe and the course are original work for this site. The [chee
 | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | Rob Tuytel | Monterey cypress bark |
 | [Bark Bluegum](https://polyhaven.com/a/bark_bluegum) and [Pine Bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | Eucalyptus and pine bark |
 | [Palm Tree Bark](https://polyhaven.com/a/palm_tree_bark) | Dimitrios Savva and Rico Cilliers | Palms along the waterfront |
+| [Rock Face 01](https://polyhaven.com/a/rock_face_01) | Dario Barresi | Layered hillsides |
+| [Rock Face 02](https://polyhaven.com/a/rock_face_02) | Dario Barresi and Rico Cilliers | Bedding planes |
+| [Boulder 01](https://polyhaven.com/a/boulder_01) | Rico Cilliers | Talus and sea stacks |
+| [Coastal Cliff 02](https://polyhaven.com/a/coastal_cliff_02) | Rob Tuytel | Road cuts |
+| [Coast Land Rocks 02](https://polyhaven.com/a/coast_land_rocks_02) | Rob Tuytel and Rico Cilliers | Intertidal shelves |
+| [Namaqualand Boulder 06](https://polyhaven.com/a/namaqualand_boulder_06) | Greg Zaal and Jenelle van Heerden | Weathered rocks |
 
 ## Bay landmarks
 

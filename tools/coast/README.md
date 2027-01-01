@@ -29,11 +29,14 @@ The converted files are under `coast/media`. To rebuild, use a temporary source 
 cache="$(mktemp -d)"
 node tools/coast/sources.mjs "$cache"
 node tools/coast/textures.mjs "$cache"
+node tools/coast/geology/extract.mjs "$cache"
 node tools/coast/imprint.mjs
 node tools/coast/elevate.mjs
 ```
 
 The hills are built around the road. `elevate.mjs` samples the surface every two metres, calculates shared triangle splits and checks clearance against the road from barrier to barrier. Set `ART` to an existing temporary directory to also write a survey map. The compressed file stores elevation differences at 1/32 m and a split mask. Grounded objects use the final rendered triangles. The ocean uses the same survey for depth, distance to shore and the direction of breaking waves.
+
+The geology tool converts six high-resolution scans to three levels of detail each. It closes the edges of the surveyed rock faces, transfers colour, roughness and sky occlusion to the vertices, and retains fine detail in a normal and luminance array. The shoreline calculation includes the rocks at sea level. Run `node --test tests/geology.test.mjs` to check all placements against the ground and both barriers.
 
 ## Dynamics
 

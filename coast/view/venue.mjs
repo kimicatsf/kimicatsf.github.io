@@ -11,6 +11,8 @@ import { City, substrates } from '../world/city.mjs';
 import { suspensions } from '../world/span.mjs';
 import { marin } from '../world/marin.mjs';
 import { Forest, nursery } from '../world/forest.mjs';
+import { quarry, Outcrops } from '../world/outcrops.mjs';
+import { coastline, tideline } from '../world/shore.mjs';
 import { rails } from '../world/rails.mjs';
 
 export class Venue {
@@ -25,12 +27,12 @@ export class Venue {
   async load(progress = () => {}) {
     const { road, stage } = this;
     const build = stage.load();
-    const ready = Promise.all([garage(), readTerrain(), substrates(), nursery()]);
+    const ready = Promise.all([garage(), readTerrain(), substrates(), nursery(), quarry()]);
     progress(0.08);
     await build;
     progress(0.27);
     const ground = groundTextures(stage);
-    const [data, terrain, maps, trees] = await ready;
+    const [data, terrain, maps, trees, seams] = await ready;
     this.terrain = terrain;
     progress(0.46);
     const city = (this.city = new City(stage, maps));
@@ -39,7 +41,9 @@ export class Venue {
     this.floor = pave(stage, road, this.profile);
     hills(stage, road, terrain, textures);
     progress(0.68);
-    pacific(stage, terrain);
+    const rocks = coastline(road, terrain);
+    this.outcrops = new Outcrops(stage, terrain, textures, seams, rocks);
+    pacific(stage, tideline(terrain, rocks));
     suspensions(stage, road);
     marin(stage, road, textures);
     rails(stage, road);

@@ -1,0 +1,358 @@
+import { randomStream, mix, TAU, clamp } from '../core/math.mjs';
+import { rock } from './outcrops.mjs';
+import { edge } from './kerbside.mjs';
+import { WEST, NORTH, STEP, COLS, ROWS } from './height.mjs';
+
+// Linear light multipliers on the survey samples. Chert beds above
+// the cut, greenstone on the exposed western faces and a salt patina
+// on the boulders at the waterline.
+const oxide = [0.816, 0.596, 0.692];
+const russet = [0.67, 0.477, 0.557];
+const slate = [0.471, 0.613, 0.831];
+const schist = [0.617, 0.728, 0.913];
+const green = [0.466, 0.682, 0.759];
+const sand = [0.782, 0.856, 1.075];
+const chalk = [0.743, 0.798, 0.917];
+const dry = [oxide, russet, oxide, sand, slate];
+const stratified = [oxide, russet, russet, oxide, schist];
+const mafic = [slate, slate, schist, chalk, green];
+const talus = [schist, sand, sand, slate, oxide];
+const salt = [slate, slate, schist, green, slate, green];
+
+export function coastline(road, terrain) {
+  const rng = randomStream(171903);
+  const R = (a, b) => mix(a, b, rng());
+  const pick = (items) => items[Math.floor(rng() * items.length)];
+  const stones = [];
+  function deposit(type, x, y, z, w, h, d, yaw, pitch, roll, colors, folds = 0.71, lichen = 0.26) {
+    const light = R(0.73, 1.11);
+    const tint = pick(colors).map((v) => v * light);
+    const opts = { tint, bands: folds * R(0.73, 1.17), lichen: lichen * R(0.43, 1.34), seed: R(0, TAU) };
+    const p = rock(type, x, y, z, w, h, d, yaw, pitch, roll, opts);
+    stones.push(p);
+    return p;
+  }
+
+  function boulder(
+    x,
+    z,
+    w,
+    colors,
+    axis = R(0, TAU),
+    emerge = 0.14,
+    h = w * R(0.54, 0.87),
+    d = w * R(0.57, 1.02),
+  ) {
+    const type = rng() < 0.41 ? 5 : 2;
+    const dx = Math.cos(axis) * w * 0.34,
+      dz = Math.sin(axis) * w * 0.34;
+    const grade = (terrain.at(x + dx, z + dz) - terrain.at(x - dx, z - dz)) / (0.68 * w);
+    const tilt = Math.atan(grade) * 0.76 + R(-0.14, 0.14);
+    const y = terrain.at(x, z) + h * emerge;
+    if (y < -0.4 || y + h * 0.41 < 0.38) return;
+    deposit(type, x, y, z, w, h, d, axis, tilt, R(-0.37, 0.31), colors, 0.553, 0.62);
+  }
+  // Key positions are measured outwards from the barrier. The surface
+  // at the uphill shoulder embeds each scan into the slope. Keep most
+  // of the ragged base below grade where it meets a fall of scree.
+  function scarp(s, side, r, type, w, h, d, turn, fold, colors, tilt = -0.21, rise = 0.086) {
+    const e = edge(road, s, side);
+    const [x, , z] = e.at(r, 0);
+    const yaw = Math.atan2(e.fz, e.fx) + (side > 0 ? Math.PI : 0) + turn;
+    const grade = Math.atan(road.frame(s).dy) * -side;
+    const y = terrain.at(x, z) + h * rise;
+    deposit(type, x, y, z, w, h, d, yaw, grade + fold, tilt, colors, 0.91, 0.304);
+  }
+  function scree(a, b, side, colors, min = 1.51, max = 10, mean = 5.3) {
+    for (let q = a + 2; q < b; q += R(0.55, 1.63) * mean) {
+      const count = R(0, 6);
+      const gap = R(min, max);
+      const scale = Math.min(gap * 1.16, R(1.074, 4.36));
+      const axis = R(-1, 1);
+      for (let j = 0; j < count; j++) {
+        const s = q + (j ? R(-1.41, 1.41) * scale : 0);
+        const e = edge(road, s, side);
+        const w = j ? R(0.091, 0.55) * scale : scale;
+        const [x, , z] = e.at(Math.max(0.94 + w * 0.773, gap + (j ? R(-scale, scale) : 0)), 0);
+        boulder(x, z, w, colors, Math.atan2(e.fz, e.fx) + axis + R(-0.77, 0.77), R(-0.097, 0.143));
+      }
+    }
+  }
+  function ledges(a, b, side, r, colors, lo, hi, yaw) {
+    for (let s = a; s < b;) {
+      const w = R(lo, hi),
+        h = R(0.462, 0.91) * w;
+      const type = pick([0, 1, 0, 1, 2, 2, 5]);
+      scarp(
+        s,
+        side,
+        Math.max(w * 0.63, r + R(-1.76, 1.76)),
+        type,
+        w,
+        h,
+        w * R(0.454, 0.746),
+        R(-0.21, 0.21),
+        yaw + R(-0.088, 0.088),
+        colors,
+        R(-0.32, 0.052),
+        R(-0.107, 0.024),
+      );
+      s += w * R(0.46, 1.18);
+    }
+  }
+  // Opening descent and the easy left onto the strait.
+  ledges(389, 458, -1, 11, dry, 8, 17, -0.225);
+  scree(379, 469, -1, talus, 1.77, 14);
+  scree(496, 612, -1, mafic, 1.86, 10, 9.87);
+  ledges(628, 689, -1, 10, mafic, 6, 15, -0.154);
+  scree(628, 679, -1, mafic, 1.53, 9);
+  scarp(1072, 1, 18, 3, 46, 22, 21, 0.088, 0.06, dry, -0.32, -0.047);
+  scarp(1097, 1, 23, 0, 32, 36, 30, -0.174, 0.32, dry, -0.17, -0.07);
+  scarp(1149, 1, 16, 3, 52, 18, 20, 0.114, 0.094, dry, -0.284, -0.128);
+  ledges(1048, 1111, 1, 9.4, stratified, 6, 15, -0.158);
+  ledges(1128, 1175, 1, 9.1, dry, 6, 15, 0.057);
+  scree(1036, 1178, 1, talus);
+  scree(1078, 1154, -1, salt, 2.13, 11, 7.73);
+
+  // The road rises away from the old fort. A low median preserves
+  // a clear view of traffic approaching the switchback.
+  scree(1352, 1412, 1, talus, 4, 9, 9.41);
+  scree(1498, 1543, 1, mafic, 3, 6, 6.33);
+  scree(1510, 1672, -1, mafic, 2.4, 9);
+  ledges(1681, 1725, 1, 12, mafic, 8, 17, -0.235);
+  scree(1666, 1735, 1, mafic);
+  scarp(1828, 1, 13, 3, 37, 16, 15, 0.084, 0.13, mafic, -0.257, -0.062);
+  scarp(1857, 1, 29, 1, 33, 35, 32, -0.21, 0.217, stratified, -0.19, -0.055);
+  scarp(1902, 1, 35, 3, 76, 46, 35, 0.09, -0.074, stratified, -0.23, -0.032);
+  ledges(1814, 1862, 1, 9, mafic, 6, 12, -0.135);
+  ledges(1879, 1947, 1, 12.4, mafic, 7, 20, 0.214);
+  scree(1809, 1953, 1, talus, 1.88, 11);
+  scree(1838, 1952, -1, mafic, 2.4, 7.1, 10.6);
+  ledges(2386, 2419, 1, 9, talus, 7, 14, -0.175);
+  scree(2381, 2418, 1, talus);
+
+  // Ocean side of the tunnel and the long climb to the light.
+  scarp(2641, -1, 17, 1, 24, 18, 19, 0.215, -0.231, mafic, -0.24, -0.074);
+  scree(2626, 2667, -1, mafic);
+  scarp(2649, 1, 16, 3, 62, 23, 23, 0.088, 0.083, mafic, -0.24, -0.047);
+  ledges(2623, 2714, 1, 10, mafic, 6.2, 14.5, 0.145);
+  scarp(2712, 1, 23, 0, 32, 31, 34, -0.106, 0.174, talus, -0.414, -0.054);
+  scarp(2782, 1, 29, 3, 72, 37, 25, 0.107, 0.025, dry, -0.36, -0.078);
+  ledges(2765, 2838, 1, 16, dry, 11, 24, -0.186);
+  scarp(2848, 1, 32, 0, 42, 46, 41, 0.26, -0.209, stratified, -0.263, -0.036);
+  scarp(2871, 1, 24, 1, 37, 44, 35, -0.047, 0.325, stratified, -0.241, -0.067);
+  scarp(2898, 1, 24, 3, 43, 33, 26, 0.094, 0.176, dry, -0.21, 0.026);
+  scarp(2933, 1, 18, 3, 41, 32, 24, -0.062, -0.075, stratified, -0.245, -0.047);
+  scarp(2962, 1, 14, 1, 19, 21, 20, 0.132, -0.26, dry, -0.22, -0.045);
+  ledges(2835, 2891, 1, 9.4, stratified, 7.3, 15, -0.195);
+  ledges(2908, 2996, 1, 8.6, dry, 8.3, 14, 0.241);
+  ledges(2971, 3028, 1, 20, dry, 13, 28, 0.14);
+  scree(2624, 2717, 1, mafic);
+  scree(2759, 3008, 1, talus, 1.41, 8, 4.97);
+  scree(2738, 2772, -1, mafic);
+  scree(2893, 2980, -1, mafic, 1.67, 11, 8.9);
+  scree(3003, 3107, -1, mafic, 1.87, 9, 8.4);
+  ledges(3169, 3213, -1, 15, mafic, 9, 17, 0.153);
+  scree(3168, 3217, -1, mafic);
+
+  // Cross-country return through the cut. The next ridge appears on
+  // the left of the saddle. Low broken pieces here give lateral motion
+  // cues where the asphalt and striped kerbs have ended.
+  ledges(3201, 3239, 1, 11, talus, 6, 14, 0.131);
+  scree(3203, 3288, 1, mafic, 1.47, 9, 4.23);
+  scree(3260, 3356, -1, mafic, 1.65, 10, 6.7);
+  scarp(3402, 1, 15, 0, 19, 16, 18, 0.12, 0.031, dry, -0.23, -0.032);
+  ledges(3378, 3426, 1, 8, stratified, 6, 12, 0.073);
+  scree(3340, 3449, 1, talus, 1.48, 9, 4.2);
+  ledges(3443, 3476, -1, 12, mafic, 6, 16, -0.17);
+  scree(3411, 3499, -1, mafic, 1.75, 13, 4.6);
+  ledges(3507, 3546, 1, 11, mafic, 7, 13, -0.176);
+  scree(3483, 3601, 1, mafic, 1.48, 10, 5.12);
+  scree(3534, 3585, -1, talus, 1.62, 8);
+  ledges(3652, 3677, -1, 10, mafic, 6, 15, 0.043);
+  scarp(3708, -1, 15, 3, 54, 18, 16, 0.135, -0.136, mafic, -0.308, -0.071);
+  scarp(3739, -1, 17, 1, 22, 24, 19, -0.023, -0.09, talus, -0.271, -0.08);
+  ledges(3718, 3764, -1, 8.37, talus, 6, 13, -0.112);
+  scree(3640, 3770, -1, talus, 1.86, 8.1, 5.2);
+  scarp(3667, 1, 16, 1, 22, 23, 20, -0.14, 0.302, stratified, -0.238, -0.032);
+  scarp(3693, 1, 15, 3, 43, 27, 24, 0.07, 0.148, stratified, -0.14, -0.032);
+  scarp(3710, 1, 13.4, 0, 23, 23, 19, 0.173, 0.264, dry, -0.179, -0.057);
+  scarp(3736, 1, 15.4, 3, 42, 28, 18, -0.158, 0.129, dry, -0.21, -0.096);
+  scarp(3764, 1, 14, 0, 22, 17, 18, 0.047, -0.21, dry, -0.271, -0.069);
+  ledges(3646, 3736, 1, 7.93, dry, 5.8, 12, 0.19);
+  ledges(3743, 3803, 1, 8, stratified, 6, 14, -0.19);
+  scree(3632, 3824, 1, talus, 1.71, 8, 3.68);
+  scree(3799, 3862, -1, mafic, 2, 9, 6);
+  scree(3833, 3925, 1, salt, 2, 12, 9);
+  scarp(3979, -1, 20, 3, 46, 21, 22, -0.123, 0.035, mafic, -0.342, -0.1);
+  ledges(3949, 4025, -1, 11, mafic, 7, 16, 0.173);
+  ledges(3997, 4035, 1, 9.2, talus, 7, 12, -0.115);
+  scree(3938, 4047, -1, mafic, 1.41, 12, 4.89);
+  scree(3976, 4059, 1, talus, 1.56, 8.3, 5.1);
+
+  // Shelves along the coast follow actual contours, including the
+  // recessed shore at the fort and the inset channel at the wharf.
+  function foot(s, target = 0) {
+    const e = edge(road, s, -1);
+    let lo = 5,
+      hi = 146;
+    for (let i = 0; i < 12; i++) {
+      const d = (lo + hi) * 0.5;
+      const [x, , z] = e.at(d, 0);
+      if (terrain.at(x, z) > target) lo = d;
+      else hi = d;
+    }
+    const [x, , z] = e.at(hi, 0);
+    return { x, z, angle: Math.atan2(e.fz, e.fx) + Math.PI, y: terrain.at(x, z) };
+  }
+  function reef(a, b, lo, hi) {
+    for (let s = a; s < b;) {
+      const { x, z, angle, y } = foot(s, R(-1.4, 1.5));
+      const w = R(lo, hi);
+      if (Math.abs(y) < 4) {
+        deposit(
+          4,
+          x,
+          y,
+          z,
+          w,
+          w * R(0.147, 0.249),
+          w * R(0.4, 0.67),
+          angle + R(-0.48, 0.48),
+          R(-0.124, 0.15),
+          R(-0.157, 0.215),
+          salt,
+          0.3,
+          0.376,
+        );
+        if (rng() < 0.36) {
+          boulder(x, z, w * 0.61, mafic, angle + R(-0.48, 0.48), 0.054, w * R(0.33, 0.793));
+        }
+      }
+      s += w * R(0.56, 1.21);
+    }
+  }
+  reef(477, 692, 20, 45);
+  reef(996, 1244, 13, 36);
+  reef(1244, 1396, 11, 23);
+  reef(1410, 1614, 14, 27);
+  reef(1620, 1988, 18, 39);
+  reef(2387, 2598, 21, 39);
+  reef(2621, 3144, 19, 48);
+  reef(3211, 3948, 16, 49);
+
+  // The top of a sea stack is a fractured mass with a shallower fan
+  // at the waterline on its lee side. Leave a few clear boating lanes.
+  function stack(x, z, w, h, d, yaw, tilt, colors = salt) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    deposit(2, x, -0.82, z, w, 2.11 * h + 2, d, yaw, tilt, 0.19, colors);
+    for (let i = 0; i < 6; i++) {
+      const u = R(-0.956, 0.917) * w,
+        v = R(-0.512, 0.606) * d;
+      const k = R(0.69, 1) * Math.exp(-0.691 * Math.abs(u / w) - Math.abs(v / d));
+      deposit(
+        pick([2, 5]),
+        x + c * u - s * v,
+        -0.49,
+        z + s * u + c * v,
+        w * k,
+        2.06 * h * k,
+        d * k,
+        yaw + R(-0.42, 0.53),
+        tilt + R(-0.26, 0.276),
+        R(-0.251, 0.2),
+        colors,
+      );
+    }
+    deposit(
+      4,
+      x - w * c * 0.921,
+      -0.64,
+      z - w * s * 0.921,
+      1.9 * w,
+      0.31 * w,
+      1.48 * d,
+      yaw,
+      0.006,
+      -0.06,
+      salt,
+      0.36,
+      0.06,
+    );
+  }
+  for (const [s, g, w, h, d, yaw, tilt] of [
+    [543, 25, 14, 11, 14, -0.33, -0.24],
+    [565, 48, 23, 28, 17, -0.42, -0.38],
+    [590, 19, 9, 6, 7, 0.13, -0.29],
+    [1038, 36, 15, 6.2, 11, -0.44, -0.16],
+    [1081, 68, 17, 8.6, 14, -0.34, 0.04],
+    [1344, 64, 10, 6.3, 8, 0.36, -0.21],
+    [1519, 51, 18, 15, 11, 0.16, -0.42],
+    [1538, 43, 8, 5, 10, 0.08, -0.38],
+    [1675, 28, 27, 24, 14, 0.35, 0.19],
+    [1711, 45, 12, 9, 12, 0.24, 0.13],
+    [1829, 49, 17, 9, 9, -0.4, -0.29],
+    [2547, 17, 14, 13, 11, 0.32, -0.41],
+    [2627, 56, 27, 20, 17, 0.26, -0.35],
+    [2688, 36, 9, 6, 12, 0.23, -0.29],
+    [2809, 25, 18, 16, 12, -0.45, 0.31],
+    [2839, 48, 22, 28, 14, -0.62, 0.29],
+    [2847, 63, 12, 17, 9, -0.54, 0.17],
+    [2938, 23, 29, 24, 21, 0.22, -0.3],
+    [2965, 97, 16, 9, 19, 0.31, -0.27],
+    [3126, 34, 28, 32, 14, 0.24, -0.41],
+    [3134, 48, 16, 22, 15, 0.25, -0.23],
+    [3150, 31, 14, 12, 13, 0.34, -0.37],
+    [3325, 38, 23, 27, 18, -0.17, 0.19],
+    [3352, 47, 14, 12, 12, 0.02, 0.28],
+    [3488, 68, 47, 34, 26, 0.43, -0.36],
+    [3508, 42, 21, 15, 18, 0.31, -0.35],
+    [3552, 44, 12, 17, 14, 0.41, -0.27],
+    [3775, 61, 41, 38, 27, -0.17, -0.26],
+    [3816, 39, 22, 16, 21, 0.27, -0.35],
+    [3879, 28, 10, 17, 12, 0.33, -0.39],
+    [3912, 68, 22, 25, 16, 0.34, -0.26],
+  ]) {
+    const { x, z, angle } = foot(s);
+    stack(x - g * Math.sin(angle), z + g * Math.cos(angle), w, h, d, angle + yaw, tilt);
+  }
+  return stones;
+}
+
+// Project each intertidal boulder onto the horizontal wave field.
+// Evaluate a raft of ellipsoids in specimen coordinates at sea level.
+// Do not change the land mesh or the heights used for roots and tyres.
+export function tideline(terrain, rocks) {
+  const y = terrain.y.slice();
+  for (const p of rocks) {
+    if (Math.abs(p.y) > p.radius || p.radius < 1.2) continue;
+    const cols = p.type === 4 ? 4 : 1;
+    const u0 = Math.max(0, Math.ceil((p.x - p.radius - WEST) / STEP));
+    const u1 = Math.min(COLS - 1, Math.floor((p.x + p.radius - WEST) / STEP));
+    const v0 = Math.max(0, Math.ceil((p.z - p.radius - NORTH) / STEP));
+    const v1 = Math.min(ROWS - 1, Math.floor((p.z + p.radius - NORTH) / STEP));
+    const { X, Y, Z } = p;
+    const a = 1 / (p.w * p.w),
+      b = 1 / (p.h * p.h),
+      c = 1 / (p.d * p.d);
+    for (let v = v0; v <= v1; v++)
+      for (let u = u0; u <= u1; u++) {
+        const k = u + v * COLS;
+        if (y[k] > 0) continue;
+        const dx = WEST + u * STEP - p.x,
+          dz = NORTH + v * STEP - p.z;
+        const dot = (q) => dx * q[0] - p.y * q[1] + dz * q[2];
+        const wx = dot(X) * a,
+          wz = dot(Z) * c,
+          wy = dot(Y) * b;
+        const x = wx * cols;
+        const xt =
+          x - clamp(Math.round(x - 0.5 * (cols - 1)) + 0.5 * (cols - 1), 0.5 * (1 - cols), 0.5 * (cols - 1));
+        const q = xt * xt + wz * wz + wy * wy;
+        const h = (0.442 - Math.sqrt(q)) * Math.min(p.d, p.h);
+        if (h > y[k]) y[k] = h;
+      }
+  }
+  return { y };
+}
