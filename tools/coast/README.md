@@ -47,6 +47,12 @@ The hills are built around the road. `elevate.mjs` samples the surface every two
 
 The geology tool converts six high-resolution scans to three levels of detail each. It closes the edges of the surveyed rock faces, transfers colour, roughness and sky occlusion to the vertices, and retains fine detail in a normal and luminance array. The shoreline calculation includes the rocks at sea level. Run `node --test tests/geology.test.mjs` to check all placements against the ground and both barriers.
 
+## Compact art
+
+When rebuilding textures, run `node tools/coast/compact.mjs` at the end. Use `node tools/coast/compact.mjs --check` to compare the results with the shipped copies. A venue that starts in Lite loads this set by default. Pass a fourth boolean to the constructor to select it independently. Switching live detail levels keeps the loaded artwork until the next launch.
+
+The smaller files start one mip lower. There is no need to download both versions over HTTP. Controls and the diffraction lookup stay sharp. The scenery generator samples the original contact shadow grid, then averages each 2 × 2 square before sending the result to the GPU. Tire marks use the same filter per dirty page, including the gutters. Both versions record identical vehicle and surface states in memory. See [MDN on WebGL memory](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) for the difference between file size and GPU storage.
+
 ## Dynamics
 
 Run `node tools/coast/measure.mjs` for a standing launch, stopping distance and lap test. Use `node tools/coast/impacts.mjs 10000` for the longer impact test. These are numerical checks of a fictional vehicle. The reference driver uses throttle, brake and rack commands through the same vehicle integrator. The racing line is an offline optimization in `optimize.mjs`.

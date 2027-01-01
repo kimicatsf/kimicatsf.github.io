@@ -402,7 +402,7 @@ export function pavement(road, profile) {
 export function pave(stage, road, profile) {
   const { maps } = stage;
   const ruts = new Ruts(road);
-  const imprint = new Imprint(road);
+  const imprint = new Imprint(road, stage.compact);
   const uniforms = {
     ...stage.uniforms,
     bitumen: unit(maps.asphalt),

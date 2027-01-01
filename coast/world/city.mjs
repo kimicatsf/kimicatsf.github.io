@@ -198,11 +198,11 @@ void main(){
 }
 `;
 
-export async function substrates() {
+export async function substrates(compact = false) {
   const [tiles, rooms, paper] = await Promise.all([
-    layers('buildings.webp'),
-    layers('rooms.webp'),
-    layers('letterpress.webp'),
+    layers('buildings.webp', 4, true, compact),
+    layers('rooms.webp', 4, true, compact),
+    layers('letterpress.webp', 4, true, compact),
   ]);
   rooms.wrapS = rooms.wrapT = T.ClampToEdgeWrapping;
   rooms.anisotropy = 1;

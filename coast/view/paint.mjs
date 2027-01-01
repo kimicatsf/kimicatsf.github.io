@@ -351,12 +351,12 @@ async function unpack(name) {
   return panels;
 }
 
-export async function readCar(name = 'coupe') {
+export async function readCar(name = 'coupe', compact = false) {
   const [sheet, labels, panels, wraps] = await Promise.all([
-    texture('pit.webp', false, 8),
+    texture('pit.webp', false, 8, compact),
     texture('controls.webp', false, 4),
     unpack(name),
-    texture('wraps.webp', false, 8),
+    texture('wraps.webp', false, 8, compact),
   ]);
   return { panels, sheet, labels, wraps, table: finishTable() };
 }
@@ -387,8 +387,12 @@ export function assemble(parts, far) {
   }));
 }
 
-export async function garage() {
-  const [hero, grid, distant] = await Promise.all([readCar(), unpack('grid'), unpack('distant')]);
+export async function garage(compact = false) {
+  const [hero, grid, distant] = await Promise.all([
+    readCar('coupe', compact),
+    unpack('grid'),
+    unpack('distant'),
+  ]);
   return { ...hero, entries: assemble(grid, distant) };
 }
 

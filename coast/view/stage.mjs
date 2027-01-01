@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { media, binary } from './media.mjs';
+import { plate } from './residency.mjs';
 import { readLamps } from './lanterns.mjs';
 import { air } from './light.mjs';
 import { setSky, advectSky } from './weather.mjs';
@@ -10,8 +11,8 @@ export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const unit = (value) => ({ value });
 export { media };
 
-export async function texture(file, repeat = true, aniso = 4) {
-  const t = await new T.TextureLoader().loadAsync(media(file));
+export async function texture(file, repeat = true, aniso = 4, compact = false) {
+  const t = await new T.TextureLoader().loadAsync(media(plate(file, compact)));
   t.wrapS = T.RepeatWrapping;
   if (repeat) t.wrapT = T.RepeatWrapping;
   t.colorSpace = T.NoColorSpace;
@@ -19,8 +20,8 @@ export async function texture(file, repeat = true, aniso = 4) {
   return t;
 }
 
-export async function layers(file, across = 4, flip = true) {
-  const { image } = await new T.TextureLoader().loadAsync(media(file));
+export async function layers(file, across = 4, flip = true, compact = false) {
+  const { image } = await new T.TextureLoader().loadAsync(media(plate(file, compact)));
   const w = image.width / across,
     count = (image.height / w) * across;
   const canvas = document.createElement('canvas');
@@ -128,7 +129,8 @@ function skyDome(uniforms) {
 // casters. 3 glass and lights. 4 cockpit instruments, 5 bay silhouettes.
 // The car's reflection probe skips close trim (6 cast, 7 unshadowed).
 export class Stage {
-  constructor(canvas, quality = 'sport') {
+  constructor(canvas, quality = 'sport', compact = quality === 'lite') {
+    this.compact = compact;
     const renderer = (this.renderer = new T.WebGLRenderer({
       canvas,
       powerPreference: 'high-performance',
@@ -236,7 +238,7 @@ export class Stage {
           return;
         }
         const sky = k === 'pacific' || k === 'tide' || k === 'sunbreaks' || k === 'corona';
-        this.maps[k] = await texture(k + '.webp', !sky, sky || k === 'stratus' ? 1 : 8);
+        this.maps[k] = await texture(k + '.webp', !sky, sky || k === 'stratus' ? 1 : 8, this.compact);
       }),
     );
     this.maps.sunbreaks.wrapS = T.ClampToEdgeWrapping;

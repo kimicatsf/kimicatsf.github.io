@@ -116,3 +116,29 @@ test('pages share clean storage. All 256 page joins and the lap seam interpolate
   cache.sync(field);
   assert.ok(bytes.every((x) => x === 128));
 });
+
+test('compact prints average four original texels and preserve both filtered seams on every page', () => {
+  const t = new Transfer(road),
+    cache = new Imprint(road, true);
+  const { width: w, height: h, data } = cache.map.image;
+  assert.equal(w, WIDTH / 2);
+  assert.equal(h, HEIGHT / 2 + 2);
+  assert.equal(cache.layout.z, ROWS / road.length / 2);
+  const x = WIDTH / 2 + 8;
+  const row = (k, j) => data[(k * h + j + 1) * w + x / 2];
+  const mean = (y) =>
+    Math.round((t.value(x, y) + t.value(x + 1, y) + t.value(x, y + 1) + t.value(x + 1, y + 1)) / 4);
+  const blank = t.checkpoint();
+  for (let k = 0; k < PAGES; k++) t.deposit(x - 0.25, k * HEIGHT - 0.3, k % 3 ? -0.73 : 0.93);
+  cache.sync(t);
+  for (let k = 0; k < PAGES; k++) {
+    const last = (k + PAGES - 1) % PAGES;
+    assert.equal(mean(k * HEIGHT), row(k, 0));
+    assert.equal(row(k, -1), mean(k * HEIGHT - 2));
+    assert.equal(row(last, h - 3), row(k, -1));
+    assert.equal(row(last, h - 2), row(k, 0));
+  }
+  t.restore(blank);
+  cache.sync(t);
+  assert.ok(data.every((v) => v === 128));
+});

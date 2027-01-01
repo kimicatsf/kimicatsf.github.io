@@ -25,9 +25,9 @@ import { tunnel } from '../world/lining.mjs';
 import { rails } from '../world/rails.mjs';
 
 export class Venue {
-  constructor(canvas, road, quality = 'sport') {
+  constructor(canvas, road, quality = 'sport', compact = quality === 'lite') {
     this.road = road;
-    this.stage = new Stage(canvas, quality);
+    this.stage = new Stage(canvas, quality, compact);
     this.lens = new Lens(this.stage, road);
     this.profile = pace(new Line(road), { grip: 0.877, braking: 0.71, power: 0.76 });
     this.hooked = new WeakSet();
@@ -37,13 +37,13 @@ export class Venue {
     const { road, stage } = this;
     const build = stage.load();
     const ready = Promise.all([
-      garage(),
+      garage(stage.compact),
       readTerrain(),
-      substrates(),
-      nursery(),
-      quarry(),
+      substrates(stage.compact),
+      nursery(stage.compact),
+      quarry(stage.compact),
       district('fans'),
-      loadClouds(),
+      loadClouds(stage.compact),
     ]);
     progress(0.08);
     await build;
@@ -94,6 +94,7 @@ export class Venue {
     tunnel(stage, road, maps);
     this.forest = new Forest(stage, trees);
     this.meadow = new Meadow(stage, road, terrain, trees, this.floor.ruts);
+    if (stage.compact) stage.groundPrint.compact();
     this.crowd = new Crowd(stage, fans, maps.paper);
     this.gulls = new WesternGulls(stage, road);
     this.clouds = new Clouds(stage, clouds);

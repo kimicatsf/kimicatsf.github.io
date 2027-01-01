@@ -6,8 +6,10 @@ import { projectors } from './projectors.mjs';
 import { lighting } from './light.mjs';
 import { Eddies } from './emission.mjs';
 
-export async function loadClouds() {
-  const maps = await Promise.all(['density.webp', 'centroid.webp'].map((file) => layers(file, 8, false)));
+export async function loadClouds(compact = false) {
+  const maps = await Promise.all(
+    ['density.webp', 'centroid.webp'].map((file) => layers(file, 8, false, compact)),
+  );
   for (const t of maps) {
     t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
     t.anisotropy = 1;

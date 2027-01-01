@@ -5,8 +5,8 @@ import { Stream, eachView, shaderPair } from '../view/instances.mjs';
 import { stoneVertex, stoneFragment } from './bedrock.mjs';
 import { COLS, ROWS, WEST, NORTH, STEP } from './height.mjs';
 
-export async function quarry() {
-  const [meshes, facets] = await Promise.all([district('outcrops'), layers('facets.webp', 3)]);
+export async function quarry(compact = false) {
+  const [meshes, facets] = await Promise.all([district('outcrops'), layers('facets.webp', 3, true, compact)]);
   facets.wrapS = facets.wrapT = T.ClampToEdgeWrapping;
   return { meshes, facets };
 }

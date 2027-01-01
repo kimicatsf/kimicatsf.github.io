@@ -11,14 +11,33 @@ const x0 = -384,
 
 export class ContactPrint {
   constructor() {
-    this.data = new Uint8Array(w * h);
-    const t = (this.texture = new T.DataTexture(this.data, w, h, T.RedFormat));
+    this.width = w;
+    this.height = h;
+    this.resolution = d;
+    this.data = new Uint8Array(this.width * this.height);
+    const t = (this.texture = new T.DataTexture(this.data, this.width, this.height, T.RedFormat));
     t.minFilter = T.LinearMipmapLinearFilter;
     t.magFilter = T.LinearFilter;
     t.generateMipmaps = true;
     t.needsUpdate = true;
   }
+  // Wait for the meadow to sample the fine shadows before packing
+  // a smaller display texture. Plant placement stays identical.
+  compact() {
+    if (this.width !== w) return;
+    const a = this.data,
+      pixels = new Uint8Array((w * h) / 4);
+    let k = 0;
+    for (let y = 0; y < h; y += 2)
+      for (let i = y * w; i < (y + 1) * w; i += 2)
+        pixels[k++] = (a[i] + a[i + 1] + a[i + w] + a[i + w + 1] + 2) >> 2;
+    this.data = pixels;
+    this.resolution = d * 0.5;
+    this.texture.image = { data: pixels, width: (this.width = w / 2), height: (this.height = h / 2) };
+    this.texture.needsUpdate = true;
+  }
   oval(x, z, r, weight, stretch = 1, angle = 0) {
+    const { width: w, height: h, resolution: d } = this;
     const p = (x - x0) * d - 0.5,
       q = (z - z0) * d - 0.5;
     const extent = r * d * Math.max(1, stretch);
@@ -43,6 +62,7 @@ export class ContactPrint {
     }
   }
   sample(x, z) {
+    const { width: w, height: h, resolution: d } = this;
     const i = clamp(Math.floor((x - x0) * d), 0, w - 1),
       j = clamp(Math.floor((z - z0) * d), 0, h - 1);
     return this.data[i + j * w] / 255;

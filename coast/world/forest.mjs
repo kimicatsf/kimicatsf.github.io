@@ -7,12 +7,12 @@ import { decodePlants } from './planting.mjs';
 import { district, binary } from './parcels.mjs';
 import { forestMaterials } from './leaves.mjs';
 
-export async function nursery() {
+export async function nursery(compact = false) {
   const [specimens, sprays, bark, canopy, groves] = await Promise.all([
     district('garden'),
-    layers('leaves.webp'),
-    layers('bark.webp'),
-    texture('canopy.webp', false, 1),
+    layers('leaves.webp', 4, true, compact),
+    layers('bark.webp', 4, true, compact),
+    texture('canopy.webp', false, 1, compact),
     binary('planting.bin'),
   ]);
   connectSprays(specimens);

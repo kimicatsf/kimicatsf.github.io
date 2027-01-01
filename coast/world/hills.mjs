@@ -110,7 +110,10 @@ function apron(terrain, road, a, b) {
 }
 
 export async function groundTextures(stage) {
-  const [rocks, grass] = await Promise.all([texture('strata.webp'), texture('meadow.webp')]);
+  const [rocks, grass] = await Promise.all([
+    texture('strata.webp', true, 4, stage.compact),
+    texture('meadow.webp', true, 4, stage.compact),
+  ]);
   stage.groundPrint = new ContactPrint();
   return {
     groundPrint: unit(stage.groundPrint.texture),
