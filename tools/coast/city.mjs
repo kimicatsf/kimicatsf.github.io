@@ -9,6 +9,7 @@ import { eastSlope } from './scene/heights.mjs';
 import { stalls } from './scene/produce.mjs';
 import { merchants } from './scene/merchants.mjs';
 import { pier } from './scene/pier.mjs';
+import { slopeContacts } from './scene/neighbors.mjs';
 import { aquaticPark } from './scene/bathers.mjs';
 import { quayShade } from './scene/gathering.mjs';
 import { promenade } from './scene/promenade.mjs';
@@ -67,7 +68,7 @@ const jobs = {
   grid: [drawGrid],
   square: [oneShelf, gardens],
   uptown: [skyline],
-  california: [transit],
+  california: [transit, slopeContacts],
   steiner: [drawSteiner, flats, murals],
   market: [merchants, stalls, eastSlope],
 };

@@ -279,9 +279,23 @@ function visitor(p, zone) {
     if (zone >= 4 && p.style > 0.849)
       p.banner = [7, 15, 1, 16][(p.side > 0 ? 2 : 0) + Number(p.temperament % 2)];
   }
+  if (zone >= 7) {
+    p.poster = zone - 7;
+    p.banner = -1;
+    p.height = 0.981 + 0.041 * p.style;
+    p.wardrobe[0] = p.style < 0.75 ? 1 : 0;
+  }
   return p;
 }
 
+// Keep both pads on the two timber grips. The flexible movement
+// comes from the hips, so the rigid sign sees the same tilt.
+function holdSign(p, beat, idle, activity) {
+  const rise = 0.027 * idle + 0.054 * activity * beat;
+  p.look[2] = 0.026 + rise;
+  p.look[3] = 0.062 * idle + 0.109 * beat * activity;
+  for (const side of [-1, 1]) reach(p, side, -0.343, 0.876 + side * 0.041, 0.246 * side);
+}
 function seatedAtTable(p, idle, beat, activity) {
   const eyes = p.look;
   eyes[0] *= 0.619;
@@ -368,6 +382,7 @@ export function poseFan(cat, t, fleet, count) {
   arm(cat.left, -1, cat, t, idle, energy, clap, beat);
   arm(cat.right, 1, cat, t, idle, energy, clap, beat);
   if (cat.zone === 2) seatedAtTable(cat, idle, beat, activity);
+  if (cat.poster != null) holdSign(cat, beat, idle, activity);
   if (cat.job) atWork(cat, t, idle, beat, activity);
   if (cat.banner >= 0) holdFlag(cat, t, beat);
 }
@@ -405,6 +420,7 @@ export class Crowd {
     });
     this.batches = [];
     this.crew = [];
+    this.posters = [];
     this.assigned = 0;
     const seats = figures[0].flags.seats;
     this.total = 0;
@@ -433,14 +449,19 @@ export class Crowd {
       const [x, y, z] = flags.origin;
       g.translate(-x, -y, -z);
       const staff = flags.rig === 'crew';
-      const set = staff ? this.crew : this.batches;
+      const board = flags.rig === 'placard';
+      const set = board ? this.posters : staff ? this.crew : this.batches;
       set[flags.level] = new Stream(
         stage,
         name,
         g,
         material,
         shadow,
-        staff ? this.assigned : this.total,
+        board
+          ? this.sections.reduce((n, s) => n + s.attendees.filter((p) => p.poster === flags.level).length, 0)
+          : staff
+            ? this.assigned
+            : this.total,
         ['place', 'coat', 'jacket', 'look', 'wardrobe', 'leftPaw', 'rightPaw'],
         false,
       );
@@ -468,7 +489,7 @@ export class Crowd {
         if ((x - position.x) ** 2 + (y - position.y) ** 2 + (z - position.z) ** 2 > (far + radius) ** 2)
           continue;
         for (const p of block.attendees) {
-          if (!view.sees(p.x, p.y + 0.897, p.z, p.post ? 3.9 : 0.984)) continue;
+          if (!view.sees(p.x, p.y + 0.897, p.z, p.post ? 3.9 : p.poster != null ? 2.317 : 0.984)) continue;
           const d = Math.sqrt(
             (p.x - position.x) ** 2 + (p.y + 0.807 - position.y) ** 2 + (p.z - position.z) ** 2,
           );
@@ -484,6 +505,7 @@ export class Crowd {
             p.frame = stage.count;
           }
           copyFan((p.job ? this.crew : this.batches)[which], p);
+          if (p.poster != null) copyFan(this.posters[p.poster], p);
           if (p.banner >= 0 && (p.post || d < (main ? 128 : 72))) {
             const a = p.pennant;
             if (p.post) {
@@ -508,6 +530,7 @@ export class Crowd {
         }
       }
     this.flags.flush(view.light);
+    for (const batch of this.posters) batch.flush(view.light);
     for (let i = 0; i < this.batches.length; i++) {
       if (main) this.levels[i] = this.batches[i].count;
       this.batches[i].flush(view.light);

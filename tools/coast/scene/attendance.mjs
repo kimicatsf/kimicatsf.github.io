@@ -1,3 +1,5 @@
+import { placards } from './supporters.mjs';
+import { neighborhood } from './neighbors.mjs';
 import { parkCode } from './bathers.mjs';
 import { promenadeGuests } from './gathering.mjs';
 import { positions } from './posts.mjs';
@@ -70,7 +72,7 @@ export function crowd(town) {
       seats: i === 0 ? seats : undefined,
       crews: i === 0 ? crews : undefined,
       poles: i === 0 ? flagstaffs(town) : undefined,
-      quay: i === 0 ? promenadeGuests(town.road).sections : undefined,
+      quay: i === 0 ? [...promenadeGuests(town.road).sections, ...neighborhood(town.road).groups] : undefined,
       ambient: 0.686,
       smooth: true,
     };
@@ -82,4 +84,5 @@ export function crowd(town) {
     const q = town.batch('Pit crew ' + i, { rig: 'crew', origin, level: i, ambient: 0.719, smooth: true });
     paddockCat(q.pivot(...origin), i);
   }
+  placards(town);
 }

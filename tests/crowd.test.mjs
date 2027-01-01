@@ -109,7 +109,7 @@ test('standing crew keep a two-paw grip on tablets and impact wrenches', () => {
 });
 
 test('waterfront guests have clear paths and leave the carriageway free', () => {
-  const guests = ticketHolders.filter((p) => p.zone);
+  const guests = ticketHolders.filter((p) => p.zone && p.zone <= 5);
   const road = new Circuit();
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((k) => guests.filter((p) => p.zone === k).length),
@@ -160,4 +160,41 @@ test('one halyard flies Kilo India Mike India, clear of the race flag channel', 
     assert.ok(f.h > 1.5 && f.pole - f.h > 0.35);
     if (i) assert.ok(Math.abs(flags[i - 1].y - f.pole - f.y) < 1e-8);
   }
+});
+
+test('the California crowd clears the cable slot and both paws stay on the sign throughout a cheer', () => {
+  const neighborhood = crew.filter((p) => p.zone >= 6);
+  const road = new Circuit();
+  assert.equal(neighborhood.length, 204);
+  assert.equal(seats.posters.length, 4);
+  const counts = [0, 0, 0, 0];
+  for (const p of neighborhood) {
+    const f = road.project(p.x, p.z);
+    assert.ok(f.d < -12.2 || f.d > 19.44);
+    if (p.poster == null) continue;
+    counts[p.poster]++;
+    for (let frame = 0; frame < 97; frame++) {
+      approach(p, 44 - frame);
+      poseFan(p, frame / 17, fleet, 1);
+      const [, , tilt, roll] = p.look;
+      const c = Math.cos(tilt),
+        s = Math.sin(tilt);
+      for (const sign of [-1, 1]) {
+        const a = wrist(p, sign, []);
+        const x = (a[0] - p.x) / p.height,
+          y = (a[1] - p.y) / p.height - 0.764,
+          z = (a[2] - p.z) / p.height;
+        const u = x * p.cos + z * p.sin,
+          v = z * p.cos - x * p.sin;
+        const D = Math.cos(roll),
+          B = Math.sin(roll);
+        const h = y * D + v * B,
+          l = v * D - y * B;
+        assert.ok(Math.abs(u * c + h * s + 0.343) < 1e-6);
+        assert.ok(Math.abs(l - sign * 0.246) < 1e-6);
+        assert.ok(Math.abs(h * c - u * s + 0.474 - (0.876 + sign * 0.041)) < 1e-6);
+      }
+    }
+  }
+  assert.deepEqual(counts, [3, 2, 1, 2]);
 });
