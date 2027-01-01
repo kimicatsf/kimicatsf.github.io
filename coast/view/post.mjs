@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { Indirect } from './occlusion.mjs';
 import { Temporal } from './temporal.mjs';
 
 // The car is tagged in alpha so its body and instruments stay sharp in a
@@ -171,9 +172,11 @@ export class Film {
     this.inverse = new T.Matrix4();
     this.actors = [];
     this.temporal = new Temporal(this, material);
+    this.indirect = new Indirect(this, material);
     this.cut = true;
   }
-  resize(w, h, msaa, aa = 0) {
+  resize(w, h, msaa, aa = 0, quality = 'lite') {
+    this.indirect.resize(w, h, quality);
     this.temporal.resize(w, h, aa);
     const r = this.frame;
     if (r.samples !== msaa) {
@@ -187,6 +190,7 @@ export class Film {
     this.cut = true;
   }
   draw(cam, dt, options) {
+    this.indirect.lens(cam);
     this.temporal.restore(cam);
     const { renderer: r, glow: g, finish, soften, quad, eye } = this;
     const u = finish.uniforms;
@@ -203,7 +207,8 @@ export class Film {
     const clouds = this.weather?.draw(cam, this.frame);
     u.suspended.value = clouds ?? null;
     u.mist.value = clouds ? (this.weather.following ? 2 : 1) : 0;
-    const f = this.temporal.integrate(dt);
+    const radiance = this.indirect.draw(cam);
+    const f = this.temporal.integrate(dt, radiance);
     u.source.value = f.texture;
     if (dt >= 0) {
       this.history.copy(this.current);

@@ -8,12 +8,12 @@ const fixture = (float = true) => {
   const film = new Film({ extensions: { has: () => float }, setRenderTarget() {}, render() {} });
   film.resize(960, 540, 0, 0.88);
   const eye = new PerspectiveCamera(44, 16 / 9, 0.1, 7000);
-  const render = () => {
+  const render = (jitter = float) => {
     eye.updateMatrixWorld();
     const fixed = eye.projectionMatrix.clone();
     const aim = eye.projectionMatrixInverse.clone();
     film.temporal.offset(eye);
-    assert.equal(eye.projectionMatrix.equals(fixed), !float);
+    assert.equal(eye.projectionMatrix.equals(fixed), !jitter);
     film.draw(eye, 1 / 60, { exposure: 1, bloom: 0, blur: 0.7, fade: 1 });
     assert.ok(eye.projectionMatrix.equals(fixed));
     assert.ok(eye.projectionMatrixInverse.equals(aim));
@@ -79,4 +79,30 @@ test('no sampling offset on displays without a renderable floating-point target'
   render();
   assert.ok(!film.temporal.active);
   assert.equal(film.finish.uniforms.source.value, film.frame.texture);
+});
+
+test('contact shadows stay at reduced resolution and release their buffers on the low setting', () => {
+  const { film, render } = fixture(),
+    indirect = film.indirect;
+  film.resize(831, 507, 0, 0.93, 'sport');
+  render();
+  assert.equal(indirect.raw.width, Math.ceil(831 * 0.438));
+  assert.equal(indirect.soft.height, Math.ceil(507 * 0.438));
+  assert.equal(indirect.output.width, 831);
+  assert.equal(film.temporal.resolve.uniforms.source.value, indirect.output.texture);
+  film.resize(911, 517, 0, 0.81, 'ultra');
+  render();
+  assert.equal(indirect.soft.width, 456);
+  assert.equal(indirect.raw.height, 259);
+  assert.equal(indirect.uniforms.sectors.value, 3);
+  assert.equal(indirect.uniforms.depthField.value, film.frame.depthTexture);
+  film.resize(960, 540, 0, 0, 'lite');
+  render(false);
+  for (const t of [indirect.raw, indirect.soft, indirect.output]) assert.equal(t.width * t.height, 1);
+  assert.equal(film.finish.uniforms.source.value, film.frame.texture);
+  const fallback = fixture(false);
+  fallback.film.resize(641, 403, 0, 0.81, 'ultra');
+  fallback.render();
+  assert.equal(fallback.film.indirect.enabled, false);
+  assert.equal(fallback.film.indirect.output.width, 1);
 });

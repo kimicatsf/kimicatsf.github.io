@@ -228,7 +228,13 @@ export class Stage {
     const width = Math.max(2, Math.round(w * scale)),
       height = Math.max(2, Math.round(h * scale));
     this.renderer.setSize(width, height, false);
-    this.film.resize(width, height, Math.min(q.samples, this.renderer.capabilities.maxSamples), q.aa);
+    this.film.resize(
+      width,
+      height,
+      Math.min(q.samples, this.renderer.capabilities.maxSamples),
+      q.aa,
+      this.quality,
+    );
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }

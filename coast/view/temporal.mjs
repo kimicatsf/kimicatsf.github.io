@@ -182,11 +182,12 @@ export class Temporal {
   restore(cam) {
     if (this.active) cam.projectionMatrix.copy(this.projection);
   }
-  integrate(dt) {
-    const { renderer, frame, actors, quad, eye, cut, history, inverse } = this.film;
+  integrate(dt, frame = this.film.frame) {
+    const { renderer, actors, quad, eye, cut, history, inverse } = this.film;
     if (!this.active) return frame;
     const u = this.resolve.uniforms;
     const reset = cut || dt > 0.155 || dt < 0;
+    u.source.value = frame.texture;
     u.past.value = this.textures[this.off].texture;
     this.age = reset ? 0 : Math.min(4, this.age + 1);
     u.confidence.value = reset

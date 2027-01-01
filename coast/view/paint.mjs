@@ -405,7 +405,9 @@ export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
     vertexShader: vertex,
     fragmentShader: fragment,
     transparent: true,
-    depthWrite: false,
+    // These exterior panels blend over the cage but are the foremost
+    // surface for occlusion, depth of field and camera reprojection.
+    depthWrite: true,
     uniforms,
   });
   const car = new T.Group();
