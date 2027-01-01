@@ -48,6 +48,8 @@ uniform vec3 trim;
 uniform vec3 contrast;
 uniform float soil;
 uniform float showFinish;
+uniform float spectral;
+uniform float blink;
 varying vec3 wp;
 varying vec3 norm;
 varying vec3 pos;
@@ -146,6 +148,13 @@ void main() {
   if(m==17.)c+=vec3(1.,.29,.032)*.57;
   if(m==39.)c+=reverse*vec3(2.9,2.7,2.4);
   if(showFinish>.5)c=vec3(.33)+n*.29;
+  if(spectral>=0.){
+    float rim=pow(1.-sat(nv),2.);
+    float grey=dot(c,vec3(.2126,.7152,.0722));
+    c=mix(c,vec3(.72,1.16,1.)*(grey+.096),.28)+vec3(.11,.39,.34)*rim;
+    alpha=spectral*(.649+.245*rim);
+  }
+  if(blink>0.)c=mix(c,vec3(.71,1.,.85),blink);
   gl_FragColor=vec4(atmosphere(c,wp),alpha);
 }
 `;
@@ -189,6 +198,8 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     surfaceGrain: unit(stage.maps.wear),
     soil: unit(0),
     showFinish: unit(0),
+    spectral: unit(-1),
+    blink: unit(0),
     enamel: unit(body),
     trim: unit(dark),
     contrast: unit(foil),

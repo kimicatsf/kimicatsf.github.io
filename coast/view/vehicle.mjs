@@ -1,6 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
-import { clamp } from '../core/math.mjs';
+import { clamp, smooth } from '../core/math.mjs';
 import { V } from './stage.mjs';
 import { makeModel } from './paint.mjs';
 import { Cluster, Sleeves, driver } from './cabin.mjs';
@@ -85,6 +85,9 @@ export class Fleet {
       }
       model.car.visible = true;
       pose(model, car);
+      model.uniforms.blink.value = car.ghost
+        ? 0.16 + 0.15 * Math.sin(13 * stage.uniforms.clockSeconds.value)
+        : 0;
       detail(model, camera.position.distanceTo(model.car.position), stage.quality, i === focus);
       if (i === focus) {
         probe.center.set(car.x + car.U.x * 0.54, car.y + car.U.y * 0.54, car.z + car.U.z * 0.54);
@@ -104,7 +107,60 @@ export class Fleet {
     if (player.car.visible) this.jacket.update();
     if (eye) this.cluster.update(pack[0], imperial);
   }
+  setGhost(entry) {
+    if (entry === this.targetEntry) return;
+    const old = this.target;
+    if (old) {
+      old.car.removeFromParent();
+      old.paint.dispose();
+      old.glass.dispose();
+      old.solid.dispose();
+      this.target = null;
+    }
+    this.targetEntry = entry;
+    if (entry == null) return;
+    const other = (this.target = rival(this.stage, this.data, entry));
+    // A depth prepass on the exact same transforms keeps the far door,
+    // brake discs and seats from accumulating through a translucent body.
+    const paint = other.paint;
+    paint.transparent = true;
+    paint.depthWrite = false;
+    const solid = (other.solid = new T.ShaderMaterial({
+      colorWrite: false,
+      transparent: true,
+      depthWrite: true,
+      vertexShader:
+        'void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      fragmentShader: 'void main(){gl_FragColor=vec4(0.);}',
+    }));
+    const parts = [];
+    other.car.traverse((node) => {
+      if (node.isMesh) parts.push(node);
+    });
+    for (const mesh of parts) {
+      const depth = new T.Mesh(mesh.geometry, solid);
+      depth.layers.set(3);
+      depth.renderOrder = 2;
+      mesh.add(depth);
+      mesh.layers.set(3);
+      mesh.renderOrder = 3;
+    }
+    other.car.visible = false;
+  }
+  ghost(car) {
+    const model = this.target;
+    if (!model) return;
+    const own = this.player.car;
+    const gap = car ? Math.hypot(car.x - own.position.x, car.z - own.position.z) : 0;
+    const alpha = smooth(1.38, 6.7, gap) * (1 - smooth(211, 322, gap));
+    model.car.visible = alpha > 0.018;
+    if (!model.car.visible) return;
+    pose(model, car);
+    detail(model, gap, this.stage.quality, false);
+    model.uniforms.spectral.value = alpha;
+  }
   dispose() {
+    this.setGhost(null);
     this.mirror.dispose();
     this.probe.dispose();
     this.cluster.dispose();

@@ -1,0 +1,109 @@
+import { Race } from './core/race.mjs';
+import { Tape } from './core/tape.mjs';
+import { Driver, BrakeCoach } from './core/input.mjs';
+import { Line, pace } from './core/line.mjs';
+import { RATE } from './core/step.mjs';
+import { clamp } from './core/math.mjs';
+import { Poses } from './view/pose.mjs';
+
+// The browser, a replay and the screen recorder use the same simulation
+// and pose sampling. Only a live session can write the recording.
+export class Session {
+  constructor(road, options = {}) {
+    const { mode, level, seed, steering = 'sport', aids = {}, braking = false } = options;
+    this.road = road;
+    this.options = options;
+    this.race = new Race(road, { mode, level, seed, aids });
+    this.tape = new Tape(this.race);
+    this.driver = new Driver();
+    this.coach = new BrakeCoach(pace(new Line(road, 0.73), { grip: 0.71, braking: 0.66, power: 0.66 }));
+    this.braking = braking;
+    this.usedCoach = braking;
+    this.steering = steering;
+    this.poses = new Poses(road, this.race.players.length);
+    this.target = mode === 'trial' ? options.target : null;
+    this.targetEntry = this.target ? options.rival : null;
+    this.replay = false;
+    this.stepHooks = [];
+    this.resetHooks = [];
+    this.cut = true;
+    this.display = 0;
+    this.change = 0;
+  }
+  moved() {
+    const r = this.race;
+    if (this.change !== r.redirect) {
+      this.discontinuity();
+      this.change = r.redirect;
+    }
+    for (const fn of this.stepHooks) fn(r);
+  }
+  discontinuity() {
+    this.cut = true;
+    this.poses.valid = false;
+    for (const fn of this.resetHooks) fn(this.race);
+  }
+  tick(raw) {
+    const r = this.race;
+    const reset = !!raw.reset && r.live && !r.recovering;
+    if (reset) this.driver.clear();
+    const cmd = this.driver.sample(r.player, raw, this.steering);
+    if (this.braking && r.live) {
+      this.coach.assist(r.player, cmd);
+      this.usedCoach = true;
+    }
+    this.poses.save(r);
+    this.tape.advance(r, cmd, reset);
+    this.moved();
+  }
+  sample(alpha = 1) {
+    this.display = this.race.ticks - (this.poses.valid ? 1 - alpha : 0);
+    return this.poses.sample(this.race, alpha);
+  }
+  get seconds() {
+    return this.display / RATE;
+  }
+  get ghost() {
+    return this.target?.at(Math.round(this.display));
+  }
+}
+
+export class Replay extends Session {
+  constructor(source) {
+    // Reuse the challenge, not its state. One playhead seeks its fixed
+    // time independently of the archived race.
+    super(source.road, source.options);
+    this.tape = source.tape;
+    this.head = this.tape.player();
+    this.race = this.head.race;
+    this.replay = true;
+    this.index = this.tape.first;
+    this.poses.valid = false;
+    this.onAdvance = (race, at) => {
+      if (at === this.to - 1) this.poses.save(race);
+      this.moved();
+    };
+  }
+  get elapsed() {
+    return (this.index - this.tape.first) / RATE;
+  }
+  get duration() {
+    return this.tape.duration;
+  }
+  tick() {
+    this.seek(this.index + 1);
+  }
+  seek(index) {
+    const at = clamp(Math.round(index), this.tape.first, this.tape.count);
+    const difference = at - this.index;
+    if (!difference) return;
+    this.to = at;
+    if (difference < 0 || difference > RATE * 0.25) {
+      this.head.seek(Math.max(this.tape.first, at - Math.round(RATE * 1.75)));
+      this.discontinuity();
+    }
+    if (at === this.head.at + 1) this.poses.save(this.race);
+    this.head.seek(at, this.onAdvance);
+    this.index = at;
+  }
+}

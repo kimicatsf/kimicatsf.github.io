@@ -1,0 +1,89 @@
+import { Stage } from './stage.mjs';
+import { pave } from './asphalt.mjs';
+import { garage } from './paint.mjs';
+import { Fleet } from './vehicle.mjs';
+import { Lens } from './camera.mjs';
+import { pace, Line } from '../core/line.mjs';
+import { readTerrain } from '../world/height.mjs';
+import { hills, groundTextures } from '../world/hills.mjs';
+import { pacific } from '../world/ocean.mjs';
+import { City, substrates } from '../world/city.mjs';
+import { suspensions } from '../world/span.mjs';
+import { marin } from '../world/marin.mjs';
+import { rails } from '../world/rails.mjs';
+
+export class Venue {
+  constructor(canvas, road, quality = 'sport') {
+    this.road = road;
+    this.stage = new Stage(canvas, quality);
+    this.lens = new Lens(this.stage, road);
+    this.profile = pace(new Line(road), { grip: 0.877, braking: 0.71, power: 0.76 });
+    this.motion = false;
+    this.sun = [-0.553, 0.198];
+  }
+  async load(progress = () => {}) {
+    const { road, stage } = this;
+    const build = stage.load();
+    const ready = Promise.all([garage(), readTerrain(), substrates()]);
+    progress(0.08);
+    await build;
+    progress(0.27);
+    const ground = groundTextures(stage);
+    const [data, terrain, maps] = await ready;
+    this.terrain = terrain;
+    progress(0.46);
+    const city = (this.city = new City(stage, maps));
+    const gate = city.load('gate');
+    const textures = (this.textures = await ground);
+    this.floor = pave(stage, road, this.profile);
+    hills(stage, road, terrain, textures);
+    progress(0.68);
+    pacific(stage, terrain);
+    suspensions(stage, road);
+    marin(stage, road, textures);
+    rails(stage, road);
+    await gate;
+    progress(0.86);
+    stage.sun(...this.sun);
+    this.fleet = new Fleet(stage, this.floor, data, [0, 1, 3, 2, 5, 4, 6]);
+    progress(0.96);
+    return this;
+  }
+  attach(session) {
+    this.session = session;
+    this.lens.reset();
+    this.fleet.setGhost(session.targetEntry);
+    this.fleet.ghost(null);
+    if (this.hooked !== session) {
+      session.stepHooks.push((race) => this.lens.contact(race.player));
+      this.hooked = session;
+    }
+    session.cut = true;
+  }
+  render(dt, alpha, options = {}) {
+    const { lens, floor, stage, fleet, session } = this;
+    const {
+      seat = 'chase',
+      back = false,
+      guide = false,
+      reduced = false,
+      imperial = false,
+      blur = 0.76,
+    } = options;
+    const pack = session.sample(alpha);
+    const c = pack[0];
+    const time = session.seconds;
+    if (session.cut) {
+      lens.reset();
+      session.cut = false;
+    }
+    const shot = lens.drive(c, seat, time, dt, { reduced, back });
+    shot.imperial = imperial;
+    stage.fx.blur = reduced ? 0 : blur;
+    floor.uniforms.showGuide.value = guide ? 1 : 0;
+    fleet.place(pack, shot);
+    fleet.ghost(session.ghost);
+    stage.draw(dt, time + 10);
+    return pack;
+  }
+}

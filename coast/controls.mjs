@@ -1,0 +1,228 @@
+import { deadzone } from './core/input.mjs';
+import { clamp } from './core/math.mjs';
+
+const pedals = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Space',
+  'KeyB',
+]);
+const events = {
+  KeyC: 'camera',
+  KeyP: 'pause',
+  Escape: 'pause',
+  KeyM: 'mute',
+  KeyR: 'reverse',
+  Backspace: 'reset',
+  KeyE: 'upshift',
+  KeyQ: 'downshift',
+  KeyV: 'view',
+  KeyL: 'guide',
+};
+const padEvents = {
+  0: 'accept',
+  1: 'cancel',
+  2: 'camera',
+  3: 'reverse',
+  4: 'downshift',
+  5: 'upshift',
+  8: 'reset',
+  9: 'pause',
+  12: 'up',
+  13: 'down',
+  14: 'left',
+  15: 'right',
+};
+const tracking = new Set(['steer', 'brake', 'throttle', 'hand', 'back']);
+const axis = (value) => clamp(value, -1, 1);
+const normal = (x) => Number(!!x);
+
+// Keyboard state, live touch pointers and standard gamepad axes remain
+// separate. Releasing one must never cancel an unrelated finger or key.
+export class Controls {
+  constructor(root, { action, live, device }) {
+    this.root = root;
+    this.action = action;
+    this.live = live;
+    this.device = device;
+    this.keys = new Set();
+    this.pointers = new Map();
+    this.once = {};
+    this.pad = {};
+    this.raw = {};
+    this.last = '';
+    this.held = 0;
+    this.back = false;
+    this.bind();
+  }
+  clear() {
+    this.keys.clear();
+    this.pointers.clear();
+    this.once = {};
+    this.pad = {};
+    this.back = false;
+    this.paintTouches();
+  }
+  use(kind) {
+    if (kind === this.last) return;
+    this.last = kind;
+    this.device?.(kind);
+  }
+  queue(name) {
+    if (!this.live()) return this.action(name);
+    if (name === 'upshift') this.once.shift = 1;
+    else if (name === 'downshift') this.once.shift = -1;
+    else if (name === 'reset' || name === 'reverse') this.once[name] = true;
+    else this.action(name);
+  }
+  bind() {
+    window.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      if (!this.live()) return;
+      const code = e.code;
+      if (!pedals.has(code) && !events[code]) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      this.use('keys');
+      if (pedals.has(code)) this.keys.add(code);
+      else this.queue(events[code]);
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.clear());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.clear();
+    });
+    const touch = (e, down = false) => {
+      const id = e.pointerId;
+      if (!down && !this.pointers.has(id)) return;
+      const button = down ? e.target.closest('[data-drive]') : this.pointers.get(id).button;
+      if (!button || !this.live()) return;
+      const name = button.dataset.drive;
+      if (down) {
+        this.use('touch');
+        button.setPointerCapture(id);
+        if (!tracking.has(name)) {
+          this.queue(name);
+          return;
+        }
+      }
+      e.preventDefault();
+      const rect = button.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const amount =
+        name === 'steer'
+          ? deadzone(axis(2 * x - 1), 0.047, 0.85)
+          : name === 'throttle' || name === 'brake'
+            ? clamp(1 - (e.clientY - rect.bottom) / (rect.height * 0.91), 0, 1)
+            : 1;
+      this.pointers.set(id, { name, amount, button });
+      this.paintTouches();
+    };
+    const end = (e) => {
+      if (this.pointers.delete(e.pointerId)) this.paintTouches();
+    };
+    this.root.addEventListener('pointerdown', (e) => touch(e, true));
+    this.root.addEventListener('pointermove', (e) => touch(e));
+    for (const name of ['pointercancel', 'lostpointercapture', 'pointerup'])
+      this.root.addEventListener(name, end);
+    this.root.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  paintTouches() {
+    for (const b of this.root.querySelectorAll('[data-drive]')) b.classList.remove('pressed');
+    let wheel = 0;
+    for (const t of this.pointers.values()) {
+      t.button.classList.add('pressed');
+      if (t.name === 'steer') wheel = t.amount;
+    }
+    this.root.style.setProperty('--wheel', wheel.toFixed(3));
+  }
+  poll() {
+    let pads;
+    try {
+      pads = navigator.getGamepads?.();
+    } catch {
+      pads = null;
+    }
+    let active = null,
+      weight = 0;
+    if (pads)
+      for (let k = 0; k < pads.length; k++) {
+        const p = pads[k];
+        if (!p || p.mapping !== 'standard') continue;
+        const score = normal(p.buttons.some((button) => button.pressed)) + 0.1 * Math.abs(p.axes[0] || 0);
+        if (!active || score > weight) {
+          active = p;
+          weight = score;
+        }
+      }
+    if (!active) {
+      if (this.id != null) {
+        this.id = null;
+        this.pad = {};
+        this.held = 0;
+        if (this.last === 'pad' && this.live()) this.action('disconnect');
+      }
+      return;
+    }
+    const pad = this.pad;
+    const press = (i) => !!active.buttons[i]?.pressed;
+    const analog = (i) => clamp(active.buttons[i]?.value || 0, 0, 1);
+    const steer = deadzone(active.axes[0] || 0, 0.093, 0.985);
+    const arrow = normal(press(15)) - normal(press(14));
+    pad.steer = arrow || steer;
+    pad.keys = !!arrow;
+    pad.throttle = deadzone(analog(7), 0.025, 1);
+    pad.brake = deadzone(analog(6), 0.025, 1);
+    pad.hand = normal(press(0));
+    pad.back = press(1);
+    let held = 0;
+    for (let i = 0; i < 16; i++) if (press(i)) held |= 1 << i;
+    if (this.id !== active.index) {
+      this.id = active.index;
+      this.held = held;
+    }
+    if (held || pad.steer || pad.throttle || pad.brake) this.use('pad');
+    const rising = held & ~this.held;
+    this.held = held;
+    const racing = this.live();
+    for (let i = 0; i < 16; i++)
+      if (rising & (1 << i) && padEvents[i]) {
+        if (racing && (i < 2 || i >= 12)) continue;
+        this.queue(padEvents[i]);
+      }
+  }
+  read() {
+    const has = (key) => this.keys.has(key);
+    const left = has('KeyA') || has('ArrowLeft'),
+      right = has('KeyD') || has('ArrowRight');
+    const key = normal(right) - normal(left);
+    const raw = this.raw,
+      pad = this.pad;
+    raw.keys = !!key || !!pad.keys;
+    raw.steer = key || pad.steer || 0;
+    raw.throttle = has('KeyW') || has('ArrowUp') ? 1 : pad.throttle || 0;
+    raw.brake = has('KeyS') || has('ArrowDown') ? 1 : pad.brake || 0;
+    raw.hand = has('Space') ? 1 : pad.hand || 0;
+    raw.back = has('KeyB') || !!pad.back;
+    for (const p of this.pointers.values()) {
+      if (p.name === 'steer') {
+        raw.keys = false;
+        raw.steer = p.amount;
+      } else if (p.name === 'back') raw.back = true;
+      else raw[p.name] = Math.max(raw[p.name], p.amount);
+    }
+    raw.reverse = !!this.once.reverse;
+    raw.reset = !!this.once.reset;
+    raw.shift = this.once.shift || 0;
+    this.once.shift = 0;
+    this.once.reverse = this.once.reset = false;
+    this.back = raw.back;
+    return raw;
+  }
+}
