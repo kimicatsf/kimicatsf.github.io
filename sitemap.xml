@@ -9,13 +9,25 @@
   <url>
     <loc>https://kimicatsf.com/about.html</loc>
     <image:image>
-      <image:loc>https://kimicatsf.com/assets/sleep-640.webp</image:loc>
+      <image:loc>https://kimicatsf.com/assets/about/paws.webp</image:loc>
     </image:image>
     <image:image>
-      <image:loc>https://kimicatsf.com/assets/profile-600.webp</image:loc>
+      <image:loc>https://kimicatsf.com/assets/about/tattoo.webp</image:loc>
     </image:image>
     <image:image>
-      <image:loc>https://kimicatsf.com/assets/bag-540.webp</image:loc>
+      <image:loc>https://kimicatsf.com/assets/about/eyes.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/about/freckles.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/about/sunshine.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/about/window.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/about/goodnight.webp</image:loc>
     </image:image>
   </url>
   <url>
