@@ -240,7 +240,8 @@ export class Drive {
     const o=this.drivingView();
     this.venue.render(dt,alpha,o);
     this.game.audio.update(soundView(this.venue,o,{external:!!this.venue.shot?.external}));
-    this.game.hud?.draw(dt);
+    const mirrors=this.venue.fleet.mirror;
+    this.game.hud?.draw(dt,mirrors.visible?mirrors.feeds:null,o.back);
   }
   run(ms){
     const {scene,dom}=this.game;

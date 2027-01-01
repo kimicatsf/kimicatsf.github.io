@@ -215,6 +215,7 @@ export class Fleet {
     const eye = cockpit && focus === 0;
     this.cluster.screen.visible = eye || (overShoulder && !focus);
     this.mirror.visible = eye;
+    if (eye) this.mirror.warn(pack);
     this.visor.update(pack[0]?.pane, eye, reduced);
     player.nodes.Helmet.visible = !eye;
     if (helmetTurn !== null) {

@@ -1,6 +1,6 @@
 import { boundary, response } from './boundary.mjs';
 import { clamp, hypot, mix, smooth } from './math.mjs';
-import { METRICS as C } from './rig.mjs';
+import { METRICS as C, BODY_OUTLINE as shell } from './formula.mjs';
 
 const { abs, min, max } = Math;
 const IM = 1 / C.mass;
@@ -9,20 +9,6 @@ const IZ =
   (C.yawInertia +
     C.cornerMass * (2 * (C.front ** 2 + C.back ** 2) + 0.5 * (C.frontTrack ** 2 + C.rearTrack ** 2)));
 const W = C.width * 0.5;
-// Open wheels are the widest structure. Include both wing tips in
-// wall impacts and narrow the tail across the rear crash structure.
-const shell = [
-  [C.nose, 0.411],
-  [C.nose, -0.411],
-  [C.nose - 0.126, -0.867],
-  [C.front + 0.166, -W],
-  [-C.back - 0.189, -W],
-  [-C.tail, -0.535],
-  [-C.tail, 0.535],
-  [-C.back - 0.189, W],
-  [C.front + 0.166, W],
-  [C.nose - 0.126, 0.867],
-];
 const yawRate = (c) => -(c.wf * c.F.y + c.wu * c.U.y + c.wr * c.R.y);
 // Use the mean pavement plane for the barrier. A level-only impulse on
 // a steep slope would leave the pre-impact vertical velocity unopposed.

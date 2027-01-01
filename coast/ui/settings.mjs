@@ -62,7 +62,7 @@ const info = {
         ? 'Hides the race display. Touch controls stay available.'
         : p.hud === 'grip'
           ? 'Each dot shows tire force. The ring is the limit. Gold wheels show ABS.'
-          : 'Choose how much information you see while driving.',
+          : 'One chevron means a car is close behind. Two mean a car is alongside.',
   ],
   imperial: ['Units', 'Applies to the dashboard, timing screens and circuit guide.'],
   touch: ['Touch controls', 'Auto shows the pedals and steering pad on touchscreens.'],

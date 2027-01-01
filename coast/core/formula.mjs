@@ -59,3 +59,20 @@ export const AERO = Object.freeze({
   crossArm: 0.066,
 });
 export const axleSpec = (front) => (front ? FRONT : REAR);
+
+// Open wheels are the widest structure. Include both wing tips in
+// wall impacts and narrow the tail across the rear crash structure.
+export const BODY_OUTLINE = Object.freeze(
+  [
+    [METRICS.nose, 0.411],
+    [METRICS.nose, -0.411],
+    [METRICS.nose - 0.126, -0.867],
+    [METRICS.front + 0.166, -METRICS.width * 0.5],
+    [-METRICS.back - 0.189, -METRICS.width * 0.5],
+    [-METRICS.tail, -0.535],
+    [-METRICS.tail, 0.535],
+    [-METRICS.back - 0.189, METRICS.width * 0.5],
+    [METRICS.front + 0.166, METRICS.width * 0.5],
+    [METRICS.nose - 0.126, 0.867],
+  ].map(Object.freeze),
+);

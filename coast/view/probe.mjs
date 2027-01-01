@@ -1,4 +1,5 @@
 import * as T from '../vendor/engine.mjs';
+import { Lookout } from '../core/nearby.mjs';
 import { reflectionDue } from './schedule.mjs';
 import { deform } from './creases.mjs';
 import { DETAIL, unit, V } from './stage.mjs';
@@ -82,7 +83,10 @@ ${deform}
 varying vec3 incident;
 varying vec3 silver;
 varying float edge;
+varying vec2 inset;
+uniform vec3 pivot;
 void main(){
+  inset=(position.xy-pivot.xy)*vec2(sign(pivot.x),1.);
   vec3 p=position,n=normal;
   wrinkle(p,n);
   vec4 point=modelMatrix*vec4(p,1.);
@@ -97,7 +101,28 @@ ${feed}
 varying vec3 incident;
 varying vec3 silver;
 varying float edge;
+varying vec2 inset;
 uniform mat4 receiver;
+uniform vec2 lamps;
+
+// A pair of outward chevrons below the silver on the outboard side.
+// Millimetres in the local chart. Keep the reflector unobstructed
+// with both lamps off, including on a bright day.
+float chevron(vec2 p) {
+  const vec2 stem=vec2(-6.5,8.6);
+  p.y=abs(p.y);
+  return length(p-stem*clamp(dot(p,stem)/dot(stem,stem),0.,1.));
+}
+vec3 marker(vec3 c) {
+  vec2 p=1000.*inset-vec2(64.,-14.);
+  vec2 d=vec2(chevron(p),chevron(p+vec2(13.4,0.)));
+  vec2 w=max(.54*fwidth(d),vec2(.34));
+  vec2 mask=lamps*(1.-smoothstep(2.8-w,2.8+w,d));
+  vec2 halo=lamps*exp2(-.043*d*d);
+  vec2 edge=lamps*(1.-smoothstep(4.32-w,4.32+w,d));
+  vec3 light=mix(vec3(3.7,1.48,.042),vec3(4.2,.124,.044),lamps.y);
+  return c*(1.-.91*max(edge.x,edge.y))+light*(max(mask.x,mask.y)+.148*(halo.x+halo.y));
+}
 void main(){
   vec3 ray=reflect(incident,normalize(silver));
   vec4 uv=receiver*vec4(ray,0.);
@@ -105,7 +130,7 @@ void main(){
   vec3 c=picture(clamp(at,0.,1.));
   float edgeShade=1.-.34*smoothstep(.89,1.015,edge);
   float margin=1.-smoothstep(.484,.524,max(abs(at.x-.5),abs(at.y-.5)));
-  gl_FragColor=vec4(c*edgeShade*margin,1.);
+  gl_FragColor=vec4(marker(c*edgeShade*margin),1.);
 }
 `;
 
@@ -137,6 +162,8 @@ class Feed {
       uniforms: {
         ...model.uniforms,
         receiver: unit(new T.Matrix4()),
+        pivot: unit(null),
+        lamps: unit(new T.Vector2()),
         viewFeed: unit(this.target.texture),
         spray: unit(null),
         hazy: unit(0),
@@ -155,6 +182,7 @@ class Feed {
       while (i < uv.count && uv.getX(i) > 0.014) i++;
       if (i === uv.count) throw Error('Missing wing mirror pivot');
       this.origin = V().fromBufferAttribute(position, i);
+      this.material.uniforms.pivot.value = this.origin;
       this.normal = V().fromBufferAttribute(normal, i).normalize();
     }
     this.last = -100;
@@ -183,13 +211,21 @@ class Feed {
       eye.lookAt(point);
     }
   }
-  capture(frustum, interval, phase) {
+  capture(frustum, interval, phase, projection) {
     const { stage, surface, eye, target } = this;
     surface.updateWorldMatrix(false, false);
+    // The central cockpit crop on a phone can omit one or both mirrors.
+    // Test the actual lamp position, including the driver's head turn.
+    this.inView = false;
     if (!frustum.intersectsObject(surface)) {
       this.last = -100;
       return;
     }
+    const led = this.point.copy(this.origin);
+    led.x += 0.055 * Math.sign(led.x);
+    led.y -= 0.014;
+    led.applyMatrix4(surface.matrixWorld).applyMatrix4(projection);
+    this.inView = Math.abs(led.x) < 0.96 && Math.abs(led.y) < 0.94 && Math.abs(led.z) < 1;
     // Refresh both on a cut. On re-entry, even a mirror that has
     // missed its slot must show the current road immediately.
     if (!stage.film.cut && this.last >= 0 && (this.last === stage.count || stage.count % interval !== phase))
@@ -222,6 +258,7 @@ class Feed {
 }
 
 export class Mirror {
+  lookout = new Lookout();
   constructor(probe, model) {
     const stage = probe.stage;
     this.model = model;
@@ -234,6 +271,15 @@ export class Mirror {
     ];
     stage.camera.layers.enable(4);
     probe.mirror = this;
+  }
+  warn(pack) {
+    // Update the light in the main view even on a frame that reuses
+    // a cached reflection. The glass is still redrawn every frame.
+    this.lookout.scan(pack);
+    for (const f of this.feeds) {
+      const side = f.origin.x < 0 ? this.lookout.left : this.lookout.right;
+      f.material.uniforms.lamps.value.set(side.single, side.double);
+    }
   }
   set visible(value) {
     if (value === this.visible) return;
@@ -253,8 +299,8 @@ export class Mirror {
       this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     const period = stage.quality === 'ultra' ? 1 : stage.quality === 'sport' ? 2 : 4;
-    this.feeds[0].capture(this.frustum, period, 0);
-    this.feeds[1].capture(this.frustum, period, period >> 1);
+    this.feeds[0].capture(this.frustum, period, 0, this.matrix);
+    this.feeds[1].capture(this.frustum, period, period >> 1, this.matrix);
   }
   dispose() {
     for (const f of this.feeds) f.dispose();

@@ -2,7 +2,9 @@ import { sights } from '../core/sights.mjs';
 import { FIELD } from '../core/field.mjs';
 import { LESSONS } from '../core/lessons.mjs';
 import { SCALE } from '../core/route.mjs';
-import { wrap, clamp, smooth } from '../core/math.mjs';
+import { wrap } from '../core/math.mjs';
+import { Lookout } from '../core/nearby.mjs';
+export { alongside } from '../core/nearby.mjs';
 import {
   plate,
   vignette,
@@ -19,6 +21,7 @@ import {
   foam,
   ear,
   honey,
+  stop,
   line,
   tau,
 } from './print.mjs';
@@ -141,64 +144,89 @@ export class Locator {
     ctx.restore();
   }
 }
-// Local coordinates resolve even if both cars are crossing a bend or a
-// driver has spun. A gap in timing distance alone gives the wrong side.
-export function alongside(c, other, out = {}) {
-  const dx = other.x - c.x,
-    dz = other.z - c.z,
-    dy = other.y - c.y;
-  const u = c.F.x * dx + c.F.z * dz + c.F.y * dy;
-  const v = c.R.x * dx + c.R.z * dz + c.R.y * dy;
-  const f = other.F;
-  out.a = Math.atan2(c.R.x * f.x + c.R.y * f.y + c.R.z * f.z, c.F.x * f.x + c.F.y * f.y + c.F.z * f.z);
-  out.x = v;
-  out.y = -u;
-  out.range = Math.hypot(v, u);
-  out.fade = other.ghost || c.ghost ? 0 : smooth(10.6, 6.6, out.range) * smooth(5.1, 2.89, u);
-  return out;
-}
+
+// Miniature plan of the open wheels, wings, tub and airbox. Dimensions
+// here are in local dial units at five per metre. Rotate about the mass
+// centre, not the middle of the wheelbase.
+const body = [
+  -4.34, -13.3, -1.65, -13.7, 1.65, -13.7, 4.34, -13.3, 4.34, -11.43, 1.18, -11.43, 1.75, -5.5, 3.23, -2.71,
+  2.8, 2.73, 1.27, 6.62, 1.27, 8.05, 3.2, 8.05, 3.2, 10.26, -3.2, 10.26, -3.2, 8.05, -1.27, 8.05, -1.27, 6.62,
+  -2.8, 2.73, -3.23, -2.71, -1.75, -5.5, -1.18, -11.43, -4.34, -11.43,
+];
+const path = [0, -21, 4.55, -15.65, -4.55, -15.65];
 function radarCar(ctx, color, x, y, a) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(a);
-  box(ctx, ink, -5.3, -11, 10.6, 22, 3.6);
-  box(ctx, color, -4.35, -10.1, 8.7, 20.2, 2.9);
-  box(ctx, '#120e0d9c', -3.55, -6.8, 7.1, 3.1, 1);
-  box(ctx, '#120e0d8a', -3.6, 5, 7.2, 2.1, 1);
+  rule(ctx, color, -4, -8.2, 4, -8.2, 0.98);
+  rule(ctx, color, -4, 6.3, 4, 6.3, 0.98);
+  for (let i = -1; i <= 1; i += 2) {
+    box(ctx, color, 3.85 * i - 0.82, -10.25, 1.64, 4.1, 0.49);
+    box(ctx, color, 3.58 * i - 1.01, 4.09, 2.02, 4.24, 0.58);
+  }
+  poly(ctx, color, body);
+  disc(ctx, ink, 0, -1.42, 1.71);
   ctx.restore();
 }
-export class Radar {
-  points = FIELD.map(() => ({}));
-  find(r) {
-    let alpha = 0;
-    const c = r.player;
-    if (r.time < 1.3 || r.finished || r.recovering) return 0;
-    for (let i = 1; i < r.pack.length; i++) {
-      const p = alongside(c, r.pack[i], this.points[i]);
-      if (p.fade > alpha) alpha = p.fade;
-    }
-    return alpha;
+
+function wedge(ctx, x, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.moveTo(x - 6.2, -9);
+  ctx.lineTo(x, 0);
+  ctx.lineTo(x - 6.2, 9);
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#1c1513c6';
+  ctx.stroke();
+  ctx.lineWidth = 3.68;
+  ctx.strokeStyle = ctx.fillStyle;
+  ctx.stroke();
+}
+function lamps(ctx, side, x, y, k) {
+  if (side.single < 0.01) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, Math.abs(k));
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.fillStyle = side.double > 0.52 ? stop : honey;
+  wedge(ctx, 0, side.single);
+  if (side.double > 0.01) wedge(ctx, -9, side.double);
+  ctx.restore();
+}
+export class Radar extends Lookout {
+  find(r, rear = false) {
+    // Holding Look back moves the camera ahead of the car facing
+    // the driver. Align the inset and side cues to that view.
+    this.rear = rear;
+    if (r.time < 0 || r.finished || r.recovering) return 0;
+    return this.scan(r.pack);
   }
-  paint(ctx, r, x, y, scale) {
-    const alpha = this.find(r);
+  edges(ctx, x0, x1, y, k, left = true, right = true) {
+    if (left) lamps(ctx, this.rear ? this.right : this.left, x0, y, -k);
+    if (right) lamps(ctx, this.rear ? this.left : this.right, x1, y, k);
+  }
+  paint(ctx, r, x, y, scale, alpha = this.find(r)) {
     if (alpha < 0.01) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
+    if (this.rear) ctx.rotate(Math.PI);
     ctx.globalAlpha = alpha;
-    disc(ctx, '#120f10a0', 0, 0, 53);
-    arc(ctx, line, 53, 0, tau, 1.12);
-    rule(ctx, line, -42, 0, 42, 0);
-    rule(ctx, line, 0, -42, 0, 42);
+    disc(ctx, '#191414d9', 0, 0, 53);
+    arc(ctx, line, 52.4, 0, tau, 1.2);
+    rule(ctx, line, -31, 0, 31, 0);
+    rule(ctx, line, 0, -45, 0, 45);
     for (let i = 1; i < r.pack.length; i++) {
       const q = this.points[i];
-      if (q.range > 10.4 || r.pack[i].ghost) continue;
-      ctx.globalAlpha = clamp(alpha * smooth(10.4, 8.6, q.range), 0, 1);
-      radarCar(ctx, '#' + FIELD[r.pack[i].entry].colors[0], q.x * 4.73, q.y * 4.73, q.a);
+      if (q.fade < 0.01) continue;
+      // Keep fast closing traffic at the outer ring until in scale.
+      const k = Math.min(5, 39.1 / Math.max(0.01, q.range));
+      ctx.globalAlpha = q.fade;
+      radarCar(ctx, '#' + FIELD[r.pack[i].entry].colors[0], q.x * k, q.y * k, q.a);
     }
     ctx.globalAlpha = alpha;
     radarCar(ctx, milk, 0, 0, 0);
-    poly(ctx, foam, [0, -20, 5, -13, -5, -13]);
+    poly(ctx, foam, path);
     ctx.restore();
   }
 }

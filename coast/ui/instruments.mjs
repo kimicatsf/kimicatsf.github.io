@@ -1,6 +1,6 @@
 import { clamp } from '../core/math.mjs';
 import { detailed } from '../core/options.mjs';
-import { Patches, gauges, instrumentFrame } from './grip.mjs';
+import { HEIGHT, WIDTH, Patches, gauges, instrumentFrame } from './grip.mjs';
 import { Dial, shortDial } from './dials.mjs';
 import { Locator, Radar } from './locator.mjs';
 import { thumbs, touches } from './thumbs.mjs';
@@ -102,6 +102,28 @@ function frame(g) {
   };
 }
 
+// Fit the plan and peripheral signals alongside the other instruments.
+// A short window has more room for the plan just below the position badge.
+export function trafficFrame(view, touch, forces, full) {
+  const { h, left, right, top, bottom, scale: u, size: q, wide, narrow, padTop } = view;
+  const x = touch ? (forces?.radarX ?? left + 58 * u) : left + (narrow ? 61 : 284) * u;
+  let y = bottom - 59 * u;
+  if (touch) y = forces?.radarY ?? (h > 570 ? top + (wide ? 352 : 274) * q : top + 138 * u);
+  else if (narrow) y = h < 610 ? top + 138 * u : bottom - (forces ? 261 : 181) * u;
+  const m = 1.26 * u;
+  let height = Math.min(0.578 * h, (touch ? padTop : bottom) - 23 * u);
+  let start = left + 9 * u;
+  if (full) {
+    const inside = (a, b) => height > a - 16 * m && height < b + 16 * m;
+    if (forces && inside(forces.y, forces.y + (forces.compact ? 144 : HEIGHT) * forces.k)) {
+      if (!touch) height = forces.y - 23 * u;
+      else start = forces.x + WIDTH * forces.k + 12 * u;
+    }
+    if (Math.abs(start - x) < 80 * u && inside(y - 53 * u, y + 53 * u)) start = x + 65 * u;
+  }
+  return { x, y, start, end: right - 9 * u, height, m };
+}
+
 export class Instruments {
   constructor(g) {
     this.g = g;
@@ -152,14 +174,14 @@ export class Instruments {
       this.locator = new Locator(g.map, g.session.race, this.density);
     }
   }
-  draw(dt) {
+  draw(dt, mirrors = null, back = false) {
     const { g, ctx, touch, lever } = this;
     const { p, session: s } = g;
     const r = s.race;
     const c = r.player;
     const full = detailed(p);
     const tires = p.hud === 'grip';
-    const { w, h, left, right, top, bottom, narrow, small, wide, scale: u, size: q, end, padY } = this.view;
+    const { w, h, left, right, top, bottom, narrow, small, wide, scale: u, size: q, end } = this.view;
     const mid = (left + right) / 2;
     // Show toolbar on mouse movement or tab focus. In a steady run give
     // the corner back to the timer. Never hide touch controls.
@@ -193,13 +215,14 @@ export class Instruments {
     const grid =
       roll && !handing && !r.finished && (touch || narrow) && r.time < 0.88 ? this.view.grid : null;
     if (!grid?.skipTime) stopwatch(ctx, g, this.asleep ? right : end, top, q, full);
-    const dash = full && !touch && !small && p.seat !== 'driver';
+    const digital = !!mirrors;
+    const dash = full && !touch && !small && !digital;
     if (dash) this.dial.paint(ctx, c, right - 109 * u, bottom - 109 * u, u, p.imperial);
     else if (touch) {
       const { dialX, dialY, dialScale } = this.view;
       const portrait = w < h * 0.82;
-      if (p.seat !== 'driver' || (!portrait && small)) shortDial(ctx, c, dialX, dialY, dialScale, p.imperial);
-    } else if (p.seat !== 'driver' || (small && !narrow))
+      if (!digital || (!portrait && small)) shortDial(ctx, c, dialX, dialY, dialScale, p.imperial);
+    } else if (!digital || (small && !narrow))
       shortDial(ctx, c, right - 87 * u, bottom - 35 * u, u, p.imperial);
     const forces = tires && !following ? instrumentFrame(this.view, touch) : null;
     if (full) {
@@ -216,18 +239,12 @@ export class Instruments {
       else if (h > 570)
         this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false, goal);
     }
-    if (!roll && full && r.pack.length > 1) {
-      if (touch) {
-        const offset = h > 570 ? top + (wide ? 311 : 240) * q : Math.max(top + 146 * u, padY - 196 * u);
-        this.radar.paint(ctx, r, forces?.radarX ?? left + 58 * u, forces?.radarY ?? offset, u);
-      } else {
-        this.radar.paint(
-          ctx,
-          r,
-          narrow ? left + 61 * u : left + 284 * u,
-          bottom - (narrow ? (tires ? 261 : 177) : 59) * u,
-          u,
-        );
+    if (!handing && r.pack.length > 1) {
+      const alpha = this.radar.find(r, back);
+      if (alpha >= 0.01) {
+        const f = trafficFrame(this.view, touch, forces, full);
+        if (full) this.radar.paint(ctx, r, f.x, f.y, u, alpha);
+        this.radar.edges(ctx, f.start, f.end, f.height, f.m, !mirrors?.[0].inView, !mirrors?.[1].inView);
       }
     }
     if (roll || r.finished) {
