@@ -8,7 +8,6 @@ export const FREE_RADIUS = 0.339;
 export const TIRE_RATE = 233000;
 export const TIRE_DAMPING = 710;
 export const WHEEL_INERTIA = 1.34; // kg m², including disc and half-shaft
-const R = ROLL_RADIUS;
 
 export function compound(wheel) {
   const { gravel, shoulder, kerb, rut } = wheel.ground;
@@ -23,6 +22,19 @@ export function compound(wheel) {
   wheel.stiffX = stiffness * load * mix(mix(26.4, 10.8, gravel), 6.8, shoulder);
   wheel.stiffY = stiffness * load * mix(mix(17.3, 6.35, gravel), 4.75, shoulder);
   wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
+  // On hard ground the rubber compound limits force. On loose ground
+  // the strength of the shearing gravel accounts for more of the limit.
+  if (wheel.temp) {
+    const t = wheel.temp;
+    const rubber = 1 - 0.63 * gravel - 0.21 * shoulder;
+    const grip = 1 + rubber * (t.grip - 1);
+    const elasticity = 1 + rubber * (t.elastic - 1);
+    wheel.adhesionX *= grip;
+    wheel.adhesionY *= grip;
+    wheel.stiffX *= elasticity;
+    wheel.stiffY *= elasticity;
+    wheel.rolling += 0.0135 * (t.resistance - 1);
+  }
   if (wheel.swept > 0) {
     const contact = wheel.swept;
     wheel.adhesionX *= 1 + 0.083 * contact;
@@ -42,6 +54,7 @@ export function brushScale(q) {
 // zero speed. No brake can spin a stationary wheel backwards.
 export function tire(w, dt) {
   compound(w);
+  const R = w.radius ?? ROLL_RADIUS;
   const dtJ = dt / WHEEL_INERTIA,
     load = w.load;
   const brake = (w.brakeTorque + R * load * w.rolling) * dtJ;

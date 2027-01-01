@@ -21,7 +21,7 @@ const { abs, min, max, floor, ceil, round, exp, sqrt } = Math;
 const empty = Object.freeze({ tiles: new Array(tileCount).fill(null), revision: 0 });
 
 export function rubberMark(w) {
-  const distance = w.scrub / max(2.5, abs(w.u), abs(w.spin) * ROLL_RADIUS);
+  const distance = w.scrub / max(2.5, abs(w.u), abs(w.spin) * (w.radius ?? ROLL_RADIUS));
   const rubbing = smooth(0.65, 4.7, w.scrub) * smooth(1140, 8900, w.heat);
   const streak = smooth(0.058, 0.53, distance) * smooth(1.45, 5.1, w.scrub) * smooth(1290, 12500, w.heat);
   return min(1, 0.132 * rubbing + 0.927 * streak);

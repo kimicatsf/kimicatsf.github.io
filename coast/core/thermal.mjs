@@ -1,11 +1,12 @@
 import { clamp, smooth } from './math.mjs';
+import { AMBIENT, rubber, treadHeat } from './rubber.mjs';
 import { ROLL_RADIUS, WHEEL_INERTIA } from './tire.mjs';
 
 // Simulation temperatures are degrees Celsius. Power in watts, capacity
 // in J/K. Values represent a single 344 × 28 mm vented iron rotor.
 // Two nodes distinguish the short hot flash at the pad track from bulk
 // temperature. A third represents the pads, caliper and bridge hardware.
-export const AIR = 16;
+export const AIR = AMBIENT;
 export const CAPACITY = Object.freeze({ face: 675, disc: 2525, caliper: 3090 });
 const { abs, max, sign, sqrt } = Math;
 const RAD = 5.670374419e-8 * 0.3;
@@ -13,7 +14,7 @@ const AMBIENT4 = (273.15 + AIR) ** 4;
 const radiation = (t, area) => RAD * area * ((t + 273.15) ** 4 - AMBIENT4);
 
 export function conditioned() {
-  return { face: 149, disc: 149, caliper: 64, power: 0, sink: 0, bite: 1 };
+  return { ...rubber(), face: 149, disc: 149, caliper: 64, power: 0, sink: 0, bite: 1 };
 }
 
 // Approximate a competition compound with a broad plateau. Decreasing
@@ -30,8 +31,8 @@ export function brakePower(w, before, dt) {
   if (!torque) return 0;
   const after = w.spin;
   if (before === 0 || before * after > 0) return torque * abs(before + after) * 0.5;
-  const retard =
-    torque + ROLL_RADIUS * w.load * w.rolling - sign(before) * (w.driveTorque - ROLL_RADIUS * w.fx);
+  const radius = w.radius ?? ROLL_RADIUS;
+  const retard = torque + radius * w.load * w.rolling - sign(before) * (w.driveTorque - radius * w.fx);
   const elapsed = clamp((abs(before) * WHEEL_INERTIA) / (dt * max(0.001, retard)), 0, 1);
   return torque * 0.5 * (abs(before) * elapsed + abs(after) * (1 - elapsed));
 }
@@ -57,6 +58,10 @@ export function exchange(t, power, airSpeed, rimSpeed, front, dt) {
 }
 export function updateThermal(w, spin, airSpeed, dt) {
   const power = brakePower(w, spin, dt);
-  const rimSpeed = abs(w.spin) * ROLL_RADIUS;
-  exchange(w.temp, power, airSpeed, rimSpeed, w.front, dt);
+  const rimSpeed = abs(w.spin) * w.radius;
+  const t = w.temp;
+  const rimHeat = 2.91 * (t.caliper - t.liner);
+  exchange(t, power, airSpeed, rimSpeed, w.front, dt);
+  t.caliper -= (dt * rimHeat) / CAPACITY.caliper;
+  treadHeat(t, w, AIR, airSpeed, rimSpeed, rimHeat, dt);
 }

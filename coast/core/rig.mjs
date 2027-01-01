@@ -1,5 +1,6 @@
 import { hypot, TAU, wrap } from './math.mjs';
 import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, WHEEL_INERTIA, tire } from './tire.mjs';
+import { wornDepth } from './rubber.mjs';
 import { conditioned, updateThermal } from './thermal.mjs';
 import { freshAir } from './wake.mjs';
 import { drive, makeEngine } from './power.mjs';
@@ -58,6 +59,8 @@ function wheel(index) {
     side,
     l: front ? C.front : -C.back,
     d: side * (front ? C.frontTrack : C.rearTrack) * 0.5,
+    radius: ROLL_RADIUS,
+    recession: 0,
     rest: FREE_RADIUS - C.sprungHeight - (preload + W * g) / TIRE_RATE,
     preload,
     temp: conditioned(),
@@ -199,20 +202,23 @@ function contacts(c, road, sweep) {
       c.y + F.y * l + U.y * y + R.y * d,
       c.z + F.z * l + U.z * y + R.z * d,
     );
-    const a = road.contact(hub.x - U.x * ROLL_RADIUS, hub.z - U.z * ROLL_RADIUS, w.ground.s, w.ground);
+    // The belt smooths local variations in effective rolling radius.
+    // Radial support still feels the full depth of a flat spot.
+    const depth = (w.recession = wornDepth(w.temp, w.rotation));
+    const radius = (w.radius = ROLL_RADIUS - 0.81 * w.temp.wear - 0.19 * depth);
+    const a = road.contact(hub.x - U.x * radius, hub.z - U.z * radius, w.ground.s, w.ground);
     w.swept = sweep && a.gravel > 0.001 ? sweep.read(a.s, a.d) * a.gravel * (1 - a.shoulder * 0.83) : 0;
     const nx = a.nx,
       ny = a.ny,
       nz = a.nz;
-    const penetration =
-      FREE_RADIUS - ROLL_RADIUS * dot(U, nx, ny, nz) - (hub.y - ROLL_RADIUS * U.y - a.h) * ny;
+    const penetration = FREE_RADIUS - depth - radius * dot(U, nx, ny, nz) - (hub.y - radius * U.y - a.h) * ny;
     // Rigid velocity at the bottom of the wheel, excluding its spin.
     // A rounded tire rolls onto its shoulder under severe camber. Apply
     // forces at the support point, so a normal impulse passes through the
     // wheel centre instead of adding an artificial roll moment.
-    const aF = (w.offsetF = -ROLL_RADIUS * dot(F, nx, ny, nz));
-    const aU = (w.offsetU = -ROLL_RADIUS * dot(U, nx, ny, nz));
-    const aR = (w.offsetR = -ROLL_RADIUS * dot(R, nx, ny, nz));
+    const aF = (w.offsetF = -radius * dot(F, nx, ny, nz));
+    const aU = (w.offsetU = -radius * dot(U, nx, ny, nz));
+    const aR = (w.offsetR = -radius * dot(R, nx, ny, nz));
     const u = c.u + wu * (d + aR) - wr * (y + aU);
     const h = c.h + wr * (l + aF) - wf * (d + aR) + w.dq;
     const v = c.v + wf * (y + aU) - wu * (l + aF);
@@ -220,7 +226,7 @@ function contacts(c, road, sweep) {
       vy = F.y * u + U.y * h + R.y * v,
       vz = F.z * u + U.z * h + R.z * v;
     const normalSpeed = nx * vx + ny * vy + nz * vz;
-    w.load = penetration > 0 ? max(0, TIRE_RATE * penetration - TIRE_DAMPING * normalSpeed) : 0;
+    w.load = penetration > 0 ? max(0, TIRE_RATE * w.temp.rate * penetration - TIRE_DAMPING * normalSpeed) : 0;
     // Ackermann geometry. Positive right steer gives the right wheel the
     // smaller turning circle. Project rolling direction onto local pavement.
     w.steer = w.front ? Math.atan(tangent / (1 - (tangent * d) / L)) : 0;
