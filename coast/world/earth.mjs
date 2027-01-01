@@ -42,7 +42,10 @@ vec3 rocks(vec3 p,vec3 n,vec3 v,float moisture,float cavity,vec4 r,float shade){
   vec3 mineral=roughMap(texture2D(grassMap,(p.xz+p.y*vec2(.19,.67))*.046).rgb);
   vec3 clay=mix(vec3(.139,.116,.096),vec3(.231,.153,.084),
     sat(.45+.72*mineral.y+moisture*.4));
-  vec3 color=clay*(1.+1.96*r.w+.71*mineral.z);
+  vec3 streak=roughMap(texture2D(grassMap,vec2(p.x+.52*p.z,p.y-.16*p.x)*.129).rgb);
+  float washed=smoothstep(.151,.671,.51*streak.y+.86*mineral.x+.59*n.y);
+  clay=mix(clay,vec3(.084,.097,.091),washed*.86);
+  vec3 color=clay*max(.12,1.+2.53*r.w+.76*mineral.z+.91*streak.z);
   float dark=1.-smoothstep(.21,2.+mineral.y,p.y);
   color*=1.-.66*dark;
   vec3 bump=normalize(n+r.xyz*.87);
@@ -62,7 +65,9 @@ void main(){
   vec3 n=normalize(slope);
   vec3 v=normalize(cameraPosition-wp);
   float shade=visibility(wp,n);
-  float contact=rootShade(wp);
+  // The contact print is projected vertically. A cliff can rise
+  // unsheltered many metres above the stone at its foot.
+  float contact=rootShade(wp)*smoothstep(.03,.691,n.y);
   float ao=mixField.x*(1.-.92*contact);
   shade*=1.-.72*contact;
   float dry=mixField.y;

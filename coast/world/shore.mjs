@@ -1,4 +1,5 @@
 import { randomStream, mix, TAU, clamp } from '../core/math.mjs';
+import { keeperPath, pointXZ, HEADLAND } from './headland.mjs';
 import { rock } from './outcrops.mjs';
 import { edge } from './kerbside.mjs';
 import { WEST, NORTH, STEP, COLS, ROWS } from './height.mjs';
@@ -318,7 +319,77 @@ export function coastline(road, terrain) {
     const { x, z, angle } = foot(s);
     stack(x - g * Math.sin(angle), z + g * Math.cos(angle), w, h, d, angle + yaw, tilt);
   }
-  return stones;
+  // Folded Franciscan rock rises just short of the parapet. Ribbing
+  // cuts obliquely across the dark bulb of the point at the water.
+  for (const s of [-1, 1]) {
+    for (let u = 45; u < 91; u += R(6.8, 10.1)) {
+      const v = R(10.883, 14.088) * s;
+      const [x, z] = pointXZ(u, v);
+      const y = R(17.2, 23.441),
+        h = Math.min((50 - y) * 1.923, R(45, 64));
+      deposit(
+        pick([2, 2, 5]),
+        x,
+        y,
+        z,
+        R(16, 26),
+        h * 0.878,
+        R(13, 19),
+        HEADLAND.bearing + R(-0.121, 0.183) + (s > 0 ? 0 : Math.PI),
+        R(0.041, 0.23),
+        -0.202,
+        mafic,
+        0.89,
+        0.46,
+      );
+    }
+  }
+  for (const [u, v, w, h] of [
+    [41, -2, 17, 24],
+    [36, -6, 10, 16],
+    [95, 5, 21, 34],
+    [85, -16, 17, 22],
+    [52, -17, 15, 19],
+  ]) {
+    const [x, z] = pointXZ(u, v);
+    deposit(2, x, 0.21, z, w, 2.075 * h, 0.746 * w, HEADLAND.bearing - 0.312, 0.215, 0.189, salt);
+  }
+  for (const [u, v, y, type, w, h, d, turn, tilt, lean] of [
+    [43.45, -3.69, 34.65, 2, 23, 35, 15, -0.152, -0.204, 0.217],
+    [54.17, -11.87, 38.48, 2, 22, 34.6, 16, 0.452, 0.203, -0.331],
+    [63.06, -11.19, 39.68, 2, 24, 29.81, 14, -0.143, 0.173, -0.313],
+    [71.3, -11.43, 37.73, 2, 18, 30, 12, 0.557, 0.451, 0.021],
+    [80.71, -10.446, 36.33, 2, 18.3, 32.1, 16, -0.346, -0.27, -0.267],
+    [36.11, -3.14, 22.13, 2, 21.23, 32.41, 14.17, 0.672, 0.284, -0.191],
+    [30.91, -8.31, 20.91, 5, 19.23, 23.63, 15.57, 0.762, -0.25, -0.26],
+    [8.33, -5.23, 38.472, 1, 13.998, 31.487, 12.43, -1.54, 0.346, -0.158],
+    [13.664, -12.834, 41.883, 3, 17.554, 25.649, 13.114, -0.651, 0.331, -0.441],
+  ]) {
+    const [x, z] = pointXZ(u, v);
+    deposit(type, x, y, z, w, h, d, HEADLAND.bearing + Math.PI + turn, tilt, lean, mafic, 1.041, 0.71);
+  }
+  for (let u = 47; u < 84; u += R(2.6, 5.1)) {
+    const [x, z] = pointXZ(u, R(-11.1, -9));
+    const size = R(7.1, 14.8),
+      h = R(8, 15.2);
+    const y = Math.min(terrain.at(x, z) + R(-1.87, 1.42), (u < 66 ? 56.7 : 53.3) - h * 0.53);
+    deposit(
+      pick([5, 2, 2]),
+      x,
+      y,
+      z,
+      size,
+      h,
+      size * 0.794,
+      HEADLAND.bearing + R(-0.91, 0.13),
+      R(-0.28, 0.38),
+      R(-0.17, 0.123),
+      mafic,
+      0.86,
+      0.792,
+    );
+  }
+  return stones.filter((p) => p.y < 45 || !keeperPath(p.x, p.z, p.radius * 0.919));
 }
 
 // Project each intertidal boulder onto the horizontal wave field.

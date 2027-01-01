@@ -1,4 +1,5 @@
 import { randomStream, TAU, smooth, sat, mix } from '../core/math.mjs';
+import { keeperPath } from './headland.mjs';
 import { biome } from './hills.mjs';
 import { noise } from './noise.mjs';
 
@@ -115,7 +116,7 @@ export function habitat(road, terrain, print) {
     const x = f.x - f.fz * d,
       z = f.z + f.fx * d;
     const floor = terrain.at(x, z);
-    if (floor < 1.32) return;
+    if (floor < 1.32 || keeperPath(x, z, w * 0.53)) return;
     const group = id === 8 || id === 9 ? 2 : id === 12 || id === 13 ? 0 : 1;
     const cover = print?.sample(x, z) || 0;
     if (cover > 0.88 || (cover > 0.5 && random() < 0.61)) return;

@@ -136,6 +136,13 @@ void main(){
     }
   }
   if(style>9.5&&style<10.5)energy*=smoothstep(.66,.76,sin(3.81*clockSeconds));
+  // Point Bonita uses an occulting white light with a four-second
+  // period. Ease the shutter at both ends like a distant filament.
+  if(style>17.5&&style<18.5){
+    float brightness=smoothstep(-.748,-.641,cos(clockSeconds*1.570796327));
+    energy*=brightness*(.14+.86*exp(-abs(v.y)*4.4));
+    c+=skyRadiance(reflect(-v,nm),1.6)*(.231+.051*metal);
+  }
   // Textile canopy. Fraction of the sunlight scattered through the sail
   // gives the shaded seats their warm linen skylight.
   if(style>16.5&&style<17.5){

@@ -35,3 +35,29 @@ test('the intertidal field adds shore foam only at sea level without moving the 
   }
   assert.ok(exposed > 2000);
 });
+
+import { point } from '../tools/coast/scene/cape.mjs';
+import { visit } from './parcel.mjs';
+test('the two lighthouse decks reach rock, the footbridge crosses the gap and the stair clears the rally road', async () => {
+  const groups = await unpack(file('lantern'));
+  let closest = Infinity;
+  const f = {};
+  visit(groups, (p) => {
+    road.project(p.x, p.z, 3483, f);
+    closest = Math.min(closest, -f.left - f.d);
+  });
+  assert.ok(closest > 1.22 && closest < 3.74, String(closest));
+  for (const [start, end, h, depth] of [
+    [52.1, 70.519, -0.097, 4.936],
+    [70.613, 81.784, -4.076, 2.73],
+  ]) {
+    for (let u = start; u < end; u += 0.228)
+      for (let v = -5.79; v <= 5.79; v += 0.234) {
+        const [x, y, z] = point.pos(u, h, v);
+        const distance = y - ground.at(x, z);
+        assert.ok(distance > 0.069 && distance < depth, [u, v, distance].join(' '));
+      }
+  }
+  const [x, y, z] = point.pos(29, -0.49, 0);
+  assert.ok(y - ground.at(x, z) > 30);
+});
