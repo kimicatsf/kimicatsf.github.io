@@ -1,6 +1,7 @@
 import { CARS } from './field.mjs';
 import { clamp, delta, randomStream, sat } from './math.mjs';
 import { makeCar, place } from './rig.mjs';
+import { resting, reachFor } from './reach.mjs';
 import { clearScreen, spray } from './windscreen.mjs';
 import { markContact } from './scars.mjs';
 import { Transfer } from './transfer.mjs';
@@ -36,7 +37,10 @@ function grid(road, players, aids) {
     const lateral = players.length === 1 ? 0 : slot % 2 ? 2.18 : -2.18;
     const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }), road, s, lateral);
     c.entry = players[index];
-    if (!index) c.pane = clearScreen();
+    if (!index) {
+      c.pane = clearScreen();
+      c.movement = resting();
+    }
     c.scars = [];
     c.dust = 0;
     c.scuff = 0;
@@ -143,6 +147,7 @@ export class Race {
     }
     const before = c.wheels;
     place(c, this.road, s, p.d);
+    if (!i) c.movement = resting();
     // A short tow does not replace the hot brakes or the tires.
     for (let j = 0; j < 4; j++) c.wheels[j].temp = before[j].temp;
     r.replace(c.frame.s);
@@ -197,7 +202,10 @@ export class Race {
     for (let i = 0; i < pack.length; i++) {
       const c = pack[i];
       condition(c);
-      if (!i) spray(c.pane, c, DT);
+      if (!i) {
+        spray(c.pane, c, DT);
+        reachFor(c.movement, c, DT);
+      }
       if (!c.staged && !c.ghost) for (const wheel of c.wheels) this.transfer.contact(wheel);
       const split = reports[i].sample(c, tick);
       if (!split) continue;

@@ -2,6 +2,7 @@
 // openings and the thread pattern should disappear before they shimmer.
 export const coatings = /* glsl */ `
 uniform sampler2D surfaceGrain;
+uniform sampler2D detailPrint;
 float hexHole(vec2 v,float aa) {
   vec2 span=vec2(1.,1.73205);
   vec2 a=mod(v,span)-.5*span;
@@ -24,9 +25,13 @@ vec3 sleeve(vec2 uv) {
   float band=abs(u-.831);
   vec3 color=mix(contrast,cloth,smoothstep(.039,.044,band));
   color=mix(enamel,color,smoothstep(.007,.011,abs(u-.764)));
-  float seam=smoothstep(.947,1.,cos((uv.y+.16)*PI*2.));
-  float stitch=smoothstep(.53,.72,sin(u*343.));
-  color=mix(color,vec3(.17,.131,.11),seam*stitch*.39);
+  float seam=smoothstep(.966,1.,cos((uv.y+.04)*PI*2.));
+  float stitch=smoothstep(.32,.76,sin(u*369.));
+  color=mix(color,vec3(.207,.159,.118),seam*stitch*.51);
+  vec2 tag=(vec2(uv.y,u)-vec2(.75,.831))/vec2(.283,-.063)+.5;
+  vec2 cut=vec2(0.,405.)+clamp(tag,0.,1.)*vec2(482.,101.);
+  vec4 ink=texture2D(detailPrint,vec2(cut.x/1024.,1.-cut.y/512.));
+  if(all(lessThan(abs(tag-.5),vec2(.5))))color=mix(color,vec3(.011,.009,.008),ink.a*.96);
   return color;
 }
 float dirtMask(vec3 p,float aa) {

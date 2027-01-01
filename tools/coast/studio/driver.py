@@ -4,73 +4,63 @@ from finish import *
 from cabin import DRIVER
 
 
-def grip():
-    # Right-hand glove, mirrored for the left hand. The thumb curls inside
-    # the rim and each finger curls around its own slice of Alcantara.
-    ellipsoid('Palm',SABLE,(.166,-.018,.003),(.041,.037,.064),n=17,rings=11)
-    ellipsoid('Gauntlet',CLOTH,(.184,-.071,-.021),(.043,.065,.048),n=15,rings=10)
-    for j in range(4):
-        z=.039-.023*j
-        ax=sqrt(.169**2-z*z)
-        p=curve([(ax+.004,-.044,z),(ax+.035,-.028,z),(ax+.034,.009,z),
-                 (ax+.009,.032,z),(ax-.013,.026,z-.003),(ax-.017,.008,z-.005)],3)
-        tube('Finger',PAD,p,.0124 if j==3 else .013,7)
-        tube('Stitch',MINT,p[3:7],.01345,7)
-    thumb=curve([(.17,-.049,.016),(.139,-.039,.024),(.131,-.02,.037),
-                 (.14,.009,.054),(.154,.019,.055)],4)
-    tube('Thumb',SABLE,thumb,[.021-.009*(j/16) for j in range(17)],9)
-    ellipsoid('Thumb pad',SEAL,thumb[-1],(.014,.014,.012),n=9,rings=6)
-    # Milk and mint panels on the glove back.
-    ellipsoid('Hand back',MILK,(.171,-.058,.013),(.033,.015,.043),n=14,rings=9)
-    for y,r in [(-.085,.048),(-.092,.047),(-.104,.045)]:
-        cylinder('Cuff',SABLE if y==-.092 else MINT,(.186,y,-.025),(.186,y-.006,-.025),r,14)
-    for x,z in [(.164,.021),(.176,.026),(.187,.019)]:
-        circle('Paw toe',SABLE,(x,-.074,z+.009),-Y,.0048,9)
-    ellipsoid('Paw pad',SABLE,(.176,-.074,.012),(.011,.0025,.009),n=11,rings=6)
+from grip import rim, grip
+from controls import icon, bolt
 
 
-def controls_side():
-    # Three-spoke rally wheel with back paddles and a braided control loom.
+def controls_side(sign):
+    # The two banks of weather-sealed momentaries have different legends.
+    def point(p):return V((sign*p[0],p[1],p[2]))
     p=[(.026,-.002,.044),(.083,-.003,.051),(.125,.0,.032),(.162,.0,.024),
        (.164,.0,-.017),(.096,-.006,-.032),(.024,-.003,-.036)]
-    blade('Arm',CARBON,p,Y,.018)
-    block('Control pack',BLACK,(.095,-.014,.011),(.077,.024,.062),.009,2)
-    for j,(x,z,c) in enumerate([(.075,.019,RED),(.106,.019,GLOW),(.078,-.005,HONEY),(.108,-.005,TI)]):
-        cylinder('Bezel',BUCKLE,(x,-.022,z),(x,-.03,z),.0096,n=10)
-        cylinder('Switch',c,(x,-.026,z),(x,-.034,z),.0074,n=10,bevel=.0014)
-    outline=[(.056,.047,.021),(.103,.047,.087),(.139,.047,.078),(.139,.047,-.061),(.107,.047,-.068),(.053,.047,-.022)]
-    blade('Paddle',TI,outline,Y,.006)
-    tube('Paddle grip',MINT,[(.13,.046,.073),(.13,.046,-.062)],.011,7)
-    for z in (.053,-.061):
-        cylinder('Slot',SEAL,(.132,.046,z),(.132,.049,z),.008,n=8)
+    blade('Arm',CARBON,list(map(point,p)),Y,.018)
+    block('Control pack',CARBON,point((.095,-.014,.011)),(.077,.024,.062),.009,2)
+    for j,(x,z,c) in enumerate([(.075,.021,RED),(.106,.021,GLOW),(.078,-.005,HONEY),(.108,-.005,MILK)]):
+        cylinder('Bezel',SEAL,point((x,-.022,z)),point((x,-.031,z)),.0104,n=16)
+        cylinder('Anodised rim',TI,point((x,-.031,z)),point((x,-.032,z)),.009,n=15)
+        cylinder('Switch',c,point((x,-.026,z)),point((x,-.036,z)),.0077,n=17,bevel=.0015)
+        icon('Symbol',j+(4 if sign>0 else 0),point((x,-.0364,z)),.0121)
+    for u in (.061,.128):
+        for v in (-.011,.034):
+            bolt(point((u,-.025,v)),.0025)
+    for k in range(3):
+        base=point((.087,-.014,.042))
+        tube('Signal wire',(SEAL,BLACK,RED)[k],curve([base+X*k*.003,point((.072+k*.003,.025,.047)),
+            point((.053,.033,.039+k*.004)),point((.032,.018,.012+k*.003))],3),.0022,6)
+    # Independent paddle meshes pivot on small vertical pins.
+    x=.055*sign
+    cylinder('Pin',BRONZE,(x,.058,-.026),(x,.058,.026),.0056,12,.0012)
+    for z in (-.022,.022):
+        block('Paddle bracket',SEAL,(x,.031,z),(.023,.07,.008),.002)
+    batch('Upshift' if sign>0 else 'Downshift')
+    outline=[(.052,.058,.021),(.112,.058,.09),(.147,.058,.088),
+             (.15,.058,-.065),(.117,.058,-.077),(.052,.058,-.022)]
+    blade('Paddle',CARBON,list(map(point,outline)),Y,.006)
+    tube('Paddle grip',PIPING,[point((.148,.057,.086)),point((.148,.057,-.064))],.0046,7)
+    for z in (.075,-.057):
+        icon('Paddle mark',9 if sign>0 else 8,point((.127,.0543,z)),.021)
+    for h in [-.038,-.016,.006,.028,.05]:
+        tube('Slot',SEAL,[point((.126,.054,h-.005)),point((.138,.054,h))],.0016,5)
+    batch('Steering')
 
 
 def steering():
     batch('Steering')
-    ring=[]
-    for a in seq(80,0,tau)[:-1]:
-        x=.17*cos(a);z=.171*sin(a)
-        z+=(.034*smooth(-.115,-.171,z))
-        ring.append((x,0,z))
-    tube('Steering rim',CLOTH,ring,.017,12,True)
-    tube('Centre band',MINT,ring[19:22],.0178,11)
-    tube('Index',HONEY,ring[20:21]+[(0,-.0003,.1711)],.018,9)
-    for a in (-.45,.45):
-        theta=pi/2+a
-        p=V((.17*cos(theta),0,.171*sin(theta)))
-        tube('Marker',MILK,[p,p+V((.004,0,.002*(1 if a>0 else -1)))],.0173,9)
-    twins(controls_side)
+    rim()
+    for sign in [-1,1]:
+        controls_side(sign)
     blade('Lower arm',CARBON,[(-.041,0,-.023),(.041,0,-.023),(.024,0,-.147),(-.024,0,-.147)],Y,.018)
-    cylinder('Release',BRONZE,(0,.067,0),(0,.001,0),.058,n=20,bevel=.004)
-    cylinder('Mount',BLACK,(0,.007,0),(0,-.018,0),.065,n=26,bevel=.004)
-    lathe('Hub ring',TI,(0,0,0),-Y,[(.035,.014),(.037,.019),(.034,.022),(.031,.022)],22)
-    circle('Horn',INK,(0,-.022,0),-Y,.033,28)
+    cylinder('Release',BRONZE,(0,.067,0),(0,.001,0),.058,n=26,bevel=.004)
+    cylinder('Mount',BLACK,(0,.007,0),(0,-.018,0),.064,n=32,bevel=.003)
+    lathe('Hub ring',TI,(0,0,0),-Y,[(.035,.014),(.037,.019),(.034,.022),(.031,.022)],28)
+    circle('Horn',INK,(0,-.022,0),-Y,.033,36)
     for j in range(6):
         a=j*pi/3
         p=V((.05*cos(a),-.018,.05*sin(a)))
-        cylinder('Hub socket',TI,p,p-.004*Y,.0053,n=6)
-    batch('Hands')
-    twins(grip)
+        cylinder('Hub socket',TI,p,p-.004*Y,.0062,n=12,bevel=.001)
+        circle('Hex pin',SEAL,p-.0045*Y,-Y,.0036,6)
+    for sign in [-1,1]:
+        grip(sign)
     batch('Body')
 
 

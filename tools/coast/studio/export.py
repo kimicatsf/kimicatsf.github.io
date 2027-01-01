@@ -66,6 +66,9 @@ def bake(batch,samples,selected=None):
     return result
 
 
+HUB=('Steering','Hands','RightHand','Upshift','Downshift')
+
+
 def save_blender(path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mat=[]
@@ -96,7 +99,7 @@ def save_blender(path):
                     node.name=p.name+' '+axle+side
                     node.location=(sign*offset,y,.324)
                     node.scale.x=sign
-        elif p.group in ('Steering','Hands'):
+        elif p.group in HUB:
             o.location=(-.327,.164,.828)
             o.rotation_euler.x=-.325
         elif p.group=='Helmet':
@@ -143,7 +146,8 @@ def save_game(path,samples=0,surfaces=None,shadows=None):
     volumes=defaultdict(list)
     for p in (parts if surfaces is None else surfaces):
         groups[p.group].append(p)
-        volumes['Steering' if p.group=='Hands' else p.group if p.group in ('Wheel','Brake','Steering','Helmet','Wiper') else 'Body'].append(p)
+        bake_group='Steering' if p.group in HUB else p.group if p.group in ('Wheel','Brake','Helmet','Wiper') else 'Body'
+        volumes[bake_group].append(p)
     if shadows is None:
         shadows={}
         for ps in volumes.values():shadows.update(bake(ps,samples))

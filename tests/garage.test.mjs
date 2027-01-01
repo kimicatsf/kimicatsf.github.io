@@ -10,7 +10,10 @@ import { interpolatePose, emptyPose } from '../coast/view/pose.mjs';
 import { pose } from '../coast/view/vehicle.mjs';
 import { METRICS, makeCar, place } from '../coast/core/rig.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
-import { step } from '../coast/core/step.mjs';
+import { step, LOCK } from '../coast/core/step.mjs';
+import { driver, Sleeves, paddleStroke } from '../coast/view/cabin.mjs';
+import { dashboardPoint, shiftPoint } from '../coast/view/instruments.mjs';
+import { MAX_RPM, ratioFor, torqueAt } from '../coast/core/power.mjs';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -72,7 +75,18 @@ for (const key of ['coupe', 'grid', 'distant']) {
       assert.ok(cost < (key === 'grid' ? 51000 : 205000));
     }
     if (key === 'coupe') {
-      for (const k of ['Hands', 'Steering', 'Helmet', 'Occupant', 'Cabin']) assert.ok(panels[k], k);
+      for (const k of [
+        'Hands',
+        'RightHand',
+        'Steering',
+        'Helmet',
+        'Occupant',
+        'Cabin',
+        'Upshift',
+        'Downshift',
+        'Hydraulic',
+      ])
+        assert.ok(panels[k], k);
       panels.Wheel.computeBoundingBox();
       assert.ok(Math.abs(panels.Wheel.boundingBox.max.y - METRICS.radius) < 0.0005);
     }
@@ -339,4 +353,120 @@ test('Convex door mirrors project different quarters from the actual driver eye,
   mirror.visible = false;
   for (const f of sides) assert.equal(f.surface.material, model.paint);
   mirror.dispose();
+});
+
+const mounted = (object, point) => point.clone().applyQuaternion(object.quaternion).add(object.position);
+const modelInStudio = async () =>
+  makeModel({ scene: new Scene(), uniforms: {}, maps: {} }, { panels: await decode('coupe') });
+
+test('the paddle pins and lever base stay fixed under rotation and the hand reaches the pulled handle', async () => {
+  const m = await modelInStudio();
+  const { Upshift, Downshift, Hydraulic, Steering, RightHand } = m.nodes;
+  const car = place(makeCar(), new Circuit(), 1344);
+  const point = new Vector3(-0.05, 0.552, -0.089);
+  for (const side of [-1, 1]) {
+    const e = Object.assign(car.engine, {
+      shiftDirection: side,
+      shifting: side === 1 ? 0.106 : 0.121,
+      gear: 3,
+    });
+    assert.ok(Math.abs(paddleStroke(e)) < 1e-10);
+    e.shifting *= 0.54;
+    assert.equal(paddleStroke(e), side);
+    const moving = side === 1 ? Upshift : Downshift,
+      fixed = side === 1 ? Downshift : Upshift;
+    for (const steer of [-0.072, 0, 0.068]) {
+      car.steer = steer;
+      driver(m, car);
+      assert.ok(moving.quaternion.angleTo(Steering.quaternion) > 0.11);
+      assert.ok(fixed.quaternion.angleTo(Steering.quaternion) < 1e-6);
+      const pin = new Vector3(0.055 * side, 0, -0.058);
+      assert.ok(mounted(moving, pin).distanceTo(mounted(Steering, pin)) < 1e-8);
+    }
+    e.shifting = 0;
+    assert.equal(paddleStroke(e), 0);
+  }
+  for (const steer of [-LOCK, -0.075, 0.035, LOCK])
+    for (const lever of [0, 0.5, 1]) {
+      car.steer = steer;
+      car.movement = { reach: 1, lever };
+      driver(m, car);
+      assert.ok(mounted(Hydraulic, point).distanceTo(point) < 1e-8);
+      const handle = mounted(Hydraulic, new Vector3(-0.05, 0.813, -0.121));
+      const hand = mounted(RightHand, new Vector3(0.17, 0, 0));
+      assert.ok(hand.distanceTo(handle) < 1e-8);
+      assert.equal(m.uniforms.grasp.value.x, 0);
+    }
+});
+
+test('lock to lock, at least one glove stays planted while both sleeves remain within reach', async () => {
+  const m = await modelInStudio();
+  const c = place(makeCar(), new Circuit(), 1344);
+  const sleeves = new Sleeves(m);
+  const { Steering } = m.nodes;
+  const original = sleeves.wrists.map((w) => w.source);
+  const previous = [new Vector3(), new Vector3()];
+  let feeding = 0;
+  for (const reach of [0, 0.44, 1]) {
+    for (let i = -110; i <= 110; i++) {
+      c.steer = (i / 110) * LOCK;
+      c.movement = { reach, lever: reach };
+      driver(m, c);
+      sleeves.update();
+      const { x, w } = m.uniforms.grasp.value;
+      if (!reach) {
+        assert.ok(!x || !w);
+        if (x || w) feeding++;
+      }
+      const arms = sleeves.wrists.map((w, index) => {
+        const s = index ? 1 : -1;
+        const wrist = mounted(w.hand, w.pivot);
+        const distance = wrist.distanceTo(new Vector3(-0.327 + 0.139 * s, 0.885, 0.326));
+        assert.ok(distance > 0.258 && distance < 0.516);
+        if (i !== -110) assert.ok(wrist.distanceTo(previous[index]) < 0.03, 'continuous grip');
+        previous[index].copy(wrist);
+        const palm = mounted(w.hand, new Vector3(0.17 * s, 0, 0));
+        if (!reach) {
+          const grip = palm
+            .clone()
+            .sub(Steering.position)
+            .applyQuaternion(Steering.quaternion.clone().invert());
+          const r = Math.hypot(grip.x, grip.y);
+          assert.ok(r > 0.131 && r < 0.181);
+          assert.ok(Math.abs(grip.z) < 0.01001);
+          if (Math.abs(c.steer) < 0.09) assert.ok(grip.distanceTo(new Vector3(0.17 * s, 0, 0)) < 1e-6);
+        }
+        return palm;
+      });
+      assert.ok(arms[0].distanceTo(arms[1]) > 0.154);
+      if (i % 11 === 0) {
+        for (const item of [sleeves.body, ...sleeves.hands])
+          for (const key of ['position', 'normal'])
+            assert.ok(item.geometry.attributes[key].array.every(Number.isFinite));
+      }
+    }
+  }
+  assert.ok(feeding > 135);
+  sleeves.dispose();
+  for (let i = 0; i < 2; i++) assert.equal(sleeves.hands[i].geometry, original[i]);
+});
+
+test('lamp targets come from tractive effort in consecutive gears and the rev limiter', () => {
+  for (let gear = 1; gear <= 5; gear++) {
+    const n = shiftPoint(gear);
+    const q = ratioFor(gear + 1) / ratioFor(gear);
+    const diff = (r) => torqueAt(r) - q * torqueAt(r * q);
+    assert.ok(n < MAX_RPM && n > 7000 && diff(n - 5) > 0);
+    assert.ok(diff(n) <= 0 || n === MAX_RPM - 135);
+  }
+  for (const gear of [-1, 0, 6]) assert.equal(shiftPoint(gear), MAX_RPM);
+});
+
+test('the dash insert keeps the whole loop clear of the number and the caption', () => {
+  const r = new Circuit();
+  for (let s = 0; s < r.length; s += 2.86) {
+    const f = r.frame(s);
+    const point = dashboardPoint(f.x, f.z);
+    assert.ok(point.x > 264 && point.x < 695 && point.y > 36 && point.y < 242);
+  }
 });

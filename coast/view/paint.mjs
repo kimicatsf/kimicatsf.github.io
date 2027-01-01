@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
+import { cabinMaterial, flexGlove } from './instruments.mjs';
 import { FINISH } from './swatches.mjs';
 import { fluorescent } from '../world/underpass.mjs';
 import { extinction } from './veil.mjs';
@@ -30,6 +31,7 @@ function finishTable() {
 const vertex = /* glsl */ `
 ${casing}
 ${deform}
+${flexGlove}
 attribute vec2 uv1;
 varying vec3 wp;
 varying vec3 norm;
@@ -37,6 +39,7 @@ varying vec3 pos;
 varying vec4 finish;
 void main(){
   vec3 p=position,n=normal;
+  flexFingers(p,n,uv,uv1.x*63.);
   wrinkle(p,n);
   wp=(modelMatrix*vec4(p,1.)).xyz;
   norm=mat3(modelMatrix)*n;
@@ -100,6 +103,7 @@ vec3 clearCoat(vec3 base,vec3 n,vec3 v,vec3 env,float shade) {
 }
 ${livery}
 ${coatings}
+${cabinMaterial}
 ${abrade}
 void main() {
   vec3 n=normalize(norm);
@@ -117,6 +121,12 @@ void main() {
   float alpha=1.;
   float aa=max(.00066,length(fwidth(pos))*.38);
   #ifndef ROTARY
+    if(m>=47.&&m<=51.||m==55.)textile(m,finish.xy,pos,aa,base,rough);
+    if(m==52.||m==54.){
+      vec4 pad=texture2D(detailPrint,finish.xy);
+      if(pad.a<.35)discard;
+      base=pow(pad.rgb,vec3(2.2));
+    }
     if(m==0.) {
       base=carPaint(pos,aa);
       if(entrant!=0&&pos.z>1.51&&pos.y>.885) {
@@ -210,6 +220,16 @@ void main() {
   vec3 diffuseCol=diffuse(base*(1.-metal),ao,n,shade);
   vec3 spec=ggx(f0,rough,n,v)*sunColor*(nl*shade);
   vec3 c=(1.-f)*diffuseCol+spec+env*f*(1.-.79*rough);
+  if(m==53.||m==54.){
+     c+=switchboard(m,finish.xy);
+     if(m==54.)c+=base*.596;
+  }
+  if(m==55.||m>=47.&&m<=51.){
+     // Flocked trim rejects windshield reflections. Soft grazing sheen
+     // follows the fibres on the rim and gloves.
+     c=mix(c,diffuseCol,m==55.?.96:.77);
+     c+=pow(1.-sat(nv),2.75)*ao*vec3(.029,.025,.022);
+  }
   if(m<=3. || m==22. || m==23. || m==44. || m==45. || m==46.) {
     c=mix(clearCoat(c,n,v,env,shade),c,dirt);
   }
@@ -302,8 +322,12 @@ async function unpack(name) {
 }
 
 export async function readCar(name = 'coupe') {
-  const [sheet, panels] = await Promise.all([texture('pit.webp', false, 8), unpack(name)]);
-  return { panels, sheet, table: finishTable() };
+  const [sheet, labels, panels] = await Promise.all([
+    texture('pit.webp', false, 8),
+    texture('controls.webp', false, 4),
+    unpack(name),
+  ]);
+  return { panels, sheet, labels, table: finishTable() };
 }
 
 // Each foil, spoke set and low-detail silhouette occupies just one named
@@ -337,7 +361,7 @@ export async function garage() {
   return { ...hero, entries: assemble(grid, distant) };
 }
 
-export function makeModel(stage, { panels, sheet, table }, entry = 0) {
+export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
   const [body, dark, foil, detail] = FIELD[entry].colors.map((hex) => new T.Color('#' + hex));
   const uniforms = {
     laneFrame: unit(new T.Vector4(0, 0, 0, 0)),
@@ -349,6 +373,10 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     ...scarUniforms(),
     table: unit(table),
     printSheet: unit(sheet),
+    detailPrint: unit(labels ?? sheet),
+    panel: unit(new T.Vector4()),
+    grasp: unit(new T.Vector4()),
+    routeDot: unit(new T.Vector2()),
     pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),
     padTrack: unit(new T.Vector4()),
     rotor: unit(new T.Vector4()),
@@ -389,7 +417,7 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     const mesh = new T.Mesh(g, clear ? glass : paint);
     mesh.layers.set(clear ? 3 : 2);
     mesh.name = name;
-    if (name === 'Steering' || name === 'Hands') {
+    if (['Steering', 'Hands', 'RightHand', 'Upshift', 'Downshift'].includes(name)) {
       mesh.position.set(-0.327, 0.828, -0.164);
       mesh.rotation.x = -0.325;
     }

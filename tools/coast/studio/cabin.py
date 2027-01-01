@@ -1,6 +1,7 @@
 """Untrimmed race interior and a gravel-spec safety cell."""
 from shape import *
 from finish import *
+from controls import hydraulic, instruments, plaque
 from glasshouse import screen,window,liner
 
 DRIVER=-.327
@@ -69,7 +70,7 @@ def dash():
         a=screen(t,.052,True)
         p=V((t*.735,.261+.116*t*t,.819-.023*t*t))
         return mix(p,a,v)+Z*(.024*sin(pi*v))
-    surface('Dashboard pad',CLOTH,surface_point,seq(33,-1,1),seq(10),face=Z,shade=.48)
+    surface('Dashboard pad',FLOCK,surface_point,seq(33,-1,1),seq(10),face=Z,shade=.48)
     block('Dash',CARBON,(0,.487,.734),(1.46,.42,.183),.06,2)
     tube('Dash seam',MINT,[surface_point(t,0) for t in seq(34,-.98,.98)],.0048,6)
     # Cluster is a separate screen updated by the same telemetry as the HUD.
@@ -77,13 +78,15 @@ def dash():
     block('Cluster hood',PAD,(x,.417,.874),(.429,.211,.203),.03,2)
     block('Surround',BLACK,(x,.31,.88),(.39,.029,.161),.012,2)
     block('Glass',LENS,(x,.295,.881),(.359,.009,.144),.004)
-    block('Shade',CARBON,(x,.314,.978),(.426,.168,.017),.006)
+    block('Shade',FLOCK,(x,.314,.978),(.426,.168,.017),.006,2)
+    instruments(x)
+    plaque()
     for sign in (-1,1):
         block('Binnacle',BLACK,(x+sign*.2,.309,.91),(.014,.114,.13),.006)
         for h in (.83,.925):
             p=V((x+sign*.186,.288,h))
             cylinder('Screw',TI,p,p+Y*.016,.0046,n=7)
-    for j,xv in enumerate([-.597,-.046,.059,.32,.574]):
+    for j,xv in enumerate([-.597,-.046,.059,.452,.574]):
         p=V((xv,.276,.755))
         cylinder('Eyeball',SEAL,p,p-Y*.025,.049,18)
         lathe('Vent rim',TI,p,-Y,[(.048,.02),(.052,.024),(.05,.028),(.045,.027)],20)
@@ -103,10 +106,7 @@ def dash():
         cylinder('Column gasket',TI if j==0 else SEAL,p,p+Y*.009,.066,18)
     # Hydraulic hand brake, gear lever and fire bottle.
     block('Transmission tunnel',CARBON,(0,-.114,.463),(.188,.693,.155),.04)
-    cylinder('Handbrake base',TI,(-.033,-.018,.527),(-.039,.095,.663),.017,10)
-    cylinder('Pull lever',PAD,(-.039,.095,.659),(-.048,.107,.816),.018,10)
-    cylinder('Gear lever',TI,(.023,.024,.509),(.027,-.018,.703),.014,10)
-    ellipsoid('Gear knob',MILK,(.027,-.018,.707),(.028,.032,.041))
+    hydraulic()
     cylinder('Extinguisher',RED,(.247,.094,.46),(.247,.464,.46),.062,16,.018)
     for y in (.162,.37):
         cylinder('Clamp',TI,(.247,y,.46),(.247,y+.019,.46),.065,14)

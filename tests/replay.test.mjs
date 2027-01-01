@@ -85,3 +85,25 @@ test('family rivals complete real trials in order of difficulty', async () => {
     previous = run.finish;
   }
 });
+
+test('a handbrake tap is felt immediately and the recorded reach survives a keyframe', () => {
+  const r = new Race(road, { mode: 'free' });
+  const t = new Tape(r),
+    list = [];
+  for (let i = 0; i < 490; i++) {
+    t.advance(r, { throttle: 0.34, hand: i === 100 || (i >= 355 && i <= 378) ? 1 : 0 });
+    list.push(structuredClone(r.player.movement));
+    if (i === 100) {
+      assert.ok(r.player.hand > 0.1 && r.player.wheels[3].brakeTorque > 0);
+      assert.equal(r.player.movement.lever, 0);
+    }
+  }
+  assert.ok(list[109].reach === 1 && list[108].lever > 0);
+  assert.ok(list[355].reach > 0 && list[355].reach < 1 && list[355].lever === 0);
+  assert.ok(list[375].reach === 1 && list[375].lever === 1);
+  assert.ok(list[460].reach === 0 && list[460].lever === 0);
+  const playback = t.player();
+  for (const frame of [400, 354, 358, 359, 360, 365, 382, 381, 109, 99, 461, 363]) {
+    assert.deepEqual(playback.seek(frame + 1).player.movement, list[frame]);
+  }
+});

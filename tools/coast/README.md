@@ -11,6 +11,7 @@ Install the locked development dependencies in this directory with `npm ci`. The
 ```sh
 npm --prefix tools/coast run vendor
 node tools/coast/graphics.mjs
+node tools/coast/cockpit.mjs
 RAYS=256 node tools/coast/garage.mjs
 node --test tests/*.test.*
 ```
@@ -205,3 +206,9 @@ As in the [Studio 397 windshield guide](https://docs.studio-397.com/pages/viewpa
 Hold **Z** or **X** to glance left or right, move the right stick for an analog look, or hold **B** for the rear view. These controls are independent of steering and the saved command stream. The chase arm still observes the walls. In the cabin, the driver's eye shifts forward slightly to clear the lateral pads.
 
 The central display uses a roof camera. Both doors have [convex GT-style reflectors](https://www.bimmerworld.com/Body-Aero/Performance-Racing-Body-Accessories/Lifeline-GT-Racing-Mirrors-Convex-Lens.html). Each has an independently aimed spherical surface of radius 812 mm, chosen for this car. For the door views, project a ray from the displaced driver's eye onto the silver surface, reflect it about the local normal and sample a live image from inside the housing. The camera sits at the approximate virtual image of the eye, distance `Rd / (2d + R)` for eye range `d`. This keeps the rear quarter in view and approximates near-field parallax. The near clip plane excludes the housing. Each view has a separate depth and dust buffer, updated only when in frame.
+
+## Instruments and hand controls
+
+The route card and the moving light on it use the same world-to-print transform in `view/instruments.mjs`. Rebuild the artwork with `node tools/coast/cockpit.mjs` after changing that transform or the route. Both the lamps above the binnacle and the seven-segment display read the car's engine state. The outer pairs indicate ABS and traction control intervention. Following [AiM's gear-specific light approach](https://www.aim-sportline.com/en/products/shift-light-module/), the inner ten light up in pairs towards the middle as the next shift approaches. The cue compares full-boost wheel torque in the current and next gear at equal road speed. First gear runs out of revs before the crossover, so the cue leaves 135 rpm of headroom. Automatic shift timing is separate and depends on throttle and slip.
+
+The steering hoop and palms share the profile defined in `studio/grip.py`. The driver stays at nine and three on smaller inputs. During deeper turns the hands alternately feed the wheel, taking inspiration from [Team O’Neil's shuffle steering demonstration](https://teamoneil.com/blog/shuffle-steering-still-a-useful-technique/). Each sleeve follows two arm segments, with a curved section of cloth at the elbow and wrist. Paddle travel is measured about each pin during shifts. Fingers close only when within reach. The right hand leaves the wheel to pull the separate hydraulic lever. Pressure acts on the rear brakes immediately. Even a brief tap is kept long enough for the glove to arrive and complete the gesture. The motion is part of the 120 Hz replay state.
