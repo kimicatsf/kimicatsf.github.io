@@ -84,6 +84,8 @@ The smaller files start one mip lower. There is no need to download both version
 
 Run `node tools/coast/measure.mjs` for a standing launch, stopping distance and lap test. Use `node tools/coast/impacts.mjs 10000` for the longer impact test. These are numerical checks of a fictional vehicle. The reference driver uses throttle, brake and rack commands through the same vehicle integrator. The racing line is an offline optimization in `optimize.mjs`.
 
+Run `node tools/coast/gradients.mjs` to stop and restart across the actual track. The default 20 m survey tests the centre, left and right at 633 positions, including both ends of the gravel. Each start transfers the hold to the rear handbrake, releases both brakes, applies throttle, stops, selects reverse, backs up, stops again and selects first. Use `node tools/coast/gradients.mjs 5 --json` for 5 m spacing and all samples.
+
 ## Architecture
 
 `node tools/coast/city.mjs` builds all districts. Pass a name such as `gate` to rebuild one. Rebuild the survey first if a footprint changes. The studio kit uses local forward, up and right axes in metres, as in the suspension code. Named batches control the visibility of close detail and its participation in sunlight, car reflections and water reflections.
@@ -278,6 +280,12 @@ Build the two ferries with `node tools/coast/city.mjs shipping`. *Fetch* and *Re
 The ocean shader measures distance to the curved passage astern, along with distance across it. The foam trails, propeller turbulence and the waves from each bow have separate shapes. [Triton's wake discussion](https://sundog-soft.com/2013/07/ship-wakes-in-triton-2-3-kelvin-wakes-bow-wakes-propeller-wash-and-more/) informed the separation. The angle of the brightest crests uses the finite-length estimate in [Rabaud and Moisy, equation 3](https://www.fast.u-psud.fr/~moisy/papers/2013_rabaud_prl.pdf). This is a visual approximation.
 
 The same build contains two detail levels for 44 sloops inspired by the [J/105 dimensions](https://sailboatdata.com/sailboat/j105/) and [local racing](https://www.stfyc.com/default.aspx?itemID=316281&p=.NET_ArticleView). Kimi's cheek on the mainsail is their class insignia. Three periodic courses use a wind-dependent timetable. Each boat follows the tangent of its own offset curve. Apparent wind sets heel, boom angle and the fullness of the two sails. The time of day, wind and courses are for this fictional event. The sail and wake models are visual approximations. Only the nearest group needs foam from the viewpoint of the circuit.
+
+### Camera ship
+
+The shipping build includes a fictional high-wing camera plane with two stepped floats, a radial engine and Kimi’s markings. [Flights from Sausalito](https://seaplane.com/air-tours/golden-gate-tour/) inspired the pass. The proportions, rudders and strut arrangement draw on the [Aerocet drawings, figures 1.1.2–5](https://aerocet.com/uploads/A-10034.pdf#page=8). The flight path belongs to the game.
+
+The call comes from the player crossing the timing point in Oscar Tunnel. The race records that time so the plane follows the same course in a rewind, photo or replay. `core/airshow.mjs` integrates the heading through a four-second roll into and out of a 368 m turn. The bank angle comes from horizontal acceleration. The two-blade propeller and the nine-cylinder, four-stroke engine use the same shaft speed. `sound/overhead.mjs` solves for the earlier position where the sound left the aircraft, accounting for both the listener’s and the aircraft’s velocities. The audio is synthesized. The aircraft follows a prescribed path.
 
 ### Western gulls
 
