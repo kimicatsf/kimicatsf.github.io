@@ -4,6 +4,7 @@ import { Circuit } from '../coast/core/ground.mjs';
 import { Line, pace } from '../coast/core/line.mjs';
 import { pavement } from '../coast/view/asphalt.mjs';
 import { Ruts } from '../coast/view/loam.mjs';
+import { shoulders } from '../coast/world/chips.mjs';
 import { DT } from '../coast/core/step.mjs';
 import { Sweep } from '../coast/core/sweep.mjs';
 
@@ -86,4 +87,30 @@ test('the material binds the live field and restores an earlier race without sta
   first.restore(other.checkpoint());
   bed.sync(first);
   assert.equal(t.image.data[at], 0);
+});
+
+test('the loose verge is grounded on the two soft shoulders and never planted on the racing surface', () => {
+  const bed = new Ruts(road);
+  const { cuttings, stones, roots, flakes } = shoulders(road, bed);
+  assert.ok(roots > 18000 && flakes > 36000);
+  const p = {};
+  for (const { items } of cuttings) {
+    assert.equal(items.length % 12, 0);
+    for (let i = 0; i < items.length; i += 12) {
+      road.at(items[i + 9], items[i + 8], p);
+      assert.ok(p.shoulder > 0.79 && p.gravel > 0.67, [p.s, p.d, p.shoulder, p.gravel].join(' '));
+      assert.ok(p.h >= items[i + 1] && p.h - items[i + 1] < 0.09);
+      assert.ok(items[i + 6] > 0 && items[i + 6] < 0.71);
+    }
+  }
+  assert.ok(bed.cover.image.data.some((v) => v > 211));
+  for (const { items } of stones) {
+    assert.equal(items.length % 14, 0);
+    for (let i = 0; i < items.length; i += 14) {
+      road.at(items[i + 9], items[i + 8], p);
+      assert.ok(Math.abs(p.h - items[i + 1]) < 0.004);
+      assert.ok(p.d < p.right && p.d > -p.left);
+      if (Math.abs(p.d) < 4.5) assert.ok(items[i + 6] < 0.028);
+    }
+  }
 });

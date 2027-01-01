@@ -370,6 +370,7 @@ export function pave(stage, road, profile) {
     traces: unit(maps.traces),
     recce: unit(maps.recce),
     cleared: unit(ruts.map),
+    roots: unit(ruts.cover),
     strip: unit(ruts.layout),
     startStation: unit(START),
     lapLength: unit(road.length),

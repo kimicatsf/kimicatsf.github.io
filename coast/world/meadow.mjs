@@ -3,6 +3,7 @@ import { lighting } from '../view/light.mjs';
 import { unit } from '../view/stage.mjs';
 import { Stream, eachView, shaderPair } from '../view/instances.mjs';
 import { leafLighting, wind } from './leaves.mjs';
+import { shoulders, Aggregate } from './chips.mjs';
 import { habitat, STRIDE } from './habitat.mjs';
 import { randomStream, mix, TAU } from '../core/math.mjs';
 
@@ -147,6 +148,8 @@ function clump(bush, near) {
 const vertexShader = /* glsl */ `
 ${wind}
 uniform float clockSeconds;
+uniform sampler2D pathTexture;
+uniform vec3 pathFrame;
 attribute vec4 place;
 attribute vec4 turns;
 attribute vec4 tuning;
@@ -156,14 +159,22 @@ varying vec4 fibre;
 varying vec4 params;
 varying vec4 ink;
 void main(){
- float species=place.w;
+ bool shoulder=place.w>31.5;
+ float species=shoulder?place.w-32.:place.w;
+ vec2 slope=shoulder?vec2(0.):tuning.xy;
  float vigor=turns.w;
  float amount=tuning.w;
  float ht=turns.z;
  float unfold=whorl.x>.5?min(1.,amount):1.;
  if(whorl.x>1.5&&(species<11.5||species>13.5))unfold=0.;
  vec2 off=mat2(turns.x,turns.y,-turns.y,turns.x)*position.xz;
- float rise=dot(tuning.xy,off)*mix(1.,.46,uv.y);
+ if(shoulder){
+   vec2 st=vec2(.5+tuning.x*pathFrame.y,(tuning.y-pathFrame.x)*pathFrame.z);
+   float press=smoothstep(.026,.306,textureLod(pathTexture,st,0.).r);
+   ht*=1.-press*.841;
+   off+=position.y*press*turns.xy*.43;
+ }
+ float rise=dot(slope,off)*mix(1.,.46,uv.y);
  float t=position.y;
  float scale=smoothstep(0.,1.,amount+1.);
  float sky=unfold*(t*ht+rise);
@@ -184,7 +195,7 @@ void main(){
  #ifndef SHADOW
  vec2 radial=off/(max(.031,length(turns.xy)));
  float handed=sign(.52+turns.y);
- vec3 n=vec3(radial.x-.17*tuning.x,.214+.572*t,radial.y-.17*tuning.y);
+ vec3 n=vec3(radial.x-.17*slope.x,.214+.572*t,radial.y-.17*slope.y);
  n.xz+=vec2(turns.y,-turns.x)*(.16*handed/max(.01,length(turns.xy)));
  fibre=vec4(normalize(n),t);
  vec3 base;
@@ -265,11 +276,22 @@ function send(batch, l, i, amount) {
 }
 
 export class Meadow {
-  constructor(stage, road, terrain, { sprays }) {
+  constructor(stage, road, terrain, { sprays }, ruts) {
     const { cells, counts } = habitat(road, terrain, stage.groundPrint);
     this.counts = counts;
     this.bins = cells;
-    const uniforms = { ...stage.uniforms, sprays: unit(sprays) };
+    if (ruts) {
+      const { cuttings, stones, roots, flakes } = shoulders(road, ruts);
+      cells.push(...cuttings);
+      this.chips = new Aggregate(stage, stones, ruts);
+      this.roadside = { roots, flakes };
+    }
+    const uniforms = {
+      ...stage.uniforms,
+      sprays: unit(sprays),
+      pathTexture: unit(ruts?.map ?? null),
+      pathFrame: unit(ruts?.layout ?? new T.Vector3()),
+    };
     const { material, shadow } = shaderPair({ uniforms, side: T.DoubleSide, vertexShader, fragmentShader });
     this.groups = [0, 1, 2, 3].map(
       (i) =>

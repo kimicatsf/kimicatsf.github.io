@@ -79,7 +79,7 @@ export class Venue {
     rails(stage, road);
     tunnel(stage, road, maps);
     this.forest = new Forest(stage, trees);
-    this.meadow = new Meadow(stage, road, terrain, trees);
+    this.meadow = new Meadow(stage, road, terrain, trees, this.floor.ruts);
     this.crowd = new Crowd(stage, fans, maps.paper);
     await districts;
     progress(0.86);

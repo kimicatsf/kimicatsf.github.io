@@ -122,3 +122,9 @@ Build the rest of the paddock with `node tools/coast/city.mjs stands transport p
 ## Light station
 
 `node tools/coast/city.mjs lantern` rebuilds the station and the two lookouts with binoculars. The Peninsula's short tower, paired upper walks, signal house on a lower ledge and suspension approach draw on the [Point Bonita nomination, section 7](https://npgallery.nps.gov/NRHP/GetAsset/NRHP/91001099_text#page=3). The time uniform controls the lens intensity. The long light and brief eclipse follow the four-second period in the [USCG Light List, entry 4220](https://www.navcen.uscg.gov/sites/default/files/pdf/lightLists/LightList_V6_2025.pdf). Like the other locations this is a compressed interpretation for the circuit.
+
+## Signals and gravel shoulders
+
+`node tools/coast/city.mjs signals posts fans` rebuilds the braking boards, split loops, unpaved gate, marshal stations and people. Rebuild the posts and fans together if a station moves. The longest gap to the next post determines its area of responsibility. The cautions and green or chequered flags use only simulation time and are part of replay tests.
+
+`coast/world/chips.mjs` plants short grass and small aggregate in the soft margins. Grass flattens and stone cover retreats where loaded tires run. The loose stones are surface detail. Suspension and grip use the continuous windrow, main channels, shoulders and swept field in `core/ground.mjs`, `core/tire.mjs` and `core/sweep.mjs`.

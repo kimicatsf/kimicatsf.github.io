@@ -12,8 +12,26 @@ export class Ruts {
     texture.anisotropy = 2;
     texture.needsUpdate = true;
     this.layout = new T.Vector3(road.gravel - RUN_IN, SX / ACROSS, SY / ROWS);
+    const cover = (this.cover = new T.DataTexture(new Uint8Array(ROWS * ACROSS), ACROSS, ROWS, T.RedFormat));
+    cover.minFilter = T.LinearMipmapLinearFilter;
+    cover.magFilter = T.LinearFilter;
+    cover.generateMipmaps = true;
+    cover.needsUpdate = true;
     this.field = null;
     this.revision = -1;
+  }
+  print(s, d, r, k) {
+    const cx = d * SX + ACROSS / 2 - 0.5,
+      cy = (s - this.layout.x) * SY - 0.5;
+    const rx = r * SX,
+      ry = r * SY;
+    const data = this.cover.image.data;
+    for (let j = Math.max(0, Math.ceil(cy - ry)); j <= Math.min(ROWS - 1, cy + ry); j++)
+      for (let i = Math.max(0, Math.ceil(cx - rx)); i <= Math.min(ACROSS - 1, cx + rx); i++) {
+        const m = 1 - ((i - cx) / rx) ** 2 - ((j - cy) / ry) ** 2;
+        const at = j * ACROSS + i;
+        if (m > 0) data[at] += Math.round((255 - data[at]) * k * m * m);
+      }
   }
   sync(field) {
     if (this.field === field && this.revision === field.revision) return;
@@ -27,6 +45,7 @@ export class Ruts {
 export const bed = /*glsl*/ `
 uniform sampler2D recce;
 uniform sampler2D cleared;
+uniform sampler2D roots;
 uniform vec3 strip;
 struct Grit{
   vec3 earth;
@@ -84,10 +103,12 @@ Grit hardPack(vec2 p,vec2 macro,vec2 breakup, vec2 scrape, vec2 stones,vec3 chip
   earth*=seed;
   earth=mix(earth,vec3(.603,.51,.379)*(.701+lumps.z*.472),.633*shattered*(1.-.49*packed));
   float scar=sat((.228+.32*solids)*path+.19*rut);
+  float cover=texture2D(roots,coordinates).r;
+  earth*=mix(vec3(1.),vec3(.461,.602,.387),cover);
   float shade=1.-.201*loose-.157*twin*amount-.085*scatter;
   Grit ret;
   ret.earth=earth;
-  ret.occluded=shade;
+  ret.occluded=shade*(1.-.441*cover);
   ret.rim=lip*(.121+.071*solids);
   ret.rough=clamp(.904+speckle*.247-.28*scar-.051*packed,.53,.98);
   ret.packing=packed;
