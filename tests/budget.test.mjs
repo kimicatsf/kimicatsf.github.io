@@ -52,3 +52,86 @@ test('the reduced ground atlas filters all four samples after plant placement', 
   g.compact();
   assert.equal(g.width, width / 2);
 });
+
+import { baseline, Budget } from '../coast/view/budget.mjs';
+const drive = (b, seconds, hz, preview = false) => {
+  const changes = [];
+  for (let i = 0; i < seconds * hz; i++) if (b.measure(1 / hz, preview)) changes.push([b.quality, b.scale]);
+  return changes;
+};
+
+test('the unloaded refresh measurement rejects stalls and respects low refresh displays', () => {
+  for (const hz of [30, 40, 50, 60, 90, 120, 144]) {
+    const samples = Array.from(
+      { length: 64 },
+      (_, i) => 1 / hz + (i % 10 === 0 ? 0.013 : 0.0003 * Math.sin(i)),
+    );
+    assert.equal(baseline([0, 10, ...samples]), Math.min(60, hz));
+  }
+  assert.equal(baseline([0.035]), 60);
+  const b = new Budget('auto');
+  b.target = 30;
+  assert.deepEqual(drive(b, 37, 30), []);
+  assert.equal(b.quality, 'ultra');
+});
+
+test('a sustained drop changes the automatic resolution and leaves a fixed user setting alone', () => {
+  for (const mode of ['ultra', 'sport', 'lite']) {
+    const b = new Budget(mode, { mobile: true });
+    assert.equal(b.compact, mode === 'lite');
+    assert.deepEqual(drive(b, 30, 12), []);
+    assert.equal(b.quality, mode);
+  }
+  const b = new Budget('auto');
+  assert.equal(b.quality, 'ultra');
+  for (let i = 0; i < 40; i++) {
+    assert.deepEqual(drive(b, 1, 60), []);
+    assert.equal(b.measure(i % 3 === 0 ? 2 : 1 / 48), false);
+  }
+  b.reset();
+  assert.deepEqual(drive(b, 3.2, 47), [['sport', 1]]);
+  assert.deepEqual(drive(b, 5, 60), []);
+  assert.deepEqual(drive(b, 16, 17), [
+    ['lite', 1],
+    ['lite', 0.82],
+    ['lite', 0.66],
+  ]);
+  assert.deepEqual(drive(b, 64, 90), []);
+  assert.deepEqual(drive(b, 18, 60, true), [['lite', 0.82]]);
+  assert.deepEqual(drive(b, 19, 60, true), [['lite', 1]]);
+  assert.deepEqual(drive(b, 90, 120, true), []);
+  b.set('ultra');
+  assert.equal(b.quality, 'ultra');
+  assert.equal(b.scale, 1);
+});
+
+test('the render scale applies to the capped viewport, including high pixel density phones', () => {
+  const b = new Budget('auto', { mobile: true });
+  assert.equal(b.compact, true);
+  const sizes = [],
+    levels = [];
+  const stage = {
+    quality: 'ultra',
+    setQuality(mode, resize) {
+      levels.push([mode, resize]);
+      this.quality = mode;
+    },
+    resize(w, h, r) {
+      sizes.push(w * h * r * r);
+    },
+  };
+  b.fit(stage, 2532, 1170, 3);
+  assert.ok(Math.abs(sizes[0] - 1100000) < 0.01);
+  drive(b, 18, 8);
+  b.fit(stage, 2532, 1170, 3);
+  assert.ok(Math.abs(sizes[1] / sizes[0] - 0.66 ** 2) < 1e-8);
+  b.set('sport');
+  b.fit(stage, 0, 0);
+  b.fit(stage, 412, 890, 2);
+  assert.deepEqual(levels, [
+    ['lite', false],
+    ['sport', false],
+  ]);
+  assert.ok(Math.abs(sizes[2] - 412 * 890 * 1.35 ** 2) < 0.01);
+  assert.equal(b.compact, true);
+});

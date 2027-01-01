@@ -53,7 +53,9 @@ At a distance the surface can use a sparse set of triangle indices from `view/ri
 
 `world/sight.mjs` tests fixed objects against cross sections of the rendered terrain every 16 metres along both grid axes. The survey triangles have only axial and diagonal edges, so each section bends only at survey intervals. A table of interval minima gives a lower bound on the ridge between the eye and an object’s entire bounding box. If the whole upper edge lies below a ridge, the pass can omit that object. Sun shadow views and the reflected bay still see the complete horizon. World-space bounds are restored between passes.
 
-## Compact art
+## Frame rate and compact art
+
+`view/budget.mjs` uses the unloaded title screen’s refresh rate as a reference, with a 60 fps ceiling for the performance target. Auto reduces detail in response to sustained late frames, then scales the 3D surface on very slow displays. Resolution is applied after the preset’s pixel cap. The user can select Ultra, Sport or Lite directly. Each level has its own mirror cadence, shadow maps, reflection resolution and coverage samples. In Lite, the temporal filter is available for canvases up to 1.15 million pixels on hardware with floating point targets. Driver controls run at CSS resolution and the solver keeps its own clock.
 
 When rebuilding textures, run `node tools/coast/compact.mjs` at the end. Use `node tools/coast/compact.mjs --check` to compare the results with the shipped copies. A venue that starts in Lite loads this set by default. Pass a fourth boolean to the constructor to select it independently. Switching live detail levels keeps the loaded artwork until the next launch.
 

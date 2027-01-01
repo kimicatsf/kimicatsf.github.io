@@ -71,5 +71,12 @@ test('live sampling budgets both landscape and portrait without changing the cap
     assert.deepEqual(sampling(DETAIL.sport, w, h, true, 8), { samples: 0, aa: 0.94 });
     assert.deepEqual(sampling(DETAIL.lite, w, h, true, 8), { samples: 0, aa: 0 });
   }
+  for (const [w, h] of [
+    [904, 420],
+    [393, 852],
+    [1398, 787],
+  ]) {
+    assert.deepEqual(sampling(DETAIL.lite, w, h, false, 8), { samples: 0, aa: 0.94 });
+  }
   assert.deepEqual(sampling(DETAIL.ultra, 1280, 720, false, 4), { samples: 4, aa: 0.81 });
 });

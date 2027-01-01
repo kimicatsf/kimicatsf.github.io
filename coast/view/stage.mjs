@@ -48,7 +48,17 @@ export async function layers(file, across = 4, flip = true, compact = false) {
 }
 
 export const DETAIL = {
-  lite: { near: 1024, far: 512, wide: 1024, samples: 0, aa: 0, ratio: 1, cap: 1.1e6, probe: 96, glow: 0 },
+  lite: {
+    near: 1024,
+    far: 512,
+    wide: 1024,
+    samples: 0,
+    aa: 0.94,
+    ratio: 1.16,
+    cap: 1.1e6,
+    probe: 96,
+    glow: 0,
+  },
   sport: {
     near: 1536,
     far: 1024,
@@ -79,7 +89,11 @@ export const DETAIL = {
 export function sampling(q, width, height, exact, maxSamples) {
   const interactive = !exact && width * height >= 1500000;
   const samples = Math.min(maxSamples, q.samples, interactive ? 2 : 4);
-  const aa = q.aa === 0 ? 0 : samples >= 4 ? 0.81 : samples >= 2 ? 0.884 : 0.94;
+  // Let small displays stabilise fences and lettering over time. The
+  // two half-float history images stay under 18 MiB in Lite, including
+  // rounding at the aspect-ratio limit. Large exact readbacks opt out.
+  const temporal = q.aa > 0 && (q !== DETAIL.lite || width * height <= 1.15e6);
+  const aa = !temporal ? 0 : samples >= 4 ? 0.81 : samples >= 2 ? 0.884 : 0.94;
   return { samples, aa };
 }
 
@@ -252,7 +266,7 @@ export class Stage {
     this.scene.add(this.sky);
     return this;
   }
-  setQuality(key) {
+  setQuality(key, reapply = true) {
     this.quality = key;
     const q = DETAIL[key],
       u = this.uniforms;
@@ -277,7 +291,7 @@ export class Stage {
     u.shadowScale.value.set(1 / q.near, 1 / q.far, this.near.span / q.near, this.far.span / q.far);
     this.fx.bloom = q.glow;
     this.film.cut = true;
-    if (this.viewport) this.resize(...this.viewport);
+    if (reapply && this.viewport) this.resize(...this.viewport);
   }
   resize(w, h, ratio = 1, exact = false) {
     const q = DETAIL[this.quality];
