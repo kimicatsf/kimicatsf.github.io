@@ -131,7 +131,7 @@ export function finish(g) {
   return `<section class="screen podium">
   <header class="bar">${link('abandon', 'home', 'Main menu')}${utilities(p, false)}</header>
   <div class="banner" data-scroll>
-   <p class="eyebrow">${chequer} ${EVENTS[r.mode].name} &nbsp;·&nbsp; ${sub}${b.coach ? ' &nbsp;·&nbsp; Coach' : ''}</p>
+   <p class="eyebrow">${chequer} ${EVENTS[r.mode].name}${r.wet ? ' · Rain' : ''} &nbsp;·&nbsp; ${sub}${b.coach ? ' &nbsp;·&nbsp; Coach' : ''}</p>
    <h2>${headline(g)}</h2>
    <p class="total"><strong>${timer(b.time, !!r.leg)}</strong> <span>${subtitle(g)}</span></p>
    ${readings(g)}

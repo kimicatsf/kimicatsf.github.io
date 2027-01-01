@@ -188,6 +188,8 @@ export class Venue {
     this.gulls.starts = session.race.flights;
     this.gulls.time = time;
     floor.ruts.sync(session.race.sweep);
+    stage.rain(session.race.wet);
+    floor.rain.sync(session.race.sweep.water);
     floor.imprint.sync(session.race.transfer);
     this.city.flight = time - session.race.flyby;
     this.city.leg = session.race.leg?.id ?? -1;

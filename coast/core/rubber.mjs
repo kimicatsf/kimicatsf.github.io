@@ -143,8 +143,9 @@ export function treadHeat(t, w, air, airSpeed, rimSpeed, rimHeat, dt) {
   const mixSpeed = sqrt(0.49 * airSpeed + 0.51 * rimSpeed);
   const roadSpeed = sqrt(0.64 * airSpeed + 0.36 * rimSpeed);
   const roadK = contact * (260 + 163 * roadSpeed) * (1 - 0.52 * loose);
-  const ground = 26 - 3.7 * loose;
-  const surfaceAir = 0.423 * (10.4 + 4.25 * mixSpeed);
+  const damp = w.damp || 0;
+  const ground = 26 - 3.7 * loose - damp * (8 - 2.96 * loose);
+  const surfaceAir = 0.423 * (10.4 + 4.25 * mixSpeed) + damp * (1.91 + 2.8 * mixSpeed);
   const wallAir = 0.357 * (9.9 + 3.49 * mixSpeed);
   const road = roadK * (patch - ground);
   const airLoss = surfaceAir * (crown - air);

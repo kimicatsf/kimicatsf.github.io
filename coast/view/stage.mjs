@@ -123,10 +123,28 @@ function skyDome(uniforms) {
     `,
     fragmentShader: `
       ${air}
+      uniform sampler2D cloudChart;
       varying vec3 direction;
+      // Lower scud below the captured sky. Sample in metres at a
+      // finite altitude with the same prevailing wind as the road.
+      vec3 deck(vec3 d,vec3 background){
+        vec2 p=cameraPosition.xz+(634.-cameraPosition.y)*d.xz/max(.041,d.y);
+        vec2 a=p-skyDrift.xy*1.51;
+        float b=textureLod(cloudChart,a*.000281+vec2(.255,.235),.94).r;
+        float c=textureLod(cloudChart,(p-1.69*skyDrift.xy).yx*.000947,1.19).r;
+        float e=textureLod(cloudChart,(a-skyDrift.xy*.284)*.00352,1.76).r;
+        float mass=b+.43*(c-.46)+.18*(e-.5);
+        float veil=smoothstep(.119,.777,mass);
+        vec3 base=vec3(.371,.424,.511)*skyFill*(.913-.724*veil);
+        float high=smoothstep(.012,.321,d.y);
+        float blend=(.16+.758*veil)*smoothstep(.009,.156,d.y);
+        base+=horizon(max(dot(d,sun),0.))*(1.-high)*.167;
+        return mix(background,base,blend);
+      }
       void main(){
         vec3 d=normalize(direction);
         vec3 c=sky(d);
+        if(shower>.5&&d.y>.009)c=deck(d,c);
         c=mix(hazeColor(d),c,smoothstep(-.10,-.01,d.y));
         gl_FragColor=vec4(c,0.);
       }
@@ -172,6 +190,7 @@ export class Stage {
       sunColor: unit(V(2.58, 1.61, 0.873)),
       clockSeconds: unit(0),
       skyMap: unit(null),
+      shower: unit(0),
       skyDrift: unit(V(606, 293, 6200)),
       skyLight: unit(V(0, 0, 1)),
       skyFill: unit(V(1, 1, 1)),
@@ -207,6 +226,12 @@ export class Stage {
     this.auxiliary = [];
     this.headlights = new Headlights(this);
     this.count = 0;
+  }
+  rain(value) {
+    if (!!value === !!this.shower) return;
+    this.shower = !!value;
+    this.uniforms.shower.value = value ? 1 : 0;
+    setSky(this, this.conditions);
   }
   climate(key) {
     setSky(this, key);

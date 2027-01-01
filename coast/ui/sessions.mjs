@@ -1,3 +1,4 @@
+import { canRain } from '../core/options.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
 import { LESSONS } from '../core/lessons.mjs';
@@ -16,7 +17,7 @@ export function prepare(g) {
   const { p, preparing: mode = g.mode } = g;
   return `<section class="screen prepare">
  <header class="bar">${back('Cancel')}</header>
- <div class="tune-in"><p class="eyebrow">${bands} ${conditions[p.sky].name}</p><h2>${eventName(mode, p)}</h2>
+ <div class="tune-in"><p class="eyebrow">${bands} ${conditions[p.sky].name}${canRain(mode) && p.wet ? ' · Rain' : ''}</p><h2>${eventName(mode, p)}</h2>
  <p>${lead(mode, p)}</p>
  <div class="arming"><b></b></div>
  <small role="status">Preparing the circuit</small></div>
@@ -48,7 +49,7 @@ export function pause(g) {
   return `<section class="screen left-menu pit-stop">
  <header class="bar"><span class="brand"><img width="1052" height="250" src="assets/kimi-primary-dark-1052.png" alt="Kimi"></span>${utilities(p, false)}</header>
  <div class="menu-pages" data-scroll>
- <p class="eyebrow">${bands} ${r.leg?.name || EVENTS[r.mode].name} &nbsp; ${timer(Math.max(0, r.time))}</p>
+ <p class="eyebrow">${bands} ${r.leg?.name || EVENTS[r.mode].name}${r.wet ? ' · Rain' : ''} &nbsp; ${timer(Math.max(0, r.time))}</p>
  <h2>Paused</h2>
  ${action('resume', 'Resume', 'data-default', 'play')}
  <div class="service">

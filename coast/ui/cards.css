@@ -555,3 +555,16 @@
     color: var(--sable);
   }
 }
+
+@media (max-width: 870px) {
+  .programme .programme-exit .link span {
+    display: none;
+  }
+  .programme .programme-exit .link {
+    width: var(--size);
+    padding: 0.1rem;
+  }
+  .programme-exit {
+    gap: 4px;
+  }
+}

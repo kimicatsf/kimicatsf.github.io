@@ -16,12 +16,14 @@ export class Session {
     const { mode, level, seed, steering = 'sport', aids = {}, braking = false } = options;
     this.road = road;
     this.options = options;
-    this.race = new Race(road, { mode, level, seed, aids, lesson: options.lesson });
+    this.race = new Race(road, { mode, level, seed, aids, wet: options.wet, lesson: options.lesson });
     this.practice = this.race.leg ? rehearse(this.race, options.target) : null;
     this.tape = new Tape(this.race);
     this.log = new Recorder(this.race);
     this.driver = new Driver();
-    this.coach = new BrakeCoach(pace(new Line(road, 0.73), { grip: 0.71, braking: 0.66, power: 0.66 }));
+    this.coach = new BrakeCoach(
+      pace(new Line(road, 0.73), { grip: 0.71, braking: 0.66, power: 0.66, water: this.race.sweep.water }),
+    );
     this.braking = braking;
     this.usedCoach = braking;
     this.steering = steering;

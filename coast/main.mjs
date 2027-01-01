@@ -562,6 +562,16 @@ class Game{
       if(this.scene==='home')return this.launch('sprint');
       return;
     }
+    if(name==='wet'&&(this.scene==='events'||this.scene==='home')){
+      this.p.wet=!this.p.wet;
+      this.write();
+      this.drive?.showroom();
+      this.render(true,'wet');
+      this.audio.cue('tick');
+      this.toast(this.p.wet?'Rain · Allow more braking distance':'Dry road',1450);
+      this.loadWorld();
+      return;
+    }
     if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
     if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
     if(this.scene==='about'&&name==='sill')return this.audio.cue('purr');

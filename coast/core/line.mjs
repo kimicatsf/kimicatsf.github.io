@@ -1,3 +1,4 @@
+import { estimate } from './wet.mjs';
 import { APEX } from './apex.mjs';
 import { G, clamp, hypot, mix, spline, wrap } from './math.mjs';
 
@@ -77,8 +78,9 @@ export function pace(line, settings = {}) {
   const accel = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const a = p[i];
-    const mu = (sideLimit[i] = grip * mix(0.949, 0.538, a.loose));
-    reserve[i] = grip * mix(1.04, 0.659, a.loose);
+    const friction = settings.water ? grip * estimate(settings.water, a) : grip;
+    const mu = (sideLimit[i] = friction * mix(0.949, 0.538, a.loose));
+    reserve[i] = friction * mix(1.04, 0.659, a.loose);
     const kz = (normal[i] = a.crown - a.bank * a.k + 0.000304);
     const k = Math.abs(a.k),
       bank = Math.sign(a.k) * a.bank;

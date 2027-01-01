@@ -9,6 +9,8 @@ import { clearScreen, spray } from './windscreen.mjs';
 import { markContact } from './scars.mjs';
 import { Transfer } from './transfer.mjs';
 import { roosts, disturb } from './roosts.mjs';
+import { canRain } from './options.mjs';
+import { Sheet } from './sheet.mjs';
 import { Sweep } from './sweep.mjs';
 import { RATE, DT, step } from './step.mjs';
 import { timingLoops, rank, Transponder } from './timing.mjs';
@@ -94,7 +96,9 @@ export class Race {
     this.rolling = !!this.leg?.id;
     this.seed = this.mode === 'trial' || this.leg ? TRIAL_SEED : (options.seed ?? TRIAL_SEED);
     this.players = CARS.slice(0, event.count);
-    this.traffic = new Traffic(road);
+    this.wet = !!options.wet && canRain(this.mode);
+    this.sweep.water = this.wet ? new Sheet(road) : null;
+    this.traffic = new Traffic(road, this.sweep.water);
     this.drivers = this.players.map(
       (id, i) => new Competitor(this.traffic, character(id, i ? this.level : 1, this.seed)),
     );

@@ -25,6 +25,7 @@ export function advance(list, key, sign = 1) {
 
 export const defaults = Object.freeze({
   sky: 'fog',
+  wet: false,
   seat: 'chase',
   quality: 'auto',
   level: 0,
@@ -63,9 +64,11 @@ export function preferences(data, reduced = false) {
   return result;
 }
 
+export const canRain = (mode) => mode === 'sprint' || mode === 'prix' || mode === 'free';
 export function setup(mode, p, scheme) {
   const { level, steering, braking, tc, abs, esc, auto, lesson } = p;
-  return { mode, scheme, level, steering, braking, lesson, aids: { tc, abs, esc, auto } };
+  const weather = p.wet && canRain(mode) ? { wet: true } : {};
+  return { mode, scheme, level, steering, braking, lesson, ...weather, aids: { tc, abs, esc, auto } };
 }
 
 // Let changes take effect while paused. The same commands and aid bits

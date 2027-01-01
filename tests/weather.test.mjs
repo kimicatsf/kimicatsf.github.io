@@ -98,3 +98,32 @@ test('thin-lens radius vanishes at focus and doubles with pupil diameter', async
       assert.ok(r(far) > 0 && r(focus * 0.756) < 0);
     }
 });
+
+test('showers follow each clock and restore its exact dry light on the next session', () => {
+  const stage = fakeStage();
+  const u = stage.uniforms;
+  u.shower = unit(0);
+  const rain = Stage.prototype.rain.bind(stage);
+  setSky(stage, 'day');
+  for (const key of ['dusk', 'fog', 'sunrise', 'day']) {
+    setSky(stage, key);
+    const dry = u.sunColor.value.clone();
+    const photo = u.skyCoord.value.clone();
+    const clear = u.airDensity.value;
+    rain(true);
+    assert.equal(u.shower.value, 1);
+    assert.ok(u.sunColor.value.length() < dry.length());
+    assert.ok(u.airDensity.value > clear);
+    assert.ok(photo.equals(u.skyCoord.value));
+    stage.film.cut = false;
+    rain(true);
+    assert.equal(stage.film.cut, false);
+    setSky(stage, 'fog');
+    assert.ok(u.airDensity.value > conditions.fog.haze);
+    setSky(stage, key);
+    rain(false);
+    assert.ok(dry.equals(u.sunColor.value));
+    assert.equal(u.airDensity.value, clear);
+    assert.equal(u.shower.value, 0);
+  }
+});

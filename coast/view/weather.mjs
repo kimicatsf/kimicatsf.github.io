@@ -1,4 +1,5 @@
-// The same dry stage, photographed in four kinds of San Francisco light.
+// Four San Francisco light studies. Each has a rain exposure with the
+// same sun direction and clock, and a lower, denser marine layer.
 // The ambient triplet is a multiplier on the hemispherical irradiance.
 // All angles in radians. The fog banks are in metres from the low tide line.
 export const SKY_ELEVATION = (47.8564453125 * Math.PI) / 180;
@@ -84,6 +85,22 @@ export function setSky(stage, key) {
   air.marine.uniforms.polar.value.set(...state.polar);
   air.local.aerosol.value = state.aerosol;
   air.strength = state.shafts;
+  if (stage.shower) {
+    // Soften the direct source without losing the warm horizon behind
+    // the cloud. Use a separate exposure for artificial light at dusk.
+    const dusk = key === 'dusk',
+      noon = key === 'day';
+    stage.fx.exposure *= dusk ? 0.964 : noon ? 1.18 : 1.11;
+    u.skyLight.value.z *= 0.039;
+    u.skyFill.value.multiplyScalar(dusk ? 0.933 : noon ? 0.759 : 0.836);
+    u.sunColor.value.multiplyScalar(dusk ? 0.491 : noon ? 0.14 : 0.219);
+    u.airDensity.value += dusk ? 0.000468 : 0.000893;
+    u.stratus.value.x += dusk ? 0.0064 : 0.0097;
+    u.stratus.value.y += 34;
+    u.stratus.value.z *= 0.821;
+    air.local.aerosol.value *= 1.82;
+    air.strength *= 0.258;
+  }
   stage.sun(...state.direction);
   advectSky(u.skyDrift.value, key, u.clockSeconds.value);
   stage.film.cut = true;
@@ -105,6 +122,7 @@ export function advectSky(target, key, t) {
 // behind it. The map axes are azimuthal and radial at the captured sun.
 export const highLayer = /*glsl*/ `
 uniform vec3 skyDrift;
+uniform float shower;
 uniform vec3 skyLight;
 uniform vec3 skyFill;
 uniform sampler2D sunbreaks;

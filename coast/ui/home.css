@@ -569,3 +569,148 @@
     opacity: 0.35;
   }
 }
+
+/* Rain changes grip and must be chosen before the start. Keep it a
+   separate control from the four lighting presets. */
+.bar .surface,
+.bar .fixed-road {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  font-size: var(--small);
+  font-weight: 660;
+  min-height: var(--size);
+  border-radius: var(--round);
+  padding: 0 0.93em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgb(32 27 24/0.79);
+  box-shadow: inset 0 0 0 1px rgb(255 246 229/0.18);
+}
+.bar .fixed-road {
+  color: var(--ghost);
+}
+.bar .surface .icon {
+  width: 1.38em;
+}
+.bar .surface i {
+  width: 2.23em;
+  height: 1.24em;
+  background: #5d544c;
+  display: flex;
+  align-items: center;
+  border-radius: 1em;
+  padding: 0 0.17em;
+}
+.bar .surface i::after {
+  content: '';
+  width: 0.9em;
+  height: 0.9em;
+  background: var(--milk);
+  border-radius: 50%;
+}
+.bar .surface[aria-pressed='true'] {
+  color: var(--foam);
+  box-shadow: inset 0 0 0 1px var(--foam);
+}
+.bar .surface[aria-pressed='true'] i {
+  justify-content: end;
+  background: var(--foam);
+}
+.bar .surface[aria-pressed='true'] i::after {
+  background: #192725;
+}
+@media (hover: hover) {
+  .bar .surface:hover {
+    background: var(--milk);
+    color: var(--sable);
+  }
+}
+@media (max-width: 1040px) {
+  .bar .surface,
+  .bar .fixed-road {
+    padding-inline: 0.64em;
+    gap: 0.38em;
+  }
+  .bar .surface .icon {
+    width: 1.29em;
+  }
+}
+@media (max-width: 827px) {
+  .bar .surface i {
+    display: none;
+  }
+  .bar .surface[aria-pressed='true'] {
+    background: var(--foam);
+    color: #271e16;
+  }
+  .programme .bar .climate [data-act='sky'] {
+    min-width: var(--size);
+  }
+  .programme .bar .climate [data-act='sky'] span {
+    display: none;
+  }
+}
+@media (max-width: 725px) {
+  .welcome .bar .climate .tool,
+  .programme .bar .climate .tool {
+    display: none;
+  }
+  .welcome .bar .climate [data-act='sky'] {
+    min-width: var(--size);
+  }
+  .bar .surface {
+    padding: 0;
+    min-width: var(--size);
+    gap: 0;
+  }
+  .bar .surface .icon {
+    width: 1.49em;
+  }
+  .bar .surface span {
+    display: none;
+  }
+  .bar .fixed-road {
+    font-size: 12px;
+  }
+}
+@media (max-width: 509px) {
+  .welcome .bar,
+  .programme .bar {
+    gap: 5px;
+  }
+  .welcome .bar .brand img {
+    width: clamp(84px, calc(100vw - 5 * var(--size) - var(--l) - var(--r) - 2.38rem), 145px);
+  }
+  .programme .bar .fixed-road {
+    padding: 0 0.31rem;
+  }
+}
+@media (max-width: 379px) {
+  .programme .bar,
+  .welcome .bar {
+    --size: clamp(32px, 10.34vw, 39px);
+  }
+  .programme .bar .tools,
+  .welcome .bar .tools {
+    gap: 4px;
+  }
+}
+@media (max-width: 311px) {
+  .programme .bar .fixed-road {
+    display: none;
+  }
+}
+
+@media (max-width: 725px) and (min-width: 450px) {
+  .welcome .bar .surface,
+  .programme .bar .surface {
+    margin-left: 0;
+  }
+  .welcome .bar .climate,
+  .programme .bar .climate {
+    display: flex;
+    margin-left: auto;
+  }
+}

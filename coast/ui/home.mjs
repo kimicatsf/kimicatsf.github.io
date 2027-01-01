@@ -48,6 +48,7 @@ export function home(g) {
   <header class="bar">
     <a class="brand" href="index.html" aria-label="Back to Kimi’s website"><img src="assets/kimi-primary-dark-1052.png" width="1052" height="250" alt="Kimi"></a>
     ${skyControl(p)}
+    ${surface(p)}
     ${utilities(p)}
   </header>
   <section class="opening">
@@ -57,7 +58,7 @@ export function home(g) {
     </div>
     <div class="launch">
       <button class="action start" data-act="sprint" data-default>
-        <span>Start Sprint<small>1 lap <i></i><span class="field-size">6 cars</span> <i></i> ${LEVELS[p.level]}</small></span>
+        <span>Start Sprint<small>1 lap <i></i><span class="field-size">${p.wet ? 'Wet' : '6 cars'}</span> <i></i> ${LEVELS[p.level]}</small></span>
         ${icon('arrow', 'end')}
       </button>
       <div class="launch-links">
@@ -73,4 +74,8 @@ export function home(g) {
     </button>
   </footer>
   </div>`;
+}
+
+export function surface(p) {
+  return `<button class="surface" data-act="wet" aria-label="Wet road" aria-pressed="${p.wet}" title="${p.wet ? 'Switch to dry road' : 'Drive in the rain'}">${icon('rain')}<span>Rain</span><i></i></button>`;
 }

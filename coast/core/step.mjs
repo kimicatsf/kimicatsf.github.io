@@ -78,6 +78,11 @@ export function step(pack, road, commands, solid = true, sweep = null) {
   for (let i = 0; i < n; i++) {
     const c = pack[i];
     synchronize(c, road);
-    if (sweep && !c.ghost) for (const wheel of c.wheels) sweep.contact(wheel, DT);
+    if (sweep && !c.ghost)
+      for (const wheel of c.wheels) {
+        sweep.contact(wheel, DT);
+        if (sweep.water) sweep.water.wipe(wheel, DT);
+      }
   }
+  if (sweep?.water) sweep.water.time += DT;
 }

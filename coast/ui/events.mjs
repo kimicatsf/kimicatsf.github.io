@@ -1,8 +1,8 @@
 import { FIELD } from '../core/field.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
-import { RIVALS, advance } from '../core/options.mjs';
+import { RIVALS, advance, canRain } from '../core/options.mjs';
 import { action, button, timer, icon, two, link } from './kit.mjs';
-import { utilities, skyControl } from './home.mjs';
+import { utilities, skyControl, surface } from './home.mjs';
 
 export const programme = ['sprint', 'prix', 'trial', 'nine', 'free'];
 const format = {
@@ -29,7 +29,7 @@ export function rivals(g) {
 }
 function description(g) {
   const { event, p } = g;
-  const info = g.journal.best({ mode: event, level: p.level }, p.braking);
+  const info = g.journal.best({ mode: event, level: p.level, wet: p.wet && canRain(event) }, p.braking);
   const time = info?.time;
   let title, extra;
   if (event === 'sprint') {
@@ -51,6 +51,11 @@ function description(g) {
     title = 'Drive solo or find seven pictures for Kimi’s album.';
     extra = 'Unlimited laps';
   }
+  if (p.wet && canRain(event))
+    title =
+      event === 'free'
+        ? 'Wet road. Explore the shore or follow a photo clue.'
+        : 'Wet race. Brake early and watch the painted lines.';
   return `<div class="brief"><p>${title}</p><span>${p.braking ? 'Brake coach on' : extra}</span></div>`;
 }
 
@@ -98,7 +103,7 @@ export function details(g) {
 }
 export function events(g) {
   return `<section class="screen programme">
- <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}</div>${skyControl(g.p)}${utilities(g.p)}</header>
+ <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}</div>${skyControl(g.p)}${canRain(g.event) ? surface(g.p) : '<span class="fixed-road">Dry only</span>'}${utilities(g.p)}</header>
  <section class="calendar">
  <h2>Events</h2>
  <div class="entries" aria-label="Events" role="group">${list(g)}</div>

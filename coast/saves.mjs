@@ -8,7 +8,8 @@ const keys = [];
 for (const coach of [true, false]) {
   keys.push(keyFor({ mode: 'trial' }, coach));
   for (const mode of ['sprint', 'prix'])
-    for (let level = 0; level <= 2; level++) keys.push(keyFor({ mode, level }, coach));
+    for (let level = 0; level <= 2; level++)
+      for (const wet of [false, true]) keys.push(keyFor({ mode, level, wet }, coach));
   for (let id = 0; id < 9; id++) keys.push(keyFor({ leg: { id } }, coach));
 }
 function integer(v, n = 1e8) {

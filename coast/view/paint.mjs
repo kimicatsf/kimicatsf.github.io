@@ -246,6 +246,17 @@ void main() {
     dirt=max(dirt,wound);
   #endif
   #endif
+  float bead=0.;
+  #ifndef INNER
+    if(shower>.5){
+      if(m==7. || m==30.){base*=.69;rough=mix(rough,.315,.58);}
+      if(m<=3.||m==19.||m==36.||m==22.||m==23.||m==44.||m==45.||m==46.){
+        bead=beading(pos,aa,n);
+        rough=mix(rough,.113,.124+.728*bead);
+        base*=1.-.149*bead;
+      }
+    }
+  #endif
   float nv=max(dot(n,v),.001),nl=max(dot(n,sun),0.);
   vec3 r=reflect(-v,n);
   vec3 f0=mix(vec3(.04),base,metal);
@@ -279,6 +290,9 @@ void main() {
     float trans=.137+.82*pow5(1.-nv);
     c=mix(vec3(.006,.012,.016),env,trans)+spec;
     alpha=.81+.19*trans;
+  }
+  if(bead>.001){
+     c+=bead*(env*(.18+.471*pow5(1.-nv))+.041*skyFill);
   }
   if(laneFrame.w>0.){
     vec3 diff=wp-laneFrame.xyz;

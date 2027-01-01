@@ -24,7 +24,8 @@ vec3 horizon(float scatter) {
   vec3 morning=vec3(.338,.426,.555)+glow*vec3(.57,.22,-.07)+pow(glow,5.)*vec3(1.98,.57,-.094);
   vec3 daytime=vec3(.716,.903,1.113)+glow*vec3(.376,.318,.233);
   vec3 dusk=vec3(.079,.099,.187)+glow*vec3(.112,.033,.026)+pow(glow,5.)*vec3(.522,.119,.035);
-  return mix(mix(morning,daytime,skyLight.x),dusk,skyLight.y);
+  vec3 c=mix(mix(morning,daytime,skyLight.x),dusk,skyLight.y);
+  return mix(c,mix(2.*c/(vec3(2.5)+c),vec3(.72,.848,.963)*luma(c)*.75,.406),shower);
 }
 vec3 skyRadiance(vec3 d,float lod) {
   float r=length(d-sun);
@@ -56,6 +57,14 @@ vec3 skyRadiance(vec3 d,float lod) {
       c*=mix(vec3(.054,.083,.172),vec3(.185,.142,.237),pow(cosine,7.));
       c*=1.-.615*smoothstep(.06,.4,d.y);
     }
+  }
+  if(shower>.5){
+    float light=luma(c);
+    vec3 deck=vec3(.746,.865,.972)*skyFill*.328;
+    float altitude=smoothstep(.013,.729,d.y);
+    // Retain a break in the cloud at the lower edge.
+    vec3 scattering=mix(c,vec3(.73,.875,.985)*light,.32+.28*altitude);
+    c=mix(.71*scattering/(1.+.39*light),deck,.197+.176*altitude);
   }
   c=mix(horizon(cosine),c,smoothstep(-.018,mix(.185,.103,skyLight.x),d.y));
   return min(c,vec3(18.));

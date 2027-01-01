@@ -199,6 +199,7 @@ export class Film {
     u.suspended.value = clouds ?? null;
     u.mist.value = clouds ? (this.weather.following ? 2 : 1) : 0;
     const radiance = this.indirect.draw(cam, lighting);
+    this.road?.draw(cam, radiance);
     if (this.fine.enabled) this.fine.draw(cam);
     const recorded = this.temporal.integrate(dt, radiance);
     const f = this.aperture.apply(cam, recorded, options.focus, options.stop);

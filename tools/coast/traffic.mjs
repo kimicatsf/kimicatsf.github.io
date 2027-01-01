@@ -5,13 +5,13 @@ import { Circuit } from '../../coast/core/ground.mjs';
 import { DT } from '../../coast/core/step.mjs';
 import { isMainThread, Worker, workerData, parentPort } from 'node:worker_threads';
 function trial(road, mode, level, seed, firstLap) {
-  const r = new Race(road, { mode, level, seed });
+  const r = new Race(road, { mode, level, seed, wet: process.env.WET === '1' });
   const laps = firstLap ? 1 : r.laps;
   const field = r.players.map(() => ({ edge: 0, hit: 0, peak: 0, at: 0 }));
   const driver = r.drivers[0];
   driver.grid = r.player.frame.d;
   const full = { throttle: 1 };
-  while (r.time < 190 * laps && !r.reports.every((t) => t.times.length >= laps)) {
+  while (r.time < (r.wet ? 235 : 190) * laps && !r.reports.every((t) => t.times.length >= laps)) {
     r.tick(r.live ? driver.run(r.player, r.pack) : full);
     for (const [j, c] of r.pack.entries()) {
       const stats = field[j];
@@ -31,7 +31,7 @@ function trial(road, mode, level, seed, firstLap) {
     recovered: t.recovered,
     ...field[i],
   }));
-  return { mode, level, seed, laps, results };
+  return { mode, level, seed, laps, wet: r.wet, results };
 }
 if (!isMainThread) {
   const { mode, level, count, firstLap, seed } = workerData;

@@ -36,7 +36,8 @@ export function character(index, level = 1, seed = DEFAULT_SEED) {
 }
 
 export class Traffic {
-  constructor(road) {
+  constructor(road, water = null) {
+    this.water = water;
     this.road = road;
     this.both = new Line(road, PAIR);
     this.left = new Line(road, PAIR, -3.12);
@@ -72,6 +73,7 @@ function observe(traffic, record, car, home) {
 export class Competitor {
   constructor(traffic, settings) {
     this.traffic = traffic;
+    if (traffic.water) settings = { ...settings, water: traffic.water };
     this.spec = settings;
     const road = traffic.road;
     this.plan = pace(new Line(road, settings.line), settings);
@@ -288,10 +290,14 @@ export class Competitor {
       if (!same && lat > room - 0.08) continue;
       if (clearance < -0.11 && lat > 1.48) continue;
       const accelerating = clamp(o.car.forwardG * G, -10, 3.92);
-      const net = clearance - (0.91 + 0.084 * v);
+      const net = clearance - (0.91 + (traffic.water ? 0.111 : 0.084) * v);
       const follow = o.vel + net * 0.896 + min(0, accelerating) * 0.214;
       const emergency = sqrt(
-        max(0, o.vel ** 2 + max(-3, clearance - 0.76) * (f.s > traffic.road.gravel ? 8.3 : 13.6)),
+        max(
+          0,
+          o.vel ** 2 +
+            max(-3, clearance - 0.76) * (f.s > traffic.road.gravel ? 8.3 : 13.6) * (traffic.water ? 0.72 : 1),
+        ),
       );
       let cap = min(follow, emergency);
       // During the launch a car accelerating in the same column opens

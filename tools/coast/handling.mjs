@@ -22,8 +22,16 @@ function gearFor(v) {
 // Average over the last 30% of each step. Measure inertial lateral g
 // from the direction change of the ground velocity, independent of body
 // roll, the suspension accelerometers and the current tire force values.
-export function steps({ v = 20, gravel = 0, sign = 1, seconds = 2, step = 0.011, count = 27 } = {}) {
-  const { c, tick } = rolling({ gravel, aids: { esc: false, auto: false } }, v * 3.6, gearFor(v));
+export function steps({
+  v = 20,
+  gravel = 0,
+  sign = 1,
+  seconds = 2,
+  step = 0.011,
+  count = 27,
+  sweep = null,
+} = {}) {
+  const { c, tick } = rolling({ gravel, sweep, aids: { esc: false, auto: false } }, v * 3.6, gearFor(v));
   const input = { rack: 0, throttle: 0 },
     rows = [];
   let acceleration = 0.14;

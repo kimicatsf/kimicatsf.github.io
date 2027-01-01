@@ -1,3 +1,4 @@
+import { wetGrip } from './wet.mjs';
 import { atan2, power } from './scalar.mjs';
 import { clamp, hypot, mix, smooth, softZero } from './math.mjs';
 
@@ -54,6 +55,7 @@ export function compound(wheel) {
     wheel.stiffY *= 1 + 0.159 * contact;
     wheel.rolling *= 1 - 0.177 * contact;
   }
+  if (wheel.water > 0 || wheel.damp > 0.000001) wetGrip(wheel);
 }
 
 export function brushScale(q) {

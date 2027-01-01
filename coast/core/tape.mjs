@@ -67,6 +67,7 @@ function state(r) {
   const order = r.order.map((row) => r.reports.indexOf(row));
   return {
     surface: r.sweep.checkpoint(),
+    water: r.sweep.water?.checkpoint(),
     marks: r.transfer.checkpoint(),
     cars: structuredClone({
       ticks,
@@ -87,6 +88,7 @@ function state(r) {
 }
 function restore(r, stamp) {
   r.sweep.restore(stamp.surface);
+  r.sweep.water?.restore(stamp.water);
   r.transfer.restore(stamp.marks);
   const { reports, order, drivers, ...live } = structuredClone(stamp.cars);
   Object.assign(r, live);
@@ -105,6 +107,7 @@ export class Tape {
     this.pages = [];
     this.options = {
       mode: race.mode,
+      wet: race.wet,
       lesson: race.leg?.id,
       level: race.level,
       seed: race.seed,

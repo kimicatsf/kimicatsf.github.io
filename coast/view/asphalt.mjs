@@ -1,6 +1,7 @@
 import * as T from '../vendor/engine.mjs';
 import { finish } from './build.mjs';
 import { roadDetail } from './ribbon.mjs';
+import { Reflections, roadRain, wetTar } from './rain.mjs';
 import { bed, Ruts } from './loam.mjs';
 import { contactPrint, Imprint } from './imprint.mjs';
 import { extinction } from './veil.mjs';
@@ -13,6 +14,7 @@ import { fluorescent, wash } from '../world/underpass.mjs';
 import { clamp } from '../core/math.mjs';
 
 const vertex = /* glsl */ `
+${roadRain}
 attribute vec4 survey;
 attribute vec4 rubber;
 attribute vec4 axis;
@@ -25,6 +27,7 @@ varying vec4 tangent;
 void main(){
   wp=position;nrm=normal;ribbon=uv;info=survey;wear=rubber;tangent=axis;
   info.x*=8.;tangent.z*=20.;
+  rainNow(wear,uv);
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }
 `;
@@ -41,6 +44,7 @@ uniform sampler2D patina;
 uniform sampler2D traces;
 uniform float startStation;
 uniform float lapLength;
+varying float moisture;
 uniform float showGuide;
 uniform float ownSpeed;
 ${fluorescent}
@@ -234,6 +238,7 @@ void main(){
   float footing=(1.-smoothstep(.0,1.27,clearance))*tangent.w;
   ao*=(1.-footing*.95);
   base*=1.-grime*(.054+.35*tangent.w);
+  ${wetTar}
   vec3 outCol=groundLight(max(base,vec3(.004)),rough,ao,nm,v,shade);
   float indoor=boreCover(s);
   float spill=smoothstep(-7.,4.,boreMargin(s));
@@ -433,6 +438,7 @@ export function pave(stage, road, profile, parts = pavement(road, profile)) {
     tailLight: unit(new Float32Array(8)),
     footprint: stage.uniforms.footprint,
   };
+  const rain = new Reflections(stage, parts, uniforms, vertex);
   const material = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
   const root = new T.Group();
   for (const geometry of parts) {
@@ -444,5 +450,5 @@ export function pave(stage, road, profile, parts = pavement(road, profile)) {
   }
   roadDetail(stage, root);
   stage.scene.add(root);
-  return { material, root, uniforms, ruts, imprint };
+  return { material, root, uniforms, ruts, imprint, rain };
 }

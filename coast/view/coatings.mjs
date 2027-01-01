@@ -3,6 +3,30 @@
 export const coatings = /* glsl */ `
 uniform sampler2D surfaceGrain;
 uniform sampler2D detailPrint;
+// Spherical caps embedded in the clear coat. Use local coordinates
+// across the panel seams, and damp the slope when the droplet is
+// smaller than the footprint of a pixel. No sampler or UV set needed.
+#ifndef INNER
+uniform mat4 modelMatrix;
+float beading(vec3 p,float aa,inout vec3 n){
+ float resolved=1.-smoothstep(.00139,.00634,aa);
+ if(resolved<.001)return 0.;
+ vec3 q=p*vec3(83.8,74.13,78.5)+vec3(.741,.138,.55);
+ vec3 cell=floor(q);
+ vec3 h=fract(cell*vec3(.13917,.10307,.17313));
+ h+=dot(h.zxy,h+31.321);
+ vec3 seed=fract((h+ h.zxy)*h.yzx);
+ vec3 delta=fract(q)-.27-.46*seed;
+ float radius=.107+.169*fract(dot(seed,vec3(3.262,8.21,7.63)));
+ float span=length(delta);
+ float coverage=(1.-smoothstep(radius-.051,radius+.036,span))*resolved;
+ vec3 v=mat3(modelMatrix)*delta;
+ vec3 tangent=v-dot(v,n)*n;
+ float rim=smoothstep(.043,.205,span);
+ n=normalize(n+tangent*((5.69+.89*rim)*coverage));
+ return coverage*(.56+.44*rim);
+}
+#endif
 float hexHole(vec2 v,float aa) {
   vec2 span=vec2(1.,1.73205);
   vec2 a=mod(v,span)-.5*span;

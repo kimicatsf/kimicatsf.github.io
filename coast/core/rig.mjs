@@ -105,6 +105,11 @@ function wheel(index) {
     utilization: 0,
     scrub: 0,
     heat: 0,
+    water: 0,
+    damp: 0,
+    marking: 0,
+    polish: 0,
+    lift: 0,
     vertical: 0,
     bias: 0,
   };
@@ -336,6 +341,7 @@ export function integrate(c, road, dt, sweep = null) {
       forward = w.forward,
       right = w.right,
       spin = w.spin;
+    if (sweep?.water) sweep.water.patch(w, dt);
     tire(w, dt);
     updateThermal(w, spin, w.front ? air.front.speed : air.rear.speed, dt);
     w.rotation = wrap(w.rotation + dt * w.spin, TAU);

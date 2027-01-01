@@ -11,7 +11,12 @@ for (const key of ['sunny', 'kiki', 'oscar']) {
   const raw = readFileSync(new URL('../../coast/media/' + key + '.bin', import.meta.url));
   files[key] = gunzipSync(raw).toString('base64');
 }
-const args = { files, mode: process.argv.includes('--prix') ? 'prix' : 'sprint', seed: 770707 };
+const args = {
+  files,
+  wet: process.argv.includes('--wet'),
+  mode: process.argv.includes('--prix') ? 'prix' : 'sprint',
+  seed: 770707,
+};
 const js = await build({
   entryPoints: [fileURLToPath(new URL('./reference.mjs', import.meta.url))],
   bundle: true,

@@ -1,0 +1,325 @@
+// A second coat over the existing opaque road. Resolve after atmospheric
+// lighting and before the temporal filter. Only the exposed pixels in the
+// original road mesh are drawn, so the wet pass needs no full-size buffer.
+import * as T from '../vendor/engine.mjs';
+import { WIDTH, HEIGHT, PIXELS } from '../core/sheet.mjs';
+import { pace } from '../core/line.mjs';
+
+const uniform = (value) => ({ value });
+const runoff = /*glsl*/ `
+uniform float lapLength;
+uniform sampler2D puddles;
+float standingWater(vec2 p){
+  float root=5.1*textureLod(puddles,vec2(.5+p.y*${PIXELS / WIDTH},p.x/lapLength),0.).r;
+  return root*root;
+}
+`;
+
+// Read the field and the wet guide in the vertex shader. The opaque
+// material already binds all 16 fragment samplers on WebGL 2 devices.
+export const roadRain = /*glsl*/ `
+${runoff}
+uniform float raining;
+uniform sampler2D caution;
+varying float moisture;
+void rainNow(inout vec4 plan,vec2 at){
+ if(raining<.5){moisture=0.;return;}
+ moisture=standingWater(at);
+ plan.w=textureLod(caution,vec2(at.x/lapLength+.5/2048.,.5),0.).r*63.75;
+}
+`;
+export const wetTar = /*glsl*/ `
+  if(moisture>.0001){
+    float wet=smoothstep(.0,.11,moisture);
+    float shine=smoothstep(.24,1.14,moisture-.31*blotch-.24*y);
+    float gloss=wet*mix(.58+.39*shine,.21+.68*shine,max(sand,sides));
+    float pigment=sat(1.-(gold+prime)*.73-rumble*.36);
+    base*=mix(vec3(1.),mix(vec3(.582,.608,.646),vec3(.56,.439,.384),max(sand,sides)),wet*(.39+.61*pigment));
+    rough=mix(rough,mix(.292,.159,shine),gloss);
+    nm=normalize(mix(nm,n,gloss*.92));
+  }
+`;
+
+const resolve = /*glsl*/ `
+uniform samplerCube surroundings;
+uniform sampler2D patina;
+uniform sampler2D bitumen;
+uniform float clockSeconds;
+uniform float showGuide;
+uniform int bodies;
+uniform vec4 footprint[8];
+uniform vec4 beams[8];
+uniform vec2 clipTerms;
+uniform vec2 texel;
+uniform int steps;
+varying vec3 wp;
+varying vec3 nrm;
+varying vec2 ribbon;
+varying vec4 info;
+varying vec4 wear;
+${runoff}
+#ifdef ROAD_TRACE
+uniform sampler2D depthField;
+uniform sampler2D sourceRgb;
+uniform mat4 project;
+float depthAt(vec2 uv){
+  float raw=textureLod(depthField,uv,0.).r;
+  return clipTerms.x/(1.-raw+clipTerms.y);
+}
+// Follow a line in projected space. Reciprocal depth is affine along
+// this line, even for the very long rays seen at grazing incidence.
+vec4 intersection(vec3 point,vec3 ray,float jitter){
+  float z=-point.z;
+  float reach=min(162.,.96*z/max(ray.z,.0001));
+  vec4 dst=project*vec4(point+ray*reach,1.);
+  vec2 at=gl_FragCoord.xy*texel;
+  vec2 delta=.5+.5*dst.xy/dst.w-at;
+  vec2 wall=(mix(vec2(.001),vec2(.999),step(vec2(0.),delta))-at)/(abs(delta)+.000001);
+  float length01=min(1.,min(abs(wall.x),abs(wall.y)));
+  vec2 span=delta*length01;
+  float pixels=length(span/texel);
+  if(pixels<3.)return vec4(0.);
+  float inc=(1./dst.w-1./z)*length01;
+  float count=min(float(steps),max(4.,pixels*.69));
+  float prev=0.;
+  bool openSpace=false;
+  for(int i=1;i<=42;i++){
+    float q=(float(i)-jitter*.73)/count;
+    if(q>1.03)break;
+    float t=mix(q*q,q,.297);
+    vec2 here=at+span*t;
+    float surface=depthAt(here);
+    float beam=1./(1./z+t*inc);
+    if(beam<surface-.014){
+      openSpace=true;
+      prev=t;
+      continue;
+    }
+    if(!openSpace) {
+      if(surface>z-.075){prev=t;openSpace=true;}
+      continue;
+    }
+    float lo=prev;
+    float hi=t;
+    for(int j=0;j<5;j++){
+      float v=(lo+hi)*.5;
+      if(1./(1./z+inc*v)<depthAt(at+v*span)-.016)lo=v;
+      else hi=v;
+    }
+    here=at+hi*span;
+    float behind=1./(1./z+hi*inc)-depthAt(here);
+    float valid=1.-smoothstep(.2+.026*beam,1.3+.076*beam,abs(behind));
+    if(valid>.001){
+      vec2 edge=1.-abs(2.*here-1.);
+      valid*=smoothstep(.01,.19,min(edge.x,edge.y))*smoothstep(1.,8.,hi*pixels);
+      return vec4(here,hi*pixels,valid);
+    }
+    openSpace=false;
+  }
+  return vec4(0.);
+}
+#endif
+
+// A raindrop makes a short wave train. Evaluate its slope where the
+// reflection exits the water. The same cells and impact times are used
+// by the still camera, the real-time view and a scrubbed replay.
+vec2 ripple(vec2 point,float t){
+ vec2 cell=floor(point);
+ vec3 hash=fract(cell.xyx*vec3(.14317,.21103,.09219));
+ hash+=dot(hash.yzx,hash+19.19);
+ vec3 seed=fract((hash.xxy+hash.zyx)*hash.yxz);
+ float age=fract(t*(.744+.71*seed.y)+seed.z)*3.86;
+ vec2 off=fract(point)-(.312+.376*seed.xy);
+ float rho=length(off);
+ float delta=age*.365-rho;
+ float wave=cos(delta*47.)*smoothstep(-.05,.029,delta)*(1.-smoothstep(.029,.269,delta));
+ return wave*off*(1.-smoothstep(.01,.97,age))*(1.-smoothstep(.225,.312,rho))/max(.014,rho);
+}
+float spot(float x){return max(0.,1.-x*x);}
+void main(){
+  #ifdef ROAD_TRACE
+    float z=texelFetch(depthField,ivec2(gl_FragCoord.xy),0).r;
+    // Depth resolves to one of the MSAA subsamples. The second pass
+    // evaluates z at the pixel centre, up to half a pixel away.
+    if(gl_FragCoord.z>z+.000000179+.51*fwidth(gl_FragCoord.z))discard;
+  #endif
+  float mm=standingWater(ribbon);
+  if(mm<.009)discard;
+  vec3 relative=cameraPosition-wp;
+  float range=length(relative);
+  if(range>132.)discard;
+  vec3 toEye=relative/max(.001,range);
+  vec3 n=normalize(nrm);
+  float grit=max(info.z,info.w);
+  vec2 stain=textureLod(patina,wp.xz*.113,1.).rg-vec2(.735,.645);
+  vec2 scuff=textureLod(patina,wp.xz*.49,1.1).rg-vec2(.735,.645);
+  vec3 small=textureLod(bitumen,wp.xz*.68,1.5).rgb;
+  float grain=dot(small,vec3(.299,.587,.114))-.50;
+  float film=mm+stain.x*.38+stain.y*.17+scuff.x*.25-.76*grain;
+  float pool=smoothstep(.163,mix(.903,1.53,grit),film);
+  float wet=smoothstep(.001,.29,mm);
+  float glaze=mix(.714+.286*pool,.113+.887*pool,grit);
+  vec2 tilt=(.132*stain+.084*scuff+.086*(small.rg-small.gb))*(1.-.88*pool);
+  float footprintSize=length(fwidth(wp.xz));
+  float detail=pool*(1.-smoothstep(.012,.063,footprintSize));
+  if(detail>.005){
+    vec2 wave=ripple(wp.xz*4.84,clockSeconds);
+    #ifdef ROAD_TRACE
+      wave+=ripple(wp.zx*5.96+23.314,clockSeconds*1.07).yx;
+    #endif
+    tilt+=wave*(.083*detail);
+  }
+  // The still surface above the aggregate smooths some of its normal
+  // variation. Deep fills in the ruts have a flatter surface again.
+  vec3 pond=normalize(vec3(n.x*(1.-.67*grit*pool),n.y,n.z*(1.-.67*grit*pool)));
+  vec3 smoothN=normalize(pond+vec3(tilt.x,0.,tilt.y));
+  float facing=clamp(dot(pond,toEye),0.,1.);
+  vec3 r=reflect(-toEye,smoothN);
+  float fresnel=.027+.83*pow(1.-facing,4.8);
+  float power=(.046+.093*pool+fresnel*(.496+.347*pool))*glaze*wet;
+  float masking=1.;
+  vec3 signals=vec3(0.);
+  for(int i=0;i<8;i++){
+    if(i>=bodies)break;
+    vec4 f=footprint[i];
+    vec2 d=wp.xz-f.xy;
+    if(dot(d,d)>261.)continue;
+    vec2 side=vec2(-f.w,f.z);
+    float x=dot(d,f.zw),y=dot(d,side);
+    vec2 sep=max(vec2(abs(x)-1.84,abs(y)-.72),vec2(0.));
+    masking*=smoothstep(-.002,.47,dot(sep,sep));
+    if(x> -1.95||abs(y)>6.3)continue;
+    vec2 relativeToLight=vec2(-2.125-x,.0);
+    float lateral=dot(toEye.xz,side);
+    float longitudinal=-dot(toEye.xz,f.zw);
+    float gap=relativeToLight.x/max(.11,longitudinal);
+    float peak=gap*facing-.86;
+    float across=abs(y-gap*lateral)-.67;
+    float dx=across/(.269+.063*gap);
+    float dy=peak/(.44+gap*(.195-.063*pool));
+    float lobe=spot(dx)*spot(dy)*smoothstep(.47,.79,longitudinal)/(1.+gap*.24);
+    signals+=lobe*vec3(1.,.032,.007)*(.378+1.74*beams[i].w);
+  }
+  power=min(.818,power);
+  power*=masking*(1.-smoothstep(57.,132.,range));
+  if(showGuide>.001)power*=.97-.65*spot((ribbon.y-wear.x)*2.85);
+  if(power<.003)discard;
+  vec3 environment=min(vec3(3.5),textureLod(surroundings,r,3.43-1.6*pool).rgb);
+  #ifdef ROAD_TRACE
+    vec3 eye=(viewMatrix*vec4(wp,1.)).xyz;
+    float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    vec4 hit=intersection(eye,mat3(viewMatrix)*r,hash);
+    if(hit.a>.001){
+      float blur=clamp((.014-.0113*pool)*hit.z,.57,6.42);
+      vec2 h=texel*blur;
+      vec3 centre=textureLod(sourceRgb,hit.xy,0.).rgb;
+      vec3 spread=textureLod(sourceRgb,hit.xy+h*vec2(.416,.913),0.).rgb+
+                  textureLod(sourceRgb,hit.xy+h*vec2(-.385,-.964),0.).rgb+
+                  textureLod(sourceRgb,hit.xy+h*vec2(.913,-.423),0.).rgb+
+                  textureLod(sourceRgb,hit.xy+h*vec2(-.799,.31),0.).rgb;
+      vec3 radiance=mix(spread*.25,centre,.227+.323*pool);
+      environment=mix(environment,min(vec3(4.17),radiance),hit.a*.965);
+    }
+  #endif
+  vec3 color=environment*vec3(.91,.946,.97)+signals;
+  gl_FragColor=vec4(color,power);
+}
+`;
+
+function map(width, height) {
+  const texture = new T.DataTexture(new Uint8Array(width * height), width, height, T.RedFormat);
+  texture.minFilter = texture.magFilter = T.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+export class Reflections {
+  constructor(stage, parts, base, vertex) {
+    this.stage = stage;
+    this.sheet = map(WIDTH, HEIGHT);
+    this.sheet.wrapT = T.RepeatWrapping;
+    this.braking = map(2048, 1);
+    this.braking.wrapS = T.RepeatWrapping;
+    const film = stage.film;
+    film.road = this;
+    Object.assign(base, {
+      raining: uniform(0),
+      puddles: uniform(this.sheet),
+      caution: uniform(this.braking),
+    });
+    this.wet = base.raining;
+    this.bindings = {
+      ...base,
+      depthField: uniform(film.frame.depthTexture),
+      texel: uniform(new T.Vector2()),
+      clipTerms: uniform(new T.Vector2()),
+      sourceRgb: uniform(film.frame.texture),
+      project: uniform(null),
+      surroundings: uniform(null),
+      steps: uniform(34),
+    };
+    this.scene = new T.Scene();
+    const create = (trace) =>
+      new T.ShaderMaterial({
+        defines: trace ? { ROAD_TRACE: 1 } : {},
+        uniforms: this.bindings,
+        vertexShader: vertex,
+        fragmentShader: resolve,
+        depthWrite: false,
+        depthTest: !trace,
+        transparent: true,
+        blending: T.CustomBlending,
+        blendSrc: T.SrcAlphaFactor,
+        blendDst: T.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: T.ZeroFactor,
+        blendDstAlpha: T.OneFactor,
+      });
+    this.trace = create(true);
+    this.light = create(false);
+    for (const geometry of parts) {
+      const mesh = new T.Mesh(geometry, this.trace);
+      mesh.matrixAutoUpdate = false;
+      this.scene.add(mesh);
+    }
+  }
+  sync(field) {
+    if (!field) {
+      this.wet.value = 0;
+      return;
+    }
+    this.wet.value = 1;
+    if (this.grid === field && this.revision === field.revision && Math.abs(this.time - field.time) < 0.068)
+      return;
+    if (!this.plan) {
+      const speed = pace(field.groove, { grip: 0.877, braking: 0.71, power: 0.76, water: field }).speed;
+      this.braking.image.data.set(speed.map((v) => Math.round(v * 4)));
+      this.braking.needsUpdate = true;
+      this.plan = true;
+    }
+    field.copy(this.sheet.image.data);
+    this.sheet.needsUpdate = true;
+    this.revision = field.revision;
+    this.time = field.time;
+    this.grid = field;
+  }
+  draw(cam, target) {
+    if (!this.wet.value) return;
+    const { stage, bindings: u, scene } = this;
+    const { renderer, film, quality } = stage;
+    const direct = target === film.frame;
+    // On Lite the environment probe and analytic lamps still contribute.
+    // Never sample a color or depth buffer while writing into it.
+    scene.overrideMaterial = direct ? this.light : this.trace;
+    u.surroundings.value = stage.uniforms.surroundings.value;
+    u.project.value = cam.projectionMatrix;
+    u.steps.value = quality === 'ultra' ? 38 : 24;
+    u.texel.value.set(1 / target.width, 1 / target.height);
+    u.clipTerms.value.set(cam.near * cam.far, cam.near).multiplyScalar(1 / (cam.far - cam.near));
+    const clear = renderer.autoClear;
+    renderer.autoClear = false;
+    film.temporal.offset(cam);
+    renderer.setRenderTarget(target);
+    renderer.render(scene, cam);
+    film.temporal.restore(cam);
+    renderer.autoClear = clear;
+  }
+}
