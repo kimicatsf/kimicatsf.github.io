@@ -1,6 +1,6 @@
 // Independent straight-line and tow tests on level pavement. The rig has
 // no sides, no racing line and no ambient air until an experiment sets it.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { rolling } from './measure.mjs';
 import { DT, RATE } from '../../coast/core/step.mjs';
 import { slipstream } from '../../coast/core/wake.mjs';
@@ -57,7 +57,7 @@ export function tow(windZ, offsets) {
   return pack.slice(1).map((c) => c.wake);
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   console.log('162 km/h, step into a 6 m/s crosswind at x=9 m, steering held straight');
   console.table(gust());
   const offsets = Array.from({ length: 17 }, (_, i) => (i - 8) * 0.375);

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { isEntry } from '../entry.mjs';
 import { sat } from '../../../coast/core/math.mjs';
 import { Pen, size, mosaic, media, output, preview } from './ink.mjs';
 import { cypress, gum, gumBall, fan, feather, pine } from './sprays.mjs';
@@ -52,4 +53,4 @@ function draw(cells) {
   }
   preview('garden', colored, w, h);
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) draw(sheets());
+if (isEntry(import.meta)) draw(sheets());

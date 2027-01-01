@@ -1,7 +1,7 @@
 // Repeatable input tests. The harness can see a route to pick upcoming
 // corners. The game-side steering adapter cannot. This code only returns
 // discrete key states or virtual triggers and an axis, never a pose.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { Race } from '../../coast/core/race.mjs';
 import { Driver, BrakeCoach } from '../../coast/core/input.mjs';
@@ -129,7 +129,7 @@ export function testLap(
   };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   const road = new Circuit();
   const samples = [
     { keys: false, ticks: 8, grip: 0.93, power: 0.83, braking: 0.76, preview: 0.531 },

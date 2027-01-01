@@ -2,7 +2,7 @@
 // 800 stereo samples per video frame. The recorder sets no wall clock.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { pathToFileURL } from 'node:url';
+import { isEntry } from '../entry.mjs';
 import { Motor } from '../../../coast/sound/kernel.mjs';
 import { WORDS } from '../../../coast/sound/snapshot.mjs';
 import { fps } from './recorder.mjs';
@@ -30,7 +30,7 @@ export function mix(input) {
   }
   return out;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta)) {
   const [file, dest] = process.argv.slice(2);
   const data = mix(file);
   const count = data.length / (period * 2);

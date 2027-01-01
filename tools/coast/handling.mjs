@@ -1,7 +1,7 @@
 // Constant-speed step steer on the flat test pad. The speed regulator
 // operates the accelerator. Steering commands go directly to the same
 // rate-limited rack used by a wheel, with stability control switched off.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { rolling } from './measure.mjs';
 import { DT, RATE } from '../../coast/core/step.mjs';
 import { G, clamp, TAU } from '../../coast/core/math.mjs';
@@ -156,7 +156,7 @@ export function keyTap({ v = 40, ticks = 24, gravel = 0, settle = 1.2, sign = 1 
   };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   const round = (r) =>
     Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(3) : v]));
   const holds = [],

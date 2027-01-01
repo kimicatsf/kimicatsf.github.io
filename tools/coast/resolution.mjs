@@ -1,7 +1,7 @@
 // Step-size sensitivity. Keep input and measurement clocks at 120 Hz and
 // change only integration. The higher-rate run is a numerical reference,
 // not a vehicle measurement. Open stand, no walls, traffic or loose ruts.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { rolling } from './measure.mjs';
 import { controls, DT, RATE, SUBSTEPS } from '../../coast/core/step.mjs';
 import { integrate, synchronize } from '../../coast/core/rig.mjs';
@@ -50,7 +50,7 @@ export function checks() {
   return rows;
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   const round = (x) => Number(x.toFixed(4));
   console.log('Solver at', SUBSTEPS * RATE, 'Hz vs', SUBSTEPS * RATE * 4, 'Hz, absolute differences');
   console.table(

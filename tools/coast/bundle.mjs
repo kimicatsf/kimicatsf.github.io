@@ -4,7 +4,8 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { gzipSync } from 'node:zlib';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -110,5 +111,4 @@ export async function bundle(check = false) {
   }
   if (!ok) throw Error('Run node tools/coast/bundle.mjs before publishing.');
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await bundle(process.argv.includes('--check'));
+if (isEntry(import.meta)) await bundle(process.argv.includes('--check'));

@@ -1,7 +1,7 @@
 // Stop, set the rear handbrake, release it, launch forward, stop again,
 // use reverse to reposition, then select first. Run on the same crowned,
 // banked and corrugated geometry as a race, including both surface seams.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { makeCar, place } from '../../coast/core/rig.mjs';
 import { RATE, step } from '../../coast/core/step.mjs';
@@ -75,7 +75,7 @@ export function verifyStart(r) {
   if (r.stopped > 0.005 || r.still > 0.005) fail('Failed to stop');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta)) {
   const spacing = process.argv.slice(2).find((s) => s !== '--json');
   const rows = excursion(Number(spacing ?? 20));
   for (const run of rows) verifyStart(run);

@@ -1,6 +1,6 @@
 // Reproducible measurements through the same controller and fixed steps as
 // the browser. All tests start without a warm-up unless a speed is specified.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { makeCar, place } from '../../coast/core/rig.mjs';
 import { ratioFor } from '../../coast/core/power.mjs';
 import { TAU, delta } from '../../coast/core/math.mjs';
@@ -100,7 +100,7 @@ export function benchmark({ laps = 1, amplitude = 0.86, ...settings } = {}) {
   throw Error('Lap unfinished at ' + mileage + ' metres, ' + previousSpeed + ' m/s');
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   const rows = [];
   for (const gravel of [0, 1]) {
     const { hundred, sixty, terminal } = launch({ gravel });

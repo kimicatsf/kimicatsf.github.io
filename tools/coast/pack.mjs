@@ -3,7 +3,7 @@
 import { files, read, root, version } from './bundle.mjs';
 import { writeFileSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 
 const mime = {
   '.png': 'image/png',
@@ -110,7 +110,7 @@ export async function portable() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta)) {
   if (!process.argv[2] || !process.argv[2].endsWith('.html')) throw Error('Give a new .html filename');
   const path = resolve(process.argv[2]);
   const bytes = await portable();

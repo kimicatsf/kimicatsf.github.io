@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { rolling } from './measure.mjs';
 import { RATE } from '../../coast/core/step.mjs';
 
@@ -21,7 +21,7 @@ export function carryStop(side = 'clean', abs = true, kph = 100) {
   throw Error('The test car did not stop');
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   const rows = [];
   for (const abs of [true, false])
     for (const side of ['clean', 'left', 'right', 'both']) {

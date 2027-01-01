@@ -1,7 +1,7 @@
 // Uniform sheet of water with steady replenishment. Isolate water depth
 // by keeping this pad free of paint, local drainage and polished grooves.
 // Start each run on a fresh lane. The front tires clear a path for the rear.
-import { pathToFileURL } from 'node:url';
+import { isEntry } from './entry.mjs';
 import { launch, stop } from './measure.mjs';
 import { steps } from './handling.mjs';
 import { Sheet, HEIGHT } from '../../coast/core/sheet.mjs';
@@ -25,7 +25,7 @@ export function compare(gravel, mm) {
   const turn = steps(run()).reduce((peak, x) => (peak.g > x.g ? peak : x));
   return { gravel, mm, hundred, brake: brake.s, lock: lock.s, fast: fast.s, g: turn.g, radius: turn.radius };
 }
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta)) {
   const report = [];
   for (const gravel of [0, 1])
     for (const mm of [0, 0.16, 0.5776, 1, 2.25]) {
