@@ -46,6 +46,7 @@ test('hillfront staircases, dwellings and trees have separate footprints on both
   const lots = [];
   let wells = 0;
   for (const { name, flags } of groups) {
+    if (!flags.repeat) continue;
     for (const pose of flags.repeat.poses) {
       const p = new Frame(null, pose.slice(9), pose.slice(0, 3), pose.slice(3, 6), pose.slice(6, 9));
       if (name === 'Tree wells') {
@@ -62,4 +63,34 @@ test('hillfront staircases, dwellings and trees have separate footprints on both
   }
   assert.equal(lots.length, 225);
   assert.equal(wells, 29);
+});
+
+test('the enamel and bronze details stay on the plinth through mesh reduction', async () => {
+  const { Circuit } = await import('../coast/core/ground.mjs');
+  const { g } = (await unpack(bin('square'))).find((a) => a.name === 'Two pairs of ears');
+  const f = new Circuit().at(225, -20.921);
+  const base = f.y - 9.95 * f.bank - 0.115 + 1.344;
+  const points = g.attributes.position.array,
+    idx = g.index.array;
+  let count = 0,
+    high = 0,
+    edge = 0;
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3;
+    const height = points[a + 1] - base;
+    if (height < 3.69) continue;
+    high = Math.max(high, height);
+    assert.ok(Math.hypot(points[a] - f.px, points[a + 2] - f.pz) < 2.28);
+    for (const j of [1, 2]) {
+      const b = idx[i + j] * 3;
+      edge = Math.max(
+        edge,
+        Math.hypot(points[a] - points[b], points[a + 1] - points[b + 1], points[a + 2] - points[b + 2]),
+      );
+    }
+    count++;
+  }
+  assert.ok(count > 22000);
+  assert.ok(high > 7.89 && high < 8.1);
+  assert.ok(edge < 1.47);
 });

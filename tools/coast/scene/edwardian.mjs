@@ -16,6 +16,7 @@ import {
 } from './storefront.mjs';
 import { interior, dusk, windowWall, radialStone } from './masonry.mjs';
 import { TAU } from '../../../coast/core/math.mjs';
+import { printed } from './press.mjs';
 import { parcels } from './steiner.mjs';
 
 const colours = [
@@ -281,9 +282,10 @@ function block(p, b, i) {
   }
   for (const side of both) {
     const q = p.pivot(6.893, 0, side * 4.628, (-side * TAU) / 4);
-    for (let j = 0; j < n; j++)
-      for (const z of [-5.001, -2.377, 1.59, 4.23])
-        micro(q, z, base + j * storey + 1.509, f.trim, (z + j) % 2 < 1 ? smoked : dusk);
+    if (kind !== 'store' || side < 0)
+      for (let j = 0; j < n; j++)
+        for (const z of [-5.001, -2.377, 1.59, 4.23])
+          micro(q, z, base + j * storey + 1.509, f.trim, (z + j) % 2 < 1 ? smoked : dusk);
     for (const z of [-4.263, -0.926, 3.882]) micro(q.pivot(-0.045, 0, 0), z, 1.527, f.trim, dusk);
     q.box(-0.142, roofline - 0.341, 0, 0.373, 0.158, 13.849, f.trim);
     q.box(-0.132, roofline - 0.173, 0, 0.367, 0.171, 13.913, f.panel);
@@ -321,5 +323,20 @@ export function flats(town) {
       .batch('Ironwork ' + i, { to: 137, probe: false, cast: false, repeat: p.data.flags.repeat })
       .pivot(...p.o);
     block(p, detail, i);
+  }
+}
+
+export function murals(town) {
+  const b = town.batch('Painted walls', { to: 422, cast: false });
+  for (const { p, s, side, style } of parcels(town.road)) {
+    if (style !== 12) continue;
+    const q = p.pivot(6.893, 0, 4.628, -TAU / 4).inBatch(b);
+    const [name, width] = side < 0 ? ['july', 5.862] : s < 300 ? ['sill', 11.173] : ['race', 10.752];
+    printed(q, -0.041, 8.973, 0.253, width, name, {
+      rough: 0.829,
+      glow: 0.009,
+      wear: 0.831,
+      colour: 'efdeca',
+    });
   }
 }

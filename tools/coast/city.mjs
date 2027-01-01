@@ -18,9 +18,11 @@ import { drawPortal } from './scene/portal.mjs';
 import { drawFort } from './scene/fort.mjs';
 
 import { drawSteiner } from './scene/steiner.mjs';
-import { flats } from './scene/edwardian.mjs';
+import { flats, murals } from './scene/edwardian.mjs';
 import { transit } from './scene/california.mjs';
 import { skyline } from './scene/upland.mjs';
+import { gardens } from './scene/streetGarden.mjs';
+import { oneShelf } from './scene/shelf.mjs';
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
@@ -32,9 +34,10 @@ const jobs = {
   midway: [starWheel],
   promenade: [promenade],
   pier: [pier],
+  square: [oneShelf, gardens],
   uptown: [skyline],
   california: [transit],
-  steiner: [drawSteiner, flats],
+  steiner: [drawSteiner, flats, murals],
   market: [merchants, stalls, eastSlope],
 };
 const selected = process.argv.slice(2);

@@ -346,6 +346,22 @@ export function planting(road, terrain) {
       roadTree(s, d, id, R(0.452, 0.842), R(-3, 3), R(0.72, 1.21));
     }
   }
+  // Under the murals, use low shrubs to keep the art visible from
+  // the approach. The gaps above them frame the last reveal at dusk.
+  for (const p of plants) {
+    if (p.x < 13 || p.x > 332 || p.z < 8 || p.z > 122) continue;
+    const f = road.project(p.x, p.z, p.x + 6);
+    if (
+      (f.d > 12 && f.d < 36 && f.s > 18 && f.s < 54.5) ||
+      (f.d > 24 && f.d < 37 && f.s > 286 && f.s < 310)
+    ) {
+      const peak = [10, 8.1, 15, 26.1, 19.6, 13.6, 15.8, 11.5][p.species];
+      const limit = f.d > 30 ? 5.13 : 3.93;
+      const multiplier = Math.min(1, limit / (p.height * peak));
+      p.height *= multiplier;
+      p.width *= Math.sqrt(multiplier);
+    }
+  }
   return plants.filter((p) => {
     if (p.x < 630 || p.z < 227 || p.z > 534) return true;
     return !urban.some(({ o, F, R }) => {

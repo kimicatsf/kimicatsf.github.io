@@ -292,6 +292,10 @@ function entrance(p, b, f, floor, eave, storey, index) {
   p.box(-0.112, eave - 0.023, pz, 3.077, 0.088, 3.216, f.wood);
 }
 
+export function bayDimensions(style) {
+  const [, , , , , kind, hall, box] = profiles[style];
+  return { floor: 2.431 + kind * 0.104, hall, box: !!box };
+}
 function victorian(p, b, style) {
   const [body, trim, wood, ink, tile, kind, hall, box] = profiles[style];
   const f = {
@@ -303,7 +307,7 @@ function victorian(p, b, style) {
     kind,
     square: !!box,
   };
-  const base = 2.431 + kind * 0.104,
+  const base = bayDimensions(style).floor,
     mid = base + hall,
     up = 3.528 + 0.097 * (style % 2),
     top = mid + up;
