@@ -291,3 +291,21 @@ Nine Lives uses Kiki Dee's actual lap as a rolling approach. Pass the object ret
 After changing the section boundaries in `coast/core/lessons.mjs`, run `node tools/coast/city.mjs stages` and `node --test tests/practice.test.mjs`. The temporary timing kit borrows the yellow advance and red finish convention from [FIA Appendix I](https://www.fia.com/sites/default/files/221208_2023_fia_regional_rally_sporting_regulations.pdf#page=93). The [RallySafe beam assembly](https://rallysafe.com.au/wp-content/uploads/2019/09/Beam-Setup.pdf#page=5) informed the paired eye and reflector. The cantilever hardware and larger discs are original. There is no mandatory stop after a run.
 
 `Recorder` logs first passages on the physics tick. A 40 mm minimum spacing bounds memory for a slow or parked car. During a reversal the next forward crossing carries all the lost time. A practice slice shares the reference log's coordinates. `compare(lap, rival)` partitions a full lap into exactly the nine practice runs. It locates the largest change over 150 m in the highlighted run and compares overlapping brake applications or speeds at the same station. Use the first barrier, track limit, recovery or contact as the point of interest on a spoiled lap. Replay reads the original log without writing to it. See [iRacing's active reset](https://support.iracing.com/support/solutions/articles/31000168816-how-to-use-active-reset) and [Porsche Track Precision](https://newsroom.porsche.com/en_AU/2021/innovation/porsche-track-precision-app-panamera-cayenne-taycan-26656.html) for background on repeatable approaches and comparison laps.
+
+## Engine sound
+
+The checked-in [audio.wasm](../../coast/media/audio.wasm) is a freestanding C++17 mixer. Its only input is the [audio frame](../../coast/sound/snapshot.mjs) updated with the current race. [frame.h](audio/frame.h) gives the field order and sizes. [kernel.mjs](../../coast/sound/kernel.mjs) fills variable lengths of stereo output and supplies the same sampler for offline renders.
+
+Use Zig 0.14.1 as `ZIG=/path/to/zig` or the `ziglang` package in a virtual environment. From the repository root run the following.
+
+```sh
+node tools/coast/audio/build.mjs
+node tools/coast/audio/build.mjs --check
+node --test tests/sound.test.mjs
+```
+
+The fictional flat-four opens one port per half revolution. Each bank has a distinct length and loss. Duct delays change with exhaust temperature. The transmission uses shaft speed and gear selection. A lift opens the blow-off valve when pressure remains. The upshift pressure transient uses the same charge as the exhaust flash. Driver, bonnet and chase microphones pick up different mixtures of intake, structure, mechanical noise and exhaust. These are reduced acoustic models for an interactive mix.
+
+There is a small piece of Kimi in the ignition. [vocal.mjs](audio/vocal.mjs) extracts 16 cycles from [the website purr](../../assets/kimi-purr.mp3). The table plays through [note.h](audio/note.h) at different engine orders under load. To replace the source, run `FFMPEG=/path/to/ffmpeg node tools/coast/audio/vocal.mjs` before rebuilding. Keep purr.h generated.
+
+The [Polyphony sound presentation](https://cdn.polyphony.co.jp/GDC_2024_GT7_SOUND.pdf#page=51) and [Honda's exhaust research](https://global.honda/en/technical-review/PDF/017-2/Vol.17-2e.pdf#page=79) informed the pulse and duct design. The voices are original. Real race recordings were used only for listening and measuring frequency bands.
