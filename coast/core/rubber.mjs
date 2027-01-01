@@ -1,14 +1,15 @@
 import { exp } from './scalar.mjs';
+import { FRONT } from './formula.mjs';
 import { TAU, clamp, smooth } from './math.mjs';
 
 export const SLICES = 16;
 export const RESERVE = 0.0054; // usable thickness of the compound, metres
 const MASK = SLICES - 1;
 const { abs, min, max, round, sqrt } = Math;
-export const CAPACITY = Object.freeze({ crown: 790, tread: 3510, belt: 11200, liner: 1510 });
+export const CAPACITY = Object.freeze({ crown: 535, tread: 2910, belt: 8920, liner: 1320 });
 const AMBIENT_BAR = 1.01325;
 export const AMBIENT = 16;
-const linePressure = (temp) => (1.8 + AMBIENT_BAR) * ((temp + 273.15) / (AMBIENT + 273.15)) - AMBIENT_BAR;
+const linePressure = (temp) => (1.54 + AMBIENT_BAR) * ((temp + 273.15) / (AMBIENT + 273.15)) - AMBIENT_BAR;
 export const SERVICE = linePressure(43);
 
 export function rubber() {
@@ -46,8 +47,8 @@ export function response(t) {
   const cold = 1 - smooth(15, 50, tread),
     hot = smooth(88, 146, tread);
   const flash = smooth(130, 246, patch);
-  const shoulder = 1 - smooth(1.62, 1.91, pressure);
-  const crown = smooth(2.24, 2.68, pressure);
+  const shoulder = 1 - smooth(1.34, 1.62, pressure);
+  const crown = smooth(1.995, 2.431, pressure);
   t.grip =
     1 -
     0.136 * cold -
@@ -121,7 +122,7 @@ export function treadHeat(t, w, air, airSpeed, rimSpeed, rimHeat, dt) {
     const target = dirt * (1 - 0.51 * (w.swept || 0));
     const scrub = w.scrub || 0;
     const rate = (0.047 + 0.57 * target) * rimSpeed + (0.224 + 0.15 * target) * scrub;
-    const exposure = SLICES * dt * rate * sqrt(min(1.9, w.load / 3050));
+    const exposure = SLICES * dt * rate * sqrt(min(1.9, w.load / (w.reference ?? 1692)));
     if (exposure > 0) {
       exchange(t, i, target, wi * exposure);
       exchange(t, l, target, wl * exposure);
@@ -156,7 +157,10 @@ export function treadHeat(t, w, air, airSpeed, rimSpeed, rimHeat, dt) {
   const intoBelt = 32 * (tread - belt);
   const intoAir = 14.3 * (belt - liner);
   const intoWheel = 3.07 * (liner - air);
-  const scale = dt / CAPACITY.crown;
+  // More rubber and carcass material in the wider driven tire.
+  const capacityScale =
+    ((w.width ?? FRONT.width) * (w.freeRadius ?? FRONT.free)) / (FRONT.width * FRONT.free);
+  const scale = dt / (CAPACITY.crown * capacityScale);
   for (let j = 0; j < SLICES; j++) {
     const temp = sections[j];
     sections[j] += scale * (116 * (tread - temp) + surfaceAir * (air - temp));
@@ -165,16 +169,16 @@ export function treadHeat(t, w, air, airSpeed, rimSpeed, rimHeat, dt) {
   sections[l] += scale * SLICES * wl * (slip - roadK * (left - ground));
   sections[r] += scale * SLICES * wr * (slip - roadK * (right - ground));
   t.crown = crown + scale * (slip - airLoss - road - intoTread);
-  t.tread += (dt * (intoTread + 0.235 * cycling - intoBelt)) / CAPACITY.tread;
-  t.belt += (dt * (0.765 * cycling + intoBelt - wall - intoAir)) / CAPACITY.belt;
-  t.liner += (dt * (intoAir + rimHeat - intoWheel)) / CAPACITY.liner;
+  t.tread += (dt * (intoTread + 0.235 * cycling - intoBelt)) / (CAPACITY.tread * capacityScale);
+  t.belt += (dt * (0.765 * cycling + intoBelt - wall - intoAir)) / (CAPACITY.belt * capacityScale);
+  t.liner += (dt * (intoAir + rimHeat - intoWheel)) / (CAPACITY.liner * capacityScale);
   t.patch = wi * sections[i] + wl * sections[l] + wr * sections[r];
   // Wear is an empirical conversion from sliding work to thickness lost.
   // A stationary hot patch abrades faster. Gravel spends more work in
   // moving the surface and is less likely to erase a single strip.
   if (w.heat > 1) {
     const smear = 1 + 2.18 * smooth(108, 231, patch);
-    const abrasion = w.heat * dt * SLICES * 1.53e-10 * smear * (1 - 0.55 * loose);
+    const abrasion = w.heat * dt * SLICES * (1.89e-10 / capacityScale) * smear * (1 - 0.55 * loose);
     abrade(t, i, wi * abrasion);
     abrade(t, l, wl * abrasion);
     abrade(t, r, wr * abrasion);

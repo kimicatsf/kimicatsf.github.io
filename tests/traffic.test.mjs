@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Traffic, Competitor, character } from '../coast/core/traffic.mjs';
-import { place, makeCar } from '../coast/core/rig.mjs';
+import { METRICS, place, makeCar } from '../coast/core/rig.mjs';
 import { RATE, step } from '../coast/core/step.mjs';
 import { delta } from '../coast/core/math.mjs';
 
@@ -103,14 +103,14 @@ test('a standing launch and brief steering inputs leave a clear path to turn one
         mode === 'sprint'
           ? [
               [448, 25],
-              [553, 17],
-              [801, 27, -1],
+              [553, 16],
+              [742, 33, -1],
             ]
           : [
-              [352, 27],
-              [476, 23],
-              [585, 18],
-              [809, 27, -1],
+              [352, 24],
+              [476, 20],
+              [585, 15],
+              [733, 33, -1],
             ];
       const command = { keys: true, throttle: 1, steer: 0 };
       let clear = 0;
@@ -122,12 +122,12 @@ test('a standing launch and brief steering inputs leave a clear path to turn one
         game.tick(command);
         if (t === 3 * RATE) {
           const front = race.pack.at(-2);
-          clear = front.frame.s - race.player.frame.s - 4.24;
+          clear = front.frame.s - race.player.frame.s - METRICS.nose - METRICS.tail;
         }
         for (const car of race.pack) assert.ok(car.hit < 0.01, [mode, level, t].join(' '));
       }
-      assert.ok(clear > 2 && clear < 8);
-      assert.ok(race.player.frame.s > 1025 && race.player.speed > 41.7);
+      assert.ok(clear > 2.85 && clear < 5);
+      assert.ok(race.player.frame.s > 1025 && race.player.speed > 45.5);
       assert.ok(race.pack[1].speed > 31);
       if (level !== 1) continue;
       const replay = new Replay(game);

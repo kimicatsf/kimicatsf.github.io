@@ -100,7 +100,7 @@ export function nextStop(photos, after = -1) {
 
 // A slot holds only a local 3:2 print. Picture data uses its own keys so
 // that writes to best times cannot stall while serializing the album.
-const prefix = 'kimi.coast.photo.1.';
+const prefix = 'kimi.coast.photo.2.';
 export const maxBytes = 327680;
 export function printable(image) {
   return (

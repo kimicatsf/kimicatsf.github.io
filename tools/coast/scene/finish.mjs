@@ -1,6 +1,7 @@
 // Temporary flying finishes for Nine Lives. Clamp to the actual rail chord.
 // The left and right eyes sit at matching stations. Put the disc and flag
 // above car height on the driver's side of any debris netting.
+import { wrap } from '../../../coast/core/math.mjs';
 import { LESSONS } from '../../../coast/core/lessons.mjs';
 import { cap, edge } from '../../../coast/world/kerbside.mjs';
 import { Frame, paint, STEEL } from './kit.mjs';
@@ -65,9 +66,9 @@ function pole(p, side, finish) {
     p.box(0.083 * i, -0.045, -0.049 * side, 0.049, 0.151, 0.027, dark);
     p.tube([0.083 * i, 0.045, 0], [0.083 * i, 0.084, 0], 0.023, dark, 6);
   }
-  p.tube([0, 0.048, 0], [0, 1.357, 0], 0.046, dark, 10);
+  p.tube([0, 0.048, 0], [0, 1.487, 0], 0.046, dark, 10);
   const saddle = p;
-  p = p.pivot(0, 0.47);
+  p = p.pivot(0, 0.60);
   p.tube([0, 0.737, 0], [0, 2.035, 0], 0.033, alloy, 10);
   for (let h of [0.44, 0.74, 0.87, 1.059, 1.962]) p.tube([0, h, 0], [0, h + 0.04, 0], 0.052, ink, 10);
   p.tube([0, 1.047, 0], [0, 1.762, -0.596 * side], 0.027, dark, 8);
@@ -104,7 +105,7 @@ function sites(road, s, side) {
   const c = cap(road, s, side, 0.082);
   const p = new Frame(null).pivot(c.x, c.y, c.z, c.az);
   const e = edge(road, s, side);
-  const [x, y, z] = p.pos(-0.342, 2.257, -0.688 * side);
+  const [x, y, z] = p.pos(-0.342, 2.387, -0.688 * side);
   const before = road.frame(s - 37);
   const yaw = Math.atan2(z - before.z, x - before.x);
   const raw = Math.atan2(e.fz, e.fx);
@@ -119,7 +120,7 @@ export function finishBoards(town) {
       left = [],
       right = [];
     for (const { to } of LESSONS) {
-      const s = finish ? to : to - 100;
+      const s = wrap(finish ? to : to - 100, town.road.length);
       for (const side of [-1, 1]) {
         const [p, q] = sites(town.road, s, side);
         flags.push(q);

@@ -53,8 +53,10 @@ test('sector differences sum to the finish, including launch and the unpaved ret
   near(sum('theirs'), kiki.duration);
   near(sum('delta'), report.delta);
   assert.equal(report.sections.length, 9);
+  assert.equal(report.focus.delta, Math.max(...report.sections.map((part) => part.delta)));
   assert.equal(report.focus.lesson.id, 8);
-  const lift = report.key.lift;
+  const entry = compare(own, kiki.trace, 1);
+  const lift = entry.key.lift;
   // Check the observation against both recorded pedals on either side
   // of the measured onset, including the lower-speed assisted approach.
   for (const [trace, d] of [
@@ -65,9 +67,9 @@ test('sector differences sum to the finish, including launch and the unpaved ret
     assert.ok(trace.at(d).brake >= 0.095);
     assert.ok(trace.at(d + 3).brake >= 0.095);
   }
-  assert.equal(lift.change, -20);
-  assert.match(observation(report), /20 m earlier/);
-  assert.match(observation(report, true), /66 ft earlier/);
+  assert.equal(lift.change, -55);
+  assert.match(observation(entry), /55 m earlier/);
+  assert.match(observation(entry, true), /180 ft earlier/);
   const self = compare(own, own);
   assert.ok(self.sections.every((x) => x.delta === 0));
   near(self.key.delta, 0);
@@ -86,7 +88,7 @@ test('a rolling segment compares only the relevant slice of the reference lap', 
   assert.equal(r.sections.length, 1);
   assert.ok(lap.clean);
   near(slice.at(lap.length).s, game.race.leg.to);
-  near(lap.station(lap.length), 135);
+  near(lap.station(lap.length), game.race.leg.to);
   near(r.delta, lap.duration - slice.duration);
   assert.throws(() => compare(lap, kiki.trace));
   for (let d = 3; d < lap.length; d += 1.387) {

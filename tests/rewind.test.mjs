@@ -216,7 +216,9 @@ test('a rolling approach, gravel exit and finish survive a rehearsal in Nine Liv
   const to = (n) => {
     while (i < n) next.tick(inputs[i++]);
   };
-  to(exit + 240);
+  // Leave room to take the controls before the new finish gate.
+  assert.ok(inputs.length > exit + RATE + 1);
+  to(Math.min(inputs.length - 1, exit + RUN_UP));
   next.rejoin(exit + RATE);
   assert.ok(next.race.player.frame.s > road.gravel);
   wait(next, RUN_UP, { reset: true });
@@ -246,7 +248,11 @@ test('the best lap and second telemetry sheet are created again when a rewind sp
   assert.ok(flag > 100 * RATE);
   const drive = fresh();
   const follow = () => {
-    while (drive.tape.count < flag + 400) drive.tick(inputs[drive.tape.count]);
+    while (drive.tape.count < flag + 400) {
+      const n = drive.tape.count;
+      drive.tick(inputs[n]);
+      assert.equal(drive.tape.count, n + 1, 'Rewind stopped recording at ' + n);
+    }
   };
   follow();
   assert.equal(drive.log.best, drive.log.laps[0]);

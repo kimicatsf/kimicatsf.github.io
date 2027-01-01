@@ -90,7 +90,7 @@ test('finish alone cannot certify a lap that exceeded track limits', async () =>
     session,
     ticks: 24,
     report(race, input) {
-      if (race.ticks >= 350 && race.ticks < 424) input.steer = -1;
+      if (race.ticks >= 400 && race.ticks < 485) input.steer = -1;
     },
   });
   assert.ok(session.race.finished && !session.log.now.clean);

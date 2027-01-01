@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { METRICS as C, makeCar, place } from '../coast/core/rig.mjs';
-import { walls } from '../coast/core/collision.mjs';
+import { walls, cars } from '../coast/core/collision.mjs';
 import { randomStream } from '../coast/core/math.mjs';
 import { Stand } from '../tools/coast/stand.mjs';
 
@@ -15,10 +15,11 @@ class Barrier extends Stand {
 const pad = new Barrier();
 const half = C.width * 0.5;
 const ends = [
-  [C.nose, half - 0.22],
-  [C.nose - 0.29, half],
-  [-C.tail + 0.23, half],
-  [-C.tail, half - 0.19],
+  [C.nose, 0.411],
+  [C.nose - 0.126, 0.867],
+  [C.front + 0.166, half],
+  [-C.back - 0.189, half],
+  [-C.tail, 0.535],
 ];
 const reach = (a) => Math.max(...ends.map(([l, w]) => l * Math.sin(a) + w * Math.abs(Math.cos(a))));
 const inertia =
@@ -90,4 +91,51 @@ test('translation plus rotation cannot gain energy from a stationary wall', () =
     assert.ok(energy(c) <= start + 0.001);
     assert.ok(c.z + radius <= 7.00001);
   }
+});
+
+test('a tip can overlap the longitudinal projection of a car while still clearing its tapered tail', () => {
+  for (const side of [-1, 1]) {
+    const a = place(makeCar(), pad, 0, side * 1.67, 40);
+    const b = place(makeCar(), pad, C.tail + C.nose - 0.09, 0, 21);
+    assert.equal(cars(a, b), false);
+    close(a.vx, 40);
+    b.x -= 0.51;
+    assert.ok(cars(a, b));
+    assert.ok(a.hit > 0 && Math.abs(a.wu) > 0.01);
+    close(a.vx + b.vx, 61);
+    close(a.vz + b.vz, 0);
+  }
+});
+
+test('touching wings exchange momentum without adding energy, independent of order', () => {
+  const ran = randomStream(4141);
+  const a = makeCar(),
+    b = makeCar();
+  let count = 0;
+  for (let i = 0; i < 2700; i++) {
+    const angle = (ran() - 0.5) * Math.PI * 2;
+    const direction = (ran() - 0.5) * Math.PI * 2;
+    const d = 1.62 + ran() * 3.8;
+    place(a, pad, 0, 0, 12 + 41 * ran(), 0);
+    place(b, pad, d * Math.cos(direction), d * Math.sin(direction), 12 + 38 * ran(), angle);
+    a.wu = ran() * 10 - 5;
+    b.wu = ran() * 10 - 5;
+    const e = energy(a) + energy(b);
+    const vx = a.vx + b.vx,
+      vz = a.vz + b.vz;
+    const q = { ...a, patch: {} },
+      r = { ...b, patch: {} };
+    const hit = cars(a, b);
+    assert.equal(cars(r, q), hit);
+    if (!hit) continue;
+    count++;
+    assert.ok(energy(a) + energy(b) <= e + 0.001);
+    close(a.vx + b.vx, vx);
+    close(a.vz + b.vz, vz);
+    for (const k of ['x', 'z', 'vx', 'vz', 'wu', 'hit']) {
+      close(a[k], q[k]);
+      close(b[k], r[k]);
+    }
+  }
+  assert.ok(count > 900 && count < 2400);
 });

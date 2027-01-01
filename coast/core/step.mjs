@@ -1,5 +1,6 @@
 import { atan, atan2, power } from './scalar.mjs';
 import { clamp, approach, mix, smooth, sat } from './math.mjs';
+import { METRICS } from './formula.mjs';
 import { integrate, synchronize } from './rig.mjs';
 import { walls, cars, skidPlate } from './collision.mjs';
 import { slipstream } from './wake.mjs';
@@ -8,7 +9,7 @@ import { reverse, shift } from './power.mjs';
 export const RATE = 120;
 export const DT = 1 / RATE;
 export const SUBSTEPS = 3;
-export const LOCK = 0.555;
+export const LOCK = METRICS.rack;
 
 // An input rack, independent of the map, the racing line and the camera.
 // A key can be feathered. A stick uses a softer centre. In direct mode the
@@ -32,7 +33,7 @@ export function controls(c, cmd, dt = DT) {
   const counter = beta * stick * Math.sign(c.u) > 0 ? smooth(0.045, 0.44, Math.abs(beta)) : 0;
   const range = Math.min(
     LOCK,
-    atan(28.1 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v)) + 0.46 * counter,
+    atan(34.2 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v)) + 0.46 * counter,
   );
   const target = stick * scale * range;
   const releasing = target * c.steer <= 0 || Math.abs(target) < Math.abs(c.steer);

@@ -152,7 +152,7 @@ test('wet keyboard run logs axle films, four contact patches and tread drying in
   const run = new Session(road, { mode: 'free', wet: true, braking: true });
   const result = testLap(road, { session: run, ticks: 30, coach: true });
   const d = new Desk(run);
-  assert.ok(d.lap.clean && d.lap.duration > 130 && d.lap.duration < 178);
+  assert.ok(d.lap.clean && d.lap.duration > 178 && d.lap.duration < 191);
   assert.equal(result.off, 0);
   assert.equal(result.hit, 0);
   const street = d.lap.at(1999 - road.start);

@@ -181,8 +181,8 @@ export class Tape {
     if (this.first || count > MAX_GHOST) throw Error('Run too long');
     const bytes = new Uint8Array(HEADER + BYTES * count);
     bytes.set(SIGNATURE);
-    // Header byte 6 is the surface bit. A zero keeps existing v7
-    // recordings identical. The ghost always runs on its own sheet.
+    // Header byte 6 is the surface bit. Each ghost runs on its
+    // own surface, with the same model and route as the live car.
     bytes[SURFACE] = Number(this.options.wet);
     let off = HEADER;
     for (const page of this.pages) {
@@ -233,7 +233,7 @@ export class Playback {
 
 // Rev the dynamics byte and regenerate the bundled command streams
 // whenever a physics change makes old inputs describe a different run.
-export const DYNAMICS = 7;
+export const DYNAMICS = 8;
 const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, DYNAMICS];
 const HEADER = SIGNATURE.length;
 const SURFACE = 6;

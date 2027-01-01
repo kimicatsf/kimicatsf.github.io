@@ -99,9 +99,9 @@ test('a complete standing start trial reports the gravel loop and a speed trap w
   for (let i = 0; i < RATE * 140 && !race.finished; i++)
     race.tick(race.live ? drive.run(race.player) : { throttle: 1 });
   const t = race.you;
-  assert.ok(race.finished && t.finish > 106 && t.finish < 119);
+  assert.ok(race.finished && t.finish > 121 && t.finish < 133);
   assert.ok(!t.penalty && t.impacts === 0 && t.splits.length === 4);
-  assert.ok(t.gravel > 29 && t.gravel < 40 && Math.abs(t.splits[2].time - t.gravel) < DT);
+  assert.ok(t.gravel > 50 && t.gravel < 59 && Math.abs(t.splits[2].time - t.gravel) < DT);
   assert.ok(t.trap > 58 && t.peak >= t.trap);
   assert.ok(!race.reset());
   assert.equal(t.rank, 1);

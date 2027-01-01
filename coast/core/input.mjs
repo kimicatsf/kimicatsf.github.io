@@ -1,8 +1,15 @@
+import { METRICS as CAR, WHEELBASE } from './formula.mjs';
 import { atan2, atan, power } from './scalar.mjs';
 import { G, approach, clamp, mix, smooth, sat } from './math.mjs';
 import { DT, LOCK } from './step.mjs';
 
 const { abs, max, min } = Math;
+export const steeringGrip = (v, loose) => mix(1.286 + 0.000115 * v * v, 0.682, loose);
+export const keyGain = (v) => 0.65 - 0.31 * smooth(17, 49, v);
+export const keyRise = (flowing, fast) => (3.65 - 1.09 * flowing) * (1 - 0.225 * fast);
+export const keyFall = (flowing, fast) => (5.78 - 1.18 * flowing) * (1 + 0.25 * fast);
+export const keyPosition = (x, v) => x * mix(keyGain(v), 1, abs(x));
+
 export function deadzone(value, inside = 0.09, outside = 0.98) {
   return Math.sign(value) * sat((abs(value) - inside) / (outside - inside));
 }
@@ -51,16 +58,16 @@ export class Driver {
       // On fast straights the first part of the key travel is finer.
       // Release faster than turn-in. Keep the full lock and give back
       // the rate for deliberate countersteer.
-      const rise = (3.65 - 1.09 * flowing) * (1 - 0.08 * fast);
-      const fall = (5.78 - 1.18 * flowing) * (1 + 0.25 * fast);
+      const rise = keyRise(flowing, fast);
+      const fall = keyFall(flowing, fast);
       this.key = approach(this.key, axis, DT * ((releasing ? fall : rise) + 3.2 * correcting));
-      this.stick = this.key * (0.73 + 0.27 * abs(this.key) - 0.06 * fast * (1 - abs(this.key)));
+      this.stick = keyPosition(this.key, v);
     } else {
       const target = axis * (0.58 + 0.42 * power(abs(axis), 1.365));
       this.stick = approach(this.stick, target, DT * ((releasing ? 8.48 : 6.48) + correcting * 4));
       this.key = this.stick;
     }
-    const raw = atan(28.1 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v));
+    const raw = atan(34.2 / (44 + v * v)) + 0.046 + 0.037 * (1 - smooth(8, 30, v));
     if (mode === 'direct' || c.u < 0) {
       cmd.rack = this.stick * min(LOCK, raw + 0.46 * correcting);
       return cmd;
@@ -70,11 +77,11 @@ export class Driver {
     this.loose += (loose - this.loose) * 0.104;
     // Use speed, available tire adhesion and the wheelbase to make the
     // first few degrees precise at speed. Low-speed lock is unchanged.
-    const limit = mix(1.136, 0.677, this.loose);
+    const limit = steeringGrip(v, this.loose);
     const curve = min(0.239, (limit * G) / max(21, v * v)) * this.stick;
     const lateral = (v * v * curve) / G;
-    const rack = atan(2.575 * curve) + lateral * mix(0.025, 0.048, this.loose);
-    const neutral = 1.371 * curve - lateral / mix(17.3, 6.35, this.loose);
+    const rack = atan(WHEELBASE * curve) + lateral * mix(0.025, 0.048, this.loose);
+    const neutral = CAR.back * curve - lateral / mix(20.57, 6.98, this.loose);
     const expected = clamp(curve * v, -1.35, 1.35);
     this.filter += (expected - this.filter) * 0.154;
     // Use the faster response to small corrections only near the
@@ -115,10 +122,10 @@ export class BrakeCoach {
       max(0, point.accel) * 0.87 -
       G * f.grade -
       0.15 -
-      0.00041 * v * v;
-    const allowance = sat((0.43 - needed) / (0.43 + min(8.92, 156 / max(3, v))));
+      0.000676 * v * v;
+    const allowance = sat((0.43 - needed) / (0.43 + min(12.48, 249 / max(3, v))));
     this.pedal = mix(1, allowance, smooth(9, 16, v));
-    this.value = clamp(needed / mix(12.78, 8.4, f.loose), 0, 0.916) * smooth(6, 11, v);
+    this.value = clamp(needed / mix(16.2, 12.8, f.loose), 0, 0.916) * smooth(6, 11, v);
     return this.value;
   }
   assist(c, cmd) {

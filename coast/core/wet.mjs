@@ -9,8 +9,8 @@ export function wetGrip(w) {
   const g = w.ground;
   const loose = g.gravel;
   const wear = sat((w.temp?.wear || 0) / 0.0054);
-  const pressure = clamp((w.temp?.pressure || 2.06) / 2.06, 0.74, 1.36);
-  const normal = clamp(w.load / 3170, 0.42, 1.72);
+  const pressure = clamp((w.temp?.pressure || 1.78) / 1.78, 0.74, 1.36);
+  const normal = clamp(w.load / (w.reference ?? 1692), 0.42, 1.72);
   const flood = water * (1 + 0.92 * wear);
   // The first film separates some of the asperities. Water flowing
   // into the leading edge at speed then increases the supported area.
@@ -20,7 +20,11 @@ export function wetGrip(w) {
   const lift = (w.lift = clamp(displaced * (0.085 + 0.496 * smooth(0.61, 3.1, flood)), 0, 0.84));
   const sheen = 0.196 * coat + 0.054 * (w.damp || 0) + 0.057 * w.polish * coat;
   const fines = coat * (0.09 + 0.074 * g.shoulder) + 0.048 * smooth(0.25, 1.89, water);
-  const rolling = clamp((0.5 * 0.26 * water * speed * speed * 0.145) / max(420, w.load), 0, 0.046);
+  const rolling = clamp(
+    (0.5 * 0.26 * water * speed * speed * (0.543 * (w.width ?? 0.26))) / max(420, w.load),
+    0,
+    0.046,
+  );
   const stripe = 1 - 0.239 * coat * w.marking;
   const contact = 1 - lift * (1 - 0.38 * loose);
   const gain = contact * (1 - mix(sheen, fines, loose)) * stripe;

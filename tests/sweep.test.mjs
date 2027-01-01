@@ -51,7 +51,7 @@ test('hard stops shorten as the lane clears. Fresh gravel alongside retains its 
   const sweep = new Sweep(road);
   const options = { station: 3400, sweep, gravel: 1 };
   const r = Array.from({ length: 8 }, () => stop(options));
-  assert.ok(r[0].s > 51 && r[0].s < 56);
+  assert.ok(r[0].s > 50 && r[0].s < 52);
   assert.ok(r[0].s - r[7].s > 2 && r[0].s - r[7].s < 5);
   for (let i = 1; i < r.length; i++) assert.ok(r[i].s < r[i - 1].s);
   const fresh = stop({ ...options, lane: 3.7 });

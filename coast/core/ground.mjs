@@ -110,12 +110,12 @@ export class Circuit extends Route {
       rut = 1 - smooth(0.13, 0.65, abs(tread));
       r +=
         dirt *
-        (-0.014 * rut +
-          0.019 * sin(w * 221 + d * 1.23) +
-          0.008 * sin(w * 411 - d * 0.84) +
-          0.0038 * sin(w * 859 - d * 1.71) +
-          0.003 * sin(w * 1511 + 0.55 * d) +
-          0.002 * sin(w * 2027 + 1.91 * d));
+        (-0.011 * rut +
+          0.0138 * sin(w * 221 + d * 1.23) +
+          0.0052 * sin(w * 411 - d * 0.84) +
+          0.0019 * sin(w * 859 - d * 1.71) +
+          0.00105 * sin(w * 1511 + 0.55 * d) +
+          0.00062 * sin(w * 2027 + 1.91 * d));
     }
     r += mound;
     if (material) {

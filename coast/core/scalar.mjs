@@ -45,7 +45,7 @@ export function cos(x) {
   return (k + 1) & 2 ? -y : y;
 }
 
-// Only for steering angles up to the physical rack stop (0.555 rad).
+// Only for steering angles up to 0.555 rad, beyond the mechanical stop.
 export const tanRack = (x) => sine(x) / cosine(x);
 
 // Reduce with reciprocal and angle subtraction to |t| <= sqrt(2)-1.

@@ -2,6 +2,7 @@
 // car, with normal driver controls and deterministic launch windows.
 import { Race, TRIAL_SEED } from '../../coast/core/race.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
+import { METRICS } from '../../coast/core/formula.mjs';
 import { DT } from '../../coast/core/step.mjs';
 import { isMainThread, Worker, workerData, parentPort } from 'node:worker_threads';
 function trial(road, mode, level, seed, firstLap) {
@@ -11,11 +12,11 @@ function trial(road, mode, level, seed, firstLap) {
   const driver = r.drivers[0];
   driver.grid = r.player.frame.d;
   const full = { throttle: 1 };
-  while (r.time < (r.wet ? 235 : 190) * laps && !r.reports.every((t) => t.times.length >= laps)) {
+  while (r.time < (r.wet ? 268 : 223) * laps && !r.reports.every((t) => t.times.length >= laps)) {
     r.tick(r.live ? driver.run(r.player, r.pack) : full);
     for (const [j, c] of r.pack.entries()) {
       const stats = field[j];
-      if (Math.abs(c.frame.d) > c.frame.half - 0.85) stats.edge += DT;
+      if (Math.abs(c.frame.d) > c.frame.half - METRICS.width * 0.5) stats.edge += DT;
       if (c.hit > stats.peak) {
         stats.peak = c.hit;
         stats.at = c.frame.s;

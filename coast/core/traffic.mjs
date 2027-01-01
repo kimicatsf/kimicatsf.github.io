@@ -2,6 +2,7 @@ import { atan2 } from './scalar.mjs';
 import { Pilot } from './pilot.mjs';
 import { Line, pace } from './line.mjs';
 import { DT } from './step.mjs';
+import { METRICS } from './formula.mjs';
 import { G, approach, clamp, mix, smooth, sat, delta, randomStream } from './math.mjs';
 
 const { abs, min, max, sqrt, sign } = Math;
@@ -65,8 +66,13 @@ function observe(traffic, record, car, home) {
   record.side = f.d;
   record.bias = f.d - line.d;
   record.rate = clamp(across - ((line.fz * f.fx - line.fx * f.fz) * line.scale * v) / scale, -7, 7);
-  record.reach = 2.15 + 0.51 * yaw;
-  record.space = 0.97 + 1.76 * yaw;
+  // Track the open wheels while cars pull alongside. Once broadside,
+  // the car occupies more space across the road than along it.
+  const half = (METRICS.nose + METRICS.tail) * 0.5;
+  const width = METRICS.width * 0.5;
+  const facing = abs(car.F.x * f.fx + car.F.z * f.fz);
+  record.reach = half * facing + width * yaw;
+  record.space = width * facing + half * yaw + 0.046;
   return record;
 }
 

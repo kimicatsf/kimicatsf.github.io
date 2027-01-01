@@ -1,5 +1,6 @@
 import { smooth, sat, mix, delta } from './math.mjs';
 import { sin } from './scalar.mjs';
+import { AERO } from './formula.mjs';
 import { PORTALS } from './bore.mjs';
 import { alphabet, exposure } from './shelter.mjs';
 
@@ -36,7 +37,7 @@ export function onshore(x, z, t, scale, out) {
 // large sideslip. Roll acts through the assumed pressure height.
 export const DRAG_RELIEF = 0.216;
 const pressure = 0.605;
-const height = 0.131;
+const height = AERO.crossArm;
 const station = () => ({ x: 0, z: 0, u: 0, v: 0, side: 0, drag: 0, lift: 0, speed: 0 });
 export function bodyAir() {
   return {
@@ -69,21 +70,35 @@ function axle(p, car, road, a, b, front, dt) {
     vv = v * v;
   const yaw = vv / (uu + vv + 0.01);
   const stern = smooth(-3, 6, u);
-  const fraction = mix(0.47, 0.612, stern) * (1 - yaw) + 0.5 * yaw;
+  const fraction = mix(0.417, 0.526, stern) * (1 - yaw) + 0.5 * yaw;
   const loading = (front ? fraction : 1 - fraction) * (1 - 0.171 * wake);
-  const cross = sqrt(3.92 ** 2 * uu + 2.78 ** 2 * vv);
+  const cross = sqrt(2.65 ** 2 * uu + 1.98 ** 2 * vv);
   p.u = u;
   p.v = v;
   p.speed = sqrt(uu + vv) * (1 - 0.193 * wake);
   p.side = -pressure * loading * cross * v;
-  // Divide the drag between two stations. At zero yaw in clean air,
-  // the lift centre sits 250 mm behind the sprung centre of mass.
-  const windage = 1 + (0.236 * yaw) / (yaw + 0.134);
-  p.drag = -0.5 * pressure * 0.862 * abs(u) * u * windage * (1 - DRAG_RELIEF * wake);
-  const rearArm = -car.wheels[2].l;
-  const load = (rearArm - 0.25 - 0.165 * wake) / (car.wheels[0].l + rearArm);
+  // Front and rear wings see separate relative wind and ride height.
+  // At normal rake, 47% of the negative lift acts at the front axle.
+  // The drag/thrust couple transfers some of that load to the rear.
+  const windage = 1 + (0.212 * yaw) / (yaw + 0.134);
+  p.drag = -0.5 * pressure * AERO.drag * abs(u) * u * windage * (1 - DRAG_RELIEF * wake);
+  const depression = (a.q + b.q) * 0.5;
+  // A shallow floor gains load as it approaches the road, then loses
+  // flow as the gap closes. A raised or airborne axle loses suction.
+  const floor =
+    1 +
+    0.067 * smooth(0, 0.025, depression) -
+    0.237 * smooth(0.035, 0.064, depression) -
+    0.197 * smooth(0, 0.055, -depression);
+  const share = AERO.front - 0.056 * wake;
   p.lift =
-    -pressure * 0.69 * max(0, u) ** 2 * (front ? load : 1 - load) * (1 - 0.267 * wake) * (1 - 0.61 * yaw);
+    -pressure *
+    AERO.downforce *
+    max(0, u) ** 2 *
+    (front ? share : 1 - share) *
+    floor *
+    (1 - 0.334 * wake) *
+    (1 - 0.67 * yaw);
 }
 export function aerodynamics(c, road, dt) {
   const { wheels: w, air: q } = c;
@@ -98,6 +113,6 @@ export function aerodynamics(c, road, dt) {
   q.lift = a.lift + b.lift;
   q.roll = height * q.side;
   q.yaw = -w[0].l * a.side - w[2].l * b.side;
-  q.pitch = w[0].l * a.lift + w[2].l * b.lift - 0.068 * q.drag;
+  q.pitch = w[0].l * a.lift + w[2].l * b.lift - AERO.dragArm * q.drag;
   return q;
 }

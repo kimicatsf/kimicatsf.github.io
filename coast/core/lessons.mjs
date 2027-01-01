@@ -53,7 +53,7 @@ export const LESSONS = [
     tip: 'Brake before the arch. Come off the pedal as the front tires hit gravel, then turn hard right.',
   },
   {
-    from: 3398,
+    from: 3464,
     name: 'Down to the sea',
     place: 'Headlands',
     focus: 'Loose braking',
@@ -61,15 +61,15 @@ export const LESSONS = [
     tip: 'Brake on the right as the hill drops away. Tuck into the left to set up the next right.',
   },
   {
-    from: 3780,
+    from: 3853,
     name: 'Back on the ink',
     place: 'Cliff road',
     focus: 'Traction',
     rain: 'Keep the power steady over the ruts. Even on asphalt your tires still carry wet grit.',
-    tip: 'After the houses, brake for the tight right. Unwind the steering as the front tires find asphalt.',
+    tip: 'Brake for the left at the houses. Unwind the steering through the final right as the front tires find asphalt.',
   },
   {
-    from: 135,
+    from: 33,
     name: 'One last pounce',
     place: 'Alamo Square',
     focus: 'Linked bends',

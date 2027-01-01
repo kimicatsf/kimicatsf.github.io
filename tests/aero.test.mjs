@@ -14,13 +14,16 @@ test('drag and downforce use the local airspeed, including in a tailwind', () =>
     tail = steady(162, 22.5);
   close(full.side, 0);
   close(full.yaw, 0);
-  close(full.lift, -0.605 * 0.69 * 45 ** 2);
-  close(full.drag, -0.605 * 0.862 * 45 ** 2);
+  close(full.lift, -0.605 * 1.67 * 45 ** 2);
+  close(full.drag, -0.605 * 0.772 * 45 ** 2);
   close(full.lift, 4 * half.lift);
   close(full.drag, 4 * half.drag);
   close(half.drag, tail.drag);
   close(half.lift, tail.lift);
-  close((METRICS.front * full.front.lift - METRICS.back * full.rear.lift) / full.lift, -0.25);
+  close(
+    (METRICS.front * full.front.lift - METRICS.back * full.rear.lift) / full.lift,
+    0.47 * (METRICS.front + METRICS.back) - METRICS.back,
+  );
   const still = steady(0, 5);
   assert.ok(still.drag > 0);
   close(still.lift, 0);

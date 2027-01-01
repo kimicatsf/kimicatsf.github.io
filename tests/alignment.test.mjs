@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { orient, reaction, SETUP } from '../coast/core/alignment.mjs';
-import { tire, pneumatic, ROLL_RADIUS as R, WHEEL_INERTIA } from '../coast/core/tire.mjs';
+import { tire, pneumatic } from '../coast/core/tire.mjs';
 import { DT, SUBSTEPS } from '../coast/core/step.mjs';
 import { steps, transient, keyTap } from '../tools/coast/handling.mjs';
 import { rolling } from '../tools/coast/measure.mjs';
@@ -10,7 +10,8 @@ const near = (v, w, e = 1e-9) => assert.ok(Math.abs(v - w) < e, v + ' vs ' + w);
 
 function patch(gravel, degrees, lean, speed = 27) {
   const { c } = rolling({ gravel }, 100);
-  const w = c.wheels[0];
+  const w = c.wheels[0],
+    R = w.radius;
   w.inclination = Math.sin((lean * Math.PI) / 180);
   w.u = speed;
   w.v = -Math.tan((degrees * Math.PI) / 180) * Math.abs(speed);
@@ -82,7 +83,7 @@ test('axle precession is perpendicular to the body rate. A steering step reacts 
   c.wu = -0.668;
   c.wr = -0.209;
   reaction(b, c, w, w.spin, dt);
-  assert.ok(Math.abs(b[2]) > 58);
+  assert.ok(Math.abs(b[2]) > 45);
   near(c.wf * b[2] + c.wu * b[3] + c.wr * b[4], 0);
   b.fill(0);
   c.wf = c.wu = c.wr = 0;
@@ -93,7 +94,7 @@ test('axle precession is perpendicular to the body rate. A steering step reacts 
   reaction(b, c, w, s, dt);
   for (let i = 0; i < 3; i++) {
     const k = 'xyz'[i];
-    near(b[i + 2] * dt, WHEEL_INERTIA * (w.spin * w.axis[k] - s * old[k]));
+    near(b[i + 2] * dt, w.inertia * (w.spin * w.axis[k] - s * old[k]));
   }
 });
 
@@ -109,16 +110,16 @@ test('step steer has a progressive limit in both directions, and the loose surfa
       near(q.g, r.g, 0.0005);
       near(q.radius, r.radius, 0.018);
       near(q.beta, r.beta, 0.016);
-      assert.ok(Math.abs(r.speed - 20) < 0.126);
+      assert.ok(Math.abs(r.speed - 20) < 0.047);
     }
     const p = right.reduce((a, b) => (b.g > a.g ? b : a));
     peak.push(p);
     assert.ok(p.g > right.at(-1).g + 0.008);
     assert.ok(p.understeer > 0 && p.light > 460);
   }
-  assert.ok(peak[0].g > 1.01 && peak[0].g < 1.13);
-  assert.ok(peak[1].g > 0.56 && peak[1].g < 0.69);
-  assert.ok(peak[1].radius > 1.52 * peak[0].radius);
+  assert.ok(peak[0].g > 1.2 && peak[0].g < 1.32);
+  assert.ok(peak[1].g > 0.62 && peak[1].g < 0.69);
+  assert.ok(peak[1].radius > 1.8 * peak[0].radius);
 });
 test('pedal changes at constant steer transfer load and rotate the car. Stability control limits rotation', () => {
   for (const gravel of [0, 1]) {
@@ -129,8 +130,14 @@ test('pedal changes at constant steer transfer load and rotate the car. Stabilit
     const slide = transient({ gravel, hand: 1, esc: true });
     assert.ok(floor.speed > coast.speed && coast.speed > bias.speed);
     assert.ok(bias.front > coast.front && coast.front > floor.front);
-    assert.ok(bias.yaw > coast.yaw && coast.yaw > floor.yaw);
-    assert.ok(safe.maxSlide < 0.69 * bias.maxSlide);
+    // In this constant-steer test the driven rear tires have to
+    // divide their grip between acceleration and lateral force.
+    const catchSlide = transient({ gravel, gas: 1, esc: true });
+    assert.ok(floor.yaw > coast.yaw && floor.maxSlide > 2.2 * coast.maxSlide);
+    assert.ok(catchSlide.maxSlide < (gravel ? 0.46 : 0.84) * floor.maxSlide);
+    assert.ok(safe.maxSlide < bias.maxSlide);
+    if (gravel) assert.ok(bias.yaw < coast.yaw);
+    else assert.ok(bias.yaw > coast.yaw);
     assert.ok(slide.rotation > 89 && slide.maxSlide > 82);
   }
 });
@@ -139,7 +146,7 @@ test('a high-speed key release settles without a second lateral lurch', () => {
     const tap = keyTap({ v, ticks: 12 });
     const hold = keyTap({ v, ticks: 72 });
     assert.ok(tap.deflection > 0.131 && tap.deflection < 0.283);
-    assert.ok(hold.peak > 0.93 && hold.peak < 1.165);
+    assert.ok(hold.peak > 1.15 + (v - 32) * 0.01 && hold.peak < 1.37 + (v - 32) * 0.014);
     assert.ok(hold.reverse > -0.125 && hold.settled < 0.615);
     assert.ok(hold.angle > tap.angle);
   }

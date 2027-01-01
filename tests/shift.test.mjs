@@ -71,8 +71,8 @@ test('the automatic blips into the power band on approach without over-revving, 
       tick({ brake: i < 4 * RATE ? 0.44 : 1 });
       const e = c.engine;
       if (e.gear < gear) {
-        const rev = ((c.u / 0.326) * ratioFor(e.gear) * 30) / Math.PI;
-        assert.ok(rev > 5070 && rev < 6430, [e.gear, c.speed, rev]);
+        const rev = ((c.u / c.wheels[2].radius) * ratioFor(e.gear) * 30) / Math.PI;
+        assert.ok(rev > (e.gear === 1 ? 4930 : 5820) && rev < 6090, [e.gear, c.speed, rev]);
         sequence.push(e.gear);
         if (e.gear === 5) assert.ok(c.speed * 3.6 > 151);
         blipped = false;

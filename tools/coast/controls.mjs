@@ -4,7 +4,8 @@
 import { isEntry } from './entry.mjs';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { Race } from '../../coast/core/race.mjs';
-import { Driver, BrakeCoach } from '../../coast/core/input.mjs';
+import { Driver, BrakeCoach, steeringGrip, keyGain, keyRise, keyFall } from '../../coast/core/input.mjs';
+import { METRICS } from '../../coast/core/formula.mjs';
 import { Line, pace } from '../../coast/core/line.mjs';
 import { RATE, DT } from '../../coast/core/step.mjs';
 import { G, clamp, smooth, mix, sat, approach } from '../../coast/core/math.mjs';
@@ -21,14 +22,17 @@ export function axisFor(target) {
 }
 
 export function chooseKey(driver, target, input, v, ticks) {
-  const t = target * (1.225 - 0.225 * Math.abs(target));
-  const ramp = (3.65 - 1.09 * smooth(6, 37, v)) * ticks * DT;
+  const gain = keyGain(v);
+  const t = (2 * target) / (gain + Math.sqrt(gain * gain + 4 * (1 - gain) * Math.abs(target)));
+  const flowing = smooth(6, 37, v),
+    fast = smooth(22, 49, v);
+  const ramp = keyRise(flowing, fast) * ticks * DT;
   const turn = Math.sign(t);
   const active = approach(driver.key, turn, ramp);
-  const release = approach(driver.key, 0, 1.68 * ramp);
+  const release = approach(driver.key, 0, keyFall(flowing, fast) * ticks * DT);
   const holding = Math.sign(input.steer) === turn;
   const pull = clamp(1.05 * t - 0.025 * driver.key, -1, 1);
-  const aim = turn * (0.55 * pull + 0.45 * t) + 0.023 * (holding ? 1 : -1);
+  const aim = turn * (0.55 * pull + 0.45 * t) + 0.04 * (holding ? 1 : -1);
   return turn * Number(aim > turn * (active + release) * 0.5 || (holding && Math.abs(t) > 0.782));
 }
 
@@ -43,7 +47,7 @@ export function testLap(
     braking = coach ? 0.66 : 0.67,
     power = coach ? 0.66 : 0.7,
     amp = coach ? 0.73 : 0.77,
-    preview = coach ? 0.65 : 0.595,
+    preview = keys ? 0.409 + 1.11 * ticks * DT + (coach ? 0.03 : 0) : 0.595,
     report,
     recording,
     session,
@@ -67,7 +71,7 @@ export function testLap(
   const frame = {},
     look = {},
     speed = {};
-  for (let i = -race.duration; i < 210 * RATE && !race.finished; i++) {
+  for (let i = -race.duration; i < (race.wet ? 264 : 218) * RATE && !race.finished; i++) {
     const v = c.speed,
       s = c.frame.s;
     plan.line.at(s, frame);
@@ -79,8 +83,16 @@ export function testLap(
       const dx = look.x - c.x,
         dz = look.z - c.z;
       const k = (2 * (dz * Math.cos(yaw) - dx * Math.sin(yaw))) / (dx * dx + dz * dz);
-      const maxK = Math.min(0.23, (G * mix(1.136, 0.677, frame.loose)) / Math.max(21, v * v));
-      const target = clamp(k / maxK, -1, 1);
+      const maxK = Math.min(0.23, (G * steeringGrip(v, frame.loose)) / Math.max(21, v * v));
+      // A test driver can see the bend and feel lateral load. Unwind
+      // a held key early if part of the turn is already in the rack.
+      // Only the key state crosses the boundary into the game.
+      const bend = frame.k / maxK;
+      const correcting = keys
+        ? smooth(8, 27, v) *
+          (0.27 * (driver.stick - bend) + 0.12 * (c.rightG / steeringGrip(v, frame.loose) - bend))
+        : 0;
+      const target = clamp(k / maxK - correcting, -1, 1);
       const steer = keys ? chooseKey(driver, target, input, v, ticks) : axisFor(target);
       plan.at(s + ((0.154 + 0.5 * ticks * DT) * v) / frame.scale, speed);
       const demand =
@@ -89,9 +101,9 @@ export function testLap(
         Math.max(0, speed.accel) * 0.92 +
         G * frame.grade +
         0.15 +
-        0.000405 * v * v;
-      let brake = coach ? 0 : sat((-demand - 0.6) / mix(13.7, 10.8, frame.loose));
-      let throttle = coach ? 1 : sat((demand + 0.43) / (Math.min(8.92, 156 / Math.max(3, v)) + 0.43));
+        0.000676 * v * v;
+      let brake = coach ? 0 : sat((-demand - 0.6) / mix(17.72, 14.5, frame.loose));
+      let throttle = coach ? 1 : sat((demand + 0.43) / (Math.min(12.48, 249 / Math.max(3, v)) + 0.43));
       if (keys) {
         throttle = Number(throttle > 0.413);
         brake = Number(brake > 0.242);
@@ -113,7 +125,7 @@ export function testLap(
     hit = Math.max(hit, c.hit);
     beta = Math.max(beta, Math.abs(Math.atan2(c.v, Math.max(4, c.u))));
     if (i > 5 * RATE) maxD = Math.max(maxD, Math.abs(c.frame.d - frame.d));
-    if (Math.abs(c.frame.d) + 0.945 > c.frame.half) off += DT;
+    if (Math.abs(c.frame.d) + METRICS.width * 0.5 > c.frame.half) off += DT;
   }
   return {
     mode: !keys ? 'Stick' : coach ? 'Keys with brake coach' : 'Keys',

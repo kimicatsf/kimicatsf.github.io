@@ -3,11 +3,11 @@ import { AMBIENT, rubber, treadHeat } from './rubber.mjs';
 import { ROLL_RADIUS, WHEEL_INERTIA } from './tire.mjs';
 
 // Simulation temperatures are degrees Celsius. Power in watts, capacity
-// in J/K. Values represent a single 344 × 28 mm vented iron rotor.
+// in J/K. Values represent a single 278 × 22 mm vented iron rotor.
 // Two nodes distinguish the short hot flash at the pad track from bulk
 // temperature. A third represents the pads, caliper and bridge hardware.
 export const AIR = AMBIENT;
-export const CAPACITY = Object.freeze({ face: 675, disc: 2525, caliper: 3090 });
+export const CAPACITY = Object.freeze({ face: 404, disc: 1360, caliper: 2140 });
 const { abs, max, sign, sqrt } = Math;
 const RAD = 5.670374419e-8 * 0.3;
 const fourth = (v) => v * v * (v * v);
@@ -34,7 +34,7 @@ export function brakePower(w, before, dt) {
   if (before === 0 || before * after > 0) return torque * abs(before + after) * 0.5;
   const radius = w.radius ?? ROLL_RADIUS;
   const retard = torque + radius * w.load * w.rolling - sign(before) * (w.driveTorque - radius * w.fx);
-  const elapsed = clamp((abs(before) * WHEEL_INERTIA) / (dt * max(0.001, retard)), 0, 1);
+  const elapsed = clamp((abs(before) * (w.inertia ?? WHEEL_INERTIA)) / (dt * max(0.001, retard)), 0, 1);
   return torque * 0.5 * (abs(before) * elapsed + abs(after) * (1 - elapsed));
 }
 
@@ -44,10 +44,10 @@ export function exchange(t, power, airSpeed, rimSpeed, front, dt) {
   const { face, disc, caliper } = t;
   const through = (front ? 0.67 : 0.45) * airSpeed + 0.33 * rimSpeed;
   const forced = (3.69 * through) / sqrt(sqrt(max(1, through)));
-  const faceAir = (7.2 + forced) * 0.111 * (face - AIR) + radiation(face, 0.111);
-  const vanes = (7.2 + forced * 1.31) * 0.167 * (disc - AIR) + radiation(disc, 0.024);
+  const faceAir = (7.2 + forced) * 0.076 * (face - AIR) + radiation(face, 0.076);
+  const vanes = (7.2 + forced * 1.31) * 0.114 * (disc - AIR) + radiation(disc, 0.016);
   const bodyAir = (2.15 + 1.98 * sqrt(through)) * (caliper - AIR);
-  const intoDisc = 910 * (face - disc);
+  const intoDisc = 698 * (face - disc);
   const intoCaliper = 3.93 * (disc - caliper);
   const share = 0.95 * power;
   t.face += (dt * (share - intoDisc - faceAir)) / CAPACITY.face;

@@ -37,7 +37,7 @@ export class Feedback {
       const bump = this.loads[i] < 0 ? 0 : force - this.loads[i];
       this.loads[i] = force;
       if (force < 65) continue;
-      const weight = sat(force / 2470);
+      const weight = sat(force / w.reference);
       const texture = min(1.5, 0.79 * g.gravel * (1 - 0.39 * w.swept) + g.shoulder + 1.26 * g.kerb);
       surface += 0.25 * weight * texture;
       knock = max(knock, abs(bump));
@@ -56,8 +56,8 @@ export class Feedback {
     this.gear = engine.gear;
     const impact = smooth(0.15, 6.25, c.hit) * 0.946;
     const metal = smooth(0.01, 3.8, c.scrape);
-    const rebound = 0.622 * smooth(640, 3890, rise);
-    const bump = motion * smooth(114, 1180, knock);
+    const rebound = 0.622 * smooth(362, 2620, rise);
+    const bump = motion * smooth(108, 904, knock);
     const terrain = motion * surface * (0.131 + 0.146 * bump);
     const pulsing = engine.absActive > 0 && c.brake > 0.12;
     // The ABS phase starts with pressure release. Reserve the strongest

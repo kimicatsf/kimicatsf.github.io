@@ -79,9 +79,9 @@ export function pace(line, settings = {}) {
   for (let i = 0; i < n; i++) {
     const a = p[i];
     const friction = settings.water ? grip * estimate(settings.water, a) : grip;
-    const mu = (sideLimit[i] = friction * mix(0.949, 0.538, a.loose));
-    reserve[i] = friction * mix(1.04, 0.659, a.loose);
-    const kz = (normal[i] = a.crown - a.bank * a.k + 0.000304);
+    const mu = (sideLimit[i] = friction * mix(1.036, 0.522, a.loose));
+    reserve[i] = friction * mix(1.148, 0.647, a.loose);
+    const kz = (normal[i] = a.crown - a.bank * a.k + 0.00104);
     const k = Math.abs(a.k),
       bank = Math.sign(a.k) * a.bank;
     const limit = (G * (mu - bank)) / Math.max(0.00001, k - mu * kz);
@@ -97,15 +97,18 @@ export function pace(line, settings = {}) {
     for (let i = n - 1; i >= 0; i--) {
       const a = p[i],
         next = sq[(i + 1) % n];
-      const decel = braking * free(i, next) + 0.000385 * next + G * a.grade + 0.132;
+      const decel = braking * free(i, next) + 0.000627 * next + G * a.grade + 0.132;
       sq[i] = Math.max(64, Math.min(sq[i], next + 2 * a.gap * decel));
     }
     for (let i = 0; i < n; i++) {
       const a = p[i],
         j = (i + 1) % n;
-      const thrust = Math.min(9.85, 173.5 / Math.sqrt(sq[i]));
+      const thrust = Math.min(10.1, 246 / Math.sqrt(sq[i]));
       const drive =
-        power * Math.min(thrust, free(i, sq[i])) - 0.00042 * sq[i] - G * a.grade - mix(0.16, 0.27, a.loose);
+        power * Math.min(thrust, mix(0.782, 0.609, a.loose) * free(i, sq[i])) -
+        0.000707 * sq[i] -
+        G * a.grade -
+        mix(0.16, 0.27, a.loose);
       sq[j] = Math.max(64, Math.min(sq[j], sq[i] + 2 * a.gap * drive));
     }
   }

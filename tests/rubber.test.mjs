@@ -75,12 +75,12 @@ test('tire heat balance holds over loads, wheel speeds and surface changes', () 
 test('a cold casing lowers gauge pressure and compliance changes separately from flash temperature', () => {
   const t = rubber();
   response(t);
-  assert.ok(t.pressure > 2 && t.pressure < 2.2);
+  assert.ok(t.pressure > 1.77 && t.pressure < 1.79);
   near(t.grip, 1);
   near(t.rate, 1);
   t.liner = t.tread = AIR;
   response(t);
-  near(t.pressure, 1.8);
+  near(t.pressure, 1.54);
   assert.ok(t.rate < 0.97 && t.grip < 0.9);
   t.tread = 61;
   response(t);
@@ -104,8 +104,8 @@ function brakeFrom(speed, abs) {
 test('only sustained sliding on the same tread creates a deep hot spot', () => {
   const lock = brakeFrom(100, false);
   const abs = brakeFrom(100, true);
-  assert.ok(lock.flat > 0.00014 && abs.flat < 0.000015);
-  assert.ok(Math.max(...lock.sections) > 135 && Math.max(...abs.sections) < 75);
+  assert.ok(lock.flat > 0.00011 && lock.flat < 0.00016 && abs.flat < 0.000006);
+  assert.ok(Math.max(...lock.sections) > 126 && Math.max(...abs.sections) < 68);
   assert.ok(lock.tread < 78 && lock.liner < 50);
   assert.ok(Math.max(...lock.sections) - Math.min(...lock.sections) > 68);
   assert.ok(Math.max(...abs.sections) - Math.min(...abs.sections) < 9);

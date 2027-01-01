@@ -50,7 +50,7 @@ test('portable trials are bounded commands and reproduce the measured finish and
   const run = testLap(road, { ticks: 30, recording: t });
   const raw = t.ghost();
   const target = await challenge(road, raw);
-  assert.ok(run.time > 120 && run.time < 134);
+  assert.ok(run.time > 145 && run.time < 153);
   assert.equal(target.duration, run.time);
   let last = 0;
   for (let s = 0; s < road.length; s += 2.516) {

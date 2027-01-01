@@ -1,37 +1,19 @@
 import { atan2, sin, cos, tanRack } from './scalar.mjs';
 import { hypot, TAU, wrap } from './math.mjs';
 import { orient, alignment, reaction } from './alignment.mjs';
-import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, compound, tire } from './tire.mjs';
+import { compound, tire } from './tire.mjs';
 import { residue, wornDepth } from './rubber.mjs';
 import { conditioned, updateThermal } from './thermal.mjs';
 import { aerodynamics, bodyAir } from './aero.mjs';
 import { freshAir } from './wake.mjs';
 import { drive, makeEngine } from './power.mjs';
 
-// Body axes F, U, R form a right-handed frame (forward, up, driver's right).
-// The origin is the sprung centre of mass. Wheel assemblies are point masses
-// guided along U with their own travel, hub velocity and spin.
-export const METRICS = Object.freeze({
-  mass: 1260,
-  cornerMass: 36,
-  sprungHeight: 0.514,
-  front: 1.204,
-  back: 1.371,
-  frontTrack: 1.623,
-  rearTrack: 1.607,
-  nose: 2.08,
-  tail: 2.16,
-  width: 1.89,
-  radius: FREE_RADIUS,
-  tireWidth: 0.242,
-  rollInertia: 391,
-  yawInertia: 1365,
-  pitchInertia: 1305,
-});
-const C = METRICS;
-const W = C.cornerMass,
-  MS = C.mass - 4 * W,
-  L = C.front + C.back;
+import { METRICS as C, SPRUNG as MS, WHEELBASE as L, axleSpec } from './formula.mjs';
+export { METRICS } from './formula.mjs';
+
+// Wheel assemblies are point masses guided along U with independent
+// vertical travel, hub velocity and spin about a moving spindle.
+const W = C.cornerMass;
 const IF = C.rollInertia,
   IU = C.yawInertia,
   IR = C.pitchInertia;
@@ -56,20 +38,30 @@ function unit(v) {
 function wheel(index) {
   const front = index < 2;
   const side = index % 2 ? 1 : -1;
+  const spec = axleSpec(front);
   const preload = (MS * g * (front ? C.back : C.front)) / (2 * L);
   return {
     front,
     side,
     l: front ? C.front : -C.back,
     d: side * (front ? C.frontTrack : C.rearTrack) * 0.5,
-    radius: ROLL_RADIUS,
+    rollRadius: spec.roll,
+    freeRadius: spec.free,
+    radius: spec.roll,
+    width: spec.width,
+    inertia: spec.inertia,
+    stiffness: spec.stiffness,
+    damping: spec.damping,
+    bump: spec.bump,
+    rebound: spec.rebound,
+    reference: preload + W * g,
     recession: 0,
     coating: 0,
-    rest: FREE_RADIUS - C.sprungHeight - (preload + W * g) / TIRE_RATE,
+    rest: spec.free - C.sprungHeight - (preload + W * g) / spec.stiffness,
     preload,
     temp: conditioned(),
-    rate: front ? 51800 : 45900,
-    bar: front ? 15100 : 9850,
+    rate: spec.wheelRate,
+    bar: spec.antiRoll,
     axis: vector(),
     pf: 0,
     pu: 0,
@@ -175,7 +167,7 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   const ws = c.wheels;
   for (const w of ws) {
     road.contact(f.px + fx * w.l - fz * w.d, f.pz + fz * w.l + fx * w.d, s, w.ground);
-    w.spin = speed / ROLL_RADIUS;
+    w.spin = speed / w.radius;
   }
   const [a, b, k, l] = ws.map((w) => w.ground.h);
   const rise = (a + b - (k + l)) / (2 * L);
@@ -227,13 +219,14 @@ function contacts(c, road, sweep) {
     // Radial support still feels the full depth of a flat spot.
     w.coating = residue(w.temp, w.rotation);
     const depth = (w.recession = wornDepth(w.temp, w.rotation));
-    const radius = (w.radius = ROLL_RADIUS - 0.81 * w.temp.wear - 0.19 * depth);
+    const radius = (w.radius = w.rollRadius - 0.81 * w.temp.wear - 0.19 * depth);
     const a = road.contact(hub.x - U.x * radius, hub.z - U.z * radius, w.ground.s, w.ground);
     w.swept = sweep && a.gravel > 0.001 ? sweep.read(a.s, a.d) * a.gravel * (1 - a.shoulder * 0.83) : 0;
     const nx = a.nx,
       ny = a.ny,
       nz = a.nz;
-    const penetration = FREE_RADIUS - depth - radius * dot(U, nx, ny, nz) - (hub.y - radius * U.y - a.h) * ny;
+    const penetration =
+      w.freeRadius - depth - radius * dot(U, nx, ny, nz) - (hub.y - radius * U.y - a.h) * ny;
     // Rigid velocity at the bottom of the wheel, excluding its spin.
     // A rounded tire rolls onto its shoulder under severe camber. Apply
     // forces at the support point, so a normal impulse passes through the
@@ -248,7 +241,7 @@ function contacts(c, road, sweep) {
       vy = F.y * u + U.y * h + R.y * v,
       vz = F.z * u + U.z * h + R.z * v;
     const normalSpeed = nx * vx + ny * vy + nz * vz;
-    w.load = penetration > 0 ? max(0, TIRE_RATE * w.temp.rate * penetration - TIRE_DAMPING * normalSpeed) : 0;
+    w.load = penetration > 0 ? max(0, w.stiffness * w.temp.rate * penetration - w.damping * normalSpeed) : 0;
     // Ackermann geometry. Positive right steer gives the right wheel the
     // smaller turning circle. Project rolling direction onto local pavement.
     orient(w, tangent, L);
@@ -258,8 +251,8 @@ function contacts(c, road, sweep) {
     put(r, f.y * nz - f.z * ny, f.z * nx - f.x * nz, f.x * ny - f.y * nx);
     w.u = dot(f, vx, vy, vz);
     w.v = dot(r, vx, vy, vz);
-    const damper = w.dq * (w.dq > 0 ? 3540 : 4860) * (0.46 + 0.54 / (1 + (w.dq / 0.55) ** 2));
-    const stop = max(0, w.q - 0.076) ** 2 * 2.85e6 - max(0, -w.q - 0.1) ** 2 * 2.6e6;
+    const damper = w.dq * (w.dq > 0 ? w.bump : w.rebound) * (0.46 + 0.54 / (1 + (w.dq / 0.55) ** 2));
+    const stop = max(0, w.q - 0.041) ** 2 * 4.2e6 - max(0, -w.q - 0.058) ** 2 * 3.3e6;
     w.spring = w.preload + w.q * w.rate + damper + (w.q - wheels[i ^ 1].q) * w.bar + stop;
   }
 }

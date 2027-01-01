@@ -37,7 +37,7 @@ test('a short key tap gives fine movement and a sustained key reaches cornering 
       tick(driver.sample(c, { keys: true, steer: 1 }));
       load = Math.max(load, c.rightG);
     }
-    assert.ok(load > (gravel ? 0.46 : 0.93) && load < (gravel ? 0.71 : 1.25));
+    assert.ok(load > (gravel ? 0.58 : 1.19) && load < (gravel ? 0.69 : 1.4));
   }
 });
 
@@ -59,14 +59,14 @@ test('stability control corrects a yaw impulse using the outside caliper and can
     const raw = kick(false, side),
       sport = kick(true, side);
     assert.equal(raw.corrected, 0);
-    assert.ok(sport.corrected >= 20);
-    assert.ok(sport.lateral > 1 && sport.lateral < raw.lateral * 0.81);
+    assert.ok(sport.corrected >= 17 && sport.corrected < 32);
+    assert.ok(sport.lateral > 1 && sport.lateral < raw.lateral * 0.79);
   }
 });
 
 test('finite-rate arrow keys can drive, turn and brake for the complete lap', () => {
   const result = testLap(new Circuit(), { ticks: 30 });
-  assert.ok(result.time > 113 && result.time < 133 && result.peak > 177);
+  assert.ok(result.time > 142 && result.time < 157 && result.peak > 185);
   assert.equal(result.hit, 0);
   assert.equal(result.off, 0);
   assert.ok(result.steers < 2 * result.time && result.pedals > 45);

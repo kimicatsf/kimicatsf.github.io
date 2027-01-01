@@ -121,11 +121,11 @@ test('inverse map works at both barriers, the hairpin never folds and grades sta
 test('throttle builds speed through the gearbox and gravel limits the launch', () => {
   const dry = launch({}),
     loose = launch({ gravel: 1 });
-  between(dry.hundred, 3.65, 4.55);
-  between(loose.hundred, 4.3, 5.7);
-  assert.ok(loose.hundred > dry.hundred + 0.45);
-  between(dry.terminal, 210, 245);
-  assert.ok(dry.sixty > dry.hundred + 3.5);
+  between(dry.hundred, 3.72, 4.03);
+  between(loose.hundred, 6.85, 7.65);
+  assert.ok(loose.hundred > dry.hundred + 2.9);
+  between(dry.terminal, 241, 249);
+  between(dry.sixty - dry.hundred, 2.9, 3.5);
 });
 
 test('ABS, weight transfer and a split surface affect an emergency stop', () => {
@@ -133,8 +133,8 @@ test('ABS, weight transfer and a split surface affect an emergency stop', () => 
     loose = stop({ gravel: 1 }),
     split = stop({ split: true });
   const noAbs = stop({ aids: { abs: false } });
-  between(dry.s, 32, 39);
-  between(loose.s, 49, 62);
+  between(dry.s, 29.2, 31.7);
+  between(loose.s, 49, 54);
   between(split.s, dry.s, loose.s);
   assert.ok(dry.front > METRICS.mass * 9.81 * 0.68);
   assert.ok(split.yaw > 0.28);
@@ -246,8 +246,8 @@ test('a reference driver laps without leaving the road, touching walls or skippi
   const lap = benchmark();
   assert.equal(lap.hits, 0);
   assert.ok(lap.clearance > 0.5);
-  between(lap.peak, 185, 232);
-  between(lap.slow, 40, 67);
-  between(lap.time, 100, 129);
-  between(lap.gravel, 28, 45);
+  between(lap.peak, 209, 228);
+  between(lap.slow, 34, 46);
+  between(lap.time, 121, 133);
+  between(lap.gravel, 50, 59);
 });

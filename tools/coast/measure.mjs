@@ -1,7 +1,7 @@
 // Reproducible measurements through the same controller and fixed steps as
 // the browser. All tests start without a warm-up unless a speed is specified.
 import { isEntry } from './entry.mjs';
-import { makeCar, place } from '../../coast/core/rig.mjs';
+import { makeCar, place, METRICS } from '../../coast/core/rig.mjs';
 import { ratioFor } from '../../coast/core/power.mjs';
 import { TAU, delta } from '../../coast/core/math.mjs';
 import { step, DT } from '../../coast/core/step.mjs';
@@ -17,7 +17,7 @@ export function rolling(options = {}, kph = 0, gear = 3) {
   const c = place(makeCar(options.aids), road, station, lane, kph / 3.6);
   if (kph > 0) {
     c.engine.gear = gear;
-    c.engine.omega = ratioFor(gear) * c.wheels[0].spin;
+    c.engine.omega = ratioFor(gear) * c.wheels[2].spin;
     c.engine.rpm = (c.engine.omega * 60) / TAU;
   }
   const pack = [c],
@@ -90,7 +90,7 @@ export function benchmark({ laps = 1, amplitude = 0.86, ...settings } = {}) {
     mileage += delta(s, f.s, road.length);
     peak = Math.max(peak, c.speed * 3.6);
     if (mileage > 90) slow = Math.min(slow, c.speed * 3.6);
-    clearance = Math.min(clearance, f.half - Math.abs(f.d) - 0.945);
+    clearance = Math.min(clearance, f.half - Math.abs(f.d) - METRICS.width * 0.5);
     hits += c.hit > 0 ? 1 : 0;
     if (c.wheels.every((w) => w.load === 0)) airborne += DT;
     if (c.wheels.every((w) => w.ground.gravel > 0.5)) gravel += DT;

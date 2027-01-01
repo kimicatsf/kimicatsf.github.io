@@ -4,10 +4,10 @@ import { WHEEL_INERTIA } from './tire.mjs';
 
 const rad = Math.PI / 180;
 // One setup stays bolted to the car for the entire mixed-surface route.
-// Toe is per wheel. Strut gain is radians per metre of compression.
+// Toe is per wheel. Wishbone gain is radians per metre of compression.
 export const SETUP = Object.freeze({
-  front: Object.freeze({ toe: 0, camber: -1.85 * rad, gain: 0.254, caster: 4.3 * rad }),
-  rear: Object.freeze({ toe: 0.083 * rad, camber: -1.51 * rad, gain: 0.217, caster: 0 }),
+  front: Object.freeze({ toe: 0, camber: -2.72 * rad, gain: 0.425, caster: 6.15 * rad }),
+  rear: Object.freeze({ toe: 0.118 * rad, camber: -2.02 * rad, gain: 0.354, caster: 0 }),
 });
 const casterSin = sin(SETUP.front.caster);
 
@@ -52,14 +52,15 @@ export function alignment(w, c, normalF, normalU, normalR) {
 
 // React the change in wheel angular momentum on the body. The moving
 // spindle contributes even if the spin rate stays perfectly constant.
-// Body rotation enters once through omega cross H, steering and strut
+// Body rotation enters once through omega cross H, steering and wishbone
 // motion through the change in the body's local axle direction.
 export function reaction(b, c, w, oldSpin, dt) {
   const n = w.ground;
   const { F, U, R, wf, wu, wr } = c;
   const { x, y, z } = w.axis;
-  const rate = WHEEL_INERTIA / dt;
-  const J = 0.5 * WHEEL_INERTIA * (oldSpin + w.spin);
+  const inertia = w.inertia ?? WHEEL_INERTIA;
+  const rate = inertia / dt;
+  const J = 0.5 * inertia * (oldSpin + w.spin);
   const M = w.align;
   b[2] +=
     rate * (x * w.spin - w.pf * oldSpin) + J * (wu * z - wr * y) + M * (n.nx * F.x + n.ny * F.y + n.nz * F.z);

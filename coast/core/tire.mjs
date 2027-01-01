@@ -1,3 +1,4 @@
+import { REAR } from './formula.mjs';
 import { wetGrip } from './wet.mjs';
 import { atan2, power } from './scalar.mjs';
 import { clamp, hypot, mix, smooth, softZero } from './math.mjs';
@@ -5,24 +6,37 @@ import { clamp, hypot, mix, smooth, softZero } from './math.mjs';
 // A compliant, combined-slip brush. Deflections are in metres. At speed a
 // tread element relaxes over a distance. At rest it acts like a shear spring,
 // so the brakes can hold on a hill without a minimum-speed hack.
-export const ROLL_RADIUS = 0.326;
-export const FREE_RADIUS = 0.339;
-export const TIRE_RATE = 233000;
-export const TIRE_DAMPING = 710;
-export const WHEEL_INERTIA = 1.34; // kg m², including disc and half-shaft
+// Standalone single-wheel fixtures default to the driven tire.
+export const ROLL_RADIUS = REAR.roll;
+export const FREE_RADIUS = REAR.free;
+export const WHEEL_INERTIA = REAR.inertia;
 
 export function compound(wheel) {
   const { gravel, shoulder, kerb, rut } = wheel.ground;
   const load = wheel.load;
+  const reference = wheel.reference ?? 1692;
   // These are design parameters for a fictional, warm mixed-surface tire.
   // The shoulder is softer than the hard-pack. Raised paint is smoother too.
-  const sensitivity = clamp(power(Math.max(740, load) / 3050, -0.093 + 0.043 * gravel), 0.81, 1.14);
+  const sensitivity = clamp(
+    power(Math.max(0.24 * reference, load) / reference, -0.093 + 0.043 * gravel),
+    0.81,
+    1.14,
+  );
   const base = sensitivity * (1 - 0.19 * kerb);
-  wheel.adhesionX = base * mix(mix(1.165, 0.724 + 0.025 * rut, gravel), 0.5, shoulder);
-  wheel.adhesionY = base * mix(mix(1.175, 0.646 + 0.034 * rut, gravel), 0.45, shoulder);
-  const stiffness = clamp(power(Math.max(650, load) / 3050, -0.16), 0.76, 1.21);
-  wheel.stiffX = stiffness * load * mix(mix(26.4, 10.8, gravel), 6.8, shoulder);
-  wheel.stiffY = stiffness * load * mix(mix(17.3, 6.35, gravel), 4.75, shoulder);
+  wheel.adhesionX = base * mix(mix(1.292, 0.726 + 0.025 * rut, gravel), 0.5, shoulder);
+  wheel.adhesionY =
+    base *
+    mix(
+      mix(wheel.front ? 1.306 : 1.341, (wheel.front ? 0.637 : 0.688) + 0.034 * rut, gravel),
+      0.45,
+      shoulder,
+    );
+  const stiffness = clamp(power(Math.max(0.21 * reference, load) / reference, -0.16), 0.76, 1.21);
+  wheel.stiffX = stiffness * load * mix(mix(29.8, 10.9, gravel), 6.8, shoulder);
+  wheel.stiffY =
+    stiffness *
+    load *
+    mix(mix(wheel.front ? 19.74 : 20.57, wheel.front ? 6.72 : 6.98, gravel), 4.75, shoulder);
   wheel.rolling = mix(mix(0.0135, 0.026 - 0.003 * rut, gravel), 0.063, shoulder);
   // On hard ground the rubber compound limits force. On loose ground
   // the strength of the shearing gravel accounts for more of the limit.
@@ -79,7 +93,7 @@ export function pneumatic(q) {
 export function tire(w, dt) {
   compound(w);
   const R = w.radius ?? ROLL_RADIUS;
-  const dtJ = dt / WHEEL_INERTIA,
+  const dtJ = dt / (w.inertia ?? WHEEL_INERTIA),
     load = w.load;
   const brake = (w.brakeTorque + R * load * w.rolling) * dtJ;
   const free = w.spin + w.driveTorque * dtJ;
@@ -100,9 +114,9 @@ export function tire(w, dt) {
     ay = 1 / (1 + (dt * flow) / ly);
   const kx = w.stiffX / lx,
     ky = w.stiffY / ly;
-  const viscous = (1 - smooth(0.5, 4, flow)) * Math.min(1, load / 2700);
-  const bx = kx * dt * ax + 15400 * viscous;
-  const by = ky * dt * ay + 10400 * viscous;
+  const viscous = (1 - smooth(0.5, 4, flow)) * Math.min(1, load / 1730);
+  const bx = kx * dt * ax + 9340 * viscous;
+  const by = ky * dt * ay + 6640 * viscous;
   const zeroX = (kx * ax * w.ex - bx * w.u) / xPeak;
   // Camber thrust builds only while rolling. A locked or motionless
   // wheel cannot generate it. Use the same distance relaxation and
@@ -146,7 +160,7 @@ export function tire(w, dt) {
   }
   w.fx = x * xPeak;
   w.fy = y * yPeak;
-  const patch = clamp(Math.sqrt(load / (3050 * (w.temp?.rate || 1))), 0.51, 1.52);
+  const patch = clamp(Math.sqrt(load / ((w.reference ?? 1692) * (w.temp?.rate || 1))), 0.51, 1.52);
   w.trail = 0.023 * patch * pneumatic(q) * roll * Math.sign(w.u);
   w.align = w.trail * (w.fy - 1.29 * ky * thrust * factor * (1 - smooth(1.64, 3, q)));
   w.spin = softZero(free - R * dtJ * w.fx, brake);

@@ -84,7 +84,9 @@ function stop(abs = true, gravel = 0) {
   assert.ok(c.speed <= 0.1);
   const [l, r, b] = c.wheels.map((w) => w.temp);
   close(l.face, r.face, 0.04);
-  assert.ok(peakFront > peakRear + 8 && l.disc > b.disc);
+  // A locked front stops dissipating energy in the rotor.
+  if (abs) assert.ok(peakFront > peakRear + (gravel ? 5 : 14) && l.disc > b.disc);
+  else assert.ok(peakRear > peakFront && b.disc > l.disc);
   return { brake, rubber, locked, front: l.disc };
 }
 test('wheel lock diverts energy from the pads to the contact patches', () => {
@@ -93,8 +95,8 @@ test('wheel lock diverts energy from the pads to the contact patches', () => {
     g = stop(true, 1);
   assert.equal(a.locked, 0);
   assert.ok(b.locked > 420);
-  assert.ok(a.brake > 395000 && a.brake < 490000);
-  assert.ok(a.brake > b.brake * 2.4 && b.rubber > a.rubber * 4);
+  assert.ok(a.brake > 227000 && a.brake < 255000);
+  assert.ok(a.brake > b.brake * 3.3 && b.rubber > a.rubber * 7);
   assert.ok(a.front > g.front + 4 && g.rubber > a.rubber * 1.25);
 });
 

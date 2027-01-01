@@ -6,6 +6,7 @@ import { Circuit } from '../coast/core/ground.mjs';
 import { LESSONS, course } from '../coast/core/lessons.mjs';
 import { tune, preferences, driving } from '../coast/core/options.mjs';
 import { Session, Replay } from '../coast/session.mjs';
+import { delta } from '../coast/core/math.mjs';
 import { RATE } from '../coast/core/step.mjs';
 import { challenge } from '../coast/core/tape.mjs';
 import { unpack } from '../coast/world/parcels.mjs';
@@ -67,7 +68,7 @@ for (const wet of [false, true])
           assert.notEqual(r.sweep.water, reference.sweep.water);
         }
         assert.equal(r.you.penalty, false);
-        while (!r.finished && r.ticks < 32 * RATE) follow();
+        while (!r.finished && r.ticks < Math.ceil(duration * RATE) + 2) follow();
         assert.ok(r.finished);
         assert.equal(r.you.splits.length, 1);
         assert.ok(Math.abs(r.you.finish - duration) < 0.00025);
@@ -96,7 +97,10 @@ test('a practice run can take real keys, use manual gears and turn off brake aid
     const results = testLap(road, { session, ticks: 30 });
     assert.equal(results.hit, 0);
     assert.equal(results.off, 0);
-    assert.ok(results.time > 6 && results.time < session.practice.duration);
+    // A rolling sector begins with the target's tires and line.
+    // The first sector starts from rest, with an independent launch.
+    const delta = results.time - session.practice.duration;
+    assert.ok(results.time > 6 && delta < (id ? 0 : 0.4) && delta > -2.1, [id,delta]);
   }
 });
 
@@ -112,7 +116,7 @@ test('only the selected sector has boards and every overhang clears the car by h
       const repeat = { ...flags.repeat, poses: [flags.repeat.poses[i]] };
       visit([{ g, name, flags: { repeat } }], (p) => {
         const m = road.project(p.x, p.z, s);
-        assert.ok(Math.abs(m.s - s) < 0.75);
+        assert.ok(Math.abs(delta(m.s, s, road.length)) < 0.75);
         if (m.d < m.right && m.d > -m.left) assert.ok(p.y - road.surface(m, m.d) > 2.2);
       });
     }

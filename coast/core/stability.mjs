@@ -1,7 +1,8 @@
+import { METRICS as CAR, WHEELBASE } from './formula.mjs';
 import { atan2, tanRack } from './scalar.mjs';
 import { G, clamp, mix, approach, smooth, softZero } from './math.mjs';
 
-// A sport calibration for the fictional coupe. The actuator is hydraulic
+// A sport calibration for the single-seater. The actuator is hydraulic
 // pressure at an individual caliper. Never rotate, pull, snap or apply a
 // stabilising force directly to the chassis. No track queries are made.
 export function stability(c, dt) {
@@ -20,20 +21,20 @@ export function stability(c, dt) {
     const ground = wheels[i].ground;
     dust += 0.25 * Math.min(1, ground.gravel + ground.shoulder);
   }
-  const available = mix(1.092, 0.607, dust);
+  const available = mix(1.204 + 0.000155 * v * v, 0.629, dust);
   const maxYaw = (G * available) / v;
-  const steady = (v * tanRack(c.steer)) / (2.575 + (v * v * mix(0.018, 0.046, dust)) / G);
+  const steady = (v * tanRack(c.steer)) / (WHEELBASE + (v * v * mix(0.018, 0.046, dust)) / G);
   const aim = clamp(steady, -maxYaw, maxYaw);
   e.desired += (aim - e.desired) * Math.min(1, dt / (0.093 + dust * 0.035));
   const yaw = -c.wu;
   const error = e.desired - yaw;
-  const back = atan2(c.v + 1.371 * c.wu, v);
+  const back = atan2(c.v + CAR.back * c.wu, v);
   const slip = softZero(back, mix(0.073, 0.125, dust));
   const counter = error * yaw < 0;
   const engage = smooth(5, 10, v);
   // An excess of yaw and a slipping rear axle call for the outside
   // front. If the nose pushes wide, use the inside rear at lower pressure.
-  const threshold = counter ? 0.073 : 0.144;
+  const threshold = counter ? 0.062 : 0.144;
   const rotation = softZero(error, threshold + 0.058 * Math.abs(e.desired));
   const demand =
     counter || Math.abs(slip) > 0.042

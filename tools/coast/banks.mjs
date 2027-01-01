@@ -9,10 +9,11 @@ import { walls } from '../../coast/core/collision.mjs';
 const { cos, sin, abs, max, hypot, PI } = Math;
 const half = C.width / 2;
 const end = [
-  [C.nose, half - 0.22],
-  [C.nose - 0.29, half],
-  [-C.tail + 0.23, half],
-  [-C.tail, half - 0.19],
+  [C.nose, 0.411],
+  [C.nose - 0.126, 0.867],
+  [C.front + 0.166, half],
+  [-C.back - 0.189, half],
+  [-C.tail, 0.535],
 ];
 const inertia =
   C.yawInertia +

@@ -109,7 +109,9 @@ test('cleaning depends on travel, not the render clock or an instant switch of s
   };
   const slow = exit(69),
     fast = exit(141);
-  near(slow, fast, 0.03);
+  // The distance is the same. At greater speed the wings add
+  // normal load, increasing the amount picked out of the tread.
+  assert.ok(slow > fast && slow - fast < 0.055);
   assert.ok(slow > 0.29 && slow < 0.57);
 });
 test('the tow truck keeps the same grooves. Replay seeks can return to a dusty tire after it has cleaned up', () => {
