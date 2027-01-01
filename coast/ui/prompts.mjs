@@ -19,7 +19,7 @@ function keycap(ctx, text, x, w = 27) {
 }
 function launch(ctx, g, r, small) {
   const c = r.player,
-    touch = g.hud.touch,
+    touch = g.hud.touch || g.device === 'wheel',
     pad = g.device === 'pad';
   const ready = c.throttle > 0.36;
   const waiting = r.ticks < 0;

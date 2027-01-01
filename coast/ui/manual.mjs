@@ -65,7 +65,7 @@ const cap = (s, touch) =>
         .map((k) => (k === '/' ? '<i>or</i>' : tag(k)))
         .join('');
 
-function rig(m) {
+export function rig(m) {
   return `<div class="schematic${m ? '' : ' wired'}"${m ? '' : ' data-slide'}>${channels
     .map(
       (id, i) => `
@@ -94,7 +94,7 @@ export function manual(g) {
  <div class="binding">
  ${rig(m)}
  <dl>${m.copy.map(([label, key]) => `<div><dt>${label}</dt><dd>${cap(key, m.id === 'touch')}</dd></div>`).join('')}</dl>
- <div class="control-tip">${icon('info')}<p>${m.tip}</p></div>
+ <div class="control-tip">${icon('info')}<p>${m.tip}</p>${link('hardware', 'wheel', 'Wheel setup')}</div>
  </div>
  </div>
  </div>
@@ -120,7 +120,11 @@ export function meters(g) {
     raw = g.controls.read();
   const active = root.querySelector('[data-device]'),
     id = method(g.device);
-  if (active.textContent !== id.name) active.textContent = id.name;
+  const title = g.device === 'wheel' ? 'Wheel & pedals' : id.name;
+  if (active.textContent !== title) active.textContent = title;
+  readings(root, raw);
+}
+export function readings(root, raw) {
   for (const el of root.querySelectorAll('[data-amount]')) {
     const k = el.dataset.amount,
       a = raw[k];

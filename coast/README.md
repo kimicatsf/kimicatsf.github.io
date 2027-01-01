@@ -19,6 +19,8 @@
 
 Open **Controls → Test inputs** to check a controller. On a touchscreen, drag sideways on the steering pad, hold either pedal and slide down to reduce pressure. Slide across to swap pedals. In a race, L toggles the guide and V cycles the instruments. M mutes sound and F toggles full screen where supported.
 
+For a steering wheel, choose **Controls → Wheel setup**. Press a button or move a control on each device first. Center the wheel and release the pedals, then calibrate. Move to each limit and return to neutral before the next step. Test the readings and assign the paddles before saving. The driver sees the range you set mapped linearly to full left and right. The steering still takes time to move. The game can read a separate pedal unit or two pedals sharing one axis if the browser exposes them through its Gamepad API. A shared axis can express only one pedal at a time. Wheel motors have no force feedback. Standard gamepads keep their normal mapping and vibration unless assigned as a wheel.
+
 The guide shows the line and where to brake. It leaves both pedals and steering in your hands. For help, turn on **Settings → Driving → Brake coach**. Assisted times have a separate record. You can also change steering sensitivity, shift manually, or disable anti-lock braking, traction control and stability control. The clutch is automatic. Returning to the road costs time and invalidates a Time Trial or Nine Lives run.
 
 ## The route

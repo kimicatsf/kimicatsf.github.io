@@ -38,6 +38,8 @@ export function homeHints(g) {
         ['W', 'Throttle'],
         ['S', 'Brake'],
       ];
+  if (g.device === 'wheel')
+    return `<div class="hints"><span class="key">Wheel &amp; pedals</span>${link('controls', 'wheel', 'Controls')}</div>`;
   return `<div class="hints">${mobile ? '' : keyLine(pairs)}${link('controls', pad ? 'pad' : 'wheel', 'Controls')}</div>`;
 }
 export function home(g) {

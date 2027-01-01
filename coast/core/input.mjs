@@ -31,7 +31,8 @@ export class Driver {
     cmd.hand = sat(input.hand || 0);
     cmd.shift = clamp(Math.round(input.shift || 0), -1, 1);
     cmd.reverse = !!input.reverse;
-    if (mode === 'wheel') {
+    if (mode === 'wheel' || input.wheel) {
+      this.key = this.filter = 0;
       this.stick = axis;
       cmd.rack = axis * LOCK;
       return cmd;

@@ -12,6 +12,7 @@ import { Navigation } from './ui/nav.mjs';
 import { diagram } from './ui/map.mjs';
 import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
 import {manual,inputs,meters} from './ui/manual.mjs';
+import {hardware,WheelSetup,loadSetup} from './ui/hardware.mjs';
 import { about } from './ui/about.mjs';
 import { settings,settingsAction,slide } from './ui/settings.mjs';
 import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
@@ -24,7 +25,7 @@ import { cards,Cards,acceptCards } from './ui/cards.mjs';
 import { photo,Lab } from './ui/photo.mjs';
 import { finish,resultAction } from './ui/podium.mjs';
 
-const scenes={home,about,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -54,6 +55,7 @@ class Game{
       live:()=>this.live(),
       device:kind=>this.deviceChanged(kind)
     });
+    this.controls.wheel.assign(loadSetup());
     this.controls.bindPanel(this.dom.surface);
     this.dom.driving.addEventListener('click',e=>{
       const a=e.target.closest('[data-act]');
@@ -199,6 +201,10 @@ class Game{
       this.controls.poll();
       this.nav.stick(this.controls.controller,ms);
       if(this.scene==='inputs')meters(this);
+      if(this.scene==='hardware')this.wheels.poll(ms);
+      if(this.scene==='race'&&this.controls.wheel.attached&&!this.controls.wheel.armed){
+        if(!this.showCenter){this.toast('Center the wheel and release both pedals.',3200);this.showCenter=true}
+      }else if(this.showCenter){this.showCenter=false;if(this.dom.notice.textContent.startsWith('Center the wheel'))this.toast('')}
       if(this.failed)return;
       if(!this.drive){
         if(this.last!=null&&this.samples.length<50)this.samples.push((ms-this.last)*.001);
@@ -244,6 +250,8 @@ class Game{
   enter(scene,key=null){
     const old=this.scene;
     this.scene=scene;
+    if(old==='hardware'){this.controls.calibrating=false;this.wheels=null}
+    if(scene==='hardware'){this.controls.calibrating=true;this.wheels=new WheelSetup(this)}
     if(old==='cards'){this.cards.close();this.cards=null}
     if(scene==='cards')this.cards=new Cards(this);
     if(old==='garage')this.studio.clear();
@@ -278,7 +286,7 @@ class Game{
   open(scene,from=this.nav.key()){
     if(!scenes[scene])return;
     if(scene===this.stack.at(-1)?.scene)return this.back();
-    if(scene==='controls')this.method=this.device;
+    if(scene==='controls')this.method=this.device==='wheel'?'pad':this.device;
     if(scene==='garage'){this.look=0;this.paint=this.journal.scheme;this.technical=false}
     this.audio.cue('open');
     this.stack.push({scene:this.scene,key:from});
@@ -481,6 +489,7 @@ class Game{
       if(name==='guide')return this.cycle('guide');
       return;
     }
+    if(this.scene==='hardware'&&name!=='back')return this.wheels.action(name);
     if(name==='back'||name==='cancel')return this.back();
     if(this.scene==='inputs'){
       if(name==='pause'||name==='controls')return this.back();

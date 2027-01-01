@@ -1,5 +1,6 @@
 import { deadzone } from './core/input.mjs';
 import { clamp } from './core/math.mjs';
+import { WheelInput } from './core/calibration.mjs';
 import { Feedback } from './feedback.mjs';
 
 const pedals = new Set([
@@ -62,6 +63,7 @@ export class Controls {
     this.raw = {};
     this.last = '';
     this.held = 0;
+    this.wheel = new WheelInput();
     this.feedback = new Feedback();
     this.controller = null;
     this.back = false;
@@ -183,13 +185,31 @@ export class Controls {
     } catch {
       pads = null;
     }
+    this.connected = pads;
+    if (this.calibrating) {
+      this.controller = this.id = null;
+      this.held = 0;
+      return;
+    }
+    const wheel = this.wheel;
+    if (wheel.setup) {
+      wheel.poll(pads);
+      if (wheel.lost && this.last === 'wheel') {
+        this.use('keys');
+        if (this.live()) this.action('disconnect');
+      }
+      if (wheel.active) this.use('wheel');
+      for (const key of wheel.edges) {
+        if (key !== 'hand' && key !== 'back' && (this.live() || key === 'pause')) this.queue(key);
+      }
+    }
     let active = null,
       weight = 0;
     let connected = false;
     if (pads)
       for (let k = 0; k < pads.length; k++) {
         const p = pads[k];
-        if (!p || p.mapping !== 'standard' || p.connected === false) continue;
+        if (!p || p.mapping !== 'standard' || p.connected === false || wheel.reserved.has(p.index)) continue;
         if (p.index === this.id) connected = true;
         const score =
           normal(p.buttons.some((button) => button.pressed)) +
@@ -255,9 +275,22 @@ export class Controls {
     raw.brake = has('KeyS') || has('ArrowDown') ? 1 : pad.brake || 0;
     raw.hand = has('Space') ? 1 : pad.hand || 0;
     raw.back = has('KeyB') || !!pad.back;
+    raw.wheel = false;
+    if (this.wheel.armed && !this.calibrating) {
+      const rim = this.wheel.readings;
+      if (!left && !right && !pad.steer && (rim.steer || this.last === 'wheel')) {
+        raw.wheel = true;
+        raw.keys = false;
+        raw.steer = rim.steer;
+      }
+      raw.throttle = Math.max(raw.throttle, rim.throttle);
+      raw.brake = Math.max(raw.brake, rim.brake);
+      if (rim.back) raw.back = true;
+      if (rim.hand) raw.hand = Math.max(raw.hand, rim.hand);
+    }
     for (const p of this.pointers.values()) {
       if (p.name === 'steer') {
-        raw.keys = false;
+        raw.keys = raw.wheel = false;
         raw.steer = p.amount;
       } else if (p.name === 'back') raw.back = true;
       else raw[p.name] = Math.max(raw[p.name], p.amount);
