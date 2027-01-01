@@ -1,5 +1,6 @@
 import { hypot, TAU, wrap } from './math.mjs';
 import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, WHEEL_INERTIA, tire } from './tire.mjs';
+import { conditioned, updateThermal } from './thermal.mjs';
 import { freshAir } from './wake.mjs';
 import { drive, makeEngine } from './power.mjs';
 
@@ -59,6 +60,7 @@ function wheel(index) {
     d: side * (front ? C.frontTrack : C.rearTrack) * 0.5,
     rest: FREE_RADIUS - C.sprungHeight - (preload + W * g) / TIRE_RATE,
     preload,
+    temp: conditioned(),
     rate: front ? 51800 : 45900,
     bar: front ? 15100 : 9850,
     forward: vector(),
@@ -323,6 +325,7 @@ export function integrate(c, road, dt, sweep = null) {
       right = w.right,
       spin = w.spin;
     tire(w, dt);
+    updateThermal(w, spin, c.speed * (1 - 0.193 * c.wake), dt);
     w.rotation = wrap(w.rotation + dt * w.spin, TAU);
     const x = a.nx * w.load + forward.x * w.fx + right.x * w.fy;
     const up = a.ny * w.load + forward.y * w.fx + right.y * w.fy;

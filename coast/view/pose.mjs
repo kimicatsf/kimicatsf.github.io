@@ -25,7 +25,6 @@ const channels = [
   'wake',
   'dust',
   'scuff',
-  'brakeTemp',
 ];
 const motor = ['rpm', 'load', 'torque', 'boost', 'shifting', 'absActive', 'tcCut', 'esc', 'blip'];
 const tire = [
@@ -58,12 +57,14 @@ export function emptyPose() {
     R: V(),
     frame: {},
     engine: {},
-    wheels: Array.from({ length: 4 }, () => ({ ground: {}, hub: V() })),
+    wheels: Array.from({ length: 4 }, () => ({ ground: {}, hub: V(), temp: {} })),
   };
 }
 
 function wheel(out, a, b, t) {
   blend(out, a, b, t, tire);
+  out.temp.face = mix(a.temp.face, b.temp.face, t);
+  out.temp.disc = mix(a.temp.disc, b.temp.disc, t);
   out.rotation = wrap(a.rotation + t * turn(a.rotation, b.rotation), TAU);
   out.hub.lerpVectors(a.hub, b.hub, t);
   out.rest = b.rest;

@@ -34,7 +34,6 @@ function grid(road, players, aids) {
     const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }), road, s, lateral);
     c.dust = 0;
     c.scuff = 0;
-    c.brakeTemp = 70;
     c.ghost = false;
     c.staged = true;
     return c;
@@ -49,8 +48,6 @@ function condition(c) {
   }
   c.dust = sat(c.dust + DT * Math.min(1, c.speed * 0.042) * (dirt * 0.0041 - 0.00076 * c.dust));
   c.scuff = sat(c.scuff + Math.max(0, c.hit - 0.63) * 0.032 + c.scrape * 0.002 * DT);
-  const heat = c.speed * (c.brake + 0.35 * c.hand) * 5.53;
-  c.brakeTemp = clamp(c.brakeTemp + DT * (heat - (c.brakeTemp - 25) * (0.013 + 0.00205 * c.speed)), 25, 935);
 }
 
 function laneIsFree(pack, car, loop, p) {
@@ -137,7 +134,10 @@ export class Race {
       p.d = d;
       if (laneIsFree(this.pack, c, this.road.length, p)) break;
     }
+    const before = c.wheels;
     place(c, this.road, s, p.d);
+    // A short tow does not replace the hot brakes or the tires.
+    for (let j = 0; j < 4; j++) c.wheels[j].temp = before[j].temp;
     r.replace(c.frame.s);
     c.staged = true;
     c.brake = 1;

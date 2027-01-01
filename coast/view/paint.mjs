@@ -51,6 +51,15 @@ uniform vec4 culvert;
 uniform float liveReflection;
 uniform vec4 groundPlane;
 uniform float braking;
+varying vec2 disc;
+
+// Three bands in the Wien tail. The absolute scale is matched to the
+// exposure of our sky. The hat is cool and the speed increases outward.
+vec3 iron(float c){
+  float inv=1./(273.15+c);
+  float r=3.58*exp(22260.*(.00093184-inv));
+  return (r/(1.+r*.082))*vec3(1.,2.23*exp(-3650.*inv),4.1*exp(-8180.*inv));
+}
 uniform float exhaust;
 uniform float reverse;
 uniform float lights;
@@ -171,6 +180,19 @@ void main() {
     night+=tunnel*f*ao*(1.-.76*rough)*.61;
     c=mix(c,night,blend);
   }
+  if(disc.x>415.){
+    float radius=length(pos.yz);
+    if(m==33.){
+      float gate=smoothstep(.096,.111,radius)*(1.-smoothstep(.165,.173,radius));
+      float t=clamp((radius-.108)/.06,0.,1.);
+      float brushing=(3.63*sin(664.*radius)+1.67*sin(1440.*radius))*(1.-smoothstep(.002,.014,aa));
+      float rise=(disc.x-disc.y)*mix(.81,1.19,t);
+      c+=gate*iron(disc.y+rise+brushing);
+    } else if((m==8.||m==30.) && radius>.095&&radius<.223){
+      float bounce=.052*(1.-smoothstep(.063,.112,pos.x));
+      c+=bounce*iron(disc.x);
+    }
+  }
   if(m==12. || m==13. || m==18.)c+=vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
   if(m==15. || m==16.)c+=vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
   if(m==17.)c+=vec3(1.,.29,.032)*.57;
@@ -239,6 +261,8 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     table: unit(table),
     printSheet: unit(sheet),
     pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),
+    padTrack: unit(new T.Vector4()),
+    rotor: unit(new T.Vector4()),
     wheels: unit(new T.Vector4()),
     patches: unit(new T.Matrix4()),
     flex: unit(new T.Matrix4()),

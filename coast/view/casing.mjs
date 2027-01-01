@@ -34,6 +34,9 @@ export const casing = /*glsl*/ `
 uniform mat4 patches;
 uniform mat4 flex;
 uniform vec4 wheels;
+uniform vec4 padTrack;
+uniform vec4 rotor;
+varying vec2 disc;
 
 // All parts of an upright share the hub as their local origin. The
 // chassis, crew and glazing use the ordinary rigid transform.
@@ -47,7 +50,9 @@ int hubIndex(){
 }
 void casingAt(inout vec3 p,inout vec3 n){
   int wheel=hubIndex();
+  disc=vec2(0.);
   if(wheel<0) return;
+  disc=vec2(padTrack[wheel],rotor[wheel]);
   float radius=length(position.yz);
   if(radius<.231)return;
   vec4 ground=patches[wheel];

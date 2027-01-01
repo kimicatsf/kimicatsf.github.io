@@ -55,6 +55,8 @@ export function pose(model, c) {
     h.upright.rotation.y = -w.steer;
     h.rim.rotation.x = -w.rotation;
     h.speed = w.spin;
+    uniforms.padTrack.value.setComponent(i, w.temp.face);
+    uniforms.rotor.value.setComponent(i, w.temp.disc);
     loadPatch(uniforms.patches.value.elements, uniforms.flex.value.elements, c, w, i);
   }
   uniforms.braking.value = c.brake > 0.035 || c.hand > 0.1 ? 1 : 0;

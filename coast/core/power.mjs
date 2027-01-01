@@ -111,7 +111,7 @@ function manage(car, dt) {
       if (w.abs < 0.975) e.absActive = 0.082;
     } else w.abs = 1;
     const bias = i < 2 ? 0.618 : 0.382;
-    w.brakeTorque = pedal * 3610 * bias * w.abs + (i >= 2 ? car.hand * 2260 : 0);
+    w.brakeTorque = (pedal * 3610 * bias * w.abs + (i >= 2 ? car.hand * 2260 : 0)) * w.temp.bite;
     if (w.load > 400) {
       const spin = Math.sign(e.gear) * w.slip;
       excess = Math.max(
