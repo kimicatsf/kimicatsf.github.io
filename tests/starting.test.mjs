@@ -126,3 +126,17 @@ test('both stepped stands and the roof stay outside the fence on the curve', asy
   assert.equal(groups.find((x) => x.name === 'Moulded seats').flags.repeat.poses.length, 8);
   assert.ok(near < 2.6);
 });
+
+test('service vehicles, mobile broadcast kit and their supports stay on the protected side of the rail', async () => {
+  const groups = await district('transport');
+  const f = {};
+  const lots = new Set();
+  visit(groups, (p, name) => {
+    road.project(p.x, p.z, p.x > 819 ? 966 : 756, f);
+    const gap = f.d < 0 ? -f.d - f.left : f.d - f.right;
+    assert.ok(gap > 2.95, [name, gap, f.s, f.d].join(' '));
+    lots.add(f.d < 0 ? 'television' : f.s < 830 ? 'teams' : 'course service');
+  });
+  assert.equal(lots.size, 3);
+  assert.equal(groups.find((x) => x.name === 'Stacker trailers').flags.repeat.poses.length, 3);
+});

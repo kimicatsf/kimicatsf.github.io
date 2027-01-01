@@ -1,3 +1,4 @@
+import { fieldTeam } from './serviceSite.mjs';
 import { terraces, seatSites } from './stands.mjs';
 
 import { teamsAtWork, bayPlace } from './trackTeam.mjs';
@@ -48,6 +49,13 @@ function flagstaffs({ road, land }) {
 export function crowd(town) {
   const seats = seated(town.road);
   const crews = teamsAtWork(town);
+  fieldTeam(town.road, (group) => {
+    crews.push(
+      group.map(([p, job, id]) =>
+        [...p.o, Math.atan2(p.F[2], p.F[0]), job, id].map((v) => Math.round(v * 1e4) / 1e4),
+      ),
+    );
+  });
   for (let i = 0; i < 4; i++) {
     const origin = [0, -30 - 5 * i, 0];
     const flags = {

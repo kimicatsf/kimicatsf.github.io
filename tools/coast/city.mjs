@@ -28,6 +28,9 @@ import { paddock } from './scene/paddock.mjs';
 import { timingTower } from './scene/scoring.mjs';
 import { grandstands } from './scene/stands.mjs';
 import { crowd } from './scene/attendance.mjs';
+import { logistics } from './scene/transport.mjs';
+import { response } from './scene/service.mjs';
+import { facilities } from './scene/amenities.mjs';
 const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
@@ -40,6 +43,7 @@ const jobs = {
   promenade: [promenade],
   pier: [pier],
   fans: [crowd],
+  transport: [logistics, response, facilities],
   stands: [grandstands],
   scoring: [timingTower],
   paddock: [paddock],
