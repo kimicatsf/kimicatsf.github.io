@@ -116,7 +116,14 @@ test('the gate package decodes with valid faces, material data and baked lightin
     for (let i = 3; i < attr.length; i += 12) {
       low = Math.min(low, attr[i]);
       high = Math.max(high, attr[i]);
-      assert.ok(attr[i + 5] <= 10);
+      const style = attr[i + 5];
+      if (style === 19)
+        assert.match(
+          name,
+          /^(Main span |Lincoln approach|Arch deck|San Francisco side span|Marin side span)/,
+        );
+      else if (style === 20) assert.match(name, /^Golden Gate • /);
+      else assert.ok(style <= 10, name);
     }
     count += g.index.count / 3;
   }

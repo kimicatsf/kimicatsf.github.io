@@ -1,0 +1,73 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { commuters, transitAt, Crossing } from '../coast/world/commuters.mjs';
+import { BEARING, deckY, CROSSING, throughGate } from '../coast/world/span.mjs';
+import { unpack } from '../coast/world/parcels.mjs';
+import { Circuit } from '../coast/core/ground.mjs';
+import * as T from '../coast/vendor/engine.mjs';
+
+test('six lanes run in opposing directions without tailgating or entering the divider', () => {
+  const rows = commuters();
+  assert.deepEqual(commuters(), rows);
+  assert.equal(new Set(rows.map((x) => x.kind)).size, 5);
+  const lanes = Array.from({ length: 6 }, () => []);
+  for (let tick = -10; tick < 930; tick++) {
+    const time = tick * 0.714;
+    for (const lane of lanes) lane.length = 0;
+    for (const row of rows) {
+      const { t, y, z } = transitAt(row, time),
+        next = transitAt(row, time + 0.011);
+      let dt = (next.t - t) * row.dir;
+      if (dt < 0) dt += 2260;
+      assert.ok(dt / 0.011 > 16 && dt / 0.011 < 20.12);
+      assert.ok(Math.abs(z - 3.017 * row.dir * row.lane - row.dir * 1.756) < 0.091);
+      const halfWidth = row.kind === 4 ? 1.275 : row.kind === 3 ? 1.19 : 1.089;
+      assert.ok(Math.abs(z) - halfWidth > 0.57 && Math.abs(z) + halfWidth < 9.159);
+      assert.ok(Math.abs(Math.abs(z) - 1.756 - 3.017 * row.lane) + halfWidth < 1.415);
+      assert.ok(row.dir * z > 0);
+      assert.ok(Math.abs(y - deckY(t)) < 0.01);
+      lanes[row.dir > 0 ? row.lane : 3 + row.lane].push(t);
+    }
+    for (const lane of lanes) {
+      assert.ok(lane.length > 10);
+      lane.sort((a, b) => a - b);
+      for (let i = 0; i < lane.length; i++) assert.ok((lane[i + 1] ?? lane[0] + 2260) - lane[i] > 35);
+    }
+  }
+});
+test('one instanced mesh per silhouette and all contact prints reproduce on rewind', async () => {
+  const decoded = await unpack(gunzipSync(readFileSync(new URL('../coast/media/gate.bin', import.meta.url))));
+  const stage = { prepare: [] };
+  const road = new Circuit(),
+    c = road.frame(CROSSING);
+  const gate = { x: c.x, y: c.z, z: Math.cos(BEARING), w: Math.sin(BEARING) };
+  const street = new Crossing(stage);
+  for (const { g, flags } of decoded)
+    if (flags.commuters) street.fleet(g, new T.ShaderMaterial(), flags.commuters);
+  assert.equal(street.groups.length, 5);
+  const at = throughGate(road);
+  const check = (t) => {
+    street.drive(gate, t);
+    const record = [];
+    for (const { mesh, rows } of street.groups) {
+      const m = new T.Matrix4();
+      for (const [i, row] of rows.entries()) {
+        mesh.getMatrixAt(i, m);
+        const { t: station, y, z } = transitAt(row, t);
+        const p = at(station, y, z);
+        assert.ok(Math.abs(m.determinant() - 1) < 0.000001);
+        assert.ok(new T.Vector3(...p).distanceTo(new T.Vector3().setFromMatrixPosition(m)) < 0.0002);
+        assert.ok(Math.sign(m.elements[0]) === row.dir);
+        record.push(...m.elements);
+      }
+    }
+    assert.ok(street.data.some((v) => v < 64));
+    assert.ok(street.data.some((v) => v > 196));
+    return { record, data: street.data.slice() };
+  };
+  const start = check(74.513);
+  assert.notDeepEqual(check(14.9).data, start.data);
+  assert.deepEqual(check(74.513), start);
+});

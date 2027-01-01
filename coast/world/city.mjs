@@ -5,6 +5,7 @@ import { district } from './parcels.mjs';
 import { Scoreboard } from './board.mjs';
 import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
+import { Crossing, striping } from './commuters.mjs';
 import { vessel } from './shipping.mjs';
 import { yacht } from './regatta.mjs';
 import { observation } from './wheel.mjs';
@@ -34,6 +35,9 @@ void main(){
   #endif
   albedo=vec4(pow(finish.xyz,vec3(2.2)),finish.a);
   props=vec4(floor(surface.x*255.+.5),surface.yz,exp2(6.*surface.w)-1.);
+  #ifdef USE_INSTANCING_COLOR
+    if(props.x==20.)albedo.rgb*=instanceColor;
+  #endif
   st=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }
@@ -42,6 +46,7 @@ void main(){
 const fragment = /* glsl */ `
 ${lighting}
 ${roomView}
+${striping}
 uniform highp sampler2DArray substrates;
 uniform highp sampler2DArray paper;
 uniform sampler2D weather;
@@ -98,6 +103,12 @@ void main(){
       base*=1.-damp*.57;
       r=mix(r,.27,damp);
     }
+  }
+  if(style>18.5&&style<19.5){
+    vec2 uv=vec2(dot(wp.xz,gate.zw),dot(wp.xz,vec2(-gate.w,gate.z)));
+    float lamp=0.;
+    base=roadway(wp,fwidth(uv),base,shade,lamp);
+    energy+=lamp*1.61;
   }
   if(style>10.5&&style<15.5){
     float activeLamp=step(style-10.,startSignal);
@@ -189,6 +200,7 @@ export class City {
         classification: unit(this.board.texture),
         rooms: unit(maps.rooms),
         paper: unit(maps.paper),
+        movers: unit(null),
         weather: unit(stage.maps.wear),
       },
       vertexShader: vertex,
@@ -221,20 +233,30 @@ export class City {
       if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex);
       const bounds = flags.ride ? g.boundingSphere.clone() : g.boundingSphere;
       const set = flags.repeat ? new Fittings(g, this.moving, flags) : null;
+      if (flags.commuters && !this.crossing) {
+        this.crossing = new Crossing(this.stage);
+        this.material.uniforms.movers.value = this.crossing.map;
+      }
       const mesh = set
         ? set.mesh
-        : flags.sail
-          ? yacht(this.stage, g, flags.sail, this.material.uniforms)
-          : flags.ship
-            ? vessel(this.stage, g, this.moving, flags.ship)
-            : flags.shuttle
-              ? service(this.stage, g, this.moving, flags.shuttle)
-              : flags.ride
-                ? observation(this.stage, g, this.moving, flags.ride)
-                : new T.Mesh(g, flags.contact ? this.contact : flags.horizon ? this.horizon : this.material);
+        : flags.commuters
+          ? this.crossing.fleet(g, this.moving, flags.commuters)
+          : flags.sail
+            ? yacht(this.stage, g, flags.sail, this.material.uniforms)
+            : flags.ship
+              ? vessel(this.stage, g, this.moving, flags.ship)
+              : flags.shuttle
+                ? service(this.stage, g, this.moving, flags.shuttle)
+                : flags.ride
+                  ? observation(this.stage, g, this.moving, flags.ride)
+                  : new T.Mesh(
+                      g,
+                      flags.contact ? this.contact : flags.horizon ? this.horizon : this.material,
+                    );
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
+      if (flags.commuters) mesh.layers.set(2);
       if (flags.contact) {
         mesh.layers.set(3);
         mesh.renderOrder = -3;

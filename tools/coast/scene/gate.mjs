@@ -156,7 +156,7 @@ function span(town, a, b, n, { approach = false, close = false, name = 'Deck' } 
     probe: false,
     water: false,
   });
-  const road = paint(0x464039, PAINT, 0.85);
+  const road = paint(0x504d4b, 19, 0.82, 0.51);
   const d = (b - a) / n;
   function panel(p, x0, x1, h0, h1, z, w, col) {
     const v = [];
@@ -174,6 +174,9 @@ function span(town, a, b, n, { approach = false, close = false, name = 'Deck' } 
     if (j % 4 === 0) {
       const end = Math.min(b, t + d * 4);
       panel(q, t, end, -1.63, 0.01, 0, 27.42, [deep, deep, deep, road, beam, beam]);
+      // One foot wide by 32 inches high. The physical divider is centered for 3–3 traffic.
+      panel(q, t, end, -0.015, 0.823, 0, 0.3048, gray);
+      panel(q, t, end, 0.801, 0.835, 0, 0.311, stone);
       panel(q, t, end, bottom - 1, bottom - 0.42, 0, 24.47, deep);
       for (const s of [-1, 1]) {
         panel(q, t, end, bottom - 0.49, bottom + 0.41, s * 12.07, 1.06, orange);
@@ -343,6 +346,38 @@ export function drawGate(town) {
   span(town, FAR, END, 23, { name: 'Marin side span' });
   truss(town);
   approach(town);
+  // Opposite portal in the Marin cut, deep enough to hide the return loop.
+  const outside = gateBase(town, 'North cut', { cast: false, water: false, probe: false }).pivot(
+    2015,
+    deckY(2015),
+    0,
+    Math.PI,
+  );
+  outside.box(-18, 0, 0, 36, 23, 33, gray);
+  outside.box(-1.85, 11.37, 0, 5.9, 0.81, 34, stone);
+  outside.box(-1.51, 10.56, 0, 5.1, 0.32, 33.66, foot);
+  for (const z of [-14.71, 0, 14.71]) {
+    outside.box(0.44, 4.6, z, 2.19, 11.46, z === 0 ? 0.751 : 2.688, stone);
+    if (z) {
+      outside.box(0.86, 10.232, z, 2.47, 0.683, 3.192, gray);
+      outside.box(0.883, 11.193, z, 2.427, 1.368, 2.316, stone);
+      outside.box(0.957, 12.1, z, 2.681, 0.437, 2.613, foot);
+    }
+  }
+  for (const s of [-1, 1]) {
+    const z = 6.78 * s;
+    outside.box(0, 2.2, z, 0.8, 6.1, 12.46, paint(0x100d0c));
+    outside.box(0, 3.7, 14.6 * s, 2.72, 14, 2.93, stone);
+    for (let i = 0; i < 14; i++) {
+      const arc = (j) => [
+        0.436,
+        4.16 + 2.81 * Math.sin((j * Math.PI) / 14),
+        z + 6.26 * Math.cos((j * Math.PI) / 14),
+      ];
+      outside.beam(arc(i), arc(i + 1), 0.68, 0.87, stone);
+      outside.face([[0.411, 4.04, z], arc(i + 1), arc(i)], paint(0x100d0c));
+    }
+  }
 }
 
 // The road disappears through twin cuts into the Presidio ridge.

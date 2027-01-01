@@ -81,23 +81,42 @@ export function marinHeight(x, z) {
   y *= 0.85 - 0.29 * smooth(0, 960, az);
   y = mix(-39, y, cutoff * 0.47 + 0.53 * smooth(-19, 64, run));
   const footing = smooth(293, 0, Math.abs(z)) * smooth(-57, -18, x - END) * smooth(338, 60, x - END);
-  return mix(y, 74 + 0.41 * (x - END) + noise(x / 189, z / 178) * 8, footing);
+  // The cut in the hillside starts immediately behind the northern
+  // portal. At the edges of the road, natural slopes flank the entrance.
+  const edge = smooth(11, 25, Math.abs(z));
+  const cap =
+    smooth(2017 - edge * 27, 2030 - edge * 24, x) * smooth(2180, 2060, x) * smooth(137, 16, Math.abs(z));
+  return (
+    mix(y, 74 + 0.41 * (x - END) + noise(x / 189, z / 178) * 8, footing) +
+    cap * (17.6 + noise(x / 19, z / 14) * 3.2)
+  );
 }
 
 export function marin(stage, road, ground) {
   const at = throughGate(road);
-  const W = 221,
-    H = 66,
+  // Sample more densely through the portal and near the waterline.
+  const lateral = [-39, -26, -20, -16, -12, -9, -6, -3, 0, 2, 6, 9, 12, 16, 19, 26, 37];
+  const depth = [185, 189, 193, 195, 197, 199, 201, 203, 205, 207, 211, 216, 221];
+  for (let i = 0; i <= 220; i++) {
+    const u = i / 220 - 0.59;
+    lateral.push(u * (3675 + 13900 * Math.abs(u)));
+  }
+  for (let i = 0; i <= 65; i++) {
+    const r = i / 65;
+    depth.push(677 * r + 1946 * r * r);
+  }
+  lateral.sort((a, b) => a - b);
+  depth.sort((a, b) => a - b);
+  const W = lateral.length,
+    H = depth.length,
     p = [],
     uv = [],
     indices = [];
   for (let i = 0; i < W; i++) {
-    const u = i / (W - 1) - 0.59;
-    const z = u * (3675 + 13900 * Math.abs(u));
+    const z = lateral[i];
     const edge = marinShore(z);
     for (let j = 0; j < H; j++) {
-      const r = j / (H - 1);
-      const x = edge - 41 + 677 * r + 1946 * r * r;
+      const x = edge - 41 + depth[j];
       const y = marinHeight(x, z);
       p.push(...at(x, y, z));
       const slope =

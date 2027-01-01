@@ -13,6 +13,7 @@ import { promenade } from './scene/promenade.mjs';
 import { starWheel } from './scene/observation.mjs';
 import { hall } from './scene/ferry.mjs';
 import { drawBay } from './scene/bay.mjs';
+import { traffic } from './scene/commuters.mjs';
 import { drawGate } from './scene/gate.mjs';
 import { drawPortal } from './scene/portal.mjs';
 import { drawFort } from './scene/fort.mjs';
@@ -42,7 +43,7 @@ const folder = new URL('../../coast/media/', import.meta.url);
 const terrain = decodeTerrain(gunzipSync(readFileSync(new URL('headlands.bin', folder))));
 const road = new Circuit();
 const jobs = {
-  gate: [drawGate, drawFort],
+  gate: [drawGate, drawFort, traffic],
   portal: [drawPortal],
   bay: [drawBay],
   ferry: [hall],
