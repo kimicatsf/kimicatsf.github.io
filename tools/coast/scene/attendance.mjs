@@ -1,3 +1,4 @@
+import { promenadeGuests } from './gathering.mjs';
 import { positions } from './posts.mjs';
 import { fieldTeam } from './serviceSite.mjs';
 import { terraces, seatSites } from './stands.mjs';
@@ -67,6 +68,7 @@ export function crowd(town) {
       seats: i === 0 ? seats : undefined,
       crews: i === 0 ? crews : undefined,
       poles: i === 0 ? flagstaffs(town) : undefined,
+      quay: i === 0 ? promenadeGuests(town.road).sections : undefined,
       ambient: 0.686,
       smooth: true,
     };

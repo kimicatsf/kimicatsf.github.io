@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Scene, Vector4 } from '../coast/vendor/engine.mjs';
 import { unpack } from '../coast/world/parcels.mjs';
+import { Circuit } from '../coast/core/ground.mjs';
 import { Crowd, poseFan, wrist } from '../coast/world/crowd.mjs';
 
 async function tribunes() {
@@ -20,7 +21,8 @@ function approach(fan, z = 0) {
   fleet[0].set(fan.x - 21 * fan.cos - z * fan.sin, fan.z - 21 * fan.sin + z * fan.cos, fan.sin, -fan.cos);
 }
 test('spectator tickets correspond to distinct seat positions with four camera distances', () => {
-  assert.equal(seats.total, 1663);
+  assert.equal(attendees.filter((p) => !p.zone).length, 1663);
+  assert.equal(seats.total, 1729);
   assert.equal(new Set(attendees.map((fan) => [fan.x, fan.y, fan.z].join('/'))).size, seats.total);
   assert.equal(seats.batches.length, 4);
   assert.equal(seats.poles.length, 18);
@@ -104,4 +106,41 @@ test('standing crew keep a two-paw grip on tablets and impact wrenches', () => {
       checks++;
     }
   assert.ok(checks > 150);
+});
+
+test('waterfront guests have clear paths and leave the carriageway free', () => {
+  const guests = ticketHolders.filter((p) => p.zone);
+  const road = new Circuit();
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((k) => guests.filter((p) => p.zone === k).length),
+    [15, 51, 22, 387, 65],
+  );
+  const layouts = new Set();
+  for (let i = 0; i < guests.length; i++) {
+    const p = guests[i];
+    const a = road.project(p.x, p.z);
+    assert.ok(Math.abs(a.d) - (a.d < 0 ? a.left : a.right) > 1.22);
+    for (let j = i + 1; j < guests.length; j++) {
+      const q = guests[j];
+      assert.ok(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > 0.68);
+    }
+    if (p.job === 6) layouts.add(p.wardrobe[2]);
+    assert.equal(!!p.job, p.zone > 2);
+    if (p.zone === 2) assert.equal(p.banner, -1);
+  }
+  assert.equal(layouts.size, 4);
+});
+test('waving flags follow the taller standing rig and stay clear of the driver', () => {
+  const guests = crew.filter((p) => p.zone === 4 && p.banner >= 0);
+  const road = new Circuit();
+  assert.ok(guests.length > 30);
+  for (const p of guests)
+    for (const time of [0, 0.426, 2.83, 7.24]) {
+      approach(p, 0);
+      poseFan(p, time, fleet, 1);
+      const a = wrist(p, p.side, []);
+      assert.deepEqual(Array.from(p.pennant.slice(0, 3)), a.map(Math.fround));
+      const f = road.project(a[0], a[2]);
+      assert.ok(Math.abs(f.d) - (f.d < 0 ? f.left : f.right) > 0.64);
+    }
 });

@@ -123,8 +123,7 @@ function retaining(town) {
     }
   }
 }
-function fittings(town) {
-  const { road } = town;
+export function fixtures(road) {
   const lights = [],
     seats = [],
     bins = [],
@@ -153,6 +152,11 @@ function fittings(town) {
       if (i % 2 === 1) bins.push(site(road, s - 1.651, side * 11.74, false));
     });
   }
+  return { lights, seats, bins, pits, colors };
+}
+function fittings(town) {
+  const { road } = town;
+  const { lights, seats, bins, pits, colors } = fixtures(road);
   doubleLight(town.repeat('Embarcadero lanterns', lights, { to: 391 }));
   bench(town.repeat('Benches', seats, { to: 169, probe: false }));
   grate(town.repeat('Tree pits', pits, { to: 118, cast: false, probe: false }));

@@ -234,8 +234,7 @@ function lanternString(q, stations, c) {
     }
   }
 }
-export function stalls(town) {
-  const { road } = town;
+export function marketPlan(road) {
   const groups = [[], [], [], []],
     cards = [],
     cafe = [];
@@ -251,11 +250,6 @@ export function stalls(town) {
   row(2161, 4, 17.998, 4.15, 3);
   row(2053, 4, -18.416, 4.417, 0);
   row(2284, 3, -18.631, 4.573, 3);
-  for (const [k, stations] of groups.entries()) stall(town.repeat('Stall ' + k, stations, { to: 261 }), k);
-  fruitSet(town.repeat('Fruit and produce', groups[0], { to: 72, probe: false, cast: false }));
-  flowers(town.repeat('Bottles and cut flowers', groups[1], { to: 98, probe: false, cast: false }));
-  counter(town.repeat('Fishmonger', [...groups[2], ...groups[3]], { to: 78, probe: false, cast: false }));
-  board(town.repeat('Chalk menus', cards, { to: 81, probe: false, cast: false }));
   for (const [s, d, n] of [
     [2002, -16.969, 4],
     [2123, -20.078, 6],
@@ -265,6 +259,16 @@ export function stalls(town) {
   ]) {
     for (let j = 0; j < n; j++) cafe.push(site(road, s + j * 4.271, d, true, true).pivot(0, 0, 0, 0.371 * j));
   }
+  return { groups, cards, cafe };
+}
+export function stalls(town) {
+  const { road } = town;
+  const { groups, cards, cafe } = marketPlan(road);
+  for (const [k, stations] of groups.entries()) stall(town.repeat('Stall ' + k, stations, { to: 261 }), k);
+  fruitSet(town.repeat('Fruit and produce', groups[0], { to: 72, probe: false, cast: false }));
+  flowers(town.repeat('Bottles and cut flowers', groups[1], { to: 98, probe: false, cast: false }));
+  counter(town.repeat('Fishmonger', [...groups[2], ...groups[3]], { to: 78, probe: false, cast: false }));
+  board(town.repeat('Chalk menus', cards, { to: 81, probe: false, cast: false }));
   parasol(town.repeat('Bay dining', cafe, { to: 243, probe: true }));
   const railing = town.batch('Festoon lamps', { to: 193, probe: false, cast: false });
   for (const [s, d, n] of [

@@ -382,6 +382,7 @@ function overalls(p, level) {
   }
   p.tube([0, 0.397, 0], [0, 0.521, 0], 0.173, wool, n, 0.203, true);
   if (level > 1) return;
+  const uniformStart = p.data.ink.length;
   p.tube([0, 0.471, 0], [0, 0.527, 0], 0.207, boot, n, 0.208);
   p.box(-0.21, 0.5, 0, 0.021, 0.063, 0.129, silver);
   p.box(-0.222, 0.501, 0, 0.013, 0.042, 0.099, lining);
@@ -397,6 +398,10 @@ function overalls(p, level) {
     for (const s of sides) card.beam([0, 0.041, s * 0.011], [0.014, 0.221, s * 0.058], 0.006, 0.013, lining);
     p.tube([0.101, 0.629, 0.212], [0.102, 0.654, 0.211], 0.013, ink(0, 0xd35e2e), 6);
   }
+  // Uniforms get their radios and passes. Visiting fans get their
+  // own colours, with a scarf, a sling bag or a plain sweatshirt.
+  for (let i = uniformStart + 6; i < p.data.ink.length; i += 9) p.data.ink[i] = 8;
+  accessoriesForSupporters(p, level, n);
   // A tabby tail clears the rear of the overalls and curls at the tip.
   const points = [
     [0.11, 0.485, 0],
@@ -489,6 +494,42 @@ function pressCamera(p, lod) {
     q.tube([x, 0.049, -0.023], [x - 0.002, 0.049, -0.023], 0.015, ink(2, 0x488389, 6, 6), 9);
     q.tube([x, 0.021, 0.02], [x - 0.002, 0.021, 0.02], 0.023, ink(2, 0x212941, 6, 6), 10);
   }
+}
+
+function accessoriesForSupporters(p, level, n) {
+  const knit = ink(1, 0xfaf0dc, 3, 9);
+  const stripe = ink(1, 0xd3533c, 0, 9);
+  const piping = ink(1, 0xf4dfc1, 0, 9);
+  const suede = ink(1, 0x593a29, 0, 10);
+  const ochre = ink(1, 0xbb7442, 0, 10);
+  const clasp = ink(1, 0xe6bd86, 0, 10);
+  const band = ink(1, 0xeee7ce, 0, 11);
+  const badge = ink(1, 0x256056, 0, 11);
+  p.tube([0, 0.872, 0], [0, 0.932, 0], 0.207, knit, n, 0.197);
+  p.tube([0, 0.923, 0], [0, 0.978, 0], 0.201, stripe, n, 0.174);
+  for (const s of [-1, 1]) {
+    const z = 0.058 * s,
+      low = 0.648 + 0.032 * s;
+    p.beam([-0.195, 0.919, z], [-0.194, low, z + 0.018 * s], 0.085, 0.029, knit);
+    for (const y of [low + 0.029, low + 0.083]) {
+      p.box(-0.195, y, z + 0.014 * s, 0.038, 0.029, 0.084, stripe);
+      if (!level) p.box(-0.195, y + 0.016, z + 0.014 * s, 0.041, 0.006, 0.086, piping);
+    }
+    if (!level)
+      for (let i = -2; i <= 2; i++)
+        p.box(-0.196, low - 0.019, z + 0.018 * s + i * 0.017, 0.021, 0.043, 0.011, knit);
+  }
+  const pouch = p.pivot(-0.196, 0.626, 0.048, 0.208, 0, -0.176);
+  p.beam([-0.072, 0.935, -0.178], [-0.194, 0.761, -0.069], 0.033, 0.044, suede);
+  p.beam([-0.194, 0.761, -0.069], [-0.187, 0.598, 0.133], 0.034, 0.043, suede);
+  p.beam([-0.191, 0.632, 0.086], [-0.022, 0.63, 0.193], 0.034, 0.04, suede);
+  pouch.box(0, 0, 0, 0.099, 0.142, 0.246, suede);
+  pouch.box(-0.032, 0.035, 0, 0.057, 0.085, 0.253, ochre);
+  pouch.box(-0.062, -0.007, 0, 0.017, 0.024, 0.093, clasp);
+  if (!level) for (const s of [-1, 1]) pouch.box(-0.066, -0.008, s * 0.088, 0.008, 0.061, 0.024, suede);
+  p.tube([0, 0.655, 0], [0, 0.728, 0], 0.19, band, n, 0.189, false);
+  p.tube([0, 0.698, 0], [0, 0.757, 0], 0.195, badge, n, 0.198, false);
+  p.tube([0, 0.756, 0], [0, 0.771, 0], 0.196, band, n, 0.2, false);
 }
 
 export function paddockCat(p, lod) {

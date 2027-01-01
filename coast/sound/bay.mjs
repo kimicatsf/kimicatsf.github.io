@@ -1,5 +1,5 @@
 import { TAU, smooth, wrap, clamp, band, sat } from '../core/math.mjs';
-import { MAIN, TOWER, throughGate, terracePlan } from '../core/landmarks.mjs';
+import { MAIN, TOWER, throughGate, terracePlan, waterfront } from '../core/landmarks.mjs';
 import { roosts } from '../core/roosts.mjs';
 import { SOUND_SPEED, distance, panFor } from './geometry.mjs';
 const { max, min, abs, sqrt } = Math;
@@ -60,6 +60,12 @@ export class Bay {
         return { x: q.px + q.fx * f, y: y + 5.148, z: q.pz + q.fz * f };
       });
     });
+    // A compact bank at the kerb carries fewer voices than a raked
+    // grandstand. Keep the actual distribution as the pan source.
+    for (const [start, len, side] of waterfront) {
+      const p = road.at(start + len * 0.5, 10.88 * side);
+      this.terraces.push({ x: p.px, y: p.h + 1.45, z: p.pz, weight: len * (len > 11 ? 0.0184 : 0.0089) });
+    }
     this.ledge = roosts.map((row) => {
       const q = road.at(row[row.length >> 1], -9.32);
       return { x: q.px, y: q.h + 1.3, z: q.pz };
@@ -72,7 +78,7 @@ export class Bay {
     for (const p of this.terraces) {
       const d = distance(m, p);
       if (d >= 190) continue;
-      const k = smooth(190, 90, d) / (d * d + 210);
+      const k = ((p.weight ?? 1) * smooth(190, 90, d)) / (d * d + 210);
       sum += k;
       pan += k * panFor(m, p.x, p.y, p.z, d);
     }

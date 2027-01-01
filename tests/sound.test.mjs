@@ -577,3 +577,23 @@ test('a passing car creates a gust at broadside, never on its own camera rig', (
   assert.equal(track.v, 0);
   assert.ok(fixed.wind > 3 * track.wind, JSON.stringify({ fixed, track }));
 });
+
+test('passing the market then the wharf changes the side and distance of the cheering', () => {
+  const road = new Circuit(),
+    bay = new Bay(road);
+  function hear(s, facing = 1) {
+    const f = road.at(s, 0);
+    const mic = { x: f.px, y: f.h + 1.22, z: f.pz, rx: -f.fz * facing, rz: f.fx * facing, ry: 0 };
+    const channel = new Float32Array(WORDS);
+    bay.cheer(mic, { time: 5, player: { speed: 21 } }, channel);
+    return { gain: channel[16], pan: channel[17] };
+  }
+  const east = hear(2085),
+    pier = hear(2231),
+    reverse = hear(2231, -1);
+  assert.equal(hear(1770).gain, 0);
+  assert.ok(east.pan > 0.25 && pier.pan < -0.25);
+  assert.ok(east.gain < hear(883).gain && pier.gain > 0.51);
+  assert.equal(pier.gain, reverse.gain);
+  assert.equal(pier.pan, -reverse.pan);
+});

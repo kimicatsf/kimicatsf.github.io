@@ -2,7 +2,7 @@
 // gesture once for a visible ticket, then reuse that pose across the light,
 // car reflections, mirror and main camera within this frame.
 import * as T from '../vendor/engine.mjs';
-import { dress, atWork } from './engineers.mjs';
+import { dress, atWork, reach } from './engineers.mjs';
 import { wave, CHEQUERED, YELLOW } from '../core/flags.mjs';
 import { Pennants } from './pennants.mjs';
 import { lighting } from '../view/light.mjs';
@@ -30,8 +30,8 @@ void main(){
   float joint=floor(surface.x*255.+.5);
   float variant=floor(surface.z*255.+.5);
   if(variant>.5){
-    bool hide=variant==7.?wardrobe.z!=-3.:variant==6.?wardrobe.z!=-4.:variant==5.?wardrobe.z!=-1.:
-      variant==4.?(wardrobe.z>1.5||wardrobe.z<0.):wardrobe.x!=variant;
+    bool hide=variant>=9.?wardrobe.z!=2.-variant:variant==8.?wardrobe.z<=-6.:variant==7.?wardrobe.z!=-3.:variant==6.?wardrobe.z!=-4.:variant==5.?wardrobe.z!=-1.:
+      variant==4.?((wardrobe.z>1.5||wardrobe.z<0.)&&wardrobe.z!=-6.):wardrobe.x!=variant;
     if(hide){
       gl_Position=vec4(2.,2.,2.,1.);
       return;
@@ -101,12 +101,17 @@ void main(){
         float band=step(.605,position.y)*step(position.y,.704);
         wool=mix(wool,vec3(.77,.677,.56),band*.87);
       }
+      if(wardrobe.z<=-6.&&joint>2.5&&wardrobe.y<.29)wool=vec3(.87,.75,.62);
       c*=wool;
     }
     else if(slot>2.5&&slot<3.5)c*=mix(vec3(.85,.755,.641),vec3(.088,.062,.038),smoothstep(.27,.85,dot(wool,vec3(.75))));
     else if(slot>3.5&&slot<4.5)c*=mix(fur,vec3(1.),.589);
     else if(slot>4.5&&slot<5.5)c=mix(c*.47,vec3(.966),step(.513,wardrobe.y))*fur;
     else if(slot>6.5&&slot<7.5)c=mix(c,vec3(.596,.259,.05),step(.224,wool.g));
+    if(wardrobe.z<=-6.&&joint<.5&&slot<.5&&position.y>-.09){
+      vec3 denim=mix(vec3(.044,.071,.107),vec3(.32,.209,.118),step(.808,wardrobe.y));
+      c=wardrobe.y<.236?c:denim*(.61+dot(c,vec3(2.93)));
+    }
     if(slot>5.5&&slot<9.5&&wardrobe.w>0.&&variant!=6.){
       float dy=abs(position.y-1.134);
       float shut=smoothstep(.001,.043,wardrobe.w*.113+dy-.049);
@@ -252,6 +257,50 @@ function spectator(site, rng) {
   };
 }
 
+// Visitors sharing a table sit in the same fixed sockets used by
+// the seat geometry. Their cups sit below the palms. A barista waves
+// from behind each counter, while spectators face the approaching cars.
+function visitor(p, zone) {
+  p.zone = zone;
+  p.banner = -1;
+  if (zone === 2) {
+    p.height = 0.832 + 0.147 * p.style;
+    p.wardrobe[0] = 0;
+  }
+  if (zone <= 2) return p;
+  const press = zone === 4 && p.style < 0.0321;
+  const hat = p.wardrobe[0];
+  dress(p, press ? 4 : 6, -1);
+  if (!press) {
+    p.wardrobe[0] = zone === 3 ? 1 : hat;
+    p.wardrobe[2] = -6 - Math.floor((p.offset / TAU) * 4);
+    p.height =
+      zone === 3 ? 0.973 + p.style * 0.062 : p.style < 0.21 ? 0.731 + p.style : 0.865 + p.style * 0.212;
+    if (zone >= 4 && p.style > 0.849)
+      p.banner = [7, 15, 1, 16][(p.side > 0 ? 2 : 0) + Number(p.temperament % 2)];
+  }
+  return p;
+}
+
+function seatedAtTable(p, idle, beat, activity) {
+  const eyes = p.look;
+  eyes[0] *= 0.619;
+  eyes[1] = 0.095 + 0.116 * idle - 0.113 * activity;
+  eyes[2] = 0.067 + 0.036 * idle;
+  eyes[3] = 0.028 * idle;
+  const y = 0.464 + 0.403 / p.height;
+  for (const s of [-1, 1]) {
+    const lifting = s === p.side ? smooth(-0.016, 0.753, idle + activity * 0.273) : 0;
+    reach(
+      p,
+      s,
+      -0.367 + 0.143 * lifting,
+      y + 0.058 + 0.246 * lifting + 0.024 * beat,
+      s * (0.117 + 0.046 * idle),
+    );
+  }
+}
+
 function arm(target, sign, cat, time, openness, activity, clap, phase) {
   const up = cat.temperament;
   const rest = -1.06 + 0.21 * cat.style;
@@ -318,6 +367,7 @@ export function poseFan(cat, t, fleet, count) {
   eyes[3] = 0.035 * idle + 0.068 * beat * energy;
   arm(cat.left, -1, cat, t, idle, energy, clap, beat);
   arm(cat.right, 1, cat, t, idle, energy, clap, beat);
+  if (cat.zone === 2) seatedAtTable(cat, idle, beat, activity);
   if (cat.job) atWork(cat, t, idle, beat, activity);
   if (cat.banner >= 0) holdFlag(cat, t, beat);
 }
@@ -358,17 +408,20 @@ export class Crowd {
     this.assigned = 0;
     const seats = figures[0].flags.seats;
     this.total = 0;
-    for (const section of [...seats, ...figures[0].flags.crews]) {
-      const attendants = section[0].length > 4;
+    const { crews, quay = [] } = figures[0].flags;
+    const sections = [...seats, ...crews, ...quay];
+    for (const [index, section] of sections.entries()) {
+      const district = index >= seats.length + crews.length;
       const attendees = section.map((s) => {
         const p = spectator(s, rng);
+        if (district) return visitor(p, s[4]);
         if (s[6]) {
           p.post = s[6];
           p.side = p.post.side;
         }
-        return attendants ? dress(p, s[4], s[5]) : p;
+        return s.length > 4 ? dress(p, s[4], s[5]) : p;
       });
-      if (attendants) this.assigned += attendees.length;
+      if (attendees[0].job) this.assigned += attendees.length;
       else this.total += attendees.length;
       const { x, y, z } = attendees[Math.floor(attendees.length * 0.5)];
       let radius = 0;
@@ -420,7 +473,7 @@ export class Crowd {
             (p.x - position.x) ** 2 + (p.y + 0.807 - position.y) ** 2 + (p.z - position.z) ** 2,
           );
           if (d > far * p.noise) continue;
-          const q = d * p.noise * (p.job ? 0.64 : 1);
+          const q = d * p.noise * (p.job && !p.zone ? 0.64 : 1);
           const which = q < high ? 0 : q < med ? 1 : q < low ? 2 : 3;
           if (stage.count !== p.frame) {
             if (p.post) {
