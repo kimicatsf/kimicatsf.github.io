@@ -171,7 +171,9 @@ export class Competitor {
       const t = observe(traffic, this.others[count++], other, f.s);
       const closing = me.vel - t.vel;
       const overlap = me.reach + t.reach;
-      const beside = gap > -overlap - max(1.1, -closing * 1.09) && gap < overlap + max(1.7, closing * 0.47);
+      // Check the mirrors before committing. A car in the next lane
+      // may reach us while we are still crossing the track.
+      const beside = gap > -overlap - max(1.1, -closing * 1.72) && gap < overlap + max(1.7, closing * 0.79);
       const lateral = me.bias - t.bias;
       if (beside && abs(lateral) > 1.43) {
         const separation = me.space + t.space + 0.865;
@@ -272,7 +274,17 @@ export class Competitor {
       const lat = abs(me.side - o.side);
       const next = abs(me.bias - o.bias + predicted * (me.rate - o.rate));
       const aimed = abs(goal - o.bias);
-      const same = lat < room || (next < room && aimed < room - 0.15);
+      // A leader can move across our bow faster than we can steer
+      // into the gap. Check the full width swept by both bodies during
+      // the overlap, even if a planned lane change would clear them.
+      const converge = (me.rate - o.rate) * sign(o.bias - me.bias);
+      const crossing =
+        clearance > -0.11 &&
+        closing > 1.4 &&
+        clearance < 1.24 * closing &&
+        converge > 1.2 &&
+        abs(me.bias - o.bias) - 0.83 * converge < room;
+      const same = lat < room || crossing || (next < room && aimed < room - 0.15);
       if (!same && lat > room - 0.08) continue;
       if (clearance < -0.11 && lat > 1.48) continue;
       const accelerating = clamp(o.car.forwardG * G, -10, 3.92);

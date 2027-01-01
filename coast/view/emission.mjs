@@ -96,10 +96,11 @@ export class Eddies {
       e.vz = w.forward.z * u + w.right.z * v;
       e.travel = 0.13 + rng() * 0.15;
       e.lift = (0.23 + 0.92 * spray) * climb + e.smoke * 0.75;
-      // Predominantly westerly wind, varying along the course.
-      const gust = Math.sin(e.z * 0.036 + e.x * 0.011 - 0.4 * t);
-      e.wx = 1.65 + 0.78 * gust + (rng() - 0.5) * 1.4;
-      e.wz = -0.8 + 0.68 * gust + (rng() - 0.5) * 1.23;
+      // The fine dust feels the same sheltered wind as its axle, slower
+      // near the ground. Unresolved turbulence spreads each plume.
+      const air = w.front ? c.air.front : c.air.rear;
+      e.wx = air.x * 0.446 + (rng() - 0.5) * 1.4;
+      e.wz = air.z * 0.446 + (rng() - 0.5) * 1.23;
     }
     this.length = n;
   }

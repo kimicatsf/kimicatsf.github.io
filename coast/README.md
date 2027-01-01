@@ -49,6 +49,8 @@ No. 77 is a fictional 1,260 kg all-wheel-drive coupe. Steering, throttle and bra
 
 Tire grip depends on load, combined braking and cornering, heat, wear, material and the surface beneath each wheel. The model approximates these effects with selected parameters. It has no measured tire data for a real car. The physical road and gravel response are shared across the four lighting choices. Fog changes visibility. It doesn’t make the pavement wet.
 
+Watch the sails for the prevailing wind. The buildings and the hillside break it up, and Oscar Tunnel is sheltered. When the nose emerges into a gust before the rear, you may need a small steering correction. Close behind another car you trade some downforce for lower drag. In a crosswind, the best tow can be slightly to the downwind side.
+
 ## Browser and files
 
 Use a current browser with hardware acceleration and WebGL 2. **Settings → Display** includes Lite graphics, units and reduced motion. Sound starts after an interaction. Settings has an information button on the title screen for the family story, the [earlier Grand Prix](../race-arcade.html) and the [classic race](../race-classic.html).

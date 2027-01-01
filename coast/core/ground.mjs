@@ -1,3 +1,4 @@
+import { onshore } from './aero.mjs';
 import { sin } from './scalar.mjs';
 import { Route } from './route.mjs';
 import { TAU, band, smooth } from './math.mjs';
@@ -31,6 +32,7 @@ export const KERBS = [
 export class Circuit extends Route {
   constructor() {
     super();
+    this.wind = onshore;
     this.before = {};
     this.after = {};
     this.kerbIndex = Array.from({ length: Math.ceil(this.length / 32) }, (_, i) =>

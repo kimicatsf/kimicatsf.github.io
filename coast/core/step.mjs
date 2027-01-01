@@ -45,7 +45,7 @@ export function controls(c, cmd, dt = DT) {
 // slow screens. Never pass a variable display frame length to the suspension.
 export function step(pack, road, commands, solid = true, sweep = null) {
   const n = pack.length;
-  slipstream(pack, solid);
+  slipstream(pack, solid, DT);
   for (let i = 0; i < n; i++) {
     const c = pack[i];
     c.hit = c.wallHit = c.scrape = 0;

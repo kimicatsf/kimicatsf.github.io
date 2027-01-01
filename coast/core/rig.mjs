@@ -4,6 +4,7 @@ import { orient, alignment, reaction } from './alignment.mjs';
 import { FREE_RADIUS, TIRE_RATE, TIRE_DAMPING, ROLL_RADIUS, compound, tire } from './tire.mjs';
 import { residue, wornDepth } from './rubber.mjs';
 import { conditioned, updateThermal } from './thermal.mjs';
+import { aerodynamics, bodyAir } from './aero.mjs';
 import { freshAir } from './wake.mjs';
 import { drive, makeEngine } from './power.mjs';
 
@@ -34,7 +35,7 @@ const W = C.cornerMass,
 const IF = C.rollInertia,
   IU = C.yawInertia,
   IR = C.pitchInertia;
-const { max, abs, sqrt } = Math;
+const { max, sqrt } = Math;
 const g = 9.80665;
 const vector = () => ({ x: 0, y: 0, z: 0 });
 const put = (v, x, y, z) => {
@@ -136,6 +137,7 @@ export function makeCar(options = {}) {
     steer: 0,
     staged: false,
     wake: 0,
+    air: bodyAir(),
     trail: freshAir(),
     hit: 0,
     wallHit: 0,
@@ -316,18 +318,15 @@ export function integrate(c, road, dt, sweep = null) {
   m[12] = IF;
   m[18] = IU;
   m[24] = IR;
-  // Air resistance and a rear-biased underfloor/wing combination. Keep the
-  // force on the body: it changes suspension travel and tire loads.
-  // In the disturbed air behind a car, both drag and downforce fall.
-  // The nose loses more than the tail. Balance shifts slightly rearward.
-  const drag = -0.5 * 1.21 * 0.862 * abs(c.u) * c.u * (1 - 0.216 * c.wake);
-  const side = -0.5 * 1.21 * 2.78 * abs(c.v) * c.v;
-  let lift = -0.5 * 1.21 * 0.69 * max(0, c.u) ** 2 * (1 - 0.267 * c.wake);
-  b[0] = drag;
-  b[1] = side;
-  b[2] = (IU - IR) * wu * wr;
-  b[3] = (IR - IF) * wr * wf + 0.17 * side;
-  b[4] = (IF - IU) * wf * wu - (0.25 + 0.165 * c.wake) * lift - 0.068 * drag;
+  // Apply wind and wake loads through the sprung body, including the
+  // moments from different gust arrival times at the front and rear.
+  const air = aerodynamics(c, road, dt);
+  let lift = air.lift;
+  b[0] = air.drag;
+  b[1] = air.side;
+  b[2] = (IU - IR) * wu * wr + air.roll;
+  b[3] = (IR - IF) * wr * wf + air.yaw;
+  b[4] = (IF - IU) * wf * wu + air.pitch;
   for (let i = 0; i < 4; i++) {
     const w = wheels[i],
       l = w.l,
@@ -338,7 +337,7 @@ export function integrate(c, road, dt, sweep = null) {
       right = w.right,
       spin = w.spin;
     tire(w, dt);
-    updateThermal(w, spin, c.speed * (1 - 0.193 * c.wake), dt);
+    updateThermal(w, spin, w.front ? air.front.speed : air.rear.speed, dt);
     w.rotation = wrap(w.rotation + dt * w.spin, TAU);
     const x = a.nx * w.load + forward.x * w.fx + right.x * w.fy;
     const up = a.ny * w.load + forward.y * w.fx + right.y * w.fy;

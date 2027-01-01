@@ -6,7 +6,6 @@ import { RATE } from '../core/step.mjs';
 import { Positions } from './geometry.mjs';
 import { Bay } from './bay.mjs';
 import { walls } from './walls.mjs';
-import { PORTALS } from '../core/bore.mjs';
 
 const VEHICLE = 29;
 export const DECK = 32 + VEHICLE * 7 + 20 * 4;
@@ -177,15 +176,9 @@ export class Snapshot {
       if (i || m.external) this.space.position(i, c, m, a, vehicleAt(i), view.terrain);
     }
     const c = race.player;
-    const windX = 5.32,
-      windZ = 1.53;
-    const drift = windX * c.F.x + windZ * c.F.z;
-    const cross = windX * c.R.x + windZ * c.R.z;
-    const flow =
-      smooth(PORTALS[0] + 1, PORTALS[0] + 19, c.frame.s) * smooth(PORTALS[1] - 1, PORTALS[1] - 23, c.frame.s);
     let k = DECK;
-    a[k++] = c.u - drift * (1 - flow);
-    a[k++] = c.v - cross * (1 - flow);
+    a[k++] = c.u - c.air.x * c.F.x - c.air.z * c.F.z;
+    a[k++] = c.v - c.air.x * c.R.x - c.air.z * c.R.z;
     a[k++] = c.hand;
     a[k++] = c.steer;
     a[k++] = c.rightG;

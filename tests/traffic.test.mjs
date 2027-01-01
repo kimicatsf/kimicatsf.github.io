@@ -137,3 +137,21 @@ test('a standing launch and brief steering inputs leave a clear path to turn one
     }
   }
 });
+
+test('a third car checking out of the tunnel leaves room for the faster car in its mirror', () => {
+  for (const mode of ['sprint', 'prix']) {
+    const { race: r } = new Session(road, { mode, level: 1, seed: 770716 });
+    const driver = r.drivers[0];
+    driver.grid = r.player.frame.d;
+    const start = { throttle: 1 };
+    let pass = false;
+    while (r.time < 57) {
+      r.tick(r.live ? driver.run(r.player, r.pack) : start);
+      const a = r.pack[3],
+        b = r.pack[5];
+      assert.ok(a.hit < 0.01 && b.hit < 0.01, `${mode} contact at ${r.time}`);
+      if (r.time > 50 && a.frame.s > b.frame.s + 3) pass = true;
+    }
+    assert.ok(pass, mode + ' failed to make the pass');
+  }
+});

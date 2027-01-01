@@ -14,15 +14,23 @@ export function freshAir() {
     x: new Float64Array(SIZE),
     y: new Float64Array(SIZE),
     z: new Float64Array(SIZE),
+    dx: new Float64Array(SIZE),
+    dz: new Float64Array(SIZE),
   };
 }
 
-function stamp(car) {
+function stamp(car, dt) {
   const m = car.trail;
   if (car.u < 9 || car.ghost) {
     m.count = 0;
     m.time = 0;
     return;
+  }
+  // Carry old samples with the local wind at release. In a crosswind
+  // a following driver finds the deepest draft slightly downwind.
+  for (let j = m.head, k = 0; k < m.count; k++, j = j ? j - 1 : SIZE - 1) {
+    m.x[j] += m.dx[j] * dt;
+    m.z[j] += m.dz[j] * dt;
   }
   if (m.time++ % SKIP) return;
   const i = (m.head = (m.head + 1) % SIZE);
@@ -30,6 +38,8 @@ function stamp(car) {
   m.x[i] = car.x - 2.13 * car.F.x;
   m.y[i] = car.y - 2.13 * car.F.y;
   m.z[i] = car.z - 2.13 * car.F.z;
+  m.dx[i] = 0.66 * car.air.rear.x;
+  m.dz[i] = 0.66 * car.air.rear.z;
 }
 
 function pickup(car, lead) {
@@ -70,7 +80,7 @@ function pickup(car, lead) {
   return cover * decay * smooth(9, 31, lead.u) * smooth(10, 30, car.u) * smooth(0.79, 0.977, facing);
 }
 
-export function slipstream(pack, enabled = true) {
+export function slipstream(pack, enabled, dt) {
   if (!enabled || pack.length < 2) {
     for (let i = 0; i < pack.length; i++) {
       pack[i].wake = 0;
@@ -78,7 +88,7 @@ export function slipstream(pack, enabled = true) {
     }
     return;
   }
-  for (let i = 0; i < pack.length; i++) stamp(pack[i]);
+  for (let i = 0; i < pack.length; i++) stamp(pack[i], dt);
   for (let i = 0; i < pack.length; i++) {
     const c = pack[i];
     let strongest = 0;
