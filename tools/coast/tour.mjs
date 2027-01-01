@@ -66,6 +66,14 @@ async function test(page) {
   assert.equal((await read()).ink, true);
   assert.ok(await page.locator('.pegs').evaluate((el) => el.inert));
   await click('ink');
+  await click('cheek');
+  assert.equal((await read()).ink, 'fur');
+  assert.ok(await page.locator('.pegs').evaluate((el) => el.inert));
+  await click('trace');
+  assert.ok(await page.locator('.plate.bare').isVisible());
+  await click('trace');
+  assert.equal(await page.locator('.plate.bare').count(), 0);
+  await click('cheek');
   await click('mark-6');
   await scene('nine');
   await click('run-prev');

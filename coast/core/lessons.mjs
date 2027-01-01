@@ -46,19 +46,19 @@ export const LESSONS = [
   },
   {
     from: 2830,
-    name: 'The missing stripe',
+    name: 'The faint stripe',
     place: 'Point Bonita',
     focus: 'Surface change',
     rain: 'Slow down on the climb. Let the car roll across the join before you ask it to turn on gravel.',
-    tip: 'Brake before the gravel arch. Ease off as the front tires hit dirt and leave room for the long right.',
+    tip: 'Brake before the arch. Come off the pedal as the front tires hit gravel, then turn hard right.',
   },
   {
     from: 3398,
     name: 'Down to the sea',
     place: 'Headlands',
     focus: 'Loose braking',
-    rain: 'Brake on the left before the right tightens. Water gathers in the ruts on the inside.',
-    tip: 'Slow early for the tightening right. Release the brake before the steep drop into the left.',
+    rain: 'Brake downhill before the left. Cross the wet ruts with the wheel nearly straight.',
+    tip: 'Brake on the right as the hill drops away. Tuck into the left to set up the next right.',
   },
   {
     from: 3780,
@@ -66,7 +66,7 @@ export const LESSONS = [
     place: 'Cliff road',
     focus: 'Traction',
     rain: 'Keep the power steady over the ruts. Even on asphalt your tires still carry wet grit.',
-    tip: 'Keep a little throttle through the gravel bend. Straighten the wheels before asking for full power.',
+    tip: 'After the houses, brake for the tight right. Unwind the steering as the front tires find asphalt.',
   },
   {
     from: 135,

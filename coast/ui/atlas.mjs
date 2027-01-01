@@ -13,9 +13,9 @@ const names = [
   ['The Bluffs', 257, 106],
   ['Ferry Building', 236, 211],
   ['Oscar Tunnel', 144, 164],
-  ['Point Bonita', 13, 164],
-  ['Headlands', 3, 91],
-  ['Cliff Road', -10, 21],
+  ['Point Bonita', -16, 166],
+  ['Headlands', -9, 89],
+  ['Cliff Road', -23, 19],
   ['Alamo Square', 54, 30],
 ];
 const pins = [1025, 1349, 1820, 2277, 2573, 3106, 3564, 4010, 496];
@@ -42,6 +42,12 @@ function mark(g, id, active) {
   return `<button class="map-point" data-act="mark-${id}" data-run="${id}" data-grade="${medal}" aria-pressed="${active === id}" title="${title}" aria-label="${title}" style="left:${(100 * (x + 88)) / 458}%;top:${(100 * (y + 34)) / 280}%"><span>${id + 1}</span></button>`;
 }
 
+// The guide crop and the public 860 px profile share a photograph.
+// Transform only the image rectangle. Keep both the fur and the race
+// spline intact so a player can hide the road to check the fit.
+const portrait =
+  '<image x="-301.876" y="-334.669" width="788.475" height="788.615" preserveAspectRatio="none" href="assets/about/tattoo.webp"/>';
+
 function plate(g, current) {
   const { map, road } = g;
   const selected = current ? map.trace(current.from, current.from + current.length) : '';
@@ -54,7 +60,7 @@ function plate(g, current) {
   const nameset = names
     .map(([n, x, y], i) => written(x, y, n, 'district' + (active === i ? ' here' : '')))
     .join('');
-  return `<div class="plate" data-active="${!!current}" data-ink="${!!g.showMark}">
+  return `<div class="plate" data-active="${!!current}" data-ink="${!!g.showMark}" data-photo="${g.showMark === 'fur'}">
  <svg class="atlas" viewBox="-88 -34 458 280" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
  <g class="land">
  ${towns}
@@ -70,12 +76,14 @@ function plate(g, current) {
  ${over}
  </g>
  <g class="drawing" fill="var(--sable)">${ink}</g>
+ <g class="portrait">${portrait}</g>
  <g class="overlay">
  <path class="paved" d="${map.asphalt}"/>
  <path class="chip" d="${map.dirt}"/>
  <path class="stone" d="${map.dirt}"/>
  </g>
  </svg>
+ <button class="reveal" data-act="trace" aria-pressed="true" aria-label="Trace the lap on Kimi’s cheek"><span>Hide line</span></button>
  <div class="pegs" ${g.showMark ? 'inert' : ''}>${pins.map((_, id) => mark(g, id, active)).join('')}</div>
  </div>`;
 }
@@ -121,20 +129,35 @@ function section(g, leg) {
 }
 
 const artworkTip = (g) =>
-  g.showMark ? 'The gold line follows the asphalt.' : 'Pick a number on the map to practice that section.';
-const inkLabel = (g) => (g.showMark ? 'Show map' : 'Show stripes');
+  g.showMark === 'fur'
+    ? 'Hide the line and look for the soft brown curve on the left.'
+    : g.showMark
+      ? 'The gold line follows the two dark strokes of Kimi’s mark.'
+      : 'Pick a number to practice, or tap Photo to see Kimi’s cheek.';
+const stripeLabel = (g) => (g.showMark === true ? 'Map' : 'Stripes');
+const photoLabel = (g) => (g.showMark === 'fur' ? 'Map' : 'Photo');
 function key(g) {
   return `<div class="key-to-map">
  <span class="road-key">Asphalt</span><span class="road-key dirt">Gravel</span>
- <button data-act="ink" class="ink" aria-pressed="${!!g.showMark}">
- <svg fill="currentColor" viewBox="0 0 344 220" aria-hidden="true">${ink}</svg><span>${inkLabel(g)}</span></button></div>`;
+ <div class="layers">
+ <button data-act="ink" class="ink" aria-pressed="${g.showMark === true}">
+ <svg fill="currentColor" viewBox="0 0 344 220" aria-hidden="true">${ink}</svg><span>${stripeLabel(g)}</span></button>
+ <button data-act="cheek" class="ink" aria-pressed="${g.showMark === 'fur'}">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="12" cy="12.5" r="4.6"/></svg><span>${photoLabel(g)}</span></button>
+ </div></div>`;
+}
+function showTrace(root, visible) {
+  const mask = root.querySelector('.reveal');
+  root.querySelector('.plate').classList.toggle('bare', !visible);
+  mask.setAttribute('aria-pressed', String(visible));
+  mask.querySelector('span').textContent = visible ? 'Hide line' : 'Trace lap';
 }
 export function legend(g) {
   const { p, road } = g;
   const u = (m) => distance(m, p.imperial);
   return `<div class="binder guide-notes">
  <div><p class="eyebrow">${bands} San Francisco</p><h2>Coast Circuit</h2></div>
- <p class="explain">Follow the two stripes on Kimi’s cheek. They meet in the Fort Point hairpin. Gravel joins the open ends above the bay.</p>
+ <p class="explain">Fort Point is the tip of my cheek stripes. See the faint curl under my eye? Follow it back to town on gravel.</p>
  <dl class="run-specs">
  <div><dt>One lap</dt><dd>${u(road.length)}</dd></div>
  <div><dt>Asphalt</dt><dd>${u(road.gravel)}</dd></div>
@@ -192,14 +215,27 @@ export function atlas(g) {
 export function atlasAction(g, name, node) {
   if (name === 'run') g.launch('nine');
   else if (name === 'run-prev' || name === 'run-next') g.cycle('lesson', name === 'run-prev' ? -1 : 1);
-  else if (name === 'ink') {
-    g.showMark = !g.showMark;
+  else if (name === 'trace') {
     const root = g.dom.surface;
-    root.querySelector('.plate').dataset.ink = String(g.showMark);
-    root.querySelector('.pegs').toggleAttribute('inert', g.showMark);
-    const key = root.querySelector('.ink');
-    key.setAttribute('aria-pressed', String(g.showMark));
-    key.querySelector('span').textContent = inkLabel(g);
+    showTrace(root, root.querySelector('.plate').classList.contains('bare'));
+    g.audio.cue('tick');
+  } else if (name === 'ink' || name === 'cheek') {
+    const root = g.dom.surface;
+    const plate = root.querySelector('.plate');
+    const next = name === 'ink' ? true : 'fur';
+    g.showMark = g.showMark === next ? false : next;
+    plate.dataset.ink = String(!!g.showMark);
+    plate.dataset.photo = String(g.showMark === 'fur');
+    showTrace(root, true);
+    root.querySelector('.pegs').toggleAttribute('inert', !!g.showMark);
+    for (const [id, layer, label] of [
+      ['ink', true, stripeLabel],
+      ['cheek', 'fur', photoLabel],
+    ]) {
+      const key = root.querySelector(`[data-act="${id}"]`);
+      key.setAttribute('aria-pressed', String(g.showMark === layer));
+      key.querySelector('span').textContent = label(g);
+    }
     const tip = root.querySelector('.guide-notes .instructions');
     if (tip) tip.textContent = artworkTip(g);
     g.audio.cue('tick');

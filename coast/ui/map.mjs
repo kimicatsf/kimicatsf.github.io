@@ -29,7 +29,7 @@ export function diagram(road) {
         pin(active.from, 'begin', 7.2) +
         pin(active.to, 'stop', 7.2)
       : pin(road.start, 'begin', 9);
-    return `<svg class="circuit ${active ? 'partial' : ''}" viewBox="-53 5 390 209" fill="none" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${classed(asphalt, 'asphalt')}${classed(dirt, 'dirt')}${selected}${decoration}</svg>`;
+    return `<svg class="circuit ${active ? 'partial' : ''}" viewBox="-12 2 351 215" fill="none" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${classed(asphalt, 'asphalt')}${classed(dirt, 'dirt')}${selected}${decoration}</svg>`;
   }
   return { point, trace, asphalt, dirt, plot, pin };
 }

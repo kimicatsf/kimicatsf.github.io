@@ -10,7 +10,7 @@ export function about(g) {
      <article class="post">
       <p class="eyebrow">${bands} A note from Kimi</p>
       <h2>Those are <br>my stripes.</h2>
-      <p>Look at the map. Now look at my cheek. The humans had to add a little gravel so you could get from one stripe to the other.</p>
+      <p>That faint curl by my eye? The humans turned it into a gravel road. I held still for an entire photo. You’re welcome.</p>
       <p>I was born on July 7. That’s why I drive No.&nbsp;77. Check the time on the Ferry Building if you think that’s a coincidence.</p>
       <button data-act="sill" aria-label="Pet Kimi"><img width="340" height="155" alt="" src="assets/kimi-on-the-sill.svg"></button>
      </article>

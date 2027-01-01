@@ -137,7 +137,7 @@ export const mountList = [
   { s: 2671, name: 'Cliff edge', at: [2644, 8, 14.56], to: [2792, 8.6, 14.28], width: [36, 28], y: 0.672 },
   { s: 2849, name: 'Rolling hills', at: [3005, -4.65, 4.154], width: 8.3, grow: 0.081, y: 0.56, stop: 2.46 },
   { s: 2975, name: 'Headlands', at: [3009, -16.87, 8.5], width: 12.4, grow: 0.207, y: 0.562 },
-  { s: 3102, name: 'Missing stripe', at: [3154, -15.14, 5.81], width: 10.73, grow: 0.103, y: 0.577 },
+  { s: 3102, name: 'Faint stripe', at: [3154, -15.14, 5.81], width: 10.73, grow: 0.103, y: 0.577 },
   {
     s: 3229,
     name: 'First stones',
@@ -173,7 +173,23 @@ export const mountList = [
   { s: 3810, name: 'Dirt', at: [3870, -13.854, 5.56], width: 10.14, grow: 0.14 },
   { s: 3893, name: 'Cliff to city', at: [3913, -27, 24], to: [3981, -6, 30], width: [21, 37.5], y: 0.614 },
   {
-    s: 4016,
+    s: 4008,
+    name: 'Behind the houses',
+    at: [4097, 3.5, 6.8],
+    width: 9.88,
+    grow: 0.092,
+    y: 0.612,
+  },
+  {
+    s: 4086,
+    name: 'Eyeline',
+    at: [4179, 3.4, 4.8],
+    width: 7.88,
+    grow: 0.073,
+    y: 0.596,
+  },
+  {
+    s: 4171,
     name: 'Back on the ink',
     inset: true,
     eye: [-0.992, -1.263, 0.024],

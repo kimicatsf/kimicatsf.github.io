@@ -55,7 +55,7 @@ function roadPrint(ctx, map, r) {
     ctx.lineWidth = width;
     ctx.stroke(line);
   };
-  ctx.translate(57, 2);
+  ctx.translate(23, 2);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (const path of [main, connector]) {
@@ -103,7 +103,7 @@ export class Locator {
     ctx.save();
     ctx.scale(0.55, 0.55);
     ctx.drawImage(this.tile, 0, 0, 395, 221);
-    ctx.translate(57, 2);
+    ctx.translate(23, 2);
     for (let i = r.pack.length - 1; i > 0; i--) pin(ctx, r.pack[i]);
     const ghost = s.ghost;
     if (ghost) pin(ctx, ghost, true);

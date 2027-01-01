@@ -57,7 +57,7 @@ function seal(c, sill) {
   c.drawImage(sill, 118, 335.98, 844, 384.02);
   box(c, teal, 0, 706, 1080, 14);
 }
-export async function printAlbum(photos, map) {
+export async function printAlbum(photos, map, length) {
   const chart = map.replace('<svg ', '<svg width="1764" height="1176" ');
   const [mark, route, sill, ...plates] = await Promise.all([
     inkReady(),
@@ -85,7 +85,7 @@ export async function printAlbum(photos, map) {
       box(c, tile, 0, 0, 1080, 720);
       c.drawImage(route, 0, 0, 1080, 720);
       lettering(c, 'Kimi’s cheek stripes', 0, 776, 43, teal, '690', -0.82);
-      lettering(c, '4.113 km', 1080, 776, 39, red, '670', 0, 'right');
+      lettering(c, (length / 1000).toFixed(3) + ' km', 1080, 776, 39, red, '670', 0, 'right');
     } else {
       seal(c, sill);
       lettering(c, 'KIMI CAT SF', 0, 776, 37, teal, '780', 3.2);
@@ -118,7 +118,7 @@ export async function souvenir(g, map) {
   g.printing = true;
   g.toast('Printing your album…', 5200);
   try {
-    const file = await printAlbum(g.album.photos, map);
+    const file = await printAlbum(g.album.photos, map, g.road.length);
     download(file, 'Kimi_San_Francisco.png');
     g.audio.cue('confirm');
     g.toast('Poster ready · 3600 × 3000 PNG', 2200);

@@ -34,7 +34,7 @@ Move the timeline anywhere from lights out to half a second before the finish. S
 
 ## The route
 
-The course measures 4.113 km in plan. Its 3.212 km of asphalt runs along [the two ink strokes](../assets/kimi-cheek-tile.svg). A 901 m loose road carries the car around the headlands and joins the open ends. Click the small map on the title screen to compare it with the original art. The landmarks and hills have been rearranged for this fictional course.
+The course measures 4.277 km in plan. Its 3.212 km of asphalt follows [the two ink strokes](../assets/kimi-cheek-tile.svg). A 1.065 km gravel road follows the faint curl near Kimi’s eye. Rounded turns at both ends give the cars room to turn. Click the map on the title screen and switch between *Stripes* and *Photo*. Choose *Hide line* to see the fur underneath. The landmarks and hills have been rearranged for this fictional course.
 
 The third timing sector measures the full gravel stretch. Do most of your braking before the surface changes. Each tire crosses the seam separately. Steering hard while braking leaves less grip for either job. A racing line swept by other cars can stop you sooner than an untouched strip beside it. Watch for loose material just outside that line. Each tire takes grit onto the asphalt. Grip returns as the tire rolls and scrubs clean. Open **Lap data → Grip** and zoom in on *Back on the ink* to see the transition.
 
@@ -65,7 +65,7 @@ Open **Lap data → Rain** after a wet lap. The solid line follows the front axl
 ## Find a race
 
 - **Sprint** puts you sixth on the grid for one lap. **Grand Prix** gives seven cars three laps on the same tires. Both have Rookie, Club and Pro grids.
-- **Nine Lives** divides the lap into nine timed runs. Try *The missing stripe* to rehearse the gravel entry. Earn medals with clean finishes. The guide shows medals for the selected weather. A medal in either weather counts toward unlocking the Midnight finish.
+- **Nine Lives** divides the lap into nine timed runs. Try *The faint stripe* to rehearse the gravel entry. Earn medals with clean finishes. The guide shows medals for the selected weather. A medal in either weather counts toward unlocking the Midnight finish.
 - **Time Trial** lets you chase Sunny, Kiki Dee, Oscar, your own best or a visiting ghost. A negative gap means you’re ahead at the same point on the road.
 - **Free Drive** leaves the course to you. Stop at the Ferry Building and check the clock. Back in the Garage, turn the car around, look inside and try petting the co-driver.
 

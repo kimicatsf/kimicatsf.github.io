@@ -98,7 +98,7 @@ export function rally(g) {
    <div class="folio-title"><h2>Photo rally</h2><small>${bands} San Francisco</small></div>
    <div class="field-window"><figure class="exhibit-print${show ? ' in-print' : ''}">
     ${show ? `<img alt="${site.caption}" width="1080" height="720" src="${src}">` : fieldMap(g, idx, !!session)}
-    <figcaption><span>${show ? site.caption : 'Coast Circuit'}</span><span>${show ? 'No. ' + two(idx + 1) : '4.113 km'}</span></figcaption>
+    <figcaption><span>${show ? site.caption : 'Coast Circuit'}</span><span>${show ? 'No. ' + two(idx + 1) : distance(g.road.length, g.p.imperial, 3)}</span></figcaption>
    </figure></div>
    <div class="field-copy" aria-live="polite">
     <p class="eyebrow">No. ${two(idx + 1)} &nbsp; / &nbsp; ${site.place}</p>

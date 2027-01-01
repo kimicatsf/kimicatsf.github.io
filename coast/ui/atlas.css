@@ -75,6 +75,7 @@
 }
 .atlas .land,
 .atlas .drawing,
+.atlas .portrait,
 .atlas .overlay,
 .pegs {
   transition: opacity 0.28s ease-in;
@@ -191,8 +192,69 @@
   opacity: 0;
   pointer-events: none;
 }
-.plate[data-ink='true'] :is(.drawing, .overlay) {
+.plate[data-ink='true'][data-photo='false'] .drawing,
+.plate[data-photo='true'] .portrait,
+.plate[data-ink='true']:not(.bare) .overlay {
   opacity: 1;
+}
+.atlas .portrait {
+  opacity: 0;
+}
+.plate[data-photo='true'] .atlas {
+  border-radius: clamp(6px, 1.6cqi, 14px);
+}
+.plate[data-photo='true'] .overlay .paved {
+  stroke: var(--milk);
+  stroke-width: 2.42;
+}
+.plate[data-photo='true'] .overlay .chip {
+  stroke: #c64f2c;
+  stroke-width: 3.1;
+}
+.plate[data-photo='true'] .overlay .stone {
+  stroke: #ffe5aa;
+  stroke-width: 1.2;
+  stroke-dasharray: 0.77 3.67;
+}
+.plate .reveal {
+  display: none;
+  position: absolute;
+  bottom: 4%;
+  right: 3.5%;
+  background: var(--milk);
+  border-radius: var(--round);
+  padding: 0.36em 1.08em;
+  min-height: var(--size);
+  font-size: var(--small);
+  font-weight: 660;
+  color: var(--sable);
+  box-shadow: 0 1px 10px #38221935;
+}
+.plate[data-photo='true'] .reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.62em;
+}
+.reveal::before {
+  content: '';
+  display: block;
+  width: 0.57em;
+  height: 0.57em;
+  background: #b7431d;
+  border-radius: 50%;
+}
+.bare .reveal::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px #b7431d;
+}
+.layers {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+  margin-left: auto;
+}
+.key-to-map {
+  container-type: inline-size;
 }
 .key-to-map,
 .profile {
@@ -224,8 +286,7 @@
 .ink {
   border: 1px solid #97765a;
   min-height: var(--size);
-  padding: 0.38em 1.2em;
-  margin-left: auto;
+  padding: 0.38em 0.99em;
   border-radius: var(--round);
 }
 .ink[aria-pressed='true'] {
@@ -235,6 +296,41 @@
 .ink svg {
   width: 2.2em;
   height: 1.4em;
+}
+.ink[data-act='cheek'] svg {
+  width: 1.36em;
+}
+@container (max-width: 540px) {
+  .layers .ink svg {
+    display: none;
+  }
+  .layers .ink {
+    padding-inline: 0.7em;
+  }
+  .road-key::before {
+    max-width: 1.45em;
+  }
+}
+@container (max-width: 350px) {
+  .road-key,
+  .layers .ink {
+    font-size: 12px;
+    gap: 0.35em;
+  }
+  .road-key::before {
+    max-width: 0.88em;
+  }
+  .layers {
+    gap: 0.28em;
+  }
+}
+@container (max-width: 283px) {
+  .key-to-map .road-key {
+    display: none;
+  }
+  .key-to-map .layers {
+    margin-inline: auto;
+  }
 }
 .profile {
   padding-top: 1.28em;
