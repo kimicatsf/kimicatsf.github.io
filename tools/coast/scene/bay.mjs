@@ -1,5 +1,6 @@
 import { market, skyline, works } from './financial.mjs';
 
+import { rootParks } from './parks.mjs';
 import { crossing } from './crossing.mjs';
 import { peninsula } from './peninsula.mjs';
 export function drawBay(town) {
@@ -7,4 +8,5 @@ export function drawBay(town) {
   works(town);
   peninsula(town);
   crossing(town);
+  rootParks(town);
 }

@@ -2,7 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { connectSprays } from './growth.mjs';
 import { smooth } from '../core/math.mjs';
 import { layers, texture } from '../view/stage.mjs';
-import { Stream, eachView } from '../view/instances.mjs';
+import { Stream, eachView, fixedBounds } from '../view/instances.mjs';
 import { decodePlants } from './planting.mjs';
 import { district, binary } from './parcels.mjs';
 import { forestMaterials } from './leaves.mjs';
@@ -73,7 +73,7 @@ export class Forest {
       plants.length,
     );
     this.batches.push(this.far);
-    const frames = [];
+    const frames = (this.frames = []);
     for (const { name, flags, g } of sources.specimens) {
       const { species, frame, lod } = flags;
       frames[species] = frame;
@@ -111,6 +111,49 @@ export class Forest {
       this.plots.push({ x: p.cx, y: p.cy, z: p.cz, r, list });
     }
     eachView(stage, (view) => this.prepare(view));
+  }
+  // These trees are always across the water. Use the same eight-view
+  // crowns as distant trackside plants but upload each stand only once.
+  parks(districts) {
+    for (const { name, trees } of districts) {
+      const belt = new Stream(
+        this.stage,
+        name + ' groves',
+        new T.PlaneGeometry(),
+        this.far.material,
+        null,
+        trees.length,
+      );
+      const box = new T.Box3();
+      const point = new T.Vector3();
+      for (const [x, y, z, h, id, bits] of trees) {
+        const species = Math.abs(id) - 1;
+        const [, , , w, H] = this.frames[species];
+        const wide = 0.872 + (bits & 7) * 0.057;
+        const p = {
+          species,
+          cx: x * 0.25,
+          cy: y * 0.25 + h * 0.125,
+          cz: z * 0.25,
+          w: h * 0.25 * (w / H) * wide,
+          h: h * 0.25,
+          light: 0.68 + 0.068 * ((bits >> 2) & 7),
+          warm: 0.872 + 0.054 * (bits >> 5),
+          reverse: id < 0,
+          u: Math.cos(bits * 2.4),
+          v: Math.sin(bits * 2.4),
+          height: 1,
+        };
+        place(belt, p, 1, true);
+        for (const d of [-0.5, 0.5])
+          box.expandByPoint(point.set(p.cx + p.w * d, p.cy + p.h * d, p.cz + p.w * d));
+      }
+      belt.flush(false);
+      belt.geometry.boundingBox = box;
+      belt.mesh.layers.set(7);
+      belt.mesh.layers.enable(5);
+      fixedBounds(this.stage, belt.mesh);
+    }
   }
   prepare(view) {
     const { main, near, far, detail, position } = view;

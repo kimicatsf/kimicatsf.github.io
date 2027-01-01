@@ -57,7 +57,7 @@ export class Venue {
     this.terrain = terrain;
     stage.sight = new Sight(terrain);
     progress(0.46);
-    const city = (this.city = new City(stage, maps));
+    const city = (this.city = new City(stage, maps, data.sheet));
     const districts = Promise.all(
       [
         'gate',
@@ -112,6 +112,8 @@ export class Venue {
       this.fragments = new Fragments(stage, road);
     };
     await Promise.all([districts, surface()]);
+    this.forest.parks(city.parks);
+    city.parks.length = 0;
     progress(0.86);
     stage.sun(...this.sun);
     this.fleet = new Fleet(stage, this.floor, data, CARS);

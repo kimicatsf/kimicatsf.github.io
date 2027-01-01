@@ -1,4 +1,5 @@
-import { paint, glow, tint } from './kit.mjs';
+import { paint, glow } from './kit.mjs';
+import { wood } from './parks.mjs';
 import { skyline, lights } from './financial.mjs';
 import {
   BAY_X,
@@ -10,7 +11,7 @@ import {
   profile,
 } from '../../../coast/world/western.mjs';
 import { noise, ridge } from '../../../coast/world/noise.mjs';
-import { smooth, TAU, randomStream } from '../../../coast/core/math.mjs';
+import { smooth, randomStream } from '../../../coast/core/math.mjs';
 
 const steel = paint('828992'),
   under = paint('424c5a'),
@@ -150,9 +151,8 @@ function buenaIsland(town) {
     BAY_Z,
     BAY_ANGLE,
   );
-  const tree = paint('4e624f'),
-    earth = paint('786551'),
-    hill = paint('46513c');
+  const earth = paint('786551', 10),
+    hill = paint('46513c', 10);
   const r = randomStream(27717);
   const y = (x, z) => {
     const d = Math.hypot((x - 3178) / 473, z / 728);
@@ -171,16 +171,7 @@ function buenaIsland(town) {
       p.face([a, c, d], a[1] > 23 ? hill : earth);
       if (a[1] > 15 && r() > 0.52) {
         const h = 12 + 16 * r();
-        p.tube(
-          [a[0], a[1] - 13, a[2]],
-          [a[0], a[1] + h, a[2]],
-          h,
-          tint(tree, 0.67 + 0.45 * r()),
-          5,
-          h * 0.5,
-          false,
-          TAU * r(),
-        );
+        wood(p, x, z, h * 1.18, h, Math.floor(r() * 1e6), 9);
       }
     }
 }

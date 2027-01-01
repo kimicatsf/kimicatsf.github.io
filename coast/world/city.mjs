@@ -212,8 +212,9 @@ export async function substrates(compact = false) {
 }
 
 export class City {
-  constructor(stage, maps) {
+  constructor(stage, maps, sheet) {
     this.stage = stage;
+    this.sheet = sheet;
     this.signal = unit(0);
     this.board = new Scoreboard();
     this.contact = groundContact();
@@ -241,6 +242,7 @@ export class City {
     this.detail = [];
     this.sets = [];
     this.leg = -1;
+    this.parks = [];
     this.root = new T.Group();
     this.root.name = 'San Francisco';
     stage.scene.add(this.root);
@@ -264,8 +266,9 @@ export class City {
   add(groups) {
     for (const { name, flags, g } of groups) {
       afterglow(this.stage, flags, name);
+      if (flags.parks?.length) this.parks.push({ name, trees: flags.parks });
       const { cast = true, water = false, probe = true, from = 0, to = Infinity, scale = true } = flags;
-      if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex);
+      if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex, this.sheet);
       const bounds = flags.ride ? g.boundingSphere.clone() : g.boundingSphere;
       const set = flags.repeat ? new Fittings(g, this.moving, flags) : null;
       if (flags.commuters && !this.crossing) {

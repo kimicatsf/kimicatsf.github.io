@@ -83,7 +83,7 @@ function crown(p) {
 
 function pyramid(p) {
   const quartz = windowed('e7e3da', 12),
-    cap = paint('d2c8b8');
+    cap = paint('d2c8b8', 31);
   const w = (y) => 34.7 - 0.1268 * y;
   const ring = (x, z, d, y) => [x * d, y, z * d];
   const sides = [
