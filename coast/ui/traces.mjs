@@ -4,11 +4,23 @@ import { box, rule, label, milk, honey, foam, ear } from './print.mjs';
 const x1 = (x) => x;
 const pct = (x) => x * 100;
 const degrees = (x) => (x * 180) / Math.PI;
-export function configuration(channel, imperial, reference) {
+export function configuration(channel, imperial, reference, traffic = false) {
   const miles = imperial;
   const temp = (x) => (miles ? x * 1.8 + 32 : x);
   const heat = miles ? '°F' : '°C';
   const pressure = (x) => (miles ? x * 14.5037738 : x);
+  if (channel === 4) {
+    const velocity = miles ? 'mph' : 'km/h';
+    const wind = (x) => x * (miles ? 2.23693629 : 3.6);
+    const unit = miles ? 'lbf' : 'N';
+    const force = (x) => (miles ? x * 0.224808943 : x);
+    return [
+      ['Tailwind', velocity, 'tailwind', wind, foam, 1],
+      ['Crosswind', velocity, 'crosswind', wind, milk, 1],
+      traffic ? ['Draft', '%', 'relief', pct, honey, 1] : ['Drag', unit, 'aeroDrag', force, honey, 0],
+      ['Downforce', unit, 'downforce', force, ear, 0],
+    ];
+  }
   if (channel === 3)
     return [
       ['Lateral', 'μ', 'frontGrip', x1, foam, 2, 'rearGrip'],
@@ -53,11 +65,12 @@ function chooseStep(d) {
 }
 function range(v) {
   if (['throttle', 'brake', 'frontGrit'].includes(v.key)) return [0, 100];
+  if (v.key === 'relief') return [0, max(2, 2 * ceil(v.hi / 2))];
   if (v.key === 'frontUse') return [0, Math.max(100, 10 * Math.ceil(v.hi / 10))];
   if (v.key === 'frontGrip') return [0, Math.max(1.4, Math.ceil(10 * v.hi) / 10)];
   if (v.key === 'gear') return [min(0, v.lo), max(6, v.hi)];
   if (v.key === 'speed') return [0, 10 * ceil(v.hi / 10)];
-  if (['line', 'steer', 'lateral', 'forward'].includes(v.key)) {
+  if (['line', 'steer', 'lateral', 'forward', 'tailwind', 'crosswind'].includes(v.key)) {
     const peak = max(0.26, abs(v.hi), abs(v.lo));
     const unit = chooseStep(peak / 6);
     const bound = ceil(peak / unit) * unit;
@@ -65,6 +78,10 @@ function range(v) {
   }
   let bottom = v.lo,
     top = v.hi;
+  if (['downforce', 'aeroDrag'].includes(v.key)) {
+    const step = chooseStep(max(1, (max(0, top) - min(0, bottom)) / 7));
+    return [floor(min(0, bottom) / step) * step, ceil(max(step, top) / step) * step];
+  }
   if (v.key === 'gap') {
     bottom = min(bottom, 0);
     top = max(top, 0);
@@ -79,7 +96,7 @@ export function lines(desk, imperial, size) {
   const [start, end] = desk.bounds;
   const { lap, reference, channel } = desk;
   const n = clamp(ceil(size), 120, 8192);
-  const specs = configuration(channel, imperial, reference);
+  const specs = configuration(channel, imperial, reference, desk.source.race.pack.length > 1);
   const list = specs.map(([title, unit, key, convert, ink, digits, other]) => ({
     title,
     unit,
@@ -100,7 +117,7 @@ export function lines(desk, imperial, size) {
   for (let i = 0; i <= n; i++) {
     const d = mix(start, end, i / n);
     lap.at(d, a);
-    if (reference && channel < 2) reference.at(d, b);
+    if (reference && (channel < 2 || channel === 4)) reference.at(d, b);
     loose[i] = Number(a.s >= lap.road.gravel);
     a.gap = a.time - b.time;
     for (const row of list) {

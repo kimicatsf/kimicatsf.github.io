@@ -33,7 +33,7 @@ function overlay(g) {
  <path d="${section}" stroke="var(--foam)" stroke-width="9"/>
  <g transform="translate(${x} ${y})"><path d="M0 -10L10 0 0 10 -10 0Z" fill="var(--honey)" stroke="#211817" stroke-width="3"/></g>`;
 }
-const titles = ['Pedals', 'Handling', 'Axles', 'Grip'];
+const titles = ['Pedals', 'Handling', 'Axles', 'Grip', 'Wind'];
 function chapter(g) {
   const d = g.desk;
   const m = d.source.race.mode;
@@ -65,7 +65,7 @@ function tabs(g) {
 }
 function labels(g) {
   const d = g.desk;
-  return configuration(d.channel, g.p.imperial, d.reference)
+  return configuration(d.channel, g.p.imperial, d.reference, d.source.race.pack.length > 1)
     .map(
       ([
         label,
@@ -86,7 +86,7 @@ function chart(g) {
   const d = g.desk;
   const [from, to] = d.bounds;
   const key = ref(d);
-  const axles = d.channel >= 2;
+  const axles = d.channel === 2 || d.channel === 3;
   const ruler = [];
   for (let j = 0; j <= 10; j += 2) {
     const point = from + ((to - from) * j) / 10;
@@ -110,7 +110,7 @@ function chart(g) {
   <input data-input="point" type="range" min="0" max="${span}" step="1" value="${Math.round(span * d.position)}" data-default aria-label="Track distance">
  </div></div></figure>
  <div class="trace-guide">
- <span>${d.channel === 1 ? 'Positive steering and lateral values point right.' : d.channel === 3 ? 'Grit clings to the tread as you leave the gravel.' : axles ? 'Axle averages for heat and pressure. Total tire load per axle.' : d.reference ? 'A negative gap means you’re ahead.' : 'Move along the graph to inspect any point.'}</span>
+ <span>${d.channel === 4 ? 'Positive wind blows forward or to your right.' : d.channel === 1 ? 'Positive steering and lateral values point right.' : d.channel === 3 ? 'Grit clings to the tread as you leave the gravel.' : axles ? 'Axle averages for heat and pressure. Total tire load per axle.' : d.reference ? 'A negative gap means you’re ahead.' : 'Move along the graph to inspect any point.'}</span>
  <span class="loose">Gravel</span>
  </div>
  </div>`;
@@ -174,6 +174,9 @@ export function deskHelp() {
    <h3>Follow the load</h3>
    <p>Grip shows each axle’s peak cornering coefficient (μ). At 1.0, a tire under 3 kN of load could deliver 3 kN sideways if it wasn’t also accelerating or braking. Used shows the tire closest to its limit on that axle. Scrub is the faster sliding speed under either tire. Grit tracks how much dirt the two treads carry on average.</p>
    <p>Axles compares your front and rear wheels. Tread and brake disc temperatures and tire pressures are averages across each axle. Load adds both tire forces normal to the ground.</p>
+   <h3>Read the wind</h3>
+   <p>Tailwind and crosswind show how the air moves along and across your car. Negative values mean a headwind or a push to the left. Both fall to zero in Oscar Tunnel.</p>
+   <p>In traffic, Draft shows the percentage of drag saved by following another car. A crosswind shifts that pocket of air sideways. Out on your own, Drag shows the force resisting forward motion. Downforce shows how hard the air pushes you into the road.</p>
    <h3>Take it with you</h3>
    <p>CSV saves the selected lap’s measurements in metric units. The logger keeps the first arrival at each point. Spins, stops and reversing still cost time.</p>
   </div>

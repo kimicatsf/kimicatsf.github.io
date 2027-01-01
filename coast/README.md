@@ -39,7 +39,7 @@ The third timing sector measures the full gravel stretch. Do most of your brakin
 - **Time Trial** lets you chase Sunny, Kiki Dee, Oscar, your own best or a visiting ghost. A negative gap means you’re ahead at the same point on the road.
 - **Free Drive** leaves the course to you. Stop at the Ferry Building and check the clock. Back in the Garage, turn the car around, look inside and try petting the co-driver.
 
-After a run, open **Lap data** to compare speed, pedals and steering, or **Replay** to follow a pass from another car. Open **Photo mode** from a pause or replay. The camera can expose moving wheels over a shutter interval or freeze a moment. It saves a PNG on your device.
+After a run, open **Lap data** to compare speed, pedals and steering, or **Replay** to follow a pass from another car. Under **Wind**, positive values blow forward or to the right. Draft measures how much drag you save while following another car. In solo modes the same row shows drag. Tap **Watch here** to see the run at the selected distance. Open **Photo mode** from a pause or replay. The camera can expose moving wheels over a shutter interval or freeze a moment. It saves a PNG on your device.
 
 Finish a clean Time Trial and open **Lap cards** to save your run as a picture. Send the original PNG as a file. A screenshot or an app that recompresses it loses the recording. Drop a friend’s file on the title screen or open it in **Events → Lap cards**. The game repeats the commands to measure the time before offering a race. It sends nothing to a leaderboard. Settings, records, unlocks and best runs live in browser storage when available.
 

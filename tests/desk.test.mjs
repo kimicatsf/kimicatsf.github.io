@@ -49,7 +49,7 @@ test('station cursor, zoom, marker and simulation tick agree across all nine run
 test('all data views include the measured range and match both endpoints', () => {
   const d = new Desk(live);
   for (const imperial of [false, true])
-    for (d.channel = 0; d.channel <= 3; d.channel++) {
+    for (d.channel = 0; d.channel <= 4; d.channel++) {
       for (d.zoom of [false, true]) {
         const { list, n, start, end, loose } = lines(d, imperial, 721);
         assert.ok(loose.includes(1) || d.zoom);
@@ -97,6 +97,12 @@ test('contact loads, pressure, bulk brake temperatures and tread measurements ha
   const keys = labels.split(',');
   close(last[keys.indexOf('load_rear_N')], p.rearLoad);
   close(last[keys.indexOf('grit_RR_pct')], p.gritRR * 100);
+  close(last[keys.indexOf('aero_yaw_right_Nm')], -r.player.air.yaw, 0.00015);
+  close(last[keys.indexOf('downforce_N')], -r.player.air.lift, 0.00015);
+  close(last[keys.indexOf('drag_N')], -r.player.air.drag, 0.00015);
+  close(last[keys.indexOf('wind_right_kmh')], p.crosswind * 3.6);
+  close(last[keys.indexOf('wind_tail_kmh')], p.tailwind * 3.6);
+  close(last[keys.indexOf('drag_saved_pct')], 0);
   const dusty = live.log.now.at(road.length - road.start - 9),
     clear = live.log.now.at(road.length - road.start + 135);
   assert.ok(dusty.frontGrit > 0.7 && dusty.rearGrit > 0.7 && clear.frontGrit < 0.03 && clear.rearGrit < 0.03);
@@ -115,4 +121,29 @@ test('rolling load and partial circuit share one reference, including the zero-d
   assert.equal(d.lesson.id, 7);
   d.slide(1);
   close(d.metrics.delta, leg.race.you.finish - leg.practice.duration);
+});
+
+test('air traces show body-relative wind, clean air in the tunnel and the tow in traffic', () => {
+  const d = new Desk(live);
+  d.channel = 4;
+  const tunnel = d.lap.at(2500 - road.start);
+  const gravel = d.lap.at(3380 - road.start);
+  close(tunnel.crosswind, 0);
+  close(tunnel.tailwind, 0);
+  assert.ok(tunnel.aeroDrag > 400 && tunnel.downforce > 290);
+  assert.ok(Math.hypot(gravel.crosswind, gravel.tailwind) > 3.2);
+  const { list } = lines(d, true, 360);
+  assert.deepEqual(
+    list.map((r) => r.unit),
+    ['mph', 'mph', 'lbf', 'lbf'],
+  );
+  assert.deepEqual(
+    list.map((r) => r.key),
+    ['tailwind', 'crosswind', 'aeroDrag', 'downforce'],
+  );
+  for (const row of list) assert.ok(row.overlay.every(Number.isFinite));
+  const data = lines({ ...d, bounds: d.bounds, source: { race: { pack: [{}, {}] } } }, false, 320);
+  assert.equal(data.list[2].key, 'relief');
+  assert.equal(data.list[2].convert(0.135), 13.5);
+  assert.equal(data.list[3].unit, 'N');
 });

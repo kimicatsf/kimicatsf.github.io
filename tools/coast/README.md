@@ -491,3 +491,7 @@ Run `node tools/coast/crosswind.mjs` for a straight-line test and a tow test. At
 The traffic controller checks both the planned lane and the area swept as a car crosses it. It also looks back for an approaching car before changing lanes. `tests/traffic.test.mjs` includes the two grids where a three-car pass at the tunnel exit previously ended in contact. Real collisions remain enabled.
 
 Run `node tools/coast/traffic.mjs 20 --first` to reproduce the first-lap test. Each output line is a run with one of 20 consecutive seeds starting at 770707. Six workers cover both grids at three skill levels. Omit `--first` to run the full three laps in Grand Prix. The program uses ordinary driving inputs on every car including the player's. The edge channel counts seconds when the car's centre is within 85 cm of the road edge or beyond it. Gains count rank increases, so a close back-and-forth may count more than once.
+
+### Wind measurements
+
+The Wind page in Lap data plots ambient wind resolved along and across the driver's axes. The third graph shows drag in solo play. In traffic it shows the percentage saving relative to the drag at the same airspeed and yaw in clean air. The last graph shows downforce. In metric mode velocities are in km/h and forces in newtons. The alternate units are mph and pounds-force. The 46-column CSV always uses metric units and includes both drag and saving as well as side force and yaw moment. Positive side force and yaw both point right.

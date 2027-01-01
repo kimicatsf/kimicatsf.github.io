@@ -126,6 +126,13 @@ const names = [
   'grit_FR_pct',
   'grit_RL_pct',
   'grit_RR_pct',
+  'wind_tail_kmh',
+  'wind_right_kmh',
+  'drag_saved_pct',
+  'drag_N',
+  'downforce_N',
+  'aero_right_N',
+  'aero_yaw_right_Nm',
 ];
 const deg = 180 / Math.PI;
 function sample(p) {
@@ -169,6 +176,13 @@ function sample(p) {
     p.gritFR * 100,
     p.gritRL * 100,
     p.gritRR * 100,
+    p.tailwind * 3.6,
+    p.crosswind * 3.6,
+    p.relief * 100,
+    p.aeroDrag,
+    p.downforce,
+    p.aeroSide,
+    p.aeroYaw,
   ];
 }
 function csvNumber(x) {

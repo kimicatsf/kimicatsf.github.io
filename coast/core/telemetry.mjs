@@ -3,6 +3,7 @@
 // Reversing costs time but cannot replace the first crossing of a marker.
 import { clamp, mix, wrap } from './math.mjs';
 import { DT } from './step.mjs';
+import { DRAG_RELIEF } from './aero.mjs';
 
 export const channels = [
   'speed',
@@ -41,6 +42,13 @@ export const channels = [
   'gritFR',
   'gritRL',
   'gritRR',
+  'tailwind',
+  'crosswind',
+  'relief',
+  'aeroDrag',
+  'downforce',
+  'aeroSide',
+  'aeroYaw',
 ];
 const stride = channels.length;
 const { min, max, abs } = Math;
@@ -163,6 +171,16 @@ export class Lap {
     v[i++] = fr.temp.coverage;
     v[i++] = rl.temp.coverage;
     v[i++] = rr.temp.coverage;
+    // Ambient air in driver coordinates. Positive yaw here is to the
+    // driver's right, the same convention as the steering readout.
+    const { air, F, R } = c;
+    v[i++] = air.x * F.x + air.z * F.z;
+    v[i++] = air.x * R.x + air.z * R.z;
+    v[i++] = c.wake * DRAG_RELIEF;
+    v[i++] = -air.drag;
+    v[i++] = -air.lift;
+    v[i++] = air.side;
+    v[i++] = -air.yaw;
   }
   invalidate(what, d) {
     if (!this.issue) {

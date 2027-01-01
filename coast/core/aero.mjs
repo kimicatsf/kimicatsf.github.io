@@ -34,6 +34,7 @@ export function onshore(x, z, t, scale, out) {
 // Lateral force uses a near-linear slope in yaw at small angles and
 // tends to a projected side area broadside. Balance moves rearward at
 // large sideslip. Roll acts through the assumed pressure height.
+export const DRAG_RELIEF = 0.216;
 const pressure = 0.605;
 const height = 0.131;
 const station = () => ({ x: 0, z: 0, u: 0, v: 0, side: 0, drag: 0, lift: 0, speed: 0 });
@@ -78,7 +79,7 @@ function axle(p, car, road, a, b, front, dt) {
   // Divide the drag between two stations. At zero yaw in clean air,
   // the lift centre sits 250 mm behind the sprung centre of mass.
   const windage = 1 + (0.236 * yaw) / (yaw + 0.134);
-  p.drag = -0.5 * pressure * 0.862 * abs(u) * u * windage * (1 - 0.216 * wake);
+  p.drag = -0.5 * pressure * 0.862 * abs(u) * u * windage * (1 - DRAG_RELIEF * wake);
   const rearArm = -car.wheels[2].l;
   const load = (rearArm - 0.25 - 0.165 * wake) / (car.wheels[0].l + rearArm);
   p.lift =
