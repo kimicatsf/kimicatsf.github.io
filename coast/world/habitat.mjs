@@ -82,7 +82,8 @@ function radius(s, side) {
     if (s > 4060) return 18;
   } else {
     if (s < 467) return 12;
-    if (s > 541 && s < 719) return 26;
+    if (s >= 678 && s < 722) return 8.23;
+    if (s > 541 && s < 747) return 23;
     if (s > 971 && s < 1036) return 12;
     if (s > 1177 && s < 1220) return 7;
     if (s >= 1220 && s < 1297) return 2.07;
@@ -282,6 +283,19 @@ export function habitat(road, terrain, print) {
       moor(side, a, b, density);
     }
   }
+  // The public side of the race village is a bank of native scrub.
+  // Keep clear of the service aprons on the far side of the approach.
+  for (const [side, a, b] of [
+    [1, 697, 744],
+    [-1, 698, 709],
+    [-1, 901, 984],
+  ]) {
+    verge(side, a, b, 1.11);
+    hedge(side, a, b, 1.21);
+  }
+  flower([708, 1, 11, 5.43, 11]);
+  flower([732, 1, 7, 4.23, 14]);
+  flower([922, -1, 12, 6.28, 13]);
   for (const row of bloom) flower(row);
   const cells = [...bins.values()];
   for (const p of cells) {

@@ -3,7 +3,7 @@
 import { paint, STEEL, GLASS, tint } from './kit.mjs';
 import { raceway } from './paddock.mjs';
 import { vanWheel } from './transport.mjs';
-import { garageLots } from './serviceSite.mjs';
+import { garageLots, pavement } from './serviceSite.mjs';
 import { cast, relief } from './letters.mjs';
 import { contactLayer, patch } from './occlusion.mjs';
 import { printed } from './press.mjs';
@@ -333,7 +333,8 @@ export function response(town) {
   const { medical, media, teams } = garageLots(town.road);
   const shade = contactLayer(town, 'Service truck contact');
   const base = medical.inBatch(town.batch('Medics', { to: 296 }));
-  base.box(0.246, -0.579, 0, 17.84, 1.159, 19.36, concrete);
+  const [mid, w, length] = pavement.medical;
+  base.box(mid, -0.579, 0, w, 1.159, length, concrete);
   base.box(0.246, -0.016, 0, 17.52, 0.059, 19.13, asphalt);
   for (const z of [-5.779, 2.039, 8.012]) base.box(-0.971, 0.021, z, 13.611, 0.012, 0.103, milk);
   for (const x of [-8.343, 8.481]) {

@@ -4,7 +4,7 @@
 import { paint, STEEL, GLASS, tint } from './kit.mjs';
 import { cast, relief } from './letters.mjs';
 import { raceway } from './paddock.mjs';
-import { garageLots } from './serviceSite.mjs';
+import { garageLots, pavement } from './serviceSite.mjs';
 import { contactLayer, patch } from './occlusion.mjs';
 import { printed } from './press.mjs';
 import { stroke } from './sculpt.mjs';
@@ -318,8 +318,8 @@ export function logistics(town) {
   const { teams, media } = garageLots(town.road);
   const shadeLayer = contactLayer(town, 'Awning shade', 169);
   const pads = town.batch('Service lots', { to: 480 });
-  deck(teams.inBatch(pads), 3.529, 17.074, 43.751);
-  deck(media.inBatch(pads), -0.985, 13.159, 33.953);
+  deck(teams.inBatch(pads), ...pavement.teams);
+  deck(media.inBatch(pads), ...pavement.media);
   const sun = paint(0xf26932, STEEL, 0.377, 0.234, 0.153, 0.087);
   const mocha = paint(0x372418, STEEL, 0.365, 0.22, 0.117);
   const screen = paint(0x262836, STEEL, 0.331, 0.242, 0.12);

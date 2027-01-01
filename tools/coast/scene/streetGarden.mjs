@@ -28,7 +28,7 @@ const jade = paint('305e55', STEEL, 0.544, 0.23, 0.267);
 const blue = paint('3e789d', STEEL, 0.546, 0.256, 0.336);
 const red = paint('b7382d', STEEL, 0.471, 0.229, 0.25);
 const signs = [-1, 1];
-function leafFan(p, seed, size, plants, flowerHead) {
+export function leafFan(p, seed, size, plants, flowerHead) {
   const rng = randomStream(seed);
   const petals = [rose, blush, poppy, amber, cream];
   const ends = [];

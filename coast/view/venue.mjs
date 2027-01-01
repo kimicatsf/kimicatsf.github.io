@@ -60,6 +60,7 @@ export class Venue {
         'scoring',
         'stands',
         'transport',
+        'presidio',
       ].map((name) => city.load(name)),
     );
     const textures = (this.textures = await ground);

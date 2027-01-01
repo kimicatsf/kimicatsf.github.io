@@ -1,3 +1,4 @@
+import { smooth, mix } from '../../../coast/core/math.mjs';
 import { streetSite } from './street.mjs';
 
 // Support lots sit above the park turf on the same grade as the
@@ -7,6 +8,40 @@ export function garageLots(road) {
   const media = streetSite(road, 738, -22.78, 27.605, true, -0.0728);
   const medical = streetSite(road, 966, 25.472, 21.593, true, -0.0048);
   return { teams, media, medical };
+}
+
+// Forecourt in lateral, through-road coordinates. The horizontal
+// projection of R is shorter than one metre on a hillside.
+export const pavement = {
+  teams: [3.529, 17.074, 43.751],
+  media: [-0.985, 13.159, 33.953],
+  medical: [0.246, 17.84, 19.36],
+};
+
+export function cutAndFill(road) {
+  const platforms = Object.entries(garageLots(road)).map(([name, { o, F, R }]) => {
+    const [offset, w, length] = pavement[name];
+    const scale = 1 / (R[0] ** 2 + R[2] ** 2);
+    return (x, z, y, margin) => {
+      const a = x - o[0],
+        b = z - o[2];
+      const u = a * F[0] + b * F[2],
+        v = (a * R[0] + b * R[2]) * scale;
+      const edge = Math.max(Math.abs(u - offset) - w / 2, Math.abs(v) - length / 2);
+      if (edge >= 6.68) return y;
+      const base = o[1] + v * R[1];
+      return mix(
+        y,
+        Math.max(base - 0.821, Math.min(y, base - 0.197)),
+        smooth(6.68, 1.506, edge) * smooth(0.71, 3.65, margin),
+      );
+    };
+  });
+  return (x, z, y, margin) => {
+    if (x < 646 || x > 932 || z < 8 || z > 182 || margin <= 0.71) return y;
+    for (const platform of platforms) y = platform(x, z, y, margin);
+    return y;
+  };
 }
 
 export function fieldTeam(road, visitor) {

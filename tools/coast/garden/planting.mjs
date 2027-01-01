@@ -1,4 +1,5 @@
 import { randomStream, TAU, mix } from '../../../coast/core/math.mjs';
+import { companies } from '../scene/cantonment.mjs';
 import { safeForTree } from '../scene/footprint.mjs';
 import { uplandLots, alleys, flowering } from '../scene/upland.mjs';
 import { plots } from '../scene/heights.mjs';
@@ -346,6 +347,65 @@ export function planting(road, terrain) {
       roadTree(s, d, id, R(0.452, 0.842), R(-3, 3), R(0.72, 1.21));
     }
   }
+  // Monterey cypress behind the quarters, gum trees along the bank.
+  // Leave an open view to the bridge from the timing line.
+  const season = randomStream(400707);
+  const S = (a, b) => mix(a, b, season());
+  function hillside(x, z, nx, nz, density, list, lo, hi) {
+    for (let i = 0; i < density; i++) {
+      const a = S(-Math.PI, Math.PI),
+        r = Math.sqrt(season());
+      const u = x + nx * r * Math.cos(a),
+        v = z + nz * r * Math.sin(a);
+      const width = S(lo, hi);
+      if (companies.some((f) => f.gap(u, v) < 1 + 2.1 * width)) continue;
+      const f = nearest(u, v);
+      if (f.d > 0) {
+        if (f.s > 747 && f.s < 798 && f.d < 39.86) continue;
+        if (f.s >= 798 && f.s < 957 && f.d < 49.7) continue;
+        if (f.s >= 957 && f.s < 981 && f.d < 35.953) continue;
+      } else if (f.s > 711 && f.s < 904 && f.d > -41) continue;
+      const id = list[Math.floor(season() * list.length)];
+      grow(id, u, v, width, S(-pi, pi), width * S(0.813, 1.171), true);
+    }
+  }
+  const pi = Math.PI;
+  hillside(618, 43, 20, 44, 56, pine, 0.593, 1.263);
+  hillside(632, 95, 41, 29, 93, gum, 0.619, 1.21);
+  hillside(672, 129, 27, 41, 58, cypress, 0.58, 1.14);
+  hillside(684, 154, 67, 34, 84, gum, 0.587, 1.114);
+  hillside(733, 183, 56, 30, 65, pine, 0.51, 1.31);
+  hillside(790, 169, 36, 24, 92, cypress, 0.502, 1.132);
+  hillside(833, 216, 64, 42, 97, gum, 0.427, 1.14);
+  hillside(906, 166, 56, 29, 79, pine, 0.651, 1.148);
+  hillside(684, 22, 42, 30, 71, park, 0.653, 1.19);
+  hillside(772, 36, 56, 39, 86, cypress, 0.476, 1.073);
+  hillside(875, 45, 16, 20, 17, cypress, 0.463, 0.712);
+  for (const [s, d, id, w] of [
+    [677, 17.65, H, 0.88],
+    [690, 17.32, C, 0.742],
+    [718, 16.41, O, 0.58],
+    [726, 19.81, E, 0.697],
+    [733, 24.18, C, 0.811],
+    [739, 25.26, W, 0.78],
+    [743, 16.24, C, 0.667],
+    [759, 42.59, H, 0.824],
+    [791, 43.71, C, 0.687],
+    [797, 27.16, H, 1.03],
+    [800, 20.22, C, 0.672],
+    [959, 39.48, E, 0.783],
+    [970, 38.19, H, 0.991],
+    [981, 26.77, W, 0.898],
+    [692, -23.27, H, 0.994],
+    [699, -16.78, O, 0.912],
+    [701, -32.19, H, 0.753],
+    [712, -13.67, P, 0.772],
+    [742, -39.56, C, 0.828],
+    [747, -35.78, H, 0.929],
+    [841, -41.671, C, 0.594],
+    [889, -39.758, H, 0.747],
+  ])
+    roadTree(s, d, id, w, S(-1.64, 0.26), w * S(0.91, 1.209));
   // Under the murals, use low shrubs to keep the art visible from
   // the approach. The gaps above them frame the last reveal at dusk.
   for (const p of plants) {
@@ -363,6 +423,14 @@ export function planting(road, terrain) {
     }
   }
   return plants.filter((p) => {
+    if (
+      p.x > 558 &&
+      p.x < 962 &&
+      p.z > 15 &&
+      p.z < 217 &&
+      companies.some((q) => q.gap(p.x, p.z) < 1.46 * p.width)
+    )
+      return false;
     if (p.x < 630 || p.z < 227 || p.z > 534) return true;
     return !urban.some(({ o, F, R }) => {
       const x = p.x - o[0],

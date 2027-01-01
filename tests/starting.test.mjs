@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { pavement, garageLots } from '../tools/coast/scene/serviceSite.mjs';
+import { decodeTerrain } from '../coast/world/height.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { PerspectiveCamera, Vector3 } from '../coast/vendor/engine.mjs';
@@ -139,4 +141,32 @@ test('service vehicles, mobile broadcast kit and their supports stay on the prot
   });
   assert.equal(lots.size, 3);
   assert.equal(groups.find((x) => x.name === 'Stacker trailers').flags.repeat.poses.length, 3);
+});
+
+test('every service deck cuts into its bank and clears the full graded surface', () => {
+  const ground = decodeTerrain(
+    gunzipSync(readFileSync(new URL('../coast/media/headlands.bin', import.meta.url))),
+  );
+  for (const [name, f] of Object.entries(garageLots(road))) {
+    const [c, w, l] = pavement[name];
+    for (let i = 0; i <= 70; i++)
+      for (let j = 0; j <= 90; j++) {
+        const [x, y, z] = f.pos(c + w * (i / 70 - 0.5), 0, l * (j / 90 - 0.5));
+        const delta = y - ground.at(x, z);
+        assert.ok(delta > 0.12 && delta < 1.05, [name, i, j, delta].join(' '));
+      }
+  }
+});
+test('all six terraces stay beyond the racing barriers, including both stair flights', async () => {
+  const groups = await district('presidio');
+  const f = {};
+  let nearest = 1e3;
+  visit(groups, (p, name) => {
+    road.project(p.x, p.z, Math.max(689, p.x + 85), f);
+    const gap = f.d - f.right;
+    if (gap < nearest) nearest = gap;
+    assert.ok(gap > 2.99, [name, gap, f.s].join(' '));
+  });
+  assert.ok(nearest < 6);
+  assert.equal(groups.find((row) => row.name === 'Company quarters').flags.repeat.poses.length, 6);
 });
