@@ -175,7 +175,9 @@ export function planting(road, terrain) {
   // changes where the rows cross a pier entrance.
   for (let s = 2010; s < 2396; s += 19.6) {
     if (s > 2162 && s < 2212) continue;
-    roadTree(s, -14.5, D, R(0.91, 1.036), R(0, TAU), R(0.87, 1.18));
+    // Keep an open sightline through the entrance to the midway.
+    const station = Math.abs(s - 2108) < 0.1 ? 2199 : s;
+    roadTree(station, -14.5, D, R(0.91, 1.036), R(0, TAU), R(0.87, 1.18));
   }
   for (let s = 2016; s < 2379; s += 29.5) {
     if ((s > 2085 && s < 2135) || (s > 2228 && s < 2261)) continue;

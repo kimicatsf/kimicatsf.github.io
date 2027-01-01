@@ -2,6 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { unit, layers } from '../view/stage.mjs';
 import { lighting } from '../view/light.mjs';
 import { district } from './parcels.mjs';
+import { observation } from './wheel.mjs';
 import { roomView } from './interior.mjs';
 import { cityAcrossBay } from './windows.mjs';
 
@@ -17,10 +18,18 @@ varying vec2 st;
 void main(){
   wp=position;
   plane=vec4(axisAO.xyz*2.-1.,axisAO.w);
+  #ifdef MOVING_PART
+    mat4 localToWorld=modelMatrix;
+    #ifdef USE_INSTANCING
+      localToWorld*=instanceMatrix;
+    #endif
+    wp=(localToWorld*vec4(position,1.)).xyz;
+    plane.xyz=mat3(localToWorld)*plane.xyz;
+  #endif
   albedo=vec4(pow(finish.xyz,vec3(2.2)),finish.a);
   props=vec4(floor(surface.x*255.+.5),surface.yz,exp2(6.*surface.w)-1.);
   st=uv;
-  gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }
 `;
 
@@ -127,6 +136,12 @@ export class City {
       vertexShader: vertex,
       fragmentShader: fragment,
     });
+    this.moving = new T.ShaderMaterial({
+      uniforms: this.material.uniforms,
+      defines: { MOVING_PART: 1 },
+      vertexShader: vertex,
+      fragmentShader: fragment,
+    });
     this.detail = [];
     this.root = new T.Group();
     this.root.name = 'San Francisco';
@@ -144,14 +159,17 @@ export class City {
     for (const { name, flags, g } of groups) {
       const { cast = true, water = false, probe = true, from = 0, to = Infinity, scale = true } = flags;
       if (flags.horizon && !this.horizon) this.horizon = cityAcrossBay(this.stage, vertex);
-      const mesh = new T.Mesh(g, flags.horizon ? this.horizon : this.material);
+      const bounds = flags.ride ? g.boundingSphere.clone() : g.boundingSphere;
+      const mesh = flags.ride
+        ? observation(this.stage, g, this.moving, flags.ride)
+        : new T.Mesh(g, flags.horizon ? this.horizon : this.material);
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
       if (water) mesh.layers.enable(5);
       if (flags.horizon && flags.shade !== false) mesh.layers.enable(8);
       this.root.add(mesh);
-      if (to < Infinity || from > 0) this.detail.push({ mesh, bounds: g.boundingSphere, from, to, scale });
+      if (to < Infinity || from > 0) this.detail.push({ mesh, bounds, from, to, scale });
     }
     return this;
   }
