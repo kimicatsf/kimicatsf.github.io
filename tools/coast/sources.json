@@ -25,6 +25,11 @@
     "digest": "0e91a8117a8ec8c89e210dcd680186e66058b92028e89a858cc2fbde4bbfe6da"
   },
   {
+    "key": "asphalt_04_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_04/asphalt_04_disp_1k.jpg",
+    "digest": "e66308d69d3e32275c7d37f45ebfc672482617306327af8b43c9f90131a299d0"
+  },
+  {
     "key": "gravel_road_diff_1k.jpg",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_road/gravel_road_diff_1k.jpg",
     "digest": "bccbb077a825bdd0eb6f607939578a6ee549822824278fb3a828f6eed3d05d45"
@@ -38,6 +43,11 @@
     "key": "gravel_road_rough_1k.jpg",
     "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_road/gravel_road_rough_1k.jpg",
     "digest": "de602a8ce72aea4ef931b25c9b15fb5e38636bfb32c7df91d0656f7aace193b0"
+  },
+  {
+    "key": "gravel_road_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_road/gravel_road_disp_1k.jpg",
+    "digest": "7a8ea90d5d19aba04385067bfb4fe16a4f79301dba227aa710fb48922c364068"
   },
   {
     "key": "stony_dirt_path_diff_1k.jpg",

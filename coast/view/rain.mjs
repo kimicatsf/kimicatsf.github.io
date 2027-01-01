@@ -137,6 +137,7 @@ vec2 ripple(vec2 point,float t){
 }
 float spot(float x){return max(0.,1.-x*x);}
 void main(){
+  float footprintSize=length(fwidth(wp.xz));
   #ifdef ROAD_TRACE
     float z=texelFetch(depthField,ivec2(gl_FragCoord.xy),0).r;
     // Depth resolves to one of the MSAA subsamples. The second pass
@@ -160,7 +161,6 @@ void main(){
   float wet=smoothstep(.001,.29,mm);
   float glaze=mix(.714+.286*pool,.113+.887*pool,grit);
   vec2 tilt=(.132*stain+.084*scuff+.086*(small.rg-small.gb))*(1.-.88*pool);
-  float footprintSize=length(fwidth(wp.xz));
   float detail=pool*(1.-smoothstep(.012,.063,footprintSize));
   if(detail>.005){
     vec2 wave=ripple(wp.xz*4.84,clockSeconds);

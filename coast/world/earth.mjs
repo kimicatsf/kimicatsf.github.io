@@ -1,3 +1,4 @@
+import { projections } from './projection.mjs';
 import { readShade } from './shade.mjs';
 import { projectors } from '../view/projectors.mjs';
 import { lighting } from '../view/light.mjs';
@@ -19,31 +20,17 @@ export const naturalRock = /* glsl */ `
 uniform sampler2D strataMap;
 uniform sampler2D grassMap;
 uniform sampler2D pebbles;
-vec3 roughMap(vec3 p){
-  float l=dot(p,vec3(.299,.587,.114));
-  return vec3((p.rb-l)*1.88,l-.50);
+${projections}
+vec4 rockSurface(vec3 p,vec3 n,float scale, vec3 dx,vec3 dy){
+  return triplanar(strataMap,n,p,dx,dy,scale,vec2(.18,.093));
 }
-vec3 triWeight(vec3 n){
-  vec3 a=n*n;
-  a*=a;
-  return a/max(.0001,a.x+a.y+a.z);
-}
-vec4 rockSurface(vec3 p,vec3 n,float scale) {
-  vec3 w=triWeight(n);
-  vec3 uv=p*scale;
-  // A small dip in the bedding planes carries across the projections.
-  uv.y+=.18*uv.x+.093*uv.z;
-  vec3 ax=roughMap(texture2D(strataMap,uv.zy).rgb);
-  vec3 ay=roughMap(texture2D(strataMap,uv.xz).rgb);
-  vec3 az=roughMap(texture2D(strataMap,uv.xy).rgb);
-  vec3 perturb=vec3(0.,ax.y,ax.x)*w.x+vec3(ay.x,0.,ay.y)*w.y+vec3(az.xy,0.)*w.z;
-  return vec4(perturb,dot(w,vec3(ax.z,ay.z,az.z)));
-}
-vec3 rocks(vec3 p,vec3 n,vec3 v,float moisture,float cavity,vec4 r,float shade){
-  vec3 mineral=roughMap(texture2D(grassMap,(p.xz+p.y*vec2(.19,.67))*.046).rgb);
+vec3 rocks(vec3 p,vec3 n,vec3 v,float moisture,float cavity,vec4 r,float shade,vec3 dx,vec3 dy){
+  const mat3 wash=mat3(1.,0.,0.,.19,.67,0.,0.,1.,0.);
+  const mat3 strata=mat3(1.,-.16,0.,0.,1.,0.,.52,0.,0.);
+  vec3 mineral=roughMap(textureGrad(grassMap,(wash*p).xy*.046,(wash*dx).xy*.046,(wash*dy).xy*.046).rgb);
   vec3 clay=mix(vec3(.139,.116,.096),vec3(.231,.153,.084),
     sat(.45+.72*mineral.y+moisture*.4));
-  vec3 streak=roughMap(texture2D(grassMap,vec2(p.x+.52*p.z,p.y-.16*p.x)*.129).rgb);
+  vec3 streak=roughMap(textureGrad(grassMap,(strata*p).xy*.129,(strata*dx).xy*.129,(strata*dy).xy*.129).rgb);
   float washed=smoothstep(.151,.671,.51*streak.y+.86*mineral.x+.59*n.y);
   clay=mix(clay,vec3(.084,.097,.091),washed*.86);
   vec3 color=clay*max(.12,1.+2.53*r.w+.76*mineral.z+.91*streak.z);
@@ -97,12 +84,13 @@ void main(){
     vec3 surface=normalize(n+vec3(s.x,0.,s.y)*(.41+.37*exposed));
     vec3 grass=groundLight(earth,.92,ao,surface,v,shade);
     c=grass;
+    vec3 dx=dFdx(wp),dy=dFdy(wp);
     if(cliff>.01){
-      vec4 r=rockSurface(wp,n,.092);
-      vec4 chips=rockSurface(wp,n,.327);
+      vec4 r=rockSurface(wp,n,.092,dx,dy);
+      vec4 chips=rockSurface(wp,n,.327,dx,dy);
       r.xyz+=.42*chips.xyz;
       r.w+=.31*chips.w;
-      c=mix(grass,rocks(wp,n,v,bare,ao,r,shade),cliff);
+      c=mix(grass,rocks(wp,n,v,bare,ao,r,shade,dx,dy),cliff);
     }
   }
   if(skyLight.y>.5&&distance(wp,cameraPosition)<158.)c+=vegetation*ao*runningLights(wp,n,.0);

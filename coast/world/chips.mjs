@@ -4,6 +4,7 @@
 import * as T from '../vendor/engine.mjs';
 import { randomStream, smooth, mix, sat, TAU } from '../core/math.mjs';
 import { finish } from '../view/build.mjs';
+import { projections } from './projection.mjs';
 import { noise } from './noise.mjs';
 import { eachView, Stream, shaderPair } from '../view/instances.mjs';
 import { projectors } from '../view/projectors.mjs';
@@ -225,6 +226,7 @@ const fs = /*glsl*/ `
 #ifndef SHADOW
 ${lighting}
 ${projectors}
+${projections}
 uniform sampler2D flecks;
 varying vec3 wp;
 varying vec3 wall;
@@ -234,11 +236,10 @@ void main(){
   #ifndef SHADOW
     vec3 plane=normalize(cross(dFdx(wp),dFdy(wp)));
     vec3 n=normalize(mix(wall,plane,.583));
-    vec2 tile=wp.xz*1.55+wp.y*vec2(.773,.987);
-    vec3 fleck=texture2D(flecks,tile).rgb-.5;
-    float ao=.272+.689*tone.w;
-    n=normalize(n+vec3(fleck.r,.1*fleck.b,fleck.g)*.89);
-    vec3 c=groundLight(tone.rgb*clamp(1.+fleck.g*1.52,.42,1.46),.818,ao,n,normalize(cameraPosition-wp),visibility(wp,n));
+    vec4 fleck=triplanar(flecks,n,wp,dFdx(wp),dFdy(wp),5.71,vec2(.13,-.31));
+    float ao=.21+.776*tone.w;
+    n=normalize(n+fleck.xyz*.636);
+    vec3 c=groundLight(tone.rgb*clamp(1.+fleck.w*.834,.47,1.56),clamp(.796+fleck.w*.19,.53,.93),ao,n,normalize(cameraPosition-wp),visibility(wp,n));
     if(skyLight.y>.5)c+=tone.rgb*ao*runningLights(wp,n,.0)*.74;
     gl_FragColor=vec4(atmosphere(c,wp),0.);
   #else

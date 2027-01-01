@@ -100,16 +100,18 @@ void main(){
    vec3 minerals=roughMap(texture2D(grassMap,(wp.xz+vec2(.32,-.76)*wp.y)*.157).rgb);
    float factor=1.+power*1.68*stone.z+.62*minerals.z+.93*joint.z;
    damp=1.-smoothstep(.123,1.26,wp.y+.26*minerals.y+.41*stone.z);
+   vec3 dx=dFdx(wp),dy=dFdy(wp);
+   vec3 scan=bumpNormal(n,stone.xy*power);
+   // Inclined bands and fine bedding at two scales. Keep them in
+   // specimen space so individual fallen blocks have different dips.
+   float slope=.46+.47*sin(seed+1.44);
+   float fold=lamina.y*.813+slope*lamina.x+.263*lamina.z;
+   fold+=.281*sin(lamina.x*.653+seed)+.418*joint.y;
+   float strata=sin(fold*1.964+minerals.x*3.41+seed);
+   float key=fold+.22*minerals.z+.069*strata;
+   float filterWidth=fwidth(key);
    if(nearWeight>.003){
-     vec4 s=rockSurface(wp,n,.531);
-     // Inclined bands and fine bedding at two scales. Keep them in
-     // specimen space so individual fallen blocks have different dips.
-     float slope=.46+.47*sin(seed+1.44);
-     float fold=lamina.y*.813+slope*lamina.x+.263*lamina.z;
-     fold+=.281*sin(lamina.x*.653+seed)+.418*joint.y;
-     float strata=sin(fold*1.964+minerals.x*3.41+seed);
-     float key=fold+.22*minerals.z+.069*strata;
-     float filterWidth=fwidth(key);
+     vec4 s=rockSurface(wp,n,.531,dx,dy);
      float layer=(sin(27.31*key)+.473*sin(63.*key+14.*s.w))*(1.-smoothstep(.017,.123,filterWidth));
      float iron=smoothstep(-.2,.941,strata);
      float crack=abs(fract(key*.893)-.5);
@@ -119,9 +121,8 @@ void main(){
      base*=mix(vec3(1.),cov,lithology*nearWeight);
      vec3 moss=vec3(.166,.171,.064)*(.96+.72*minerals.z);
      base=mix(base,moss,lichen*nearWeight*smoothstep(.21,.54,minerals.y+.52*s.w+.31*n.y));
-     bump=bumpNormal(n,stone.xy*power);
-     bump=normalize(mix(bump,n,fill));
-     bump=normalize(bump+s.xyz*(.94*nearWeight));
+     vec3 tilted=scan/max(.36,dot(n,scan))-n;
+     bump=normalize(n+((1.-fill)*tilted+s.xyz*.94)*nearWeight);
    }
    base*=clamp(factor,.177,2.06);
    base*=mix(vec3(1.),vec3(.55,.493,.4),attached*.71);

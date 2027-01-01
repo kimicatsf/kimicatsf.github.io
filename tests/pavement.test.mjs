@@ -6,6 +6,8 @@ import { pavement } from '../coast/view/asphalt.mjs';
 import { Ruts } from '../coast/view/loam.mjs';
 import { shoulders } from '../coast/world/chips.mjs';
 import { DT } from '../coast/core/step.mjs';
+import { patches } from '../coast/view/relief.mjs';
+import { ribbonRanges, sparseRibbon } from '../coast/view/ribbon.mjs';
 import { Sweep } from '../coast/core/sweep.mjs';
 
 const road = new Circuit();
@@ -115,42 +117,107 @@ test('the loose verge is grounded on the two soft shoulders and never planted on
   }
 });
 
-import { sparseRibbon } from '../coast/view/ribbon.mjs';
+// Remove each pair of oppositely oriented half edges. Only the perimeter
+// may remain. The distant strips can thin the sides but never the end rows.
+function closed(indices, width, first, last, x, y) {
+  const count = x.length,
+    edges = new Set();
+  function insert(a, b) {
+    assert.ok(a !== b && a < count && b < count);
+    if (edges.delete(b * count + a)) return;
+    assert.ok(!edges.has(a * count + b));
+    edges.add(a * count + b);
+  }
+  for (let k = 0; k < indices.length; k += 3) {
+    const i = indices[k],
+      j = indices[k + 1],
+      l = indices[k + 2];
+    insert(i, j);
+    insert(j, l);
+    insert(l, i);
+    assert.ok((x[j] - x[i]) * (y[l] - y[i]) > (y[j] - y[i]) * (x[l] - x[i]));
+  }
+  for (let i = 0; i < width - 1; i++) {
+    assert.ok(edges.delete((first + i) * count + first + i + 1));
+    assert.ok(edges.delete((last + i + 1) * count + last + i));
+  }
+  for (const pair of edges) {
+    const a = Math.floor(pair / count),
+      b = pair % count;
+    assert.equal(x[a], x[b]);
+    assert.ok(x[a] === 0 || x[a] === width - 1);
+  }
+}
+
 test('both distant ribbon densities stay closed at their ends and have no interior boundary edges', () => {
   for (const width of [31, 63]) {
     for (const rows of [103, 147, 262, 263]) {
       const a = sparseRibbon(rows, width);
-      const vertices = (rows + 1) * width;
-      const edges = new Set();
-      function insert(i, j) {
-        assert.ok(i !== j && i < vertices && j < vertices);
-        if (edges.delete(j * vertices + i)) return;
-        assert.ok(!edges.has(i * vertices + j));
-        edges.add(i * vertices + j);
-      }
+      const count = (rows + 1) * width;
+      const x = Float64Array.from({ length: count }, (_, i) => i % width);
+      const y = Float64Array.from({ length: count }, (_, i) => Math.floor(i / width));
       assert.ok(a.length < 0.211 * 6 * (width - 1) * rows);
-      for (let k = 0; k < a.length; k += 3) {
-        const i = a[k],
-          j = a[k + 1],
-          l = a[k + 2];
-        insert(i, j);
-        insert(j, l);
-        insert(l, i);
-        const x = (n) => n % width,
-          y = (n) => Math.floor(n / width);
-        assert.ok((x(j) - x(i)) * (y(l) - y(i)) > (y(j) - y(i)) * (x(l) - x(i)));
+      closed(a, width, 0, rows * width, x, y);
+    }
+  }
+});
+
+test('local curb and shoulder subdivisions leave no gaps as either side switches density', () => {
+  // Deliberately include isolated short curbs, a side change without
+  // a gap and a dirt transition inside one section.
+  const mock = {
+    gravel: 42,
+    kerbScale: (s, side) => +(side < 0 ? s < 9 || (s >= 21 && s < 25) : (s >= 9 && s < 10) || s >= 28),
+  };
+  for (const width of [31, 63])
+    for (const compact of [true, false]) {
+      const n = 111;
+      const patch = patches(mock, 0, 62, n, width, compact);
+      const { rows, count, detail, regular, remap } = patch;
+      const x = new Float64Array(count),
+        y = new Float64Array(count);
+      for (const r of rows) {
+        x.set(r.x, r.start);
+        y.fill(r.s, r.start, r.start + r.x.length);
       }
-      for (let i = 0; i < width - 1; i++) {
-        const last = rows * width + i;
-        assert.ok(edges.delete(i * vertices + i + 1));
-        assert.ok(edges.delete((last + 1) * vertices + last));
-      }
-      for (const pair of edges) {
-        const a = Math.floor(pair / vertices) % width,
-          b = (pair % vertices) % width;
-        assert.equal(a, b);
-        assert.ok(a === 0 || a === width - 1);
+      assert.ok(regular && regular.length < detail.length);
+      const matrix = [detail, regular, sparseRibbon(n, width).map((v) => remap[v])];
+      for (const data of matrix) closed(data, width, 0, count - width, x, y);
+    }
+});
+
+test('the raised curb seen by a nearby driver follows the physical surface on both renderer tiers', () => {
+  const f = {};
+  for (const compact of [false, true]) {
+    let error = 0,
+      worst = 0,
+      n = 0;
+    for (const geometry of compact ? pavement(road, pace(new Line(road)), true) : pieces) {
+      const { position, uv } = geometry.attributes;
+      // The renderer combines ranges once, after road construction.
+      const { g, near, middle, count, distance, reduced } = ribbonRanges(geometry.clone());
+      assert.equal(distance + reduced, g.index.count);
+      assert.equal(middle + count, distance);
+      assert.ok(g.index.array.every((id) => id < position.count));
+      assert.equal(near, geometry.index.count);
+      const data = g.index.array;
+      for (let i = 0; i < near; i += 15) {
+        const a = data[i],
+          b = data[i + 1],
+          c = data[i + 2];
+        const d = (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3;
+        if (Math.abs(d) < 5.5) continue;
+        const s = (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3;
+        road.at(s, d, f);
+        if (f.kerb <= 0.3) continue;
+        const e = Math.abs(f.h - (position.getY(a) + position.getY(b) + position.getY(c)) / 3);
+        error += e * e;
+        worst = Math.max(worst, e);
+        n++;
       }
     }
+    assert.ok(n > 10000);
+    assert.ok(Math.sqrt(error / n) < (compact ? 0.0038 : 0.0018));
+    assert.ok(worst < (compact ? 0.012 : 0.007));
   }
 });

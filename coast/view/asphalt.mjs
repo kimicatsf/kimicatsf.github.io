@@ -1,5 +1,7 @@
 import * as T from '../vendor/engine.mjs';
 import { finish } from './build.mjs';
+import { aggregate } from './aggregate.mjs';
+import { patches } from './relief.mjs';
 import { roadDetail } from './ribbon.mjs';
 import { Reflections, roadRain, wetTar } from './rain.mjs';
 import { bed, Ruts } from './loam.mjs';
@@ -29,6 +31,7 @@ varying vec4 tangent;
 void main(){
   wp=position;nrm=normal;ribbon=uv;info=survey;wear=rubber;tangent=axis;
   info.x*=8.;tangent.z*=20.;
+  wear.x*=8.; wear.w*=96.;
   rainNow(wear,uv);
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }
@@ -90,9 +93,18 @@ varying vec4 info;
 varying vec4 wear;
 varying vec4 tangent;
 
-// Width-aware paint coverage avoids buzzing at the horizon.
-float stripe(float x,float width,float aa){
-  return 1.-smoothstep(max(0.,width-aa),width+aa,abs(x));
+// Box-filter the paint across a projected pixel. Even a pair of thin
+// parallel lines has finite total coverage when it reaches the horizon.
+float stripe(float x,float radius,float pixel){
+  float q=max(.0001,pixel);
+  return clamp(.5+(radius-abs(x))/q,.0,min(1.,2.*radius/q));
+}
+// Integral of a repeated 0/1 square wave. Reduce phase first so the
+// near wheel camera can resolve millimetres at the far end of a lap.
+float oddBand(float t,float span){
+  float r=max(.0001,span)*.5;
+  float x=mod(t,2.);
+  return sat(.5+.25*(abs(mod(x+r,2.)-1.)-abs(mod(x-r,2.)-1.))/r);
 }
 float window(float s,float a,float b,float fade){
   return smoothstep(a,a+fade,s)*(1.-smoothstep(b-fade,b,s));
@@ -102,6 +114,7 @@ vec3 unpackSurface(vec3 p){
   return vec3((p.rb-l)*1.88,l-.50);
 }
 ${bed}
+${aggregate}
 void main(){
   float s=ribbon.x, d=ribbon.y, a=abs(d);
   float halfRoad=info.x, edge=a-halfRoad,kerb=info.y, loose=info.z, verge=info.w;
@@ -125,20 +138,24 @@ void main(){
   float chipLine=smoothstep(-3.,.71,edge+.46*border);
   sides=max(sides,sand*smoothstep(-1.15,.98,edge+.94*border)*.76);
   float offset=sin(s*.027)*.22+.48*sin(s*.009);
-  vec3 road=unpackSurface(texture(surfaceSheets,vec3(p*.242+offset*.04,0.)).rgb);
-  vec3 grain=unpackSurface(texture(surfaceSheets,vec3(d*.415,roadDist*1707.,1.)).rgb);
-  vec3 chips=unpackSurface(texture2D(coarse,wp.xz*.311).rgb);
-  float frost=sat(sides+sand*(.42*(1.-wear.z)+.46*chipLine));
-  vec3 detail=mix(mix(road,grain,sand),chips,frost);
-  float y=detail.z;
-  float chipsInTar=smoothstep(.71,.95,abs(y)*2.+blotch*.28+.4)*.4;
   vec2 t=normalize(tangent.xy);
   vec3 n=normalize(nrm);
   vec3 side=normalize(cross(vec3(t.x,0.,t.y),n));
   vec3 along=cross(n,side);
-  vec2 slopes=detail.xy*mix(.88,1.02,max(sand,sides))+breakup*.115;
-  slopes+=sand*scrape*.13;
-  vec3 nm=normalize(n+side*slopes.x+along*slopes.y);
+  vec3 chips=unpackSurface(texture2D(coarse,wp.xz*.456).rgb);
+  float frost=sat(sides+sand*(.21*(1.-wear.z)+.58*chipLine));
+  float localLight,pockets;
+  vec2 offsetXZ;
+  vec3 detail=grains(p,sand,frost,verge,offset,side,along,n,v,range,localLight,pockets,offsetXZ);
+  float y=mix(detail.z,chips.z,frost);
+  float chipsInTar=smoothstep(.71,.95,abs(y)*2.+blotch*.28+.4)*.4;
+  vec2 slopes=detail.xy*mix(.88,1.02,sand);
+  // Road scans follow the ribbon. The scree, sampled in world XZ,
+  // contributes a gradient in that same space even at a hairpin.
+  vec3 rock=vec3(chips.x,0.,chips.y);
+  vec3 nm=mix(side*slopes.x+along*slopes.y,rock-n*dot(n,rock),frost);
+  vec2 fine=breakup*.115+sand*scrape*.13;
+  nm=normalize(n+nm+side*fine.x+along*fine.y);
 
   // Several passes along the braking line, feathered at the edges, then
   // a continuous sheen on each rubbered-in track. Leave quiet tarmac too.
@@ -146,7 +163,7 @@ void main(){
   float central=1.-smoothstep(.85,3.6,abs(groove));
   float zone=clamp(wear.y,0.,1.);
   float wheel=abs(groove)-.813;
-  float track=stripe(wheel,.18,.39+dd);
+  float track=1.-smoothstep(0.,.57+dd,abs(wheel));
   float skips=texture2D(patina,vec2(d*1.7,s*.041)).g;
   float practiced=texture(surfaceSheets,vec3(.5+groove*.101,roadDist*47.,2.)).r;
   practiced*=1.-smoothstep(3.24,4.95,abs(groove));
@@ -155,8 +172,8 @@ void main(){
   float cracks=sat(split*1.26)*sat(.24-smoothstep(.75,1.,zone)*.13+.27*kerb-blotch*1.61+.24*breakup.g);
   float black=(.08+.23*zone)*central+(.026+.165*zone)*track*(.28+skips*.85);
   black+=practiced*(.71+zone*.51+scrape.y)*(.57+.41*zone);
-  float joint=stripe(abs(d+offset)-halfRoad*.50,.018,dd*.65)*.37;
-  joint+=stripe(s-47.*floor((s+6.)/47.)-30.+.17*d,.012,ds*.8)*.22;
+  float joint=stripe(abs(d+offset)-halfRoad*.50,.018,dd*1.13)*.37;
+  joint+=stripe(s-47.*floor((s+6.)/47.)-30.+.17*d,.012,ds*1.13)*.22;
   float seam=stripe(abs(d)-.026,.027,dd)*.13;
   vec3 tar=vec3(.096,.094,.099)*(1.+blotch*.87+y*1.16-joint-seam-.69*cracks);
   tar+=vec3(.018,.011,.004)*smoothstep(.01,.15,macro.g);
@@ -166,11 +183,12 @@ void main(){
   // The old highway runs through the city and the cypress forest. The
   // start complex and the fort use racing paint and the gravel has none.
   float highway=max(window(s,12.,729.,23.),window(s,1570.,3189.,32.));
-  float gold=stripe(a-.102,.051,dd*.72)*highway;
+  float gold=stripe(a-.102,.051,dd*1.12)*highway;
   float shift=y*.028+stones.x*.021+breakup.r*.016;
-  float line=stripe(edge+.28+shift,.083,dd*.78);
+  float line=stripe(edge+.28+shift,.083,dd*1.18);
   float shoulder=stripe(edge+.55+shift*.72,.025,dd)*(1.-highway);
-  float dash=window(mod(s+.49,9.),0.,3.,min(1.48,.05+ds))*stripe(a-halfRoad*.55,.064,dd)*highway;
+  float bars=stripe(mod(s+3.49,9.)-4.5,1.5,ds+.049);
+  float dash=mix(bars,1./3.,smoothstep(2.,6.,ds))*stripe(a-halfRoad*.55,.064,dd)*highway;
   float prime=clamp(line+shoulder*.73+dash*.76,0.,1.);
   float wearOff=chipsInTar+.5*smoothstep(.17,.39,-stones.y+.64*scrape.y);
   float scuff=clamp(.91+blotch*.64+y*.78-wearOff-(.45+zone*.37)*black-cracks*1.28,.055,1.);
@@ -178,8 +196,10 @@ void main(){
   float start=s-startStation;
   if(abs(start+16.)<52.){
     float event=stripe(start,.23,ds);
-    float check=mod(floor((d+.19)*3.2)+floor((start+1.19)*3.2),2.);
-    float tape=window(start,-1.19,-.255,min(.24,.045+ds))*(1.-smoothstep(.3,1.9,ds));
+    float squares=oddBand((d+.19)*3.2,dd*3.7);
+    float rows=oddBand((start+1.19)*3.2,ds*3.7);
+    float check=mix(squares,1.-squares,rows);
+    float tape=stripe(start+.7225,.4675,ds*1.16+.018);
     tar=mix(tar,mix(vec3(.017),ink,check),tape*scuff);
     float lane=start+(d>0.?9.:3.);
     float box=mod(lane+7.5,12.)-7.5;
@@ -195,10 +215,9 @@ void main(){
   tar=mix(tar,ink,sat(prime*scuff));
   rough=mix(rough,.53,sat(gold+prime)*scuff);
 
-  float stripeIdx=floor(s/2.05);
-  float varied=mod(stripeIdx,2.);
+  float varied=oddBand(s/2.05,ds*.562);
   vec3 curb=mix(vec3(.058,.246,.208),vec3(.82,.775,.633),varied);
-  float rumble=kerb*window(edge+shift*1.1,-.04,1.17,.065+dd);
+  float rumble=kerb*stripe(edge+shift*1.1-.565,.579,.054+1.11*dd);
   float notch=mod(s+1.025,2.05)-1.025;
   float skip=texture(surfaceSheets,vec3(edge*.31+.32,s*.028,2.)).r;
   curb*=clamp(.94+1.72*y+blotch-skip*.53-.46*stripe(notch+shift,.018,ds)-.79*cracks-.34*wearOff-.54*black,.064,1.47);
@@ -208,8 +227,8 @@ void main(){
   vec3 base=mix(tar,vec3(.182,.128,.082)*max(.24,1.+1.79*y+blotch*1.53+.72*breakup.g),sides);
   rough=mix(rough,.89,sides);
   float optical=occluded(wp);
-  float shade=visibility(wp,n)*exp(-.74*optical);
-  float ao=mix(1.,.83,smoothstep(.57,1.,sides));
+  float shade=visibility(wp,n)*exp(-.74*optical)*localLight;
+  float ao=mix(1.,.83,smoothstep(.57,1.,sides))*pockets;
   ao*=.84+.16*exp(-.67*optical);
   ao*=1.-.14*cracks*(1.-sand);
   // Fade the tossed grit over the joins. UV coordinates go through
@@ -237,6 +256,27 @@ void main(){
     base=mix(base,vec3(.239,.162,.095),sat(dust*(teeth+.97*stones.y+.433*blotch)));
     rough=mix(rough,.473,.75*deposit);
     rough=mix(rough,.92,dust);
+  }
+  // A second grain at sand scale. Follow the same displaced point.
+  // The additional normal lives in world XZ so the stones never rotate
+  // when the surface banks or a patch of clay replaces the bitumen.
+  vec2 mx=dFdx(wp.xz),my=dFdy(wp.xz);
+  float pixelSpan=sqrt(max(dot(mx,mx),dot(my,my)));
+  float grit=sat(max(sand,sides));
+  float magnify=(1.-smoothstep(.0021,.008,pixelSpan))*(1.-smoothstep(2.7,7.,range));
+  if(magnify>.002&&lightPass<.5){
+    vec2 highPoint=wp.xz+offsetXZ;
+    vec3 clast=unpackSurface(textureGrad(coarse,highPoint*2.33,mx*2.33,my*2.33).rgb);
+    const mat2 turn=mat2(.8,.6,-.6,.8);
+    vec3 fleck=unpackSurface(textureGrad(surfaceSheets,vec3(turn*highPoint*4.87,0.),turn*mx*4.87,turn*my*4.87).rgb);
+    vec2 slope=clast.xy*.557+fleck.xy*turn*.879;
+    vec3 shard=vec3(slope.x,0.,slope.y);
+    float salt=clast.z*(.57+.32*grit)+fleck.z*1.37;
+    float grainShade=clamp(1.+salt,.49,1.82);
+    base*=mix(1.,grainShade,magnify);
+    ao*=1.-.3*smoothstep(.147,.271,-salt)*magnify;
+    rough=clamp(rough+.193*salt*magnify,.27,.99);
+    nm=normalize(nm+(shard-n*dot(shard,n))*magnify);
   }
   // Diffuse contact and gravel accumulation at the base of the wall.
   // The true edge is wider than the paint at the pit wall and hairpin.
@@ -315,29 +355,27 @@ function sampleRow(f, distances, fine, join) {
     distances[(id += sign)] = sign * (limit + 0.3);
   }
 }
-function section(road, line, profile, from, to, fine, start, end) {
+function section(road, line, profile, from, to, fine, start, end, compact) {
   const n = Math.ceil((to - from) / (fine ? 0.436 : 0.78));
   const columns = fine ? 63 : 31;
-  const vertices = (n + 1) * columns;
+  const patch = patches(road, from, to, n, columns, compact);
+  const vertices = patch.count;
   const position = new Float32Array(3 * vertices);
   const uv = new Float32Array(2 * vertices);
   const normal = new Int16Array(3 * vertices);
   const survey = new Uint16Array(4 * vertices);
-  const rubber = new Float32Array(4 * vertices);
+  const rubber = new Int16Array(4 * vertices);
   const axis = new Int16Array(4 * vertices);
-  const indices = new Uint16Array(6 * (columns - 1) * n);
+  const indices = patch.detail;
   const row = new Float64Array(columns);
-  let index = 0;
-  const point = {},
-    linePoint = {},
+  const linePoint = {},
     advice = {},
     f = {};
   const sn = (v) => Math.round(v * 32767);
   const un = (v) => Math.round(v * 65535);
-  for (let i = 0; i <= n; i++) {
-    const s = from + (to - from) * (i / n);
+  for (const { s, x, start: offset } of patch.rows) {
     road.frame(s, f);
-    sampleRow(f, row, fine, (!i && start) || (i === n && end));
+    sampleRow(f, row, fine, (s === from && start) || (s === to && end));
     line.at(s, linePoint);
     profile.at(s, advice);
     const braking = clamp(Math.abs(linePoint.k) * 46 + Math.max(0, -advice.accel) * 0.11, 0, 1);
@@ -345,13 +383,18 @@ function section(road, line, profile, from, to, fine, start, end) {
       right = road.kerbScale(f.s, 1);
     const leftShade = occlusion(boundary(f.s, -1)),
       rightShade = occlusion(boundary(f.s, 1));
-    for (let j = 0; j < columns; j++) {
-      const d = row[j];
-      const at = i * columns + j;
-      road.normal(road.at(s, d, point));
-      position[at * 3] = point.px;
-      position[at * 3 + 1] = point.h;
-      position[at * 3 + 2] = point.pz;
+    for (let j = 0; j < x.length; j++) {
+      const u = x[j],
+        q = u | 0;
+      const d = u === q ? row[q] : row[q] + (row[q + 1] - row[q]) * (u - q);
+      const at = offset + j;
+      // Every sample along a row shares the same transported frame.
+      const point = f;
+      point.d = d;
+      position[at * 3] = f.x - f.fz * d;
+      position[at * 3 + 1] = road.surface(point, d, point);
+      position[at * 3 + 2] = f.z + f.fx * d;
+      road.normal(point);
       normal[at * 3] = sn(point.nx);
       normal[at * 3 + 1] = sn(point.ny);
       normal[at * 3 + 2] = sn(point.nz);
@@ -366,19 +409,10 @@ function section(road, line, profile, from, to, fine, start, end) {
       survey[k + 1] = un(d < 0 ? left : right);
       survey[k + 2] = un(point.gravel);
       survey[k + 3] = un(point.shoulder);
-      rubber[k] = linePoint.d;
-      rubber[k + 1] = braking;
-      rubber[k + 2] = point.rut;
-      rubber[k + 3] = advice.speed;
-      if (i > 0 && j > 0) {
-        const a = at - columns;
-        indices[index++] = a - 1;
-        indices[index++] = a;
-        indices[index++] = at - 1;
-        indices[index++] = a;
-        indices[index++] = at;
-        indices[index++] = at - 1;
-      }
+      rubber[k] = sn(linePoint.d / 8);
+      rubber[k + 1] = sn(braking);
+      rubber[k + 2] = sn(point.rut);
+      rubber[k + 3] = sn(advice.speed / 96);
     }
   }
   const g = new T.BufferGeometry();
@@ -392,13 +426,13 @@ function section(road, line, profile, from, to, fine, start, end) {
   ])
     g.setAttribute(key, new T.BufferAttribute(values, size, !(values instanceof Float32Array)));
   g.setIndex(new T.BufferAttribute(indices, 1));
-  g.userData.columns = columns;
+  g.userData = { columns, intervals: n, remap: patch.remap, regular: patch.regular };
   g.computeBoundingSphere();
   return g;
 }
 
-export const pavement = (road, profile) => finish(layRoad(road, profile));
-export function* layRoad(road, profile) {
+export const pavement = (road, profile, compact = false) => finish(layRoad(road, profile, compact));
+export function* layRoad(road, profile, compact = false) {
   const n = Math.ceil(road.length / 115);
   const dense = (i) => i === 0 || (road.length * (i + 1)) / n > road.gravel - 24;
   const parts = [];
@@ -413,6 +447,7 @@ export function* layRoad(road, profile) {
         dense(i),
         !dense((i + n - 1) % n),
         !dense((i + 1) % n),
+        compact,
       ),
     );
     yield;
@@ -420,7 +455,7 @@ export function* layRoad(road, profile) {
   return parts;
 }
 
-export function pave(stage, road, profile, parts = pavement(road, profile)) {
+export function pave(stage, road, profile, parts = pavement(road, profile, stage.compact)) {
   const { maps } = stage;
   const ruts = new Ruts(road);
   const imprint = new Imprint(road, stage.compact);
@@ -444,7 +479,12 @@ export function pave(stage, road, profile, parts = pavement(road, profile)) {
     footprint: stage.uniforms.footprint,
   };
   const rain = new Reflections(stage, parts, uniforms, vertex);
-  const material = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
+  const material = new T.ShaderMaterial({
+    defines: stage.compact ? { SIMPLE_STONES: 1 } : {},
+    uniforms,
+    vertexShader: vertex,
+    fragmentShader: fragment,
+  });
   const root = new T.Group();
   for (const geometry of parts) {
     const mesh = new T.Mesh(geometry, material);

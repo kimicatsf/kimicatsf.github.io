@@ -54,6 +54,7 @@ The converted files are under `coast/media`. To rebuild, use a temporary source 
 cache="$(mktemp -d)"
 node tools/coast/sources.mjs "$cache"
 node tools/coast/textures.mjs "$cache"
+node tools/coast/aggregate.mjs "$cache"
 node tools/coast/geology/extract.mjs "$cache"
 node tools/coast/imprint.mjs
 node tools/coast/recce.mjs
@@ -66,7 +67,11 @@ The hills are built around the road. `elevate.mjs` samples the surface every two
 
 The geology tool converts six high-resolution scans to three levels of detail each. It closes the edges of the surveyed rock faces, transfers colour, roughness and sky occlusion to the vertices, and retains fine detail in a normal and luminance array. The shoreline calculation includes the rocks at sea level. Run `node --test tests/geology.test.mjs` to check all placements against the ground and both barriers.
 
-At a distance the surface can use a sparse set of triangle indices from `view/ribbon.mjs`. The two ends of each section keep their exact full vertex rows to mate with any neighbour, including the transition to gravel. The running surface near the car always uses the full mesh. This does not change the height queried by the suspension.
+Road sections share three sets of triangle indices. `view/relief.mjs` adds samples along raised curbs and, on the full tier, along the banks of loose gravel. All vertices use the same height field as the four tires. `view/ribbon.mjs` chooses a density for each section based on the view, lens and distance. Each density retains the same ends, even at station zero. This is adaptive subdivision with displaced vertices, built for the [two shader stages available in WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/createShader).
+
+The full tier loads one extra grayscale WebP. `aggregate.mjs` removes the broad slope of the asphalt and gravel scans using a wrapped filter. The normal and height scales correspond to about 24 mm across the two source images’ original grayscale ranges. The game packs local elevation into the two unused alpha channels after decoding. Following [Tatarchuk’s parallax occlusion technique](https://advances.realtimerendering.com/s2006/Chapter5-Parallax_Occlusion_Mapping_for_detailed_surface_rendering.pdf), the fragment shader steps through those heights to find the nearest visible point. Ultra also checks the line towards the sun. Both effects fade with projected footprint, distance and water depth. They affect the shading below the scale of a tire contact patch. Compact builds omit both the file and the ray march.
+
+The sloping cliffs and individual stones use a [surface gradient](https://jcgt.org/published/0009/03/04/) from three projections. The shader accounts for the dip of the rock strata, mixes the gradients in world space and projects the result onto the tangent plane. The grid squares, alternating curb bands and thin paint lines use pixel coverage so they keep a stable weight in the distance.
 
 ### Hills as occluders
 

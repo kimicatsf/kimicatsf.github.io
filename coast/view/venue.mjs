@@ -87,7 +87,7 @@ export class Venue {
       ].map((name) => city.load(name)),
     );
     const surface = async () => {
-      const parts = await assemble(layRoad(road, this.profile), breathe);
+      const parts = await assemble(layRoad(road, this.profile, stage.compact), breathe);
       this.floor = pave(stage, road, this.profile, parts);
       await breathe?.();
       hills(stage, road, terrain, textures);

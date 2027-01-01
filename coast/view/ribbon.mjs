@@ -1,6 +1,5 @@
-// A second topology reuses surveyed vertices, normals and racing-line
-// attributes. Preserve both ends of every section at full density so a
-// neighbour can switch detail independently without opening a crack.
+// Near, ordinary and distant road topologies share vertex and material
+// data. The two ends stay at the same regular spacing in every view.
 import * as T from '../vendor/engine.mjs';
 import { eachView, fixedBounds } from './instances.mjs';
 
@@ -46,28 +45,47 @@ export function sparseRibbon(rows, width) {
   return indices;
 }
 
+export function ribbonRanges(g) {
+  const { columns, intervals, remap, regular } = g.userData;
+  const { array, count } = g.index;
+  const far = sparseRibbon(intervals, columns);
+  const middle = count,
+    distance = middle + (regular?.length ?? 0);
+  const combined = new Uint16Array(distance + far.length);
+  combined.set(array);
+  if (regular) {
+    combined.set(regular, middle);
+    for (let k = 0; k < far.length; k++) far[k] = remap[far[k]];
+  }
+  combined.set(far, distance);
+  g.setIndex(new T.BufferAttribute(combined, 1));
+  g.setDrawRange(0, count);
+  delete g.userData.remap;
+  delete g.userData.regular;
+  return {
+    g,
+    near: count,
+    middle: regular ? middle : 0,
+    count: regular?.length ?? count,
+    distance,
+    reduced: far.length,
+  };
+}
+
 export function roadDetail(stage, root) {
   for (const mesh of root.children) fixedBounds(stage, mesh);
-  const sections = root.children.map(({ geometry: g }) => {
-    const { columns } = g.userData;
-    const { array, count } = g.index;
-    const far = sparseRibbon(g.attributes.position.count / columns - 1, columns);
-    const combined = new Uint16Array(count + far.length);
-    combined.set(array);
-    combined.set(far, count);
-    g.setIndex(new T.BufferAttribute(combined, 1));
-    g.setDrawRange(0, count);
-    return { g, count, reduced: far.length };
-  });
+  const sections = root.children.map((mesh) => ribbonRanges(mesh.geometry));
   eachView(stage, (view) => {
     if (!view.camera.layers.test(root.children[0].layers)) return;
     const lens = Math.max(1, view.camera.projectionMatrix.elements[5] * 0.52);
     const radius = view.probe ? 13 : view.mirror ? 36 : view.main ? 220 * view.detail * lens : 120;
-    for (const { g, count, reduced } of sections) {
+    const close = view.main || view.near ? 46 * view.detail * lens : 0;
+    for (const { g, count, near, middle, distance, reduced } of sections) {
       const s = g.boundingSphere;
-      if (view.position.distanceToSquared(s.center) > (s.radius + radius) ** 2)
-        g.setDrawRange(count, reduced);
-      else g.setDrawRange(0, count);
+      const d2 = view.position.distanceToSquared(s.center);
+      if (d2 > (s.radius + radius) ** 2) g.setDrawRange(distance, reduced);
+      else if (close > 0 && d2 < (s.radius + close) ** 2) g.setDrawRange(0, near);
+      else g.setDrawRange(middle, count);
     }
   });
 }

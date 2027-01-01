@@ -36,16 +36,24 @@ export function roadLayers(maps) {
   const source = names.map((k) => maps[k].image);
   const w = source[0].width;
   if (!w || source.some((i) => i.width !== w || i.height !== w)) throw Error('Incompatible road maps');
-  const array = tiles(w, source.length, true, maps.asphalt.anisotropy, (ctx, i) =>
-    ctx.drawImage(source[i], 0, 0),
+  const stack = maps.heights?.image;
+  if (stack && (stack.width !== w || stack.height !== w * 2)) throw Error('Incompatible road heights');
+  const array = tiles(
+    w,
+    source.length,
+    true,
+    maps.asphalt.anisotropy,
+    (ctx, i) => ctx.drawImage(source[i], 0, 0),
+    stack,
   );
+  if (stack) names.push('heights');
   for (const k of names) {
     maps[k].dispose();
     delete maps[k];
   }
   return array;
 }
-function tiles(w, count, flip, aniso, draw) {
+function tiles(w, count, flip, aniso, draw, stack) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = w;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -57,7 +65,15 @@ function tiles(w, count, flip, aniso, draw) {
   for (let i = 0; i < count; i++) {
     ctx.clearRect(0, 0, w, w);
     draw(ctx, i);
-    pixels.set(ctx.getImageData(0, 0, w, w).data, w * w * i * 4);
+    const offset = w * w * i * 4;
+    pixels.set(ctx.getImageData(0, 0, w, w).data, offset);
+    // Read two opaque plates independently. Passing non-colour height
+    // through premultiplied alpha would destroy normals at low values.
+    if (stack && i < 2) {
+      ctx.drawImage(stack, 0, i * w, w, w, 0, 0, w, w);
+      const h = ctx.getImageData(0, 0, w, w).data;
+      for (let j = 0; j < h.length; j += 4) pixels[offset + j + 3] = h[j];
+    }
   }
   const t = new T.DataArrayTexture(pixels, w, w, count);
   t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -224,6 +240,7 @@ export class Stage {
       lampBook: unit(null),
       airDensity: unit(0.000461),
       lightPass: unit(0),
+      aggregateDetail: unit(0),
       veil: unit(null),
       windBasis: unit(new T.Matrix4()),
       casting: unit(0),
@@ -292,6 +309,7 @@ export class Stage {
       'traces',
       'recce',
     ];
+    if (!this.compact) keys.push('heights');
     await Promise.all(
       keys.map(async (k) => {
         if (k === 'lamps') {
@@ -317,6 +335,7 @@ export class Stage {
     this.quality = key;
     const q = DETAIL[key],
       u = this.uniforms;
+    u.aggregateDetail.value = this.compact || key === 'lite' ? 0 : key === 'ultra' ? 1 : 0.64;
     this.near?.buffer.dispose();
     this.far?.buffer.dispose();
     this.wide?.buffer.dispose();
