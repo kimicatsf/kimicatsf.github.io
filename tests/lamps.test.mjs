@@ -75,3 +75,43 @@ test('truncated shadows and illegal addresses fail during load', () => {
   copy[31] = 0;
   assert.throws(() => readLamps(copy), /lamp tile/i);
 });
+
+import { incidentAt, interiorUniforms } from '../coast/view/cabinLight.mjs';
+import { Circuit } from '../coast/core/ground.mjs';
+import { Matrix4, Vector3 } from '../coast/vendor/engine.mjs';
+
+test('dashboard lights follow the body through the floodlit grid and switch off outside the city', () => {
+  const u = {
+    ...interiorUniforms(),
+    skyLight: { value: new Vector3(0, 1, 0) },
+    lampBook: { value: readLamps(raw) },
+  };
+  const road = new Circuit();
+  let peak = 0,
+    count = 0,
+    lit = 0;
+  const sample = (s) => {
+    const f = road.frame(s);
+    const m = new Matrix4().makeRotationY(Math.atan2(-f.fx, -f.fz)).setPosition(f.x, f.y, f.z);
+    incidentAt(u, m);
+    if (u.litWindows.value === 0) return 0;
+    const origin = new Vector3(0, 1.1, 0).applyMatrix4(m).applyMatrix4(u.toCabin.value);
+    assert.ok(origin.distanceTo(new Vector3(0, 1.1, 0)) < 0.0001);
+    let power = Infinity;
+    for (let k = 0; k < u.litWindows.value; k++) {
+      const l = u.lightTint.value[k];
+      assert.ok(l.w <= power && l.w > 0);
+      assert.ok(Math.abs(new Vector3().copy(u.incident.value[k]).length() - 1) < 0.000001);
+      power = l.w;
+    }
+    peak = Math.max(peak, u.lightTint.value[0].w);
+    count = Math.max(count, u.litWindows.value);
+    return u.litWindows.value;
+  };
+  for (let s = 760; s <= 912; s++) if (sample(s)) lit++;
+  assert.ok(lit > 117 && peak > 1 && count <= 5);
+  assert.ok(sample(840) > 0);
+  assert.equal(sample(3833), 0);
+  u.skyLight.value.y = 0;
+  assert.equal(sample(840), 0);
+});

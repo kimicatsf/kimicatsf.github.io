@@ -84,6 +84,7 @@ export class Cluster {
     this.screen = new T.Mesh(new T.PlaneGeometry(0.357, 0.141), material);
     this.screen.position.set(-0.327, 0.881, -0.2894);
     this.screen.layers.set(4);
+    this.screen.renderOrder = -8;
     model.car.add(this.screen);
   }
   update(c, imperial = false) {
@@ -191,7 +192,8 @@ export class Sleeves {
           if (j > 0 && i < around) ix.push(a - stride, b - stride, b, a - stride, b, a);
         }
     g.setIndex(ix);
-    this.body = new T.Mesh(g, model.paint);
+    this.body = new T.Mesh(g, model.cabin ?? model.paint);
+    this.body.renderOrder = -6;
     this.body.layers.set(2);
     this.body.frustumCulled = false;
     model.car.add(this.body);

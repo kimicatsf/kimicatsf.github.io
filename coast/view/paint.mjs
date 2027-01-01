@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
+import { aperture, interiorUniforms } from './cabinLight.mjs';
 import { cabinMaterial, flexGlove } from './instruments.mjs';
 import { FINISH } from './swatches.mjs';
 import { projectors } from './projectors.mjs';
@@ -33,6 +34,7 @@ const vertex = /* glsl */ `
 ${casing}
 ${deform}
 ${flexGlove}
+${aperture}
 attribute vec2 uv1;
 varying vec3 wp;
 varying vec3 norm;
@@ -45,6 +47,9 @@ void main(){
   wp=(modelMatrix*vec4(p,1.)).xyz;
   norm=mat3(modelMatrix)*n;
   casingAt(wp,norm);
+  #ifdef INNER
+    illuminated=glazedLight(wp,norm);
+  #endif
   pos=position;
   finish=vec4(uv,uv1);
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -54,6 +59,9 @@ void main(){
 export const fragment = /* glsl */ `
 ${lighting}
 ${projectors}
+#ifdef INNER
+varying vec3 illuminated;
+#endif
 ${extinction}
 uniform sampler2D table;
 uniform samplerCube surroundings;
@@ -91,6 +99,9 @@ varying vec4 finish;
 
 vec3 reflected(vec3 r,float rough) {
   float mip=rough*5.6;
+  #ifdef INNER
+  if(liveReflection>.95)return min(textureLod(surroundings,r,mip).rgb,vec3(6.));
+  #endif
   vec3 c=mix(vec3(.075,.068,.066),skyRadiance(r,1.+mip),smoothstep(-.18,.08,r.y));
   if(liveReflection>.001){
     vec3 local=textureLod(surroundings,r,mip).rgb;
@@ -200,6 +211,7 @@ void main() {
   if(m==13.)base*=.37;
   if(m==39.)base*=.125;
   float dirt=0.;
+  #ifndef INNER
   if(soil>.003 && (m<=7.||m==19.||m==20.||m==27.||m==28.||m==30.||m==40.||m==41.||m==42.||m==44.||m==46.)){
     dirt=soil*dirtMask(pos,aa);
     if(m==19.)dirt*=.47*smoothstep(.72,.905,abs(pos.x));
@@ -212,6 +224,7 @@ void main() {
   #ifndef ROTARY
     wound=scratches(pos,m,aa,base,rough,metal,n);
     dirt=max(dirt,wound);
+  #endif
   #endif
   float nv=max(dot(n,v),.001),nl=max(dot(n,sun),0.);
   vec3 r=reflect(-v,n);
@@ -255,6 +268,7 @@ void main() {
     night+=tunnel*f*ao*(1.-.76*rough)*.61;
     c=mix(c,night,blend);
   }
+  #ifndef INNER
   if(disc.x>415.){
     float radius=length(pos.yz);
     if(m==33.){
@@ -268,12 +282,18 @@ void main() {
       c+=bounce*iron(disc.x);
     }
   }
+  #endif
   if(skyLight.y>.5&&spectral<.001){
+    #ifdef INNER
+    c+=illuminated*(base*(1.-metal*.78)+.083*f)*ao;
+    #else
     float windowGlass=m==19.||m==36.?.075:1.;
     c+=lanterns(wp,n,v,(1.-f)*base*(1.-metal)*windowGlass,f0,rough)*mix(ao,1.,.21);
     vec3 spill=runningLights(wp,n,.018);
     c+=spill*ao*(base*(1.-metal*.89)*.364+f*.083);
+    #endif
   }
+  #ifndef INNER
   float lamp=pos.z<0.?(pos.x<0.?bulbs.x:bulbs.y):(pos.x<0.?bulbs.z:bulbs.w);
   if(abs(pos.x)<.194)lamp=1.;
   if(m==12. || m==13. || m==18.)c+=lamp*vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
@@ -299,6 +319,7 @@ void main() {
     float clearance=dot(groundPlane,vec4(wp,1.));
     c*=mix(.079,1.,smoothstep(-.009,.155,clearance));
   }
+  #endif
   if(showFinish>.5)c=vec3(.33)+n*.29;
   if(spectral>=0.){
     float rim=pow(1.-sat(nv),2.);
@@ -379,6 +400,7 @@ export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
     surroundings: unit(null),
     ...stage.uniforms,
     ...scarUniforms(),
+    ...interiorUniforms(),
     table: unit(table),
     printSheet: unit(sheet),
     detailPrint: unit(labels ?? sheet),
@@ -409,6 +431,14 @@ export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
     hubFinish: unit(new T.Color(spoke[entry])),
   };
   const paint = new T.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });
+  const cabin = panels.Cabin
+    ? new T.ShaderMaterial({
+        vertexShader: vertex,
+        fragmentShader: fragment,
+        uniforms,
+        defines: { INNER: 1 },
+      })
+    : null;
   const glass = new T.ShaderMaterial({
     vertexShader: vertex,
     fragmentShader: fragment,
@@ -424,7 +454,9 @@ export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
   for (const [name, g] of Object.entries(panels)) {
     if (name === 'Wheel' || name === 'Brake') continue;
     const clear = name === 'Glass';
-    const mesh = new T.Mesh(g, clear ? glass : paint);
+    const inner = cabin && !['Body', 'Wiper', 'LeftMirror', 'RightMirror', 'Glass', 'Wing'].includes(name);
+    const mesh = new T.Mesh(g, clear ? glass : inner ? cabin : paint);
+    if (!clear) mesh.renderOrder = inner ? (name === 'Cabin' ? -5 : -6) : -3;
     mesh.layers.set(clear ? 3 : 2);
     mesh.name = name;
     if (['Steering', 'Hands', 'RightHand', 'Upshift', 'Downshift'].includes(name)) {
@@ -459,5 +491,5 @@ export function makeModel(stage, { panels, sheet, labels, table }, entry = 0) {
       car.add(upright);
     }
   stage.scene.add(car);
-  return { car, paint, glass, nodes, hubs, uniforms };
+  return { car, paint, cabin, glass, nodes, hubs, uniforms };
 }

@@ -428,6 +428,7 @@ export function pave(stage, road, profile) {
   const root = new T.Group();
   for (const geometry of pavement(road, profile)) {
     const mesh = new T.Mesh(geometry, material);
+    mesh.renderOrder = -1;
     mesh.layers.set(1);
     mesh.layers.enable(projector.layer);
     root.add(mesh);

@@ -186,6 +186,7 @@ class Feed {
     // Layer 4 is visible only to the driver. External views keep a
     // physical silver surface in the ordinary reflection pass.
     surface.layers.set(active ? 4 : 2);
+    surface.renderOrder = active ? -8 : -3;
     surface.material = active ? this.material : this.model.paint;
   }
   aim() {

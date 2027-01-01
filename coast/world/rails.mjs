@@ -174,6 +174,7 @@ export function rails(stage, road) {
   const mesh = lineWork(stage, vertex, meshFragment);
   const tiles = kerbMeshes(road).map(({ metal, weave }) => {
     const edge = new T.Mesh(metal, material);
+    edge.renderOrder = -2;
     edge.matrixAutoUpdate = false;
     edge.layers.enable(projector.layer);
     group.add(edge);

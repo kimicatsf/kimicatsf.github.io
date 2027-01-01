@@ -72,6 +72,16 @@ export const DETAIL = {
   },
 };
 
+// Preserve native resolution. Four coverage samples are useful for
+// small canvases and final frames. For large interactive views, free
+// some bandwidth and retain more of the reprojected subpixel detail.
+export function sampling(q, width, height, exact, maxSamples) {
+  const interactive = !exact && width * height >= 1500000;
+  const samples = Math.min(maxSamples, q.samples, interactive ? 2 : 4);
+  const aa = q.aa === 0 ? 0 : samples >= 4 ? 0.81 : samples >= 2 ? 0.884 : 0.94;
+  return { samples, aa };
+}
+
 function newCascade(size, span, reach, all = false) {
   const cam = new T.OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 0.1, reach * 2);
   const depth = new T.DepthTexture(size, size, T.UnsignedIntType);
@@ -271,13 +281,8 @@ export class Stage {
     const width = Math.max(2, Math.round(w * scale)),
       height = Math.max(2, Math.round(h * scale));
     this.renderer.setSize(width, height, false);
-    this.film.resize(
-      width,
-      height,
-      Math.min(q.samples, this.renderer.capabilities.maxSamples),
-      q.aa,
-      this.quality,
-    );
+    const { samples, aa } = sampling(q, width, height, exact, this.renderer.capabilities.maxSamples);
+    this.film.resize(width, height, samples, aa, this.quality);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Stage } from '../coast/view/stage.mjs';
+import { Stage, sampling, DETAIL } from '../coast/view/stage.mjs';
 import { advectSky, conditions, setSky, SKY_ELEVATION } from '../coast/view/weather.mjs';
 import { Vector3, Vector2 } from '../coast/vendor/engine.mjs';
 
@@ -57,4 +57,19 @@ test('the high cloud sheet advects with the marine layer and cannot wander away 
     assert.ok(p(t).distanceTo(p(t + 0.016)) < 0.077);
   }
   assert.ok(p(148 + (2 * Math.PI) / 0.00431).distanceTo(p(148)) < 1e-7);
+});
+
+test('live sampling budgets both landscape and portrait without changing the capture path', () => {
+  for (const [w, h] of [
+    [1920, 1080],
+    [1080, 1920],
+    [2468, 1388],
+  ]) {
+    assert.deepEqual(sampling(DETAIL.ultra, w, h, false, 8), { samples: 2, aa: 0.884 });
+    assert.deepEqual(sampling(DETAIL.ultra, w, h, true, 8), { samples: 4, aa: 0.81 });
+    assert.deepEqual(sampling(DETAIL.ultra, w, h, true, 0), { samples: 0, aa: 0.94 });
+    assert.deepEqual(sampling(DETAIL.sport, w, h, true, 8), { samples: 0, aa: 0.94 });
+    assert.deepEqual(sampling(DETAIL.lite, w, h, true, 8), { samples: 0, aa: 0 });
+  }
+  assert.deepEqual(sampling(DETAIL.ultra, 1280, 720, false, 4), { samples: 4, aa: 0.81 });
 });

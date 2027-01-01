@@ -7,6 +7,7 @@ import { Exhaust } from './pipe.mjs';
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 import { clamp, smooth } from '../core/math.mjs';
+import { incidentAt } from './cabinLight.mjs';
 import { V } from './stage.mjs';
 import { Washer } from './wiper.mjs';
 import { makeModel } from './paint.mjs';
@@ -51,6 +52,10 @@ export function pose(model, c) {
   basis.set(R.x, U.x, -F.x, 0, R.y, U.y, -F.y, 0, R.z, U.z, -F.z, 0, 0, 0, 0, 1);
   car.quaternion.setFromRotationMatrix(basis);
   car.position.set(c.x - CAR.sprungHeight * U.x, c.y - CAR.sprungHeight * U.y, c.z - CAR.sprungHeight * U.z);
+  if (model.cabin) {
+    car.updateMatrix();
+    incidentAt(uniforms, car.matrix);
+  }
   for (let i = 0; i < hubs.length; i++) {
     const h = hubs[i],
       w = c.wheels[i];
@@ -246,6 +251,7 @@ export class Fleet {
     for (const model of this.models) {
       model.car.removeFromParent();
       model.paint.dispose();
+      model.cabin?.dispose();
       model.glass.dispose();
     }
   }
