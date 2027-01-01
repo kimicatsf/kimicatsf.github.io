@@ -1,5 +1,6 @@
 import * as T from '../vendor/engine.mjs';
 import { fragment as paint } from './paint.mjs';
+import { casing } from './casing.mjs';
 import { eachView } from './instances.mjs';
 import { unit, V } from './stage.mjs';
 import { clamp } from '../core/math.mjs';
@@ -9,6 +10,7 @@ import { clamp } from '../core/math.mjs';
 // and reflection probe. Project each sample into a disjoint part of a small
 // render target. No frame history or random wheel speeds are needed.
 const sample = /*glsl*/ `
+${casing}
 attribute vec2 uv1;
 uniform vec4 area;
 uniform vec4 slots;
@@ -29,6 +31,7 @@ void main(){
   n.yz=spin*n.yz;
   wp=(modelMatrix*vec4(p,1.)).xyz;
   norm=mat3(modelMatrix)*n;
+  casingAt(wp,norm);
   pos=position;
   finish=vec4(uv,uv1);
   vec4 clip=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -43,10 +46,14 @@ void main(){
 }
 `;
 const resolveVS = /*glsl*/ `
+${casing}
 uniform mat4 steady;
 varying vec4 screen;
 void main(){
  vec4 w=modelMatrix*vec4(position,1.);
+ vec3 p=w.xyz, n=vec3(0.);
+ casingAt(p,n);
+ w.xyz=p;
  screen=steady*w;
  gl_Position=projectionMatrix*viewMatrix*w;
 }
@@ -196,7 +203,7 @@ class Job {
     this.wheel = drawObject(capture.scene, hub.rim, { ...panel, turn: this.turn });
     this.brake = drawObject(capture.scene, hub.caliper, { ...panel, turn: unit(0) });
     this.resolve = new T.ShaderMaterial({
-      uniforms: { ...setup, film: unit(capture.buffer.texture), steady: unit(capture.steady) },
+      uniforms: { ...panel, film: unit(capture.buffer.texture), steady: unit(capture.steady) },
       vertexShader: resolveVS,
       fragmentShader: resolveFS,
     });

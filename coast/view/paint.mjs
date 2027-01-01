@@ -5,6 +5,7 @@ import { fluorescent } from '../world/underpass.mjs';
 import { extinction } from './veil.mjs';
 import { lighting } from './light.mjs';
 import { FIELD } from '../core/field.mjs';
+import { casing } from './casing.mjs';
 import { coatings } from './coatings.mjs';
 import { livery } from './livery.mjs';
 import { unit, media, texture } from './stage.mjs';
@@ -23,6 +24,7 @@ function finishTable() {
 }
 
 const vertex = /* glsl */ `
+${casing}
 attribute vec2 uv1;
 varying vec3 wp;
 varying vec3 norm;
@@ -31,6 +33,7 @@ varying vec4 finish;
 void main(){
   wp=(modelMatrix*vec4(position,1.)).xyz;
   norm=mat3(modelMatrix)*normal;
+  casingAt(wp,norm);
   pos=position;
   finish=vec4(uv,uv1);
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -236,6 +239,9 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     table: unit(table),
     printSheet: unit(sheet),
     pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),
+    wheels: unit(new T.Vector4()),
+    patches: unit(new T.Matrix4()),
+    flex: unit(new T.Matrix4()),
     braking: unit(0),
     exhaust: unit(0),
     reverse: unit(0),

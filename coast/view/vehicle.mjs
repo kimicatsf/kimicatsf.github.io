@@ -1,4 +1,5 @@
 import { afterfire } from '../core/power.mjs';
+import { loadPatch } from './casing.mjs';
 import { Rotary } from './rotary.mjs';
 import { Exhaust } from './pipe.mjs';
 import * as T from '../vendor/engine.mjs';
@@ -43,6 +44,7 @@ export function pose(model, c) {
   const { car, hubs, uniforms } = model;
   const { F, U, R } = c;
   grounding(uniforms.groundPlane.value, c);
+  uniforms.wheels.value.set(c.x, c.z, F.x, F.z);
   basis.set(R.x, U.x, -F.x, 0, R.y, U.y, -F.y, 0, R.z, U.z, -F.z, 0, 0, 0, 0, 1);
   car.quaternion.setFromRotationMatrix(basis);
   car.position.set(c.x - CAR.sprungHeight * U.x, c.y - CAR.sprungHeight * U.y, c.z - CAR.sprungHeight * U.z);
@@ -53,6 +55,7 @@ export function pose(model, c) {
     h.upright.rotation.y = -w.steer;
     h.rim.rotation.x = -w.rotation;
     h.speed = w.spin;
+    loadPatch(uniforms.patches.value.elements, uniforms.flex.value.elements, c, w, i);
   }
   uniforms.braking.value = c.brake > 0.035 || c.hand > 0.1 ? 1 : 0;
   const f = c.frame;

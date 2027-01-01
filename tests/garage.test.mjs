@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader, MeshoptDecoder, Vector3, Scene } from '../coast/vendor/engine.mjs';
 import { FINISH } from '../coast/view/swatches.mjs';
 import { makeModel } from '../coast/view/paint.mjs';
+import { loadPatch } from '../coast/view/casing.mjs';
+import { interpolatePose, emptyPose } from '../coast/view/pose.mjs';
 import { pose } from '../coast/view/vehicle.mjs';
 import { METRICS, makeCar, place } from '../coast/core/rig.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
@@ -106,4 +108,53 @@ test('GPU attachment points follow actual unsprung travel and steering on a grad
   });
   assert.equal(model.uniforms.braking.value, 1);
   assert.ok(model.nodes.Steering.rotation.z > 0);
+});
+
+test('tire shape uses the same four support planes at rest, mid-step and after lift', () => {
+  const road = new Circuit(),
+    a = place(makeCar(), road, 885),
+    b = structuredClone(a);
+  const planes = new Float64Array(16),
+    shifts = new Float64Array(16);
+  for (let i = 0; i < 4; i++) {
+    const w = a.wheels[i],
+      n = i * 4;
+    loadPatch(planes, shifts, a, w, i);
+    assert.ok(Math.abs(Math.hypot(...planes.slice(n, n + 3)) - 1) < 1e-6);
+    assert.ok(planes[n + 3] > 0.315 && planes[n + 3] < 0.333);
+    assert.ok(shifts[n + 3] > 0.008 && shifts[n + 3] < 0.021);
+    assert.ok(!shifts[n] && !shifts[n + 1] && !shifts[n + 2]);
+  }
+  for (let i = 0; i < 8; i++) step([b], road, [{ throttle: 1 }]);
+  const p = interpolatePose(road, emptyPose(), a, b, 0.54);
+  for (let i = 0; i < 4; i++) loadPatch(planes, shifts, p, p.wheels[i], i);
+  assert.ok([...planes, ...shifts].every(Number.isFinite));
+  const w = p.wheels[0];
+  w.hub.y += 0.125;
+  w.fx = w.fy = 0;
+  loadPatch(planes, shifts, p, w, 0);
+  assert.equal(shifts[3], 0);
+  assert.ok(planes[3] > METRICS.radius);
+});
+
+test('rubber squirm follows signed tire force and leaves the axle rigid', () => {
+  const planes = [],
+    shifts = [];
+  const c = place(makeCar(), new Circuit(), 1335);
+  const w = c.wheels[0];
+  for (const [x, y] of [
+    [-2200, 1700],
+    [2700, -2930],
+    [290, 15000],
+  ]) {
+    w.fx = x;
+    w.fy = y;
+    const hub = { ...w.hub };
+    loadPatch(planes, shifts, c, w, 0);
+    assert.deepEqual(w.hub, hub);
+    const s = new Vector3(...shifts.slice(0, 3));
+    assert.ok(s.dot(c.F) * x > 0 && s.dot(c.R) * y > 0);
+    assert.ok(Math.abs(s.dot(c.U)) < 1e-8);
+    assert.ok(s.length() < 0.026);
+  }
 });

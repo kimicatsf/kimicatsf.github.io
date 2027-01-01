@@ -28,7 +28,22 @@ const channels = [
   'brakeTemp',
 ];
 const motor = ['rpm', 'load', 'torque', 'boost', 'shifting', 'absActive', 'tcCut', 'esc', 'blip'];
-const tire = ['q', 'dq', 'spin', 'steer', 'utilization', 'load', 'heat', 'scrub', 'angle', 'slip', 'u', 'v'];
+const tire = [
+  'q',
+  'dq',
+  'fx',
+  'fy',
+  'spin',
+  'steer',
+  'utilization',
+  'load',
+  'heat',
+  'scrub',
+  'angle',
+  'slip',
+  'u',
+  'v',
+];
 function blend(out, a, b, t, keys) {
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
@@ -58,6 +73,9 @@ function wheel(out, a, b, t) {
   out.ground.shoulder = mix(a.ground.shoulder, b.ground.shoulder, t);
   out.ground.kerb = mix(a.ground.kerb, b.ground.kerb, t);
   out.ground.h = mix(a.ground.h, b.ground.h, t);
+  out.ground.nx = mix(a.ground.nx, b.ground.nx, t);
+  out.ground.ny = mix(a.ground.ny, b.ground.ny, t);
+  out.ground.nz = mix(a.ground.nz, b.ground.nz, t);
 }
 
 export function interpolatePose(road, out, a, b, t) {

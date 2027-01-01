@@ -176,6 +176,9 @@ export function place(c, road, s, d = 0, speed = 0, heading = 0) {
   c.forwardG = c.rightG = 0;
   c.verticalG = 1;
   velocity(c);
+  // The first rendered grid pose and a recovery can precede the next
+  // integration step. Initialise the hub origins and contact normals too.
+  contacts(c, road, null);
   return c;
 }
 
