@@ -37,6 +37,7 @@ export function rehearse(r, source) {
   }
   return {
     cut,
+    aids,
     duration,
     reference: source,
     trace,

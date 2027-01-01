@@ -107,6 +107,9 @@ export class Controls {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.clear();
     });
+    this.bindPanel(this.root);
+  }
+  bindPanel(panel) {
     const touch = (e, down = false) => {
       const id = e.pointerId;
       if (!down && !this.pointers.has(id)) return;
@@ -136,20 +139,23 @@ export class Controls {
     const end = (e) => {
       if (this.pointers.delete(e.pointerId)) this.paintTouches();
     };
-    this.root.addEventListener('pointerdown', (e) => touch(e, true));
-    this.root.addEventListener('pointermove', (e) => touch(e));
+    panel.addEventListener('pointerdown', (e) => touch(e, true));
+    panel.addEventListener('pointermove', (e) => touch(e));
     for (const name of ['pointercancel', 'lostpointercapture', 'pointerup'])
-      this.root.addEventListener(name, end);
-    this.root.addEventListener('contextmenu', (e) => e.preventDefault());
+      panel.addEventListener(name, end);
+    panel.addEventListener('contextmenu', (e) => {
+      if (this.live() && e.target.closest('[data-drive]')) e.preventDefault();
+    });
   }
   paintTouches() {
-    for (const b of this.root.querySelectorAll('[data-drive]')) b.classList.remove('pressed');
+    const panel = this.panel ?? this.root;
+    for (const b of panel.querySelectorAll('[data-drive]')) b.classList.remove('pressed');
     let wheel = 0;
     for (const t of this.pointers.values()) {
       t.button.classList.add('pressed');
       if (t.name === 'steer') wheel = t.amount;
     }
-    this.root.style.setProperty('--wheel', wheel.toFixed(3));
+    panel.style.setProperty('--wheel', wheel.toFixed(3));
   }
   poll() {
     let pads;

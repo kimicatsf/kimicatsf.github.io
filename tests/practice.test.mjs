@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { LESSONS, course } from '../coast/core/lessons.mjs';
+import { tune, preferences, driving } from '../coast/core/options.mjs';
 import { Session, Replay } from '../coast/session.mjs';
 import { RATE } from '../coast/core/step.mjs';
 import { challenge } from '../coast/core/tape.mjs';
@@ -114,4 +115,38 @@ test('only the selected sector has boards and every overhang clears the car by h
       assert.equal(marker.mesh.visible, false);
     }
   }
+});
+
+test('pausing during the rolling launch changes the driver settings only at handover', () => {
+  const demo = stage(6);
+  const p = preferences({
+    auto: false,
+    abs: false,
+    tc: false,
+    esc: false,
+    steering: 'direct',
+    braking: true,
+  });
+  for (let i = 0; i < 53; i++) demo.tick({});
+  const before = { ...demo.race.player.aids };
+  for (const key of driving) tune(demo, p, key);
+  assert.equal(demo.steering, 'direct');
+  assert.deepEqual(demo.race.player.aids, before);
+  while (!demo.race.live) demo.tick({});
+  const { player } = demo.race;
+  assert.equal(player.aids.auto, true);
+  demo.tick({ throttle: 0.4 });
+  for (const key of ['auto', 'abs', 'tc', 'esc']) assert.equal(player.aids[key], false);
+  assert.equal(demo.usedCoach, true);
+  p.braking = false;
+  p.tc = true;
+  tune(demo, p, 'tc');
+  tune(demo, p, 'braking');
+  demo.tick({ throttle: 0.3 });
+  assert.equal(player.aids.tc, true);
+  assert.equal(demo.braking, false);
+  assert.equal(demo.usedCoach, true);
+  const replay = new Replay(demo);
+  replay.seek(demo.tape.count);
+  assert.deepEqual(replay.race.player, player);
 });

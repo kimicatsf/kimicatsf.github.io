@@ -88,6 +88,8 @@ export class Navigation {
       if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || e.isComposing) return;
       if (!e.repeat) this.g.gesture('keys');
       if (this.g.scene === 'race') return;
+      if (this.g.scene === 'inputs' && !['KeyF', 'Enter', 'NumpadEnter', 'Tab', 'Slash'].includes(e.code))
+        return;
       if (this.g.starting) {
         if (
           ['KeyW', 'ArrowUp', 'KeyA', 'ArrowLeft', 'KeyS', 'ArrowDown', 'KeyD', 'ArrowRight'].includes(e.code)
@@ -206,7 +208,7 @@ export class Navigation {
     }
   }
   stick(pad, ms) {
-    if (!pad || this.g.scene === 'race') {
+    if (!pad || this.g.live()) {
       this.direction = null;
       return;
     }

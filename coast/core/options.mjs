@@ -67,3 +67,24 @@ export function setup(mode, p, scheme) {
   const { level, steering, braking, tc, abs, esc, auto, lesson } = p;
   return { mode, scheme, level, steering, braking, lesson, aids: { tc, abs, esc, auto } };
 }
+
+// Let changes take effect while paused. The same commands and aid bits
+// still go to the tape. A rolling run has a reference-driven lead-in,
+// so keep the new aid settings for the handover, out of its inputs.
+export const driving = ['steering', 'auto', 'braking', 'abs', 'tc', 'esc', 'guide'];
+export const vision = ['seat', 'quality', 'hud', 'imperial', 'touch', 'blur', 'reduced'];
+export const mix = ['volume', 'engine', 'effects', 'ambient', 'vibration'];
+
+export function tune(session, p, key) {
+  if (!session || session.replay || session.race.finished) return;
+  const { race: r } = session;
+  if (key === 'steering') session.steering = p.steering;
+  if (key === 'braking') {
+    session.braking = p.braking;
+    if (r.ticks <= 0) session.usedCoach = p.braking;
+  }
+  if (['auto', 'abs', 'tc', 'esc'].includes(key)) {
+    const next = r.rolling && r.ticks <= 0 ? session.practice.aids : r.player.aids;
+    next[key] = p[key];
+  }
+}

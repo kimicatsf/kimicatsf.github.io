@@ -2,20 +2,22 @@ import { Circuit } from './core/ground.mjs';
 import { Controls } from './controls.mjs';
 import { challenge } from './core/tape.mjs';
 import { Journal,storage } from './saves.mjs';
-import { preferences,advance,cycles,SEATS,CAMERA_NAMES } from './core/options.mjs';
+import { tune,preferences,advance,cycles,SEATS,CAMERA_NAMES } from './core/options.mjs';
 import { conditions } from './view/weather.mjs';
 import { binary } from './view/media.mjs';
 import { Stereo } from './sound/stereo.mjs';
 import { Navigation } from './ui/nav.mjs';
 import { diagram } from './ui/map.mjs';
 import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
+import {manual,inputs,meters} from './ui/manual.mjs';
+import { settings,settingsAction,slide } from './ui/settings.mjs';
 import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
 import { Turntable } from './ui/turntable.mjs';
 import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
 import { prepare,lost,pause,check,finish,driveButtons } from './ui/sessions.mjs';
 
-const scenes={home,events,garage,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,events,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -41,10 +43,11 @@ class Game{
     this.studio=new Turntable(this);
     this.nav=new Navigation(this,this.dom.surface);
     this.controls=new Controls(this.dom.driving,{
-      action:name=>this.scene==='race'?this.act(name):this.nav.move(name),
-      live:()=>this.scene==='race',
+      action:name=>this.live()?this.act(name):this.nav.move(name),
+      live:()=>this.live(),
       device:kind=>this.deviceChanged(kind)
     });
+    this.controls.bindPanel(this.dom.surface);
     this.dom.driving.addEventListener('click',e=>{
       const a=e.target.closest('[data-act]');
       if(a&&this.scene==='race')this.act(a.dataset.act,a);
@@ -68,6 +71,7 @@ class Game{
     this.frame=requestAnimationFrame(this.animate);
     if(!this.mobileData)this.loadWorld();
   }
+  live(){return this.scene==='race'||this.scene==='inputs'}
   bind(){
     const {dom}=this;
     const hidden=()=>{
@@ -181,6 +185,7 @@ class Game{
     try{
       this.controls.poll();
       this.nav.stick(this.controls.controller,ms);
+      if(this.scene==='inputs')meters(this);
       if(this.failed)return;
       if(!this.drive){
         if(this.last!=null&&this.samples.length<50)this.samples.push((ms-this.last)*.001);
@@ -226,6 +231,7 @@ class Game{
     dom.game.dataset.motion=this.p.reduced?'off':'on';
     dom.trackside.hidden=scene!=='race';
     if(scene!=='race')this.controls.clear();
+    this.controls.panel=scene==='inputs'?dom.surface:null;
     if(scene==='nine'||scene==='course'){
       this.showMark=false;
       if(scene==='nine')prepareRuns(this);
@@ -245,6 +251,8 @@ class Game{
   }
   open(scene,from=this.nav.key()){
     if(!scenes[scene])return;
+    if(scene===this.stack.at(-1)?.scene)return this.back();
+    if(scene==='controls')this.method=this.device;
     if(scene==='garage'){this.look=0;this.paint=this.journal.scheme;this.technical=false}
     this.audio.cue('open');
     this.stack.push({scene:this.scene,key:from});
@@ -314,6 +322,7 @@ class Game{
     this.mode=mode;
     const {p,dom}=this;
     const turn=++this.turn;
+    if(mode==='trial'&&p.rival==='best'&&!this.journal.readLap(p.braking))p.rival='solo';
     const id=mode==='nine'?2:mode==='trial'?p.rival:'solo';
     this.starting=true;
     this.audio.cue('confirm');
@@ -374,6 +383,8 @@ class Game{
   apply(k){
     const {p}=this;
     this.write();
+    tune(this.session,p,k);
+    if(this.drive&&this.scene==='settings')this.drive.refreshFrame=10;
     if(['quality','sky','reduced'].includes(k))this.refresh();
     if(k==='sky'){
       const el=this.dom.surface.querySelector('.climate');
@@ -386,9 +397,9 @@ class Game{
       if(!this.dom.surface.querySelector('.climate span')?.offsetWidth)this.toast(conditions[p.sky].name,1320);
       this.loadWorld();
     }
-    if(k==='seat')this.toast(CAMERA_NAMES[SEATS.indexOf(p.seat)],1100);
-    if(k==='guide')this.toast(p.guide?'Racing line on':'Racing line off',1100);
-    if(k==='hud')this.toast({full:'Instruments on',slim:'Minimal instruments',off:'Instruments off'}[p.hud],1040);
+    if(k==='seat'&&this.scene==='race')this.toast(CAMERA_NAMES[SEATS.indexOf(p.seat)],1100);
+    if(k==='guide'&&this.scene==='race')this.toast(p.guide?'Racing line on':'Racing line off',1100);
+    if(k==='hud'&&this.scene==='race')this.toast({full:'Instruments on',slim:'Minimal instruments',off:'Instruments off'}[p.hud],1040);
     if(['volume','muted'].includes(k)){
       this.audio.set(p.volume,p.muted);
       if(k==='muted'){
@@ -407,7 +418,7 @@ class Game{
       this.apply(k);
     }
     if(k==='lesson')this.showMark=false;
-    if(['events','nine','course'].includes(this.scene))this.render(true);
+    if(['events','nine','course','settings'].includes(this.scene))this.render(true);
     this.audio.cue('tick');
   }
   over(node){
@@ -415,7 +426,7 @@ class Game{
     if(this.scene==='events'&&node?.dataset?.event&&node.dataset.event!==this.event)select(this,node.dataset.event,false);
   }
   input(k,node){
-    if(k==='volume'){this.p.volume=node.valueAsNumber;this.apply(k)}
+    if(this.scene==='settings')slide(this,k,node);
   }
   act(name,node){
     if(name==='full')return this.full();
@@ -430,6 +441,17 @@ class Game{
       return;
     }
     if(name==='back'||name==='cancel')return this.back();
+    if(this.scene==='inputs'){
+      if(name==='pause'||name==='controls')return this.back();
+      if(name==='disconnect')return this.toast('Controller disconnected.');
+      return;
+    }
+    if(this.scene==='controls'&&node?.dataset?.method&&name.startsWith('method-')){
+      this.method=node.dataset.method;
+      this.audio.cue('tick');
+      this.render(false,name);
+      return;
+    }
     if(name==='retry'||name==='lite'){
       if(name==='lite'){this.p.quality='lite';this.write()}
       return location.reload();
@@ -442,6 +464,7 @@ class Game{
     }
     if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
     if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
+    if(this.scene==='settings'&&settingsAction(this,name,node))return;
     if(this.scene==='garage'&&garageAction(this,name,node))return;
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
     if(this.scene==='events'&&eventAction(this,name,node))return;

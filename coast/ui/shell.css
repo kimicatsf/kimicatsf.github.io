@@ -3,6 +3,8 @@
 @import './events.css';
 @import './atlas.css';
 @import './garage.css';
+@import './book.css';
+@import './manual.css';
 
 @font-face {
   font-family: DM;
