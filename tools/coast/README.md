@@ -199,6 +199,10 @@ Each wheel in `core/rubber.mjs` has sixteen angular samples sharing a deeper lay
 
 This is a fictional medium compound. The shape of the useful window draws on [rally tire examples](https://www.pirelli.com/tyres/fr-fr/motorsport/voiture/rallye/catalogue/p-zero-ra). [TRT EVO](https://www.megaride.eu/wp-content/uploads/2022/06/0954407018808992.pdf) distinguishes surface from deeper compound temperature. [Tyre and brake thermal management in NASCAR](https://www.tandfonline.com/doi/10.1080/00423114.2024.2342534) and the [tire and gas model for Formula SAE](https://www.mdpi.com/2076-3417/9/24/5328) informed the heat paths and the order of magnitude of thermal capacities. [Contact duration](https://www.mdpi.com/2076-3417/13/21/11996) motivates a variable road coefficient. The vehicle, pressure, transfer coefficients, heat partition, wear law and grip curves are simulated design choices. There is no claim of calibration to a real tire or car.
 
+## Integration checks
+
+Run `node tools/coast/resolution.mjs` for open-pad launches, coast, threshold and partial braking, hills, steering and stops on dirty tires. The input rate stays at 120 Hz. The chassis, drivetrain and suspension step at the normal 360 Hz and again at 1,440 Hz. Small differences indicate how sensitive these maneuvers are to step size. This check cannot establish how closely the virtual car matches a real vehicle.
+
 ## Portable timing
 
 A time trial stores four controls, gear events and driver aids as commands at 120 Hz. [ECMAScript allows implementation-dependent approximations](https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-math.sin) in some math functions. To avoid different starting coordinates and diverging car behaviour, the simulation uses bounded elementary functions in `coast/core/scalar.mjs`, with [range reduction](https://dlmf.nist.gov/4.45) and a fixed order of operations. These functions are specific to the ranges in the physics tests. The renderer can use native math.
