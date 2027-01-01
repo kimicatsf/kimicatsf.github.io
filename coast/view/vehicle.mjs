@@ -1,4 +1,5 @@
 import { afterfire } from '../core/power.mjs';
+import { Rotary } from './rotary.mjs';
 import { Exhaust } from './pipe.mjs';
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
@@ -51,6 +52,7 @@ export function pose(model, c) {
     h.upright.position.y = CAR.sprungHeight + w.rest + w.q;
     h.upright.rotation.y = -w.steer;
     h.rim.rotation.x = -w.rotation;
+    h.speed = w.spin;
   }
   uniforms.braking.value = c.brake > 0.035 || c.hand > 0.1 ? 1 : 0;
   const f = c.frame;
@@ -104,6 +106,7 @@ export class Fleet {
     stage.film.actors = this.models.map((model) => model.car);
     this.player = this.models[0];
     this.exhaust = new Exhaust(stage, this.models, roadMaterial);
+    this.rotary = new Rotary(stage, this.models);
     this.jacket = new Sleeves(this.player);
     this.mirror = new Mirror(this.probe, this.player);
     this.cluster = new Cluster(this.player);
@@ -212,6 +215,7 @@ export class Fleet {
     this.setGhost(null);
     this.mirror.dispose();
     this.probe.dispose();
+    this.rotary.dispose();
     this.cluster.dispose();
     this.jacket.dispose();
     for (const model of this.models) {

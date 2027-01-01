@@ -37,7 +37,7 @@ void main(){
 }
 `;
 
-const fragment = /* glsl */ `
+export const fragment = /* glsl */ `
 ${lighting}
 ${extinction}
 uniform sampler2D table;
@@ -192,7 +192,11 @@ void main() {
     alpha=spectral*(.649+.245*rim);
   }
   if(blink>0.)c=mix(c,vec3(.71,1.,.85),blink);
-  gl_FragColor=vec4(atmosphere(c,wp),alpha);
+  #ifdef ROTARY
+    gl_FragColor=vec4(log2(1.+8.*max(atmosphere(c,wp),vec3(0.)))/7.,1.);
+  #else
+    gl_FragColor=vec4(atmosphere(c,wp),alpha);
+  #endif
 }
 `;
 

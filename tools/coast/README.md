@@ -137,3 +137,7 @@ The [six-way lighting technique](https://unity.com/blog/engine-platform/realisti
 ## Tire contact and debris
 
 `coast/core/transfer.mjs` keeps a contact record on asphalt. It reads tire load, travel, slip and dissipation. Trail intensity and carried gravel affect appearance only. The dark rubber and pale dust share a signed atlas. It occupies about 16 MiB in GPU memory. Only modified pages and their gutters are uploaded. A copy-on-write tile archive restores the marks at the matching recording time, including when going back to a clean grid. `coast/view/shingle.mjs` evaluates flight under linear air resistance and gravity and solves for up to two rebounds against the road, with less energy after each impact. Some fine grit and sparks are purely visual and can leave the scene.
+
+## Wheel exposure
+
+At 200 km/h the spokes sweep about 81° in 1/120 of a second. A straight line between two pixel positions cuts across the hub, an issue also illustrated in [Epic's discussion of radial motion](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-radial-motion-blur-in-unreal-engine). `coast/view/rotary.mjs` draws samples of the real rotating geometry and fixed caliper into a tightly packed atlas. Each tap has its own depth test and a small subpixel offset. The main view averages them in linear light. The instantaneous wheel speed sets the exposure arc, including during lockup and wheelspin. Lite, reduced motion, distant wheels and reflections use the normal mesh. Test coverage includes oblique views, winding, allocation and workload.
