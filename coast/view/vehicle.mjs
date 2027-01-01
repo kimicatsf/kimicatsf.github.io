@@ -10,6 +10,7 @@ import { METRICS as CAR } from '../core/rig.mjs';
 import { clamp, smooth } from '../core/math.mjs';
 import { incidentAt } from './cabinLight.mjs';
 import { V } from './stage.mjs';
+import { stand } from './plinth.mjs';
 import { Visor } from './visor.mjs';
 import { makeModel, refinish } from './paint.mjs';
 import { Cluster, Sleeves, driver } from './cabin.mjs';
@@ -164,6 +165,7 @@ export class Fleet {
       focus = 0,
       forwardMount = false,
       overShoulder = false,
+      helmetTurn = null,
     } = {},
   ) {
     const { models, stage, player, probe, roadMaterial } = this;
@@ -215,6 +217,11 @@ export class Fleet {
     this.mirror.visible = eye;
     this.visor.update(pack[0]?.pane, eye, reduced);
     player.nodes.Helmet.visible = !eye;
+    if (helmetTurn !== null) {
+      const { holder, sample } = (this.stand ??= stand(player));
+      holder.visible = true;
+      sample.rotation.y = helmetTurn;
+    } else if (this.stand) this.stand.holder.visible = false;
     // A close halo upright sits outside the useful binocular field.
     player.nodes.Pillar.visible = !eye;
     player.nodes.Glass.visible = !eye && !forwardMount;
@@ -282,6 +289,7 @@ export class Fleet {
     this.cluster.dispose();
     this.visor.dispose();
     this.jacket.dispose();
+    this.stand?.holder.geometry.dispose();
     for (const model of this.models) {
       model.car.removeFromParent();
       model.paint.dispose();

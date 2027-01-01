@@ -8,6 +8,8 @@ The Photo rally postcards pair the driver’s own prints with seven photographs 
 
 The crowd, cable car crews, and the porcelain kitten in the cockpit use the curves of the eyes, nose and freckles in the [primary artwork](../assets/kimi-primary-color.svg). The two forelegs on *One Shelf* carry the separate markings in the [paw illustration](../assets/kimi-icon-paws.svg). The [profile photograph](../assets/about/tattoo.webp) shows the faint return used to complete the track. The car, drivers and scenery are original models.
 
+The mirrored visor uses a custom four-layer coating. Its offline colour calculation draws on [Byrnes’ notes on thin films](https://arxiv.org/abs/1603.02720), the [CIE observer approximation by Wyman, Sloan and Shirley](https://jcgt.org/published/0002/02/01/) and [Belcour and Barla’s work on iridescence](https://belcour.github.io/blog/slides/2017-brdf-thin-film/slides.html).
+
 ## Software and lettering
 
 - [Three.js](https://threejs.org/) r188, [MIT](vendor/THREE-LICENSE.txt)

@@ -18,6 +18,8 @@ async function test(page) {
         current: g.journal.scheme,
         zoom: e.zoom,
         angle: e.orbit,
+        turn: e.turn,
+        stand: !!v.fleet?.stand?.holder.visible,
         rpm: e.session.race.player.engine.rpm,
         rev: e.test.gain,
 
@@ -46,6 +48,29 @@ async function test(page) {
   assert.ok((await read()).angle - angle > 1.4);
   await click('straighten');
   assert.equal((await read()).angle, angle);
+  for (let i = 0; i < 3; i++) await click('next-look');
+  assert.equal((await read()).look, 3);
+  await page.waitForFunction(() => window.club.drive.venue.fleet.stand?.holder.visible);
+  const { turn } = await read();
+  await page.mouse.move(670, 341);
+  await page.mouse.down();
+  await page.mouse.move(1031, 475, { steps: 9 });
+  await page.mouse.up();
+  const spin = await read();
+  assert.ok(spin.turn - turn > 1.35);
+  assert.equal(spin.angle, angle);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click('paint-5');
+  assert.equal((await read()).turn, spin.turn);
+  assert.equal((await read()).stand, true);
+  await click('straighten');
+  assert.equal((await read()).turn, turn);
+  await click('next-look');
+  await page.waitForFunction(() => !window.club.drive.venue.fleet.stand.holder.visible);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await click('next-look');
+  await click('next-look');
+  await click('paint-1');
   await click('tech');
   await key.down('r');
   await page.waitForFunction(() => window.club.drive.exhibit.session.race.player.engine.rpm > 4000);
@@ -54,7 +79,7 @@ async function test(page) {
   await key.up('r');
   await page.waitForFunction(() => window.club.drive.exhibit.session.race.player.engine.rpm < 1340);
   await click('previous-look');
-  assert.equal((await read()).look, 4);
+  assert.equal((await read()).look, 5);
   await click('pet');
   assert.ok((await read()).sway > 0);
   await click('coats');

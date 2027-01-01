@@ -434,7 +434,11 @@ Run `CHANNEL=chrome node tools/coast/warmup.mjs` with Playwright installed to ex
 
 ### Garage
 
-Open Garage from the title or Events. Preview any finish. Its button either equips it or offers the event that earns it. The journal is local to this browser. Use the pointer, pinch or a gamepad’s right stick to orbit the Outside view. The shoulders zoom. Press C or select the eye to step through five views. In Co-driver, tap the figure to hear Kimi.
+Open Garage from the title or Events. Preview any finish. Its button either equips it or offers the event that earns it. The journal is local to this browser. Press C or select the eye to step through six views. Drag or move the gamepad’s right stick to turn the car in Outside or the helmet on its stand in Helmet. Pinch, scroll or use the shoulders to zoom. Each view remembers its own angle. In Co-driver, tap the figure to hear Kimi.
+
+The helmet in the gallery shares the driver’s mesh and material. Its finish is 45. The first UV’s horizontal coordinate identifies the shell (+1), ear fairings (−1) or details (0), keeping the paint between the ears. Sidepod art is sampled from the same texture. Keep the joined end of the mark to the viewer’s right on **both** cheeks and both wing end plates. Registration is independent of mirroring. In the compact model, lock the six Chestnut discs and the printed surfaces before reducing the shell.
+
+[iridium.mjs](iridium.mjs) integrates two polarizations at 401 wavelengths for each of 64 angles sampled uniformly in cosine. The four dielectric layers are an art direction choice for Honey and Seafoam. This models reflected colour under white light. It omits absorption, dispersion and the individual spectra of track lights. The colour sits beside the metalness values in the unused channels of the existing finish table. Discrete materials use exact texel centres. Intermediate angles interpolate. Rebuild with the car. `node --test tests/garage.test.mjs` checks interpolation against the optical model.
 
 Hold **Rev** in Engine, R in the garage or a gamepad’s right trigger to hear the launch limiter. While staged, the parked engine has an open clutch. Its crank and turbo use the same substeps as the driving model. The coloured lines chart the full-boost power and torque curves, each relative to its own peak. The dashed line indicates crank speed. The sheet’s power, torque and mass come from the model.
 

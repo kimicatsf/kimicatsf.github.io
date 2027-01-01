@@ -7,13 +7,16 @@ import { rock } from '../core/bobble.mjs';
 import { RATE, DT } from '../core/step.mjs';
 import { beauty, compose, mounted, frameWidth } from './framing.mjs';
 
-import { LOOKS } from '../core/options.mjs';
+import { pedestal } from './plinth.mjs';
+import { METRICS } from '../core/formula.mjs';
+import { KITTEN, LID, LOOKS } from '../core/options.mjs';
 export { LOOKS };
 const portraits = [
   null,
   // eye F,R,U and aim F,R,U, width, min height, stop, clip
   [4.227, -1.769, 0.206, 2.302, -0.313, -0.091, 1.862, 0.714, 6.2, 0.048],
   [-3.964, 1.864, 1.104, -1.692, 0.001, 0.293, 1.793, 1.04, 2.86, 0.051],
+  null, // Helmet on its own turntable
   [0.218, 0.002, 0.604, 0.542, 0.015, 0.312, 0.64, 0.364, 0, 0.021],
   [0.251, 0.169, 0.418, 0.574, 0.249, 0.326, 0.164, 0.153, 12.1, 0.019],
 ];
@@ -34,6 +37,7 @@ export class Exhibit {
     this.cursorX = 0;
     this.cursorY = 0;
     this.reset();
+    this.resetStand();
     const r = this.session.race;
     const c = place(r.player, road, 1780.6, 1.12, 0, 0.997);
     this.test = new Standstill(c);
@@ -47,13 +51,25 @@ export class Exhibit {
     this.balance = 0;
     this.tick(0);
   }
+  get inside() {
+    return this.look > LID;
+  }
+  resetStand() {
+    this.turn = 0.365;
+    this.tilt = 0.068;
+    this.macro = 0.957;
+  }
   reset() {
+    if (this.look === LID) return this.resetStand();
     this.orbit = -1.31;
     this.lift = 0.953;
     this.zoom = 1;
   }
   panel(open, view = 0) {
-    if (open && !this.garage) this.reset();
+    if (open && !this.garage) {
+      this.reset();
+      this.resetStand();
+    }
     if (!open && this.garage) this.test.reset();
     this.garage = open;
     this.look = open ? clamp(view, 0, LOOKS.length - 1) : 0;
@@ -64,11 +80,18 @@ export class Exhibit {
     this.cursorY = clamp(v - 0.5, -0.5, 0.5);
   }
   drag(dx, dy) {
+    if (this.look === LID) {
+      this.turn += dx * 5.72;
+      this.tilt = clamp(this.tilt + dy * 1.82, -0.086, 1.149);
+      return;
+    }
     this.orbit += dx * 5.72;
     this.lift = clamp(this.lift + dy * 3.85, -0.111, 4.06);
   }
   dolly(steps) {
-    this.zoom = clamp(this.zoom * 2 ** (steps * 0.196), 0.79, 1.65);
+    const ratio = 2 ** (steps * 0.196);
+    if (this.look === LID) this.macro = clamp(this.macro * ratio, 0.83, 1.81);
+    else this.zoom = clamp(this.zoom * ratio, 0.79, 1.65);
   }
   pet(sign = 1) {
     const { lucky } = this.session.race.player;
@@ -104,9 +127,47 @@ export class Exhibit {
     const u = options.reduced ? 0 : follow('pan', this.cursorX, 5);
     const v = options.reduced ? 0 : follow('high', this.cursorY, 5);
     const fit = options.fit ?? {};
+    if (this.look === LID) {
+      const { forward, right, height } = pedestal;
+      const tilt = follow('rise', this.tilt, 15);
+      const distance = 1.525,
+        radius = distance * Math.cos(tilt);
+      const ahead = 1.55 + 0.059 * u;
+      const up = height - METRICS.sprungHeight - 0.012;
+      mounted(lens.aim, c, forward, right, up);
+      mounted(
+        lens.pos,
+        c,
+        forward + sin(ahead) * radius,
+        right - Math.cos(ahead) * radius,
+        up + distance * sin(tilt),
+      );
+      lens.u.copy(c.U);
+      const zoom = follow('zoom', this.macro);
+      const field = frameWidth(
+        aspect,
+        0.44 / zoom,
+        distance,
+        mobile ? 0.87 : (fit.portion ?? 0.554),
+        0.374 / zoom / (mobile ? (fit.height ?? 0.367) : 0.663),
+      );
+      shot.helmetTurn = follow('angle', this.turn, 17, true) - 1.55;
+      shot.plane = compose(
+        lens,
+        field,
+        mobile ? 0.5 : (fit.across ?? 0.661),
+        mobile ? (fit.pivot ?? 0.433) : 0.49,
+        0,
+        0.047,
+      );
+      shot.stop = 5.25;
+      shot.adjust = 1.13;
+      shot.cards *= 1.71;
+      return shot;
+    }
     if (this.look) {
       const [f, r, h, a, b, d, width, minHeight, n, clip] = portraits[this.look];
-      const inside = this.look >= 3;
+      const inside = this.inside;
       const orbit = inside ? 0.03 : 0.107;
       const motion = options.reduced ? 0 : orbit * (0.38 * sin(phase * 0.45) + u);
       mounted(lens.pos, c, f, r + motion, h + v * orbit * 0.36);
@@ -131,7 +192,7 @@ export class Exhibit {
       shot.stop = n;
       shot.cockpit = inside;
       if (inside) shot.cards = 0;
-      if (this.look === 4) shot.adjust = 1.43;
+      if (this.look === KITTEN) shot.adjust = 1.43;
       return shot;
     }
     const gallery = this.garage;

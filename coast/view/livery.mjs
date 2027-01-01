@@ -68,6 +68,30 @@ vec3 signature(vec2 chart,vec3 base,float aa){
   return mix(base,contrast,ribbon(v-arch,width,1.23*aa));
 }
 
+vec3 lidPaint(vec3 p,vec3 milk,float panel,float aa) {
+  if(entrant!=0)return mix(enamel,contrast,.12);
+  if(edition==0)return milk;
+  // The ear flanges and the shell carry different paint masks.
+  if(panel<-.5)return mix(enamel,milk,.14);
+  if(panel<.5)return milk;
+  // Allow a wide pale field around the mark, freckles and number.
+  float lower=1.-smoothstep(-.078,-.043,p.y);
+  float top=smoothstep(.071,.096,p.y);
+  float tint=mix(.15,.28,float(edition<4));
+  vec3 glaze=mix(milk,enamel,mix(tint,.936,max(lower,top)));
+  // A crop of the matching sidepod print fits between the ears.
+  // It disappears below the back blade and has its own pinstripe.
+  float center=edition==5?.734:edition==4?.684:edition==3?.792:edition==2?.291:.562;
+  vec2 uv=vec2(center+p.x*1.927,.411+(p.z-.064)*7.71);
+  uv=clamp(uv,vec2(.003),vec2(.997));
+  vec3 art=pow(texture2D(skins,vec2(uv.x,1.-(float(edition-1)+uv.y)*.2)).rgb,vec3(2.2));
+  float d=length(vec2(p.x,(p.z-.091)*1.136))-.088;
+  float width=max(aa,.00038);
+  float ink=smoothstep(.074,.092,p.y);
+  glaze=mix(glaze,art,over(-d,width)*ink);
+  return mix(glaze,contrast,ribbon(d-.0021,.0014,width)*ink);
+}
+
 vec3 sidePrint(vec2 chart,float aa) {
   float u=chart.x,v=-chart.y-.125;
   if(entrant==0){

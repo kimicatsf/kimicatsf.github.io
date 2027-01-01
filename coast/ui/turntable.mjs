@@ -1,3 +1,4 @@
+import { KITTEN, turns } from '../core/options.mjs';
 import { deadzone } from '../core/input.mjs';
 import { clamp } from '../core/math.mjs';
 import { MAX_RPM } from '../core/power.mjs';
@@ -73,7 +74,7 @@ export class Turntable {
       p.x = e.clientX;
       p.y = e.clientY;
       p.moved += Math.abs(dx) + Math.abs(dy);
-      if (look !== 0) return;
+      if (!turns(look)) return;
       if (this.points.size === 1) exhibit.drag(dx / dom.game.clientWidth, dy / dom.game.clientHeight);
       if (scale > 8) exhibit.dolly(Math.log2(Math.max(1, pair(this.points)) / scale) / 0.196);
       this.wake();
@@ -86,7 +87,7 @@ export class Turntable {
       }
       const p = this.points.get(e.pointerId);
       this.points.delete(e.pointerId);
-      if (p && e.type === 'pointerup' && this.active && this.g.look === 4 && p.moved < 12) {
+      if (p && e.type === 'pointerup' && this.active && this.g.look === KITTEN && p.moved < 12) {
         const { clientWidth: w, clientHeight: h } = this.g.dom.game;
         const u = e.clientX / w - (w / h <= 1.06 ? 0.5 : 0.656);
         pet(this.g, u > 0 ? 1 : -1);
@@ -97,7 +98,7 @@ export class Turntable {
     root.addEventListener(
       'wheel',
       (e) => {
-        if (!this.active || this.g.look !== 0 || !e.target.matches('[data-orbit]')) return;
+        if (!this.active || !turns(this.g.look) || !e.target.matches('[data-orbit]')) return;
         e.preventDefault();
         this.g.drive.exhibit.dolly(
           clamp(-e.deltaY * (e.deltaMode ? 0.27 : e.ctrlKey ? 0.048 : 0.011), -1, 1),
@@ -107,7 +108,7 @@ export class Turntable {
       { passive: false },
     );
     root.addEventListener('dblclick', (e) => {
-      if (this.active && this.g.look === 0 && e.target.matches('[data-orbit]')) {
+      if (this.active && turns(this.g.look) && e.target.matches('[data-orbit]')) {
         this.g.drive.exhibit.reset();
         this.wake();
       }
@@ -155,7 +156,7 @@ export class Turntable {
     const q = controls.controller;
     const dt = clamp((ms - this.last) * 0.001, 0, 0.065);
     this.last = ms;
-    if (q && look === 0) {
+    if (q && turns(look)) {
       const x = deadzone(q.axes[2] || 0, 0.16);
       const y = deadzone(q.axes[3] || 0, 0.16);
       const step = Number(!!q.buttons[5]?.pressed) - Number(!!q.buttons[4]?.pressed);

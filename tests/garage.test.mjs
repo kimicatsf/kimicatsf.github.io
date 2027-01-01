@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader, MeshoptDecoder, Vector3, Scene } from '../coast/vendor/engine.mjs';
 import { FIELD, CARS } from '../coast/core/field.mjs';
-import { FINISH } from '../coast/view/swatches.mjs';
+import { coating, visorRamp } from '../tools/coast/iridium.mjs';
+import { stand } from '../coast/view/plinth.mjs';
+import { FINISH, VISOR } from '../coast/view/swatches.mjs';
 import { assemble, makeModel, refinish } from '../coast/view/paint.mjs';
 import { loadPatch } from '../coast/view/casing.mjs';
 import { interpolatePose, emptyPose } from '../coast/view/pose.mjs';
@@ -779,4 +781,94 @@ test('both convex mirrors stay current across staggered updates and refresh imme
     assert.equal(probe, q === 'lite' ? 16 : 48);
   }
   mirror.dispose();
+});
+
+test('the gold coating turns seafoam at a grazing view without tinting a perfect mirror', () => {
+  assert.deepEqual(VISOR, visorRamp());
+  assert.deepEqual(VISOR[0], [255, 255, 255]);
+  const [r, g, b] = VISOR.at(-1);
+  const [x, y, z] = VISOR[16];
+  assert.ok(r > g && g > b && y > z && z > x);
+  for (let i = 0; i < 189; i++) {
+    const j = Math.floor(i / 3),
+      t = (i % 3) / 3;
+    coating(i / 189).forEach((gain, k) => {
+      const fromTable = ((1 - t) * VISOR[j][k] + t * VISOR[j + 1][k]) / 255;
+      assert.ok(Math.abs(gain - fromTable) < 0.004);
+    });
+  }
+});
+
+test('garage turntable reuses the driver helmet and has a complete material index on every ring', async () => {
+  const model = await modelInStudio();
+  const { holder, sample } = stand(model);
+  assert.equal(holder.parent, model.car);
+  assert.equal(sample.parent, holder);
+  assert.equal(sample.geometry, model.nodes.Helmet.geometry);
+  assert.equal(sample.material, model.paint);
+  const g = holder.geometry;
+  for (const attr of Object.values(g.attributes)) {
+    assert.equal(attr.count, g.attributes.position.count);
+    assert.ok(attr.array.every(Number.isFinite));
+  }
+  for (let i = 0; i < g.index.count; i += 3) {
+    const m = [0, 1, 2].map((j) => Math.round(g.attributes.uv1.getX(g.index.getX(i + j)) * 63));
+    assert.ok(m.every((v) => v === m[0] && FINISH[v]));
+  }
+});
+
+test('the print is right-reading on both wing plates and both cheeks with three complete freckles per side', async () => {
+  for (const key of ['formula', 'compact/formula']) {
+    const { Wing, Helmet } = await decode(key);
+    const { uv, uv1, position } = Helmet.attributes;
+    const highestByPanel = new Map();
+    for (let i = 0; i < uv.count; i++) {
+      if (Math.round(63 * uv1.getX(i)) !== 45) continue;
+      const part = Math.round(uv.getX(i));
+      highestByPanel.set(part, Math.max(highestByPanel.get(part) ?? -Infinity, position.getY(i)));
+    }
+    assert.ok(highestByPanel.get(-1) > 0.17, 'ear flanges have their own chart');
+    assert.ok(Math.abs(highestByPanel.get(1) - 0.1437) < 0.0001, 'the illustration stays on the crown');
+    for (const side of [-1, 1]) {
+      for (const [surface, left, right] of [
+        [Helmet, 1344, 1608],
+        [Wing, 1071, 1335],
+      ]) {
+        const { position, uv, uv1 } = surface.attributes;
+        const start = [],
+          end = [];
+        for (let i = 0; i < position.count; i++) {
+          if (Math.sign(position.getX(i)) !== side || Math.round(63 * uv1.getX(i)) !== 27) continue;
+          const u = uv.getX(i) * 2048;
+          if (Math.abs(u - left) < 0.25) start.push(position.getZ(i) * side);
+          if (Math.abs(u - right) < 0.25) end.push(position.getZ(i) * side);
+        }
+        assert.ok(start.length >= 3 && end.length >= 3);
+        assert.ok(Math.min(...start) > Math.max(...end) + 0.08);
+      }
+      const { position, uv1 } = Helmet.attributes;
+      const roots = new Map();
+      const root = (i) => (roots.has(i) && roots.get(i) !== i ? root(roots.get(i)) : i);
+      for (let i = 0; i < Helmet.index.count; i += 3) {
+        const triangle = [0, 1, 2].map((k) => Helmet.index.getX(i + k));
+        const [a] = triangle;
+        if (Math.sign(position.getX(a)) !== side || Math.round(63 * uv1.getX(a)) !== 60) continue;
+        const seed = root(a);
+        for (const k of triangle) roots.set(root(k), seed);
+      }
+      const freckles = new Map();
+      for (const i of roots.keys()) {
+        const seed = root(i);
+        if (!freckles.has(seed)) freckles.set(seed, []);
+        freckles.get(seed).push(new Vector3().fromBufferAttribute(position, i));
+      }
+      assert.equal(freckles.size, 3);
+      for (const ring of freckles.values()) {
+        assert.equal(ring.length, 12);
+        const center = ring.reduce((p, q) => p.add(q), new Vector3()).divideScalar(ring.length);
+        const radii = ring.map((p) => p.distanceTo(center));
+        assert.ok(Math.min(...radii) > 0.003 && Math.max(...radii) - Math.min(...radii) < 0.00005);
+      }
+    }
+  }
 });

@@ -164,7 +164,7 @@ def grip(sign):
     def cheek(u, v):
         return loft(-0.037 - 0.031 * v, 2.86 - 1.11 * u + 0.033 * v, 0.054)
 
-    print_layer("Cheek badge", SIGIL, cheek, Z - X, 17, 9)
+    print_layer("Cheek badge", SIGIL, cheek, Z - X, 17, 9, reverse=sign < 0)
     for a in [1.61, 2.909]:
         p = [loft(t, a + 0.12 * sin(t * 53), 0.011) for t in seq(19, -0.071, -0.026)]
         tube("Top stitch", PIPING, p, 0.00073, 5)

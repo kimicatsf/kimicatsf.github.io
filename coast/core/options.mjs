@@ -2,7 +2,10 @@
 // settings or read the controls before the first world finishes loading.
 export const SEATS = ['chase', 'low', 'driver', 'hood', 'bumper'];
 export const CAMERA_NAMES = ['Chase', 'Close', 'Cockpit', 'T-cam', 'Nose'];
-export const LOOKS = ['Outside', 'Front wing', 'The wing', 'Cockpit', 'Co-driver'];
+export const LOOKS = ['Outside', 'Front wing', 'Rear wing', 'Helmet', 'Cockpit', 'Co-driver'];
+export const LID = LOOKS.indexOf('Helmet');
+export const KITTEN = LOOKS.indexOf('Co-driver');
+export const turns = (look) => look === 0 || look === LID;
 export const QUALITIES = ['auto', 'ultra', 'sport', 'lite'];
 export const WEATHER = ['fog', 'sunrise', 'day', 'dusk'];
 export const RIVALS = [1, 2, 7, 'best', 'solo'];

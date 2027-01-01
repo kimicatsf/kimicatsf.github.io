@@ -17,7 +17,7 @@ export async function tailor(input, output) {
     const v = doc.bufferViews[accessor.bufferView];
     return new Type(source.buffer, base + v.byteOffset, v.byteLength / 4);
   };
-  const fixed = new Set([12, 13, 15, 27, 40, 41, 42, 43, 46, 52, 53, 54]);
+  const fixed = new Set([12, 13, 15, 27, 40, 41, 42, 43, 46, 52, 53, 54, 60]);
   for (const { name, primitives } of doc.meshes) {
     if (
       [
@@ -52,16 +52,21 @@ export async function tailor(input, output) {
     }
     const roller = name === 'Wheel' || name === 'Drive';
     const fraction = name === 'Body' ? 0.196 : roller ? 0.256 : 0.262;
+    // Paint on the helmet sits less than a millimetre above the shell.
+    // Preserve all six freckles (Chestnut, 60) and keep the fine curves
+    // above the base paint when the helmet is inspected off the car.
     const error =
-      name === 'Body'
-        ? 0.0045
-        : name === 'Cabin'
-          ? 0.0025
-          : roller
-            ? 0.005
-            : ['Hands', 'RightHand'].includes(name)
-              ? 0.0016
-              : 0.0031;
+      name === 'Helmet'
+        ? 0.00084
+        : name === 'Body'
+          ? 0.0045
+          : name === 'Cabin'
+            ? 0.0025
+            : roller
+              ? 0.005
+              : ['Hands', 'RightHand'].includes(name)
+                ? 0.0016
+                : 0.0031;
     const [dst] = reducer.simplifyWithAttributes(
       src,
       pos,

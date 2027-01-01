@@ -2,7 +2,7 @@ import * as T from '../vendor/engine.mjs';
 import { JIG } from '../core/cell.mjs';
 import { aperture, interiorUniforms } from './cabinLight.mjs';
 import { cabinMaterial, flexGlove } from './instruments.mjs';
-import { FINISH } from './swatches.mjs';
+import { FINISH, VISOR } from './swatches.mjs';
 import { projectors } from './projectors.mjs';
 import { fluorescent } from '../world/underpass.mjs';
 import { extinction } from './veil.mjs';
@@ -26,8 +26,12 @@ function finishTable() {
     data.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, Math.round(rough * 255)], 4 * i);
     data[4 * (64 + i)] = Math.round(metal * 255);
   });
+  // Metallic is scalar. The other three channels in this row hold
+  // the visor's linear return from grazing to normal incidence.
+  VISOR.forEach((rgb, i) => data.set(rgb, 4 * (64 + i) + 1));
   const t = new T.DataTexture(data, 64, 2, T.RGBAFormat);
-  t.magFilter = t.minFilter = T.NearestFilter;
+  // Discrete finishes are read at exact texel centres.
+  t.magFilter = t.minFilter = T.LinearFilter;
   t.needsUpdate = true;
   return t;
 }
@@ -114,6 +118,10 @@ varying vec3 norm;
 varying vec3 pos;
 varying vec4 finish;
 
+vec3 coating(float cosine){
+  return texture2D(table,vec2((.5+sat(cosine)*63.)/64.,.75)).gba;
+}
+
 vec3 reflected(vec3 r,float rough) {
   float mip=rough*5.6;
   #ifdef INNER
@@ -190,7 +198,7 @@ void main() {
       float stud=length(vec2(abs(finish.x)-.435,(abs(finish.y)-.5)*.28));
       base=mix(base,contrast,1.-smoothstep(.008-aa,.008+aa,stud));
     }
-    if(m==45. && entrant!=0)base=mix(enamel,contrast,.12);
+    if(m==45.)base=lidPaint(pos,base,finish.x,aa);
     if(m==23. && entrant!=0)base=accent;
     if(m==38. && entrant!=0)base=mix(enamel,contrast,.35);
   #endif
@@ -312,8 +320,14 @@ void main() {
     alpha=.114+.72*trans;
   }
   if(m==36.){
-    vec3 bronze=mix(vec3(.59,.224,.036),vec3(.314,.541,.552),pow5(1.-nv));
-    c=c*.29+bronze*(.019+.37*env)+spec;
+    // The sun is reflected by facets aligned with the half vector,
+    // whereas the environment uses the surface normal. Apply the
+    // interference response once, in place of Schlick Fresnel.
+    f=coating(nv);
+    vec3 direct=coating(sqrt(max(.0,.5+.5*dot(v,sun))));
+    spec=ggx(vec3(1.),rough,n,v)*direct*sunColor*(nl*shade);
+    vec3 smoke=vec3(.013,.01,.014)*ao*skyFill;
+    c=(1.-f)*smoke+f*env*(1.-.79*rough)+spec;
   }
   if(bead>.001){
      c+=bead*(env*(.18+.471*pow5(1.-nv))+.041*skyFill);

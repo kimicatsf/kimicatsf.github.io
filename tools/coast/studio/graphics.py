@@ -27,12 +27,12 @@ PLATE = (4, 7, 160, 338)
 NAME = (345, 282, 159, 42)
 
 
-def print_on(key, rect, pos, us, vs, normal, ink=DECAL):
+def print_on(key, rect, pos, us, vs, normal, ink=DECAL, *, reverse=False):
     x, y, w, h = rect
     if rect == PLATE:
         uv = lambda t, v: ((x + (1 - v) * w) / 2048, 1 - (y + t * h) / 1024)
     else:
-        uv = lambda t, v: ((x + t * w) / 2048, 1 - (y + v * h) / 1024)
+        uv = lambda t, v: ((x + (1 - t if reverse else t) * w) / 2048, 1 - (y + v * h) / 1024)
     return surface(key, ink, pos, us, vs, face=normal, uv=uv, occlude=False)
 
 
@@ -41,31 +41,47 @@ PAW = (1940, 755, 98, 68)
 
 def racing_helmet():
     batch("Helmet")
-    # The dark stripes face the same way on each side as on Kimi's cheeks.
-    twins(
-        print_on,
-        "Cheek",
-        STRIPE,
-        lambda u, v: helmet.coat(1.588 + u * 1.105, 0.040 - 0.091 * v, 0.00137),
-        22,
-        11,
-        X - Y,
-    )
-    twins(
-        print_on,
-        "Curl",
-        PAW,
-        lambda u, v: helmet.coat(0.894 + 0.432 * u, -0.048 - 0.034 * v, 0.0013),
-        9,
-        5,
-        X + Y,
-    )
+    # Register each print to the viewer, separately from the mirrored
+    # shell. On both sides the open ends are left of the joined tip.
     for s in (-1, 1):
+        print_on(
+            "Cheek",
+            STRIPE,
+            lambda u, v: helmet.coat(s * (1.642 + u * 0.996), 0.033 - 0.079 * v, 0.00137),
+            22,
+            11,
+            s * X - Y,
+            reverse=s > 0,
+        )
+        print_on(
+            "Curl",
+            PAW,
+            lambda u, v: helmet.coat(s * (0.894 + 0.432 * u), -0.048 - 0.034 * v, 0.0013),
+            9,
+            5,
+            s * X + Y,
+            reverse=s > 0,
+        )
 
         def mark(u, v):
             return helmet.coat(s * (0.859 + (0.5 - u) * 0.547 * s), 0.091 - 0.025 * v, 0.0023)
 
         print_on("Two sevens", NO, mark, 10, 6, X * s + Y + Z, DARK_NO)
+
+    def tail_word(u, v):
+        # Place at physical size along the blade, not in a rear projection
+        # which would stretch the mark on the inclined centre of the lip.
+        width = 0.111
+        x = width * (u - 0.5)
+        h = width * WORD[3] / WORD[2]
+        t = 0.5
+        for k in range(3):
+            a = pi - asin(x / mix(0.119, 0.143, t))
+            run = (helmet.lip(a, 1) - helmet.lip(a, 0)).length
+            t = 0.46 + (v - 0.5) * h / run
+        return helmet.lip(a, t) + V((0.0, -0.00089, 0.00089))
+
+    print_on("Kimi on crown blade", WORD, tail_word, 18, 6, -Y + Z)
     batch("Body")
 
 
@@ -137,10 +153,12 @@ def registrations():
 
 
 def tip():
-    def cap(u, v):
-        return V((jig.wing[0] + 0.002, -1.546 - 0.33 * u, 0.925 - 0.205 * v))
+    for s in (-1, 1):
 
-    twins(print_on, "Feather", MARK, cap, 2, 2, X)
+        def cap(u, v):
+            return V((s * (jig.wing[0] + 0.002), -1.546 - 0.33 * u, 0.925 - 0.205 * v))
+
+        print_on("Feather", MARK, cap, 2, 2, s * X, reverse=s > 0)
 
 
 def stencil(ax):

@@ -70,7 +70,7 @@ def side_emulsion():
         (1.096, -0.098),
         (1.62, -0.091),
         (2.19, -0.084),
-        (2.67, -0.058),
+        (2.67, -0.069),
         (pi, -0.025),
     )
     accent = profile(
@@ -100,9 +100,9 @@ def side_emulsion():
         "Temple",
         MINT,
         0.622,
-        pi,
+        2.39,
         arch,
-        lambda a: arch(a) + 0.023 * clamp(sin(pi * (a - 0.622) / (pi - 0.622))) ** 0.876,
+        lambda a: arch(a) + 0.023 * clamp(sin(pi * (a - 0.622) / 1.768)) ** 0.876,
         n=32,
         k=4,
     )
@@ -110,8 +110,8 @@ def side_emulsion():
         "Underscore",
         SABLE,
         1.057,
-        2.895,
-        lambda a: arch(a) - 0.006 - 0.010 * sin(pi * (a - 1.057) / 1.838),
+        2.39,
+        lambda a: arch(a) - 0.006 - 0.010 * sin(pi * (a - 1.057) / 1.333),
         lambda a: arch(a) - 0.006,
         k=3,
     )
@@ -196,7 +196,13 @@ def ridge():
     ]
     for i, j, mat in [(0, 8, HELMET), (8, 11, SABLE), (11, len(stages) - 1, EAR)]:
         surface(
-            "Ear ridge", mat, cap, list(range(len(profile2d))), stages[i : j + 1], loop_u=True, flip=False
+            "Ear ridge",
+            mat,
+            cap,
+            list(range(len(profile2d))),
+            stages[i : j + 1],
+            loop_u=True,
+            uv=lambda k, v: (-1, 0),
         )
     ivory = [
         cap(j, (r, 0.01)) for j, r in [(3, 0.56), (4, 0.48), (5, 0.38), (6, 0.337), (7, 0.36), (8, 0.422)]
@@ -278,11 +284,31 @@ def eye_port():
     twins(fittings)
 
 
+# Crown kick above the exit slot. Stop the painted sweeps beneath
+# this moulding. They previously broke through where it met the shell.
+def lip(a, v):
+    span = smooth(0.794, 0, abs(pi - a))
+    top = coat(a, 0.078 + 0.011 * span, 0.0024)
+    bottom = coat(a, 0.044 - 0.005 * span, 0.0019)
+    p = mix(top, bottom, v)
+    p -= Y * 0.035 * (v + 0.075 * sin(pi * v)) * span
+    return p
+
+
 def build():
     batch("Helmet")
     surface(
-        "Carbon shell", HELMET, shell, seq(72, 0, tau), detail(DOME, 3), flip=True, loop_u=True, norm=normal
+        "Carbon shell",
+        HELMET,
+        shell,
+        seq(72, 0, tau),
+        detail(DOME, 3),
+        flip=True,
+        loop_u=True,
+        norm=normal,
+        uv=lambda a, z: (1, 0),
     )
+    circle("Crown cap", HELMET, (0, -0.020, 0.14371), Z, 0.0012, 16)
     tube("Bottom roll", SEAL, [shell(a, -0.144) for a in seq(60, 0, tau)], 0.005, 8, True)
     ellipsoid("Seal", CLOTH, (0, 0.022, -0.143), (0.114, 0.132, 0.018), 20, 6)
     twins(side_emulsion)
@@ -297,11 +323,23 @@ def build():
     rib("Splitter", SABLE, (-0.049, 0.174, -0.086), (0.049, 0.174, -0.086), 0.014, 0.005)
 
     # Rear trailing edge, aft of the ear flanges.
-    def lip(a, v):
-        return mix(coat(a, 0.084), coat(a, 0.033), v) - Y * 0.037 * v * smooth(0.964, 0, abs(pi - a))
+    span = seq(34, pi - 0.78, pi + 0.78)
+    surface("Crown blade", SABLE, lip, span, 5, face=Z)
+    for a in [span[0], span[-1]]:
+        surface(
+            "Finial",
+            SABLE,
+            lambda t, v: mix(lip(a, v), shell(a, 0.078 - 0.034 * v), t),
+            1,
+            5,
+            face=-X if a > pi else X,
+        )
 
-    span = seq(24, pi - 0.821, pi + 0.821)
-    surface("Crown blade", SABLE, lip, span, 4, face=Z)
-    surface("Air dam", HELMET, lambda a, v: mix(lip(a, 1), shell(a, 0.019), v), span, 2, face=-Y)
-    tube("Blade hem", MINT, [lip(a, 1) for a in span], 0.0025, 6)
+    def return_lip(a, v):
+        return mix(lip(a, 1), shell(a, 0.032), v)
+    surface("Air dam", HELMET, return_lip, span, 2, face=-Z)
+    tube("Blade hem", MINT, [lip(a, 1) for a in span], 0.0021, 6)
+    band("Outflow", SEAL, pi - 0.302, pi + 0.302, lambda a: 0.021, lambda a: 0.031, 0.0013, n=11, k=2)
+    for a in seq(4, pi - 0.301, pi + 0.301):
+        rib("Vent", SABLE, coat(a, 0.019), coat(a, 0.032), 0.0023, 0.0018, n=7)
     batch("Body")

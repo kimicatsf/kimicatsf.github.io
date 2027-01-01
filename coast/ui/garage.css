@@ -20,13 +20,13 @@
   cursor: default;
   touch-action: none;
 }
-.shop[data-look='0'] .turntable {
+.shop[data-turns] .turntable {
   cursor: grab;
 }
-.shop[data-look='0'] .turntable:active {
+.shop[data-turns] .turntable:active {
   cursor: grabbing;
 }
-.shop[data-look='4'] .turntable {
+.shop[data-kitten] .turntable {
   cursor: pointer;
 }
 .shop .bar > .link {
@@ -622,7 +622,7 @@
     padding: 0.42em 0.81em;
     font-size: var(--small);
   }
-  .shop[data-look='4'] h2 {
+  .shop[data-kitten] h2 {
     display: none;
   }
   .shop .palette {

@@ -1,6 +1,7 @@
 // Rebuild the player car and both levels of detail for other drivers.
 import { JIG } from '../../coast/core/cell.mjs';
 import { METRICS } from '../../coast/core/formula.mjs';
+import { visorRamp } from './iridium.mjs';
 import { tailor } from './tailor.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -78,6 +79,8 @@ try {
     'view/swatches.mjs',
     '// Generated from finish.py by the Blender export.\nexport const FINISH = ' +
       JSON.stringify(palette) +
+      ';\n// Spectral reflectance calculated by iridium.mjs.\nexport const VISOR = ' +
+      JSON.stringify(visorRamp()) +
       ';\n',
   );
 } finally {

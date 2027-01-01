@@ -180,7 +180,7 @@ export class Drive {
     if(gallery)studio.run(dt,amount);
     venue.render(dt,exhibit.alpha??1,options);
     if(audio.output){
-      const seat=gallery&&exhibit.look>=3?'driver':'chase';
+      const seat=gallery&&exhibit.inside?'driver':'chase';
       audio.update(soundView(venue,p,{
         engine:gallery?exhibit.test.gain*p.engine:0,effects:0,ambient:.36*p.ambient,
         external:seat!=='driver',seat

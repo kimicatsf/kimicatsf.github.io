@@ -4,6 +4,7 @@ import { Lens } from '../coast/view/camera.mjs';
 import { PerspectiveCamera } from '../coast/vendor/engine.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Exhibit, LOOKS } from '../coast/view/exhibit.mjs';
+import { LID } from '../coast/core/options.mjs';
 import { compose, projected } from '../coast/view/framing.mjs';
 const road = new Circuit();
 const rig = (aspect) =>
@@ -169,4 +170,33 @@ test('the garage identifies the Formula drivetrain that the player actually driv
     assert.match(screen, /6-speed sequential/);
     for (const x of Object.values(figures(imperial))) assert.ok(screen.includes(x));
   }
+});
+
+test('turning the removable helmet keeps the vehicle orbit and the actual driver undisturbed', () => {
+  const e = new Exhibit(road);
+  const car = e.session.race.player;
+  e.panel(true);
+  e.drag(0.14, 0.17);
+  e.dolly(0.14);
+  const orbit = [e.orbit, e.lift, e.zoom];
+  const initial = [car.x, car.y, car.z, car.steer];
+  e.panel(true, LID);
+  const fresh = [e.turn, e.tilt, e.macro];
+  e.drag(-0.73, 0.59);
+  e.dolly(1.2);
+  const rotated = [e.turn, e.tilt, e.macro];
+  for (const aspect of [0.463, 1.6, 2.08]) {
+    const lens = rig(aspect);
+    const shot = e.frame(lens, e.session.sample(), 1, 1 / 60, { reduced: true });
+    assert.ok(Number.isFinite(shot.helmetTurn) && !shot.cockpit && shot.plane > 0);
+  }
+  assert.ok(rotated.every((v, i) => v !== fresh[i]));
+  assert.deepEqual([car.x, car.y, car.z, car.steer], initial);
+  e.panel(true, 0);
+  assert.deepEqual([e.orbit, e.lift, e.zoom], orbit);
+  e.panel(true, LID);
+  assert.deepEqual([e.turn, e.tilt, e.macro], rotated);
+  e.reset();
+  assert.deepEqual([e.turn, e.tilt, e.macro], fresh);
+  assert.deepEqual([e.orbit, e.lift, e.zoom], orbit);
 });
