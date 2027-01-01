@@ -34,6 +34,11 @@ export function skirts(m, type) {
   const boundary = Array.from(outline(m));
   if (!boundary.length) return;
   const shelf = type === 4;
+  // The scan has little neighbouring texel support on the outer
+  // edge. Begin the transfer to the rock shader at this contour.
+  for (const [a, b] of boundary) {
+    m.ink[a * 9 + 4] = m.ink[b * 9 + 4] = 61;
+  }
   const core = m.p.length / 3,
     ring = new Map();
   m.p.push(0, -0.45, shelf ? 0 : -0.48);

@@ -13,6 +13,7 @@ import { marin } from '../world/marin.mjs';
 import { Forest, nursery } from '../world/forest.mjs';
 import { quarry, Outcrops } from '../world/outcrops.mjs';
 import { coastline, tideline } from '../world/shore.mjs';
+import { Meadow } from '../world/meadow.mjs';
 import { rails } from '../world/rails.mjs';
 
 export class Venue {
@@ -48,6 +49,7 @@ export class Venue {
     marin(stage, road, textures);
     rails(stage, road);
     this.forest = new Forest(stage, trees);
+    this.meadow = new Meadow(stage, road, terrain, trees);
     await gate;
     progress(0.86);
     stage.sun(...this.sun);

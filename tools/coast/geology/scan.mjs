@@ -102,7 +102,10 @@ function pack(dir, key) {
   return { sample, surface };
 }
 
-function transform(src, angle) {
+function transform(src, angle, type) {
+  const lean = type === 0 ? 0.56 : type === 1 ? 0.368 : 0;
+  const q = Math.cos(lean),
+    r = Math.sin(lean);
   const c = Math.cos(angle),
     s = Math.sin(angle);
   const min = [1e8, 1e8, 1e8],
@@ -113,7 +116,10 @@ function transform(src, angle) {
       const x = v[k],
         z = v[k + 2];
       v[k] = x * c - z * s;
-      v[k + 2] = x * s + z * c;
+      const y = v[k + 1],
+        b = x * s + z * c;
+      v[k + 1] = y * q - b * r;
+      v[k + 2] = y * r + b * q;
     }
     for (let i = 0; i < 3; i++) {
       const x = src.pos[k + i];
@@ -130,7 +136,7 @@ function transform(src, angle) {
 
 export function scan(dir, key, angle, targets, type) {
   const raw = readModel(dir, key);
-  const { size, center, dir: normalDirection } = transform(raw, angle);
+  const { size, center, dir: normalDirection } = transform(raw, angle, type);
   const { surface, sample } = pack(dir, key);
   const batches = [];
   let previous = raw.ix;
@@ -170,6 +176,26 @@ export function scan(dir, key, angle, targets, type) {
         const nd = n[i * 3 + k] * size[k];
         m.n[j * 3 + k] = nd;
         sum += nd * nd;
+      }
+      if (type === 0 || type === 1) {
+        // The capture ends abruptly at the lip. Roll the peripheral
+        // material back into the bank and transport the scan normals
+        // with the inverse transpose of the new tangent basis.
+        const x = m.p[j * 3],
+          y = m.p[j * 3 + 1],
+          z = m.p[j * 3 + 2];
+        const base = 0.441;
+        // The western edge is a planar crop, especially near the
+        // overhang. Curl it into the volume and break its silhouette.
+        const half = x < 0 ? 5.83 : 3.94;
+        const sweep = 0.027 * Math.sin(13 * x + 21 * y) + 0.023 * Math.sin(34 * x - 19 * y);
+        const tail = 0.19 - half * x ** 4 - 2.82 * y ** 4 + sweep;
+        m.p[3 * j + 2] = Math.max(-0.495, z * base + tail);
+        const nz = m.n[j * 3 + 2] / base;
+        m.n[j * 3] += nz * 4 * half * x ** 3;
+        m.n[j * 3 + 1] += nz * 11.28 * y ** 3;
+        m.n[j * 3 + 2] = nz;
+        sum = m.n[j * 3] ** 2 + m.n[j * 3 + 1] ** 2 + nz ** 2;
       }
       const len = Math.sqrt(sum) || 1;
       for (let k = 0; k < 3; k++) m.n[j * 3 + k] /= len;

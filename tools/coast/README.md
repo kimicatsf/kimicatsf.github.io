@@ -71,3 +71,5 @@ node --test tests/garden.test.mjs
 ```
 
 The eight original specimens each have a skeleton shared between two meshes. The bake uses 64 directions to estimate sky exposure through the cutouts. It also produces eight azimuths of colour and normal data for each tree beyond the full meshes. The layout tool adjusts heading and branch spread, then rejects placements where the branch geometry would cross the driving envelope. Rebuild the layout when the road, heights or tree geometry change.
+
+The lower planting is generated from short, hand-positioned runs in `coast/world/habitat.mjs`. It uses the final triangles, the graded shoulders and the contact print after the trees and stone have been placed. The renderer groups the result into 24 m squares. Inner fronds stay in place while peripheral fronds and fine blades recede. Keep the sight lines and road clearance test intact if a district changes.

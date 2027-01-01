@@ -8,6 +8,7 @@ import { unpack } from '../coast/world/parcels.mjs';
 import { decodePlants } from '../coast/world/planting.mjs';
 import { connectSprays } from '../coast/world/growth.mjs';
 import { ContactPrint } from '../coast/world/shade.mjs';
+import { habitat, STRIDE } from '../coast/world/habitat.mjs';
 import { clears } from '../tools/coast/garden/clearance.mjs';
 
 const file = (name) => gunzipSync(readFileSync(new URL('../coast/media/' + name + '.bin', import.meta.url)));
@@ -40,4 +41,29 @@ test('the contact mask stays local and saturates safely under overlapping crowns
   for (let i = 0; i < 20; i++) field.oval(45, 32, 4, 0.64);
   assert.ok(field.sample(45, 32) > 0.97);
   assert.equal(field.sample(58, 36), 0);
+});
+
+test('the verge has no roots or large crowns in the lane, including the opposite side of the hairpin', () => {
+  const road = new Circuit(),
+    terrain = decodeTerrain(file('headlands'));
+  const { counts, cells } = habitat(road, terrain, new ContactPrint());
+  for (const n of counts) assert.ok(n > 500);
+  const o = {};
+  for (const { items } of cells) {
+    assert.equal(items.length % STRIDE, 0);
+    const x = items[0],
+      z = items[2],
+      hint = road.project(x, z).s;
+    for (let k = 0; k < items.length; k += STRIDE) {
+      const x = items[k],
+        z = items[k + 2];
+      let f = road.project(x, z, hint, o);
+      const w = Math.hypot(items[k + 4], items[k + 5]),
+        h = items[k + 6];
+      if (Math.abs(f.d) > 17 || (f.s > 1250 && f.s < 1580)) f = road.project(x, z, undefined, o);
+      const gap = Math.abs(f.d) - (f.d < 0 ? f.left : f.right);
+      assert.ok(gap > 0.172, 'verge root at ' + f.s);
+      if (h > 0.66) assert.ok(gap - w * 0.6 > -0.32, 'intruding crown at ' + f.s);
+    }
+  }
 });

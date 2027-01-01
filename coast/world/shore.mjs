@@ -61,7 +61,8 @@ export function coastline(road, terrain) {
     const yaw = Math.atan2(e.fz, e.fx) + (side > 0 ? Math.PI : 0) + turn;
     const grade = Math.atan(road.frame(s).dy) * -side;
     const y = terrain.at(x, z) + h * rise;
-    deposit(type, x, y, z, w, h, d, yaw, grade + fold, tilt, colors, 0.91, 0.304);
+    const back = type < 2 ? 0.112 : 0;
+    deposit(type, x, y - h * back * 0.43, z, w, h, d, yaw, grade + fold, tilt + back, colors, 0.91, 0.304);
   }
   function scree(a, b, side, colors, min = 1.51, max = 10, mean = 5.3) {
     for (let q = a + 2; q < b; q += R(0.55, 1.63) * mean) {
@@ -82,7 +83,7 @@ export function coastline(road, terrain) {
     for (let s = a; s < b;) {
       const w = R(lo, hi),
         h = R(0.462, 0.91) * w;
-      const type = pick([0, 1, 0, 1, 2, 2, 5]);
+      const type = pick([1, 1, 2, 0, 2, 2, 5]);
       scarp(
         s,
         side,
