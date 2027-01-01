@@ -9,10 +9,11 @@ import { Stereo } from './sound/stereo.mjs';
 import { Navigation } from './ui/nav.mjs';
 import { diagram } from './ui/map.mjs';
 import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
+import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
 import { prepare,lost,pause,check,finish,driveButtons } from './ui/sessions.mjs';
 
-const scenes={home,events,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={home,events,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -219,6 +220,10 @@ class Game{
     dom.game.dataset.motion=this.p.reduced?'off':'on';
     dom.trackside.hidden=scene!=='race';
     if(scene!=='race')this.controls.clear();
+    if(scene==='nine'||scene==='course'){
+      this.showMark=false;
+      if(scene==='nine')prepareRuns(this);
+    }
     if(scene==='events'&&this.event==='trial'&&!rivals(this).includes(this.p.rival))this.p.rival=1;
     if(!this.session&&this.drive&&(scene==='events'||scene==='garage'||old==='garage'||scene==='home'))this.drive.showroom();
     if(scene==='events'||scene==='garage'){
@@ -393,7 +398,8 @@ class Game{
       this.p[k]=cycles[k]?advance(cycles[k],this.p[k],d):!this.p[k];
       this.apply(k);
     }
-    if(this.scene==='events')this.render(true);
+    if(k==='lesson')this.showMark=false;
+    if(['events','nine','course'].includes(this.scene))this.render(true);
     this.audio.cue('tick');
   }
   over(node){
@@ -427,6 +433,7 @@ class Game{
     }
     if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
     if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
+    if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
     if(this.scene==='events'&&eventAction(this,name,node))return;
     if(name==='sprint')return this.launch('sprint');
     if(name==='again')return this.launch(this.mode);

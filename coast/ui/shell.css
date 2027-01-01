@@ -1,6 +1,7 @@
 @import './home.css';
 @import './sessions.css';
 @import './events.css';
+@import './atlas.css';
 
 @font-face {
   font-family: DM;

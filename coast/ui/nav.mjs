@@ -25,7 +25,11 @@ const keys = {
 const choices = 'button:not(:disabled),a[href],input:not(:disabled),[data-nav-item]';
 const directions = ['up', 'down', 'left', 'right'];
 const rect = (node) => node.getBoundingClientRect();
-const visible = (node) => node && node.getClientRects().length && node.getAttribute('aria-hidden') !== 'true';
+const visible = (node) =>
+  node &&
+  node.getClientRects().length &&
+  node.getAttribute('aria-hidden') !== 'true' &&
+  !node.closest('[inert]');
 const nameOf = (node) => node?.dataset?.key || node?.dataset?.act || node?.dataset?.input;
 const axis = (d) => d === 'up' || d === 'down';
 export function nearest(source, direction, targets) {

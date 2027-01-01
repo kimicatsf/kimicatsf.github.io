@@ -331,3 +331,11 @@ The dashboard kitten has a second sound. `vocal.mjs` also builds `purr.bin` from
 Sport and Ultra reuse the ambient shading buffers once their contents have been consumed by temporal reconstruction. This keeps the reprojected image sharp. Two additional reduced targets shrink to 1 × 1 during ordinary driving. Run `node tools/coast/optics.mjs` to check sharp bars, edge spread, even fields and release of those surfaces.
 
 [cards.mjs](../../coast/view/cards.mjs) lights the stationary bodywork with narrow strip reflectors for the wheels and long soft sources above the shoulder and bonnet. The rig is disabled in races. See [Broncolor on car photography](https://broncolor.swiss/news/how-to-photoshoot-a-car) and [Epic’s automotive lighting study](https://www.unrealengine.com/tech-blog/how-to-set-up-automotive-studio-lighting-in-unreal-engine?lang=en). The six lenses in [nose.py](studio/nose.py) have a concave reflector, trim ring, recessed collar and a separate curved front with coordinates for the light image. The same finish identifiers are used for damage, light output and the low-detail vehicles.
+
+### Circuit guide
+
+The number beside Fort Point sits offshore to leave the whole tip visible. The other eight roundels sit on the course. Select a number to practice that run. Switch on **Show stripes** to compare the road with the two original paths in the nose artwork in [Kimi’s single-seater](../../assets/kimi-single-seater.svg). Only the headland connector goes beyond the open ends of the artwork. The horizontal coordinates come from the driving surface. The elevation strip uses the timing line as its origin.
+
+Run `python tools/coast/atlas.py --check` in the same environment as the diffraction bake to verify the printed relief plate against the triangle heights in `headlands.bin`. Omit `--check` to rebuild. The browser adds the illustrations and live track. [guide.test.mjs](../../tests/guide.test.mjs) checks the overlay against the source and all nine displayed reference times against their sessions. The rolling speed comes from the reference lap at the handover.
+
+Run `CHANNEL=chrome node tools/coast/warmup.mjs` with Playwright installed to exercise cancellation, cold start, grid input, acceleration, braking, rotation, focus loss, pause, restart, options and exit. Set `BROWSER=firefox` or `BROWSER=webkit` for the other engines.

@@ -2,6 +2,14 @@ import { DT, RATE } from './core/step.mjs';
 import { delta } from './core/math.mjs';
 import { segment } from './core/telemetry.mjs';
 
+// The selector and the timing beams must agree even when the car crosses
+// a beam between simulation ticks. The rolling hand-off uses the nearest tick.
+export function referenceRun(source, leg) {
+  const cut = leg.id ? Math.round(source.timeAt(leg.start) * RATE) : 0;
+  const offset = cut * DT;
+  return { cut, offset, trace: segment(source.trace, leg, offset) };
+}
+
 // Reuse Kiki Dee's complete run, including the two seconds before the
 // section. Restore the running car and road together. Never set a car's
 // speed, gear or tire state by hand. A replay contains the same controls
@@ -11,9 +19,7 @@ export function rehearse(r, source) {
   if (!source?.tape || source.tape.road !== road || source.tape.options.mode !== 'trial')
     throw Error('Missing reference lap');
   const tape = source.tape;
-  const cut = rolling ? Math.round(source.timeAt(leg.start) * RATE) : 0;
-  const offset = cut * DT;
-  const trace = segment(source.trace, leg, offset);
+  const { cut, offset, trace } = referenceRun(source, leg);
   const duration = trace.duration;
   const input = {},
     aids = { ...r.player.aids };

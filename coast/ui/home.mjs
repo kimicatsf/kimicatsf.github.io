@@ -1,8 +1,10 @@
 import { icon, button, link, keyLine, bands, distance } from './kit.mjs';
 import { LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
-export const canExpand = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-export const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+export const canExpand = () =>
+  !!(globalThis.document?.fullscreenEnabled || globalThis.document?.webkitFullscreenEnabled);
+export const isFull = () =>
+  !!(globalThis.document?.fullscreenElement || globalThis.document?.webkitFullscreenElement);
 export function skyControl(p) {
   const name = conditions[p.sky].name;
   return `<div class="climate" aria-label="Time of day" role="group">

@@ -1,0 +1,937 @@
+.folio {
+  --column: clamp(390px, 39vw, 1080px);
+  --indent: clamp(18px, 3.77vw, 5rem);
+  --gutter: clamp(16px, 2.98vw, 4.05rem);
+  --space-top: calc(var(--t) + var(--size) + 2.8vh);
+  background: var(--night);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--column);
+}
+.folio .bar {
+  left: max(var(--gutter), env(safe-area-inset-left));
+  right: max(var(--gutter), env(safe-area-inset-right));
+}
+.folio .bar > .link {
+  color: var(--sable);
+  margin-left: -0.58rem;
+}
+.volume {
+  position: absolute;
+  left: calc((100vw - var(--column)) * 0.5 - var(--gutter));
+  transform: translateX(-50%);
+  font-weight: 720;
+  font-size: var(--small);
+  color: var(--chestnut);
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+.volume .chequer {
+  height: 1em;
+  margin-right: 0.32em;
+}
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  background: var(--milk);
+  color: var(--sable);
+  padding: var(--space-top) var(--gutter) max(var(--roof), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.map-area {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 1.85vh, 1.72em);
+}
+.plate {
+  position: relative;
+  aspect-ratio: 458/280;
+  width: min(100%, 102vh);
+  flex-shrink: 0;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.plate::before,
+.atlas,
+.pegs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plate::before {
+  content: '';
+  background: url('../art/relief.webp') center center / 100% 100%;
+  transition: opacity 0.3s;
+}
+.atlas .land,
+.atlas .drawing,
+.atlas .overlay,
+.pegs {
+  transition: opacity 0.28s ease-in;
+}
+.atlas text {
+  font-size: 8.9px;
+  fill: var(--sable);
+  font-weight: 750;
+  text-anchor: middle;
+  letter-spacing: -0.013em;
+  stroke: var(--milk);
+  stroke-width: 1.95;
+  paint-order: stroke;
+}
+.atlas .azimuth {
+  font-size: 7.2px;
+  letter-spacing: 0.02em;
+  font-weight: 850;
+  stroke: none;
+}
+.atlas .edge {
+  stroke: var(--milk);
+  stroke-width: 9;
+}
+.atlas .paved {
+  stroke: var(--sable);
+  stroke-width: 5.8;
+}
+.atlas .chip {
+  stroke: #b7431d;
+  stroke-width: 5.8;
+}
+.atlas .stone {
+  stroke: #ffcc83;
+  stroke-dasharray: 0.8 3.4;
+  stroke-width: 1.73;
+}
+.atlas .section-under {
+  stroke: #302119;
+  stroke-width: 11.4;
+}
+.atlas .section-road {
+  stroke: #b52b14;
+  stroke-width: 8;
+}
+.atlas .in,
+.atlas .out {
+  fill: var(--milk);
+  stroke: var(--sable);
+  stroke-width: 1.6;
+}
+.atlas .out {
+  fill: var(--sable);
+  stroke: var(--milk);
+}
+.plate[data-active='true'] .land :is(.paved, .chip) {
+  opacity: 0.58;
+}
+.plate[data-active='true'] text:not(.here) {
+  opacity: 0.65;
+}
+.atlas .overlay,
+.atlas .drawing {
+  opacity: 0;
+}
+.overlay .paved {
+  stroke: var(--honey);
+  stroke-width: 2.2;
+}
+.map-point {
+  --mark: clamp(17px, 2.06vw, 55px);
+  --mark: clamp(19px, 4.36cqi, 56px);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max(var(--size), var(--mark) + 8px);
+  aspect-ratio: 1;
+  font-size: calc(0.62 * var(--mark));
+  font-weight: 780;
+  line-height: 1;
+  border-radius: 50%;
+}
+.map-point:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.9);
+}
+.map-point span {
+  padding-top: 0.05em;
+  display: grid;
+  place-items: center;
+  width: var(--mark);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--milk);
+  color: var(--sable);
+  box-shadow:
+    0 0 0 max(1.8px, 0.15em) var(--sable),
+    0 0 0 max(3px, 0.24em) var(--milk);
+  transition:
+    background var(--up),
+    transform var(--up);
+}
+.map-point:not([data-grade='0']) span {
+  background: var(--award);
+}
+.map-point[aria-pressed='true'] span {
+  transform: scale(1.23);
+  color: var(--milk);
+  background: #9a2914;
+  box-shadow:
+    0 0 0 0.15em var(--milk),
+    0 0 0 0.255em #411a0d;
+}
+.plate[data-ink='true']::before,
+.plate[data-ink='true'] :is(.land, .pegs) {
+  opacity: 0;
+  pointer-events: none;
+}
+.plate[data-ink='true'] :is(.drawing, .overlay) {
+  opacity: 1;
+}
+.key-to-map,
+.profile {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 1.7em;
+  font-size: var(--small);
+  font-weight: 640;
+}
+.road-key,
+.ink {
+  display: inline-flex;
+  gap: 0.63em;
+  align-items: center;
+}
+.road-key::before {
+  content: '';
+  display: block;
+  width: 2.55em;
+  height: 0.48em;
+  background: var(--sable);
+  border-radius: 2em;
+}
+.road-key.dirt::before {
+  background: radial-gradient(circle at center, #ffcc83 34%, transparent 36%) 0% 50%/0.37em 0.4em repeat-x
+    #b7431d;
+}
+.ink {
+  border: 1px solid #97765a;
+  min-height: var(--size);
+  padding: 0.38em 1.2em;
+  margin-left: auto;
+  border-radius: var(--round);
+}
+.ink[aria-pressed='true'] {
+  background: var(--sable);
+  color: var(--milk);
+}
+.ink svg {
+  width: 2.2em;
+  height: 1.4em;
+}
+.profile {
+  padding-top: 1.28em;
+  border-top: 1px solid #d4b997;
+}
+.profile span {
+  white-space: nowrap;
+  color: var(--chestnut);
+  font-size: var(--small);
+}
+.profile svg {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: clamp(30px, 6vh, 76px);
+}
+.race-notes {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  background: linear-gradient(155deg, #342a23, transparent 54%);
+  padding: var(--space-top) max(var(--gutter), env(safe-area-inset-right)) var(--b) var(--gutter);
+}
+.binder {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.95em, 3vh, 2.5em);
+}
+.guide-notes {
+  gap: clamp(1.1em, 4.45vh, 3.6em);
+}
+.binder h2 {
+  font-size: clamp(38px, min(4.5vw, 7.4vh), 5.4rem);
+  margin-top: 0.31em;
+  text-wrap: balance;
+}
+.eyebrow .chequer {
+  margin-right: 0.34em;
+}
+.binder .eyebrow {
+  color: var(--fawn);
+}
+.binder .explain {
+  font-size: 1.07em;
+  line-height: 1.47;
+  text-wrap: pretty;
+}
+.run-specs,
+.medals {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  justify-content: space-between;
+  border-block: 1px solid var(--rule);
+  padding: 1.21rem 0;
+}
+.run-specs dt,
+.instructions,
+.mileage,
+.medals dt {
+  font-size: var(--small);
+  font-weight: 560;
+  color: var(--ghost);
+}
+.run-specs dd {
+  margin-top: 0.17em;
+  font-size: 1.33em;
+  font-weight: 690;
+  letter-spacing: -0.03em;
+}
+.mileage {
+  display: flex;
+  align-items: center;
+  gap: 0.74em;
+  margin-top: 0.81em;
+}
+.mileage i {
+  height: 0.78em;
+  width: 1px;
+  background: var(--edge);
+}
+.start-run {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+.start-run .instructions {
+  text-wrap: balance;
+}
+.start-run .action {
+  flex-shrink: 0;
+}
+.run-nav {
+  display: flex;
+  justify-content: space-between;
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+}
+.run-nav .tool .icon {
+  width: 1.02em;
+}
+.run-count {
+  flex: 1;
+  gap: 1.1em;
+  font-size: 0.97em;
+}
+.run-count span {
+  font-variant-numeric: tabular-nums;
+  color: var(--foam);
+}
+.medals {
+  font-variant-numeric: tabular-nums;
+  font-size: 1em;
+}
+.medals > div {
+  min-width: 0;
+}
+.medals dt {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  font-size: var(--tiny);
+  white-space: nowrap;
+}
+.medals dd {
+  margin-top: 0.25em;
+  font-size: 1.08em;
+  font-weight: 620;
+  letter-spacing: -0.024em;
+}
+.medals dt i {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.94em;
+  transform: skew(-17deg);
+  background: var(--award);
+  margin: 0 0.06em;
+}
+.medals :is(.won dt, .won dd) {
+  color: var(--award);
+}
+.medals div:last-child dd {
+  color: var(--foam);
+}
+@media (hover: hover) {
+  .map-point:hover span {
+    background: var(--sable);
+    color: var(--milk);
+    transform: scale(1.2);
+  }
+  .ink:hover,
+  .folio .bar > .link:hover {
+    background: var(--sable);
+    color: var(--milk);
+  }
+  .run-count:hover {
+    background: #4a3d33;
+  }
+}
+@media (max-aspect-ratio: 147/100) {
+  .folio {
+    --column: max(334px, 41vw);
+  }
+  .folio .climate .tool {
+    display: none;
+  }
+  .folio .climate [data-act='sky'] {
+    padding: 0.25em 0.78em;
+  }
+  .folio .volume {
+    left: calc(100vw - var(--column) - var(--gutter) * 2);
+    transform: translateX(-100%);
+    white-space: nowrap;
+  }
+}
+@media (min-aspect-ratio: 2/1), (max-height: 654px) {
+  .folio {
+    --space-top: calc(var(--t) + var(--size) + 0.96vh);
+  }
+  .profile {
+    display: none;
+  }
+  .map-area {
+    gap: 0.56em;
+  }
+  .plate {
+    width: min(100%, calc((100vh - var(--space-top) - var(--size) - var(--b) - 1em) * 1.635));
+  }
+  .binder {
+    gap: 2.4vh;
+  }
+  .medals,
+  .run-specs {
+    padding: 0.7rem 0;
+  }
+  .binder h2 {
+    font-size: clamp(29px, 6.8vh, 4.15rem);
+  }
+  .binder .explain {
+    font-size: 1em;
+    line-height: 1.37;
+  }
+  .binder .start-run {
+    gap: 0.72rem;
+  }
+}
+@media (min-aspect-ratio: 107/100) and (max-height: 527px) {
+  .folio {
+    --column: min(43vw, max(304px, 37vw));
+    --gutter: clamp(12px, 2vw, 24px);
+    --space-top: calc(var(--t) + var(--size) + 1.25vh);
+  }
+  .folio .binder .eyebrow,
+  .folio .start-run .instructions,
+  .folio .climate .tool,
+  .folio .tools .tool[data-act='full'] {
+    display: none;
+  }
+  .folio .bar > .link {
+    margin-left: -0.25em;
+  }
+  .folio .volume {
+    font-size: 13px;
+  }
+  .folio .climate [data-act='sky'] {
+    padding: 0 0.72em;
+  }
+  .folio .binder {
+    gap: clamp(7px, 2.24vh, 13px);
+  }
+  .folio .binder .start-run {
+    gap: 0.25em;
+  }
+  .folio .binder h2 {
+    font-size: clamp(22px, min(3.42vw, 6.71vh), 33px);
+    margin: 0;
+    text-wrap: wrap;
+  }
+  .binder .explain {
+    font-size: 13px;
+  }
+  .folio .action {
+    min-height: var(--size);
+    font-size: 1.06rem;
+  }
+  .key-to-map {
+    font-size: 12px;
+    gap: 0.8em;
+  }
+  .ink {
+    padding: 0.36em 0.61em;
+  }
+  .run-count {
+    font-size: 13px;
+  }
+  .run-nav .tool {
+    width: var(--size);
+    height: var(--size);
+  }
+  .medals,
+  .run-specs {
+    padding: 0.56em 0;
+  }
+  .medals dd {
+    font-size: 14px;
+  }
+  .medals dt {
+    font-size: 11px;
+  }
+  .mileage {
+    font-size: 12px;
+    margin-top: 0.5em;
+  }
+}
+@container (max-width:490px) {
+  .atlas text.district {
+    display: none;
+  }
+}
+@media (max-width: 790px) {
+  .folio .climate .tool,
+  .folio .tools [data-act='full'] {
+    display: none;
+  }
+  .key-to-map {
+    font-size: 12px;
+    gap: 0.85em;
+  }
+  .ink {
+    padding-inline: 0.64em;
+  }
+  .road-key::before {
+    width: 1.92em;
+  }
+  .folio .volume {
+    font-size: 12px;
+  }
+  .atlas text.district {
+    display: none;
+  }
+}
+@media (max-width: 628px) {
+  .folio .volume,
+  .folio .climate [data-act='sky'] span {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 107/100) {
+  .folio {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    --gutter: clamp(14px, 5vw, 32px);
+    --space-top: calc(var(--t) + var(--size) + 0.7vh);
+  }
+  .paper {
+    height: auto;
+    padding-bottom: 0.75em;
+  }
+  .map-area {
+    gap: 0.46em;
+  }
+  .folio .volume,
+  .folio .profile {
+    display: none;
+  }
+  .folio .climate .tool {
+    display: inline-flex;
+  }
+  .folio .climate [data-act='sky'] {
+    padding-inline: 0.44em;
+  }
+  .folio .climate [data-act='sky'] span {
+    display: inline-flex;
+  }
+  .folio .bar > .link {
+    margin-left: 0;
+    padding-inline: 0;
+  }
+  .folio .tools .tool,
+  .folio .climate {
+    background: transparent;
+    color: var(--sable);
+    box-shadow: none;
+  }
+  .folio .climate [data-act='sky'] .icon {
+    color: var(--chestnut);
+  }
+  .folio .climate,
+  .folio .tools {
+    gap: 0;
+  }
+  .plate {
+    width: min(100%, 52vh);
+  }
+  .race-notes {
+    padding-top: clamp(12px, 2.8vh, 3.3rem);
+    padding-bottom: max(0.91em, env(safe-area-inset-bottom));
+  }
+  .binder {
+    gap: clamp(12px, 2.23vh, 2.51rem);
+    margin: auto;
+    width: min(100%, 31rem);
+  }
+  .binder h2 {
+    font-size: clamp(29px, min(8.8vw, 5.27vh), 3.1rem);
+    margin-top: 0.21em;
+    text-wrap: wrap;
+  }
+  .binder .explain {
+    font-size: 1rem;
+    line-height: 1.41;
+  }
+  .medals,
+  .run-specs {
+    padding: 0.86em 0;
+  }
+  .medals dd {
+    font-size: 1.03rem;
+  }
+  .medals dt {
+    font-size: var(--tiny);
+  }
+  .start-run {
+    gap: 1.29vh;
+  }
+  .run-nav {
+    width: 100%;
+  }
+  .key-to-map {
+    font-size: var(--small);
+    max-width: 52vh;
+  }
+  .start-run .action {
+    min-height: max(48px, 3.26rem);
+  }
+}
+@media (max-aspect-ratio: 107/100) and (min-width: 431px) {
+  .folio .binder {
+    gap: 1.65vh;
+  }
+  .folio .binder .eyebrow,
+  .folio .start-run .instructions {
+    display: none;
+  }
+  .folio .medals,
+  .folio .run-specs {
+    padding: 0.51em 0;
+  }
+  .folio .explain {
+    font-size: 0.94rem;
+  }
+  .folio .mileage {
+    margin-top: 0.37em;
+  }
+  .folio .race-notes {
+    padding-top: 1.82vh;
+  }
+  .folio .binder h2 {
+    margin: 0;
+    font-size: min(4.55vh, 7vw);
+  }
+  .folio .run-nav {
+    max-width: 27em;
+  }
+  .folio .climate .tool {
+    display: none;
+  }
+  .folio .bar {
+    top: max(1.79vh, env(safe-area-inset-top));
+  }
+  .folio {
+    --space-top: calc(var(--size) + max(2.75vh, env(safe-area-inset-top)));
+  }
+}
+@media (max-aspect-ratio: 107/100) and (max-width: 430px) {
+  .folio .climate .tool {
+    display: none;
+  }
+  .key-to-map {
+    gap: 0.85em;
+    font-size: 12px;
+  }
+  .plate {
+    width: calc(100% + 1.48em);
+  }
+  .ink {
+    padding: 0.31em 0.66em;
+  }
+}
+@media (max-aspect-ratio: 107/100) and (max-height: 752px) {
+  .folio {
+    --roof: 10px;
+    --space-top: calc(var(--t) + var(--size));
+  }
+  .plate {
+    width: min(100% + 1.15em, 46vh);
+  }
+  .paper {
+    padding-bottom: 0.56em;
+  }
+  .folio .binder {
+    gap: 1.75vh;
+  }
+  .mileage {
+    margin-top: 0.55em;
+  }
+  .binder .eyebrow,
+  .start-run .instructions {
+    display: none;
+  }
+  .folio h2 {
+    margin-top: 0;
+    font-size: clamp(22px, min(7.75vw, 4.49vh), 32px);
+  }
+  .folio .medals,
+  .folio .run-specs {
+    padding: 0.63em 0;
+  }
+  .folio .explain {
+    font-size: 0.92rem;
+    line-height: 1.37;
+  }
+  .folio .run-specs dd {
+    font-size: 1.06rem;
+  }
+  .map-area {
+    gap: 0;
+  }
+  .folio .medals dd {
+    font-size: 0.98rem;
+  }
+  .race-notes {
+    padding-top: 1.65vh;
+  }
+  .key-to-map {
+    max-width: none;
+  }
+}
+@media (max-width: 355px) {
+  .folio .climate [data-act='sky'] span {
+    display: none;
+  }
+  .folio .climate .tool {
+    display: inline-flex;
+  }
+  .key-to-map {
+    gap: 0.55em;
+  }
+  .ink svg {
+    width: 1.56em;
+  }
+}
+@media (max-aspect-ratio: 107/100) and (max-height: 540px) {
+  .plate {
+    width: min(95%, 38vh);
+  }
+  .key-to-map {
+    display: none;
+  }
+  .folio .paper {
+    padding-bottom: 0.2em;
+  }
+}
+@media (max-width: 569px) and (min-aspect-ratio: 107/100) {
+  .folio .paper {
+    padding-inline: 5px;
+  }
+  .folio .run-nav,
+  .folio .lesson .explain {
+    font-size: 12px;
+  }
+  .folio .binder {
+    gap: 1.4vh;
+  }
+  .folio .ink {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .folio .ink svg {
+    display: none;
+  }
+  .folio .key-to-map {
+    justify-content: center;
+    gap: 0.54em;
+  }
+  .folio .key-to-map .road-key::before {
+    display: none;
+  }
+  .folio .key-to-map .road-key.dirt {
+    color: #923919;
+  }
+  .folio .ink {
+    margin-left: 0;
+  }
+  .folio .medals dt i {
+    display: none;
+  }
+}
+@media (max-height: 340px) and (min-aspect-ratio: 107/100) {
+  .folio .guide-notes .run-specs {
+    display: none;
+  }
+  .folio .lesson .mileage {
+    display: none;
+  }
+  .folio .lesson .medals {
+    padding: 0.2em 0;
+  }
+  .folio .lesson .explain {
+    font-size: 12px;
+  }
+}
+
+/* A window snapped to the corner of a desktop can be shorter and
+   narrower than a landscape phone. Keep the controls and times aligned. */
+@media (min-aspect-ratio: 107/100) and (max-width: 530px) {
+  .folio {
+    --gutter: 10px;
+    --column: max(201px, 48vw);
+  }
+  .folio .key-to-map .road-key {
+    display: none;
+  }
+  .folio .run-count {
+    font-size: 11px;
+    gap: 0.51em;
+  }
+  .folio .run-count span {
+    white-space: nowrap;
+  }
+  .folio .run-nav .tool {
+    width: 31px;
+    min-width: 31px;
+    height: 31px;
+  }
+  .folio .run-nav .tool svg {
+    width: 11px;
+  }
+  .folio .this-run h2,
+  .folio .guide-notes h2 {
+    font-size: 19px;
+  }
+  .folio .medals {
+    gap: 2px;
+  }
+  .folio .medals dd {
+    font-size: 11.8px;
+  }
+  .folio .medals dt {
+    font-size: 10px;
+  }
+  .folio .action {
+    font-size: 14px;
+    gap: 0;
+    padding-inline: 0.76em;
+  }
+  .folio .action .end {
+    width: 1.03em;
+  }
+  .folio .mileage {
+    font-size: 11px;
+  }
+  .folio .explain {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .folio .run-specs dd {
+    font-size: 12px;
+  }
+  .folio .run-specs dt {
+    font-size: 11px;
+  }
+  .folio .volume {
+    display: none;
+  }
+  .folio .bar {
+    left: 13px;
+  }
+  .map-point {
+    width: 23px;
+    --mark: 14px;
+  }
+  .folio .bar .climate {
+    display: none;
+  }
+  .folio .tools {
+    margin-left: auto;
+  }
+  .folio .plate .pegs {
+    z-index: 1;
+  }
+}
+@media (max-aspect-ratio: 107/100) and (max-height: 468px) {
+  .folio {
+    grid-template-rows: var(--space-top) minmax(0, 1fr);
+  }
+  .folio .paper {
+    padding: 0;
+  }
+  .folio .map-area {
+    display: none;
+  }
+  .folio .volume {
+    position: static;
+    transform: none;
+    display: flex;
+    font-size: 11px;
+  }
+  .folio .volume .chequer {
+    display: none;
+  }
+  .folio .bar {
+    top: max(3px, env(safe-area-inset-top));
+  }
+  .folio .bar .climate {
+    display: none;
+  }
+  .folio .bar .tools {
+    margin-left: auto;
+  }
+  .folio .race-notes {
+    padding-block: 0.66rem;
+  }
+  .folio .binder {
+    gap: 0.54rem;
+  }
+  .folio .run-nav .tool {
+    height: 33px;
+  }
+  .folio .start-run .action {
+    min-height: 39px;
+  }
+}

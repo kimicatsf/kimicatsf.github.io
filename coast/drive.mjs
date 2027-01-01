@@ -136,6 +136,11 @@ export class Drive {
   }
   run(ms){
     const {scene,dom}=this.game;
+    if(scene==='course'||scene==='nine'){
+      if(this.game.audio.playing)this.game.audio.pause();
+      this.preview=-Infinity;
+      return;
+    }
     if(scene==='race'){
       const dt=this.clock.measure(ms);
       if(this.budget.measure(dt))this.budget.fit(this.venue.stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
