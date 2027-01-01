@@ -68,7 +68,18 @@ function frame(g) {
       : clear
         ? top + 26 * scale
         : top + (g.session.target ? 123 : 88) * scale;
+  // On short landscape phones the second row would cover the gantry.
+  // Move the grid panel between the position and clock. Only borrow the timer's
+  // space during launch on screens where even that gap is too narrow.
+  const first = left + 216 * size + 152 * scale;
+  const last = end - 152 * scale;
+  const skipTime = last - 181 * size < first;
+  const grid =
+    w > h && last >= first
+      ? { x: clamp(middle, first, skipTime ? last : last - 181 * size), y: top + 26 * scale, skipTime }
+      : null;
   return {
+    grid,
     w,
     h,
     left,
@@ -178,7 +189,10 @@ export class Instruments {
       return;
     }
     if (!following) board(ctx, g, left, top, q, full && wide);
-    stopwatch(ctx, g, this.asleep ? right : end, top, q, full);
+    const roll = starting(r) || handing;
+    const grid =
+      roll && !handing && !r.finished && (touch || narrow) && r.time < 0.88 ? this.view.grid : null;
+    if (!grid?.skipTime) stopwatch(ctx, g, this.asleep ? right : end, top, q, full);
     const dash = full && !touch && !small && p.seat !== 'driver';
     if (dash) this.dial.paint(ctx, c, right - 109 * u, bottom - 109 * u, u, p.imperial);
     else if (touch) {
@@ -202,7 +216,6 @@ export class Instruments {
       else if (h > 570)
         this.locator.render(ctx, s, left, top + (wide ? 168 : 99) * q, q * 0.91, p.imperial, false, goal);
     }
-    const roll = starting(r) || handing;
     if (!roll && full && r.pack.length > 1) {
       if (touch) {
         const offset = h > 570 ? top + (wide ? 311 : 240) * q : Math.max(top + 146 * u, padY - 196 * u);
@@ -223,7 +236,7 @@ export class Instruments {
         : touch || narrow
           ? this.view.cueY
           : bottom - 27 * u;
-      banner(ctx, g, mid, y, u, small);
+      banner(ctx, g, grid?.x ?? mid, grid?.y ?? y, u, small);
     } else {
       warning(ctx, g, mid, touch || narrow ? this.view.cueY : top + (small ? 82 : 28) * u, u);
     }

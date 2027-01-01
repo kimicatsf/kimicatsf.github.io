@@ -6,7 +6,7 @@ import { Race } from '../coast/core/race.mjs';
 import { DT, RATE } from '../coast/core/step.mjs';
 import { interval, classify, deltaTime } from '../coast/ui/scoring.mjs';
 import { alongside, Radar, outskirts } from '../coast/ui/locator.mjs';
-import { starting, callout, BrakingCue } from '../coast/ui/prompts.mjs';
+import { banner, starting, callout, BrakingCue } from '../coast/ui/prompts.mjs';
 import { touches } from '../coast/ui/thumbs.mjs';
 const road = new Circuit();
 test('car distances on the running order are signed lengths, ghost gaps are equal-distance times', () => {
@@ -157,4 +157,50 @@ test('the warning and road chevrons use the wet approach speed before Fort Point
   const other = new Race(road, { mode: 'free', wet: true }).sweep.water;
   assert.equal(firstSheet.guide, other.guide);
   assert.notEqual(firstSheet.pages, other.pages);
+});
+test('five illustrated lamps match the start gantry through throttle changes and release', () => {
+  const race = new Race(road, { mode: 'trial' }),
+    frames = [];
+  const g = { session: { race }, p: { reduced: true }, device: 'touch', hud: { touch: true } };
+  const draw = () => {
+    const out = { text: [], arcs: [], red: 0 };
+    const ctx = new Proxy(
+      {
+        globalAlpha: 1,
+        fillText(t) {
+          out.text.push(t);
+        },
+        arc(x, y, r) {
+          out.arcs.push([x, y, r]);
+        },
+        fill() {
+          if (this.fillStyle === '#ff4036') out.red++;
+        },
+      },
+      { get: (s, k) => s[k] ?? (() => {}) },
+    );
+    banner(ctx, g, 0, 0, 1, true);
+    return out;
+  };
+  while (race.ticks < 0) {
+    if (race.lights === frames.length) {
+      const f = draw();
+      assert.equal(f.red, race.lights);
+      assert.deepEqual(f.text, ['Hold throttle']);
+      if (frames.length) assert.deepEqual(f.arcs, frames[0].arcs);
+      race.player.throttle = 1;
+      const ready = draw();
+      assert.deepEqual(ready.arcs, f.arcs);
+      assert.deepEqual(ready.text, ['Hold steady']);
+      race.player.throttle = 0;
+      frames.push(f);
+    }
+    race.tick();
+  }
+  assert.equal(frames.length, 6);
+  assert.equal(frames[0].arcs.length, 15);
+  assert.equal(draw().red, 0);
+  assert.deepEqual(draw().text, ['Lights out!', 'Hold throttle']);
+  race.tick({ throttle: 1 });
+  assert.deepEqual(draw().text, ['Lights out!']);
 });

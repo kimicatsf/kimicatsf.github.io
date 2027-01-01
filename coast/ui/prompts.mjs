@@ -3,15 +3,47 @@ import { RATE } from '../core/step.mjs';
 import { caution, YELLOW } from '../core/flags.mjs';
 import { sat } from '../core/math.mjs';
 import { timer } from './kit.mjs';
-import { label, box, disc, poly, vignette, ink, paper, glass, foam, honey, stop, milk } from './print.mjs';
+import {
+  label,
+  box,
+  disc,
+  poly,
+  vignette,
+  ink,
+  paper,
+  glass,
+  foam,
+  honey,
+  stop,
+  milk,
+  sable,
+} from './print.mjs';
 
-function lamps(ctx, r, x, y) {
-  for (let j = 0; j < 5; j++) {
-    disc(ctx, '#0d0b0b', x + j * 18, y, 7.7);
-    const on = r.lights > j;
-    disc(ctx, on ? '#ff473a' : '#5d4b43', x + j * 18, y, 5.7);
-    if (on) disc(ctx, '#ffa996', x + j * 18 - 1.2, y - 1.5, 2.7);
+// Kimi’s 400 × 120 grid artwork. Keep the five columns in sync with the
+// physical gantry, even if a refresh skips a frame. No separate UI timer.
+function lamps(ctx, lit) {
+  ctx.save();
+  ctx.translate(-137, -16.5);
+  ctx.scale(0.275, 0.275);
+  box(ctx, sable, 2, 48, 396, 21, 6);
+  const unlit = '#65544e';
+  for (let i = 0; i < 5; i++) {
+    const x = 44 + i * 78;
+    box(ctx, sable, x - 32, 4, 64, 112, 11);
+    disc(ctx, unlit, x, 34, 20);
+    disc(ctx, sable, x, 34, 17);
+    disc(ctx, lit > i ? '#ff4036' : unlit, x, 84, 23);
+    if (lit > i) {
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.4;
+      ctx.strokeStyle = milk;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, 82);
+      ctx.quadraticCurveTo(x - 11, 73, x - 2, 72);
+      ctx.stroke();
+    }
   }
+  ctx.restore();
 }
 function keycap(ctx, text, x, w = 27) {
   box(ctx, milk, x, -13, w, 26, 4);
@@ -33,26 +65,28 @@ function launch(ctx, g, r, small) {
     label(ctx, (-r.time).toFixed(1) + ' s', 94, 7, 21, honey, 'right', 760);
     return;
   }
-  if (!waiting && r.firstThrottle) {
-    const t = r.time;
-    ctx.globalAlpha *= sat(1 - (t - 0.44) / 0.43);
-    const width = r.rolling ? 147 : 111;
+  if (!waiting && (r.firstThrottle || ready)) {
+    if (!g.p.reduced) ctx.globalAlpha *= sat((0.87 - r.time) / 0.43);
+    const width = r.rolling ? 147 : 194;
     poly(ctx, foam, [-0.5 * width + 6, -22, 0.5 * width + 6, -22, 0.5 * width - 6, 22, -0.5 * width - 6, 22]);
-    label(ctx, r.rolling ? 'DRIVE' : 'GO', 0, 10, 28, ink, 'center', 820);
+    label(ctx, r.rolling ? 'DRIVE' : 'Lights out!', 0, 9, r.rolling ? 28 : 26, sable, 'center', 730);
     return;
   }
-  const w = ready ? 222 : touch ? (waiting ? 258 : 173) : waiting ? 287 : 177;
-  box(ctx, glass, -w / 2, -22, w, 44, 4);
-  if (waiting) lamps(ctx, r, -w / 2 + 21, 0);
+  // Do not move the lenses when the driver presses the throttle.
+  const w = 288;
+  box(ctx, glass, -144, -22, w, 44, 5);
+  box(ctx, waiting ? milk : foam, -144, -22, 124, 44, [5, 0, 0, 5]);
+  if (waiting) lamps(ctx, r.lights);
+  else label(ctx, 'Lights out!', -82, 7, 20, sable, 'center', 700);
   if (ready) {
-    label(ctx, 'Ready', 50, 7, 19, foam, 'center', 730);
+    label(ctx, 'Hold steady', 62, 6, 18.5, foam, 'center', 650);
   } else if (touch) {
-    label(ctx, 'Hold throttle', waiting ? 52 : 0, 6, 17.8, paper, 'center', 690);
+    label(ctx, 'Hold throttle', 62, 6, 18, paper, 'center', 650);
   } else {
-    const x = waiting ? -26 : -72;
+    const x = -9;
     label(ctx, 'Hold', x, 6, 16.5, paper, 'left', 650);
     keycap(ctx, keys, x + 45);
-    label(ctx, 'to start', x + 81, 6, 16.5, paper, 'left', 660);
+    label(ctx, 'to start', x + 81, 6, 16.5, paper, 'left', 650);
   }
   if (long && waiting) {
     box(ctx, glass, -w / 2 - 146, -22, 139, 44, 4);

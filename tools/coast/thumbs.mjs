@@ -48,6 +48,9 @@ async function test(page) {
     [390, 844],
     [844, 390],
     [568, 320],
+    [510, 320],
+    [667, 375],
+    [390, 320],
     [768, 1024],
     [1024, 768],
     [780, 360],
@@ -73,6 +76,15 @@ async function test(page) {
         .map((b) => b.dataset.drive || b.dataset.act),
     );
     assert.deepEqual(lost, [], 'Buttons clipped at ' + width + 'x' + height);
+    const v = await page.evaluate(() => window.club.hud.view);
+    if (width > height && width >= 390) {
+      assert.ok(v.grid, 'No top row for start lights at ' + width);
+      const x0 = v.left + 216 * v.size,
+        x1 = v.end - (v.grid.skipTime ? 0 : 181 * v.size);
+      assert.ok(x0 < v.grid.x - 144 * v.scale && v.grid.x + 144 * v.scale < x1, 'No clearance at ' + width);
+      const { dialY, dialScale, bottom } = v;
+      assert.ok(dialY + 36 * dialScale > bottom - 4, 'Dial over the car at ' + width);
+    }
   }
   const left = await point('steer', 0.3),
     right = await point('steer', 0.84),

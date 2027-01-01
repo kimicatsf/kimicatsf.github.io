@@ -2,7 +2,7 @@
 
 The No. 77 Formula car and the course are original work for this site. The [cheek](../assets/kimi-cheek-tile.svg), the [two sevens](../assets/kimi-single-seater.svg), [face](../assets/kimi-small-color.svg) and [wordmark](../assets/kimi-primary-color.svg) come from Kimi’s artwork. The family entries follow the [pedigree](../pedigree-data.js). The two sevens on Kimi’s car come from his July 7 birthday. The other race numbers and the car specifications are fictional.
 
-The menus use Kimi’s [compact signature](../assets/kimi-compact-dark.svg), [small-screen wordmark](../assets/kimi-wordmark-dark.svg), [77 badge](../assets/kimi-77.svg), [two paws](../assets/kimi-paws.svg) and [ink icons](ui/identity.mjs) from the Seafoam Edition 2.0 identity kit.
+The menus use Kimi’s [compact signature](../assets/kimi-compact-dark.svg), [small-screen wordmark](../assets/kimi-wordmark-dark.svg), [77 badge](../assets/kimi-77.svg), [two paws](../assets/kimi-paws.svg) and [ink icons](ui/identity.mjs) from the Seafoam Edition 2.0 identity kit. The countdown follows the two-row grid lights in the kit’s Racing artwork.
 
 The Photo rally postcards pair the driver’s own prints with seven photographs from @kimicatsf on this site. See [the bag](../assets/bag-540.webp), [sunshine](../assets/about/sunshine.webp), [eyes](../assets/about/eyes.webp), [the rainbow toy](../assets/products/cat-dancer-kimi.webp), [goodnight](../assets/about/goodnight.webp), [the window](../assets/profile-600.webp) and [paws](../assets/about/paws.webp). Each stamp features a color icon from the same kit. The poster uses the [cheek repeat](../assets/kimi-cheek-tile.svg) and [Kimi on the sill](../assets/kimi-on-the-sill.svg).
 

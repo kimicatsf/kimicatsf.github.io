@@ -248,7 +248,13 @@
     --ty: 2.61vh;
   }
 }
-@media (max-width: 540px) {
+@media (max-width: 540px) and (orientation: landscape) {
+  #driving {
+    --rail: clamp(112px, 28vw, 144px);
+    --width: clamp(53px, 13.7vw, 68px);
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
   #driving {
     --rail: 41.86vw;
     --width: 18.71vw;
