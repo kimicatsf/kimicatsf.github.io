@@ -1,11 +1,6 @@
 import { Wires } from './wires.mjs';
-export const CROSSING = 1262,
-  BEARING = (-69.8 * Math.PI) / 180;
-export const ANCHOR = 66.8,
-  TOWER = ANCHOR + 343,
-  MAIN = 1280,
-  FAR = TOWER + MAIN,
-  END = FAR + 343;
+import { CROSSING, BEARING, ANCHOR, TOWER, MAIN, FAR, END, throughGate } from '../core/landmarks.mjs';
+export { CROSSING, BEARING, ANCHOR, TOWER, MAIN, FAR, END, throughGate };
 export const cableZ = 13.82;
 export const deckY = (t) => 77.77 - 2.77 * ((t - TOWER - MAIN * 0.5) / (MAIN * 0.5)) ** 2;
 export function cableY(t) {
@@ -15,13 +10,6 @@ export function cableY(t) {
   return 76.87 + 148.25 * (u * 0.39 + u * u * 0.61);
 }
 
-// The reference line passes through the centre of each tower saddle.
-export function throughGate(road) {
-  const a = road.frame(CROSSING);
-  const u = Math.cos(BEARING),
-    v = Math.sin(BEARING);
-  return (t, y, z) => [a.x + t * u - z * v, y, a.z + t * v + z * u];
-}
 export function suspensions(stage, road) {
   const center = road.frame(CROSSING);
   stage.uniforms.gate.value.set(center.x, center.z, Math.cos(BEARING), Math.sin(BEARING));

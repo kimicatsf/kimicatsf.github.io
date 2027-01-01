@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { Bay, blast } from '../coast/sound/bay.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
 import { Motor } from '../coast/sound/kernel.mjs';
-import { Snapshot, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
+import { Snapshot, SOUNDS, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
 
 const code = new WebAssembly.Module(readFileSync(new URL('../coast/media/audio.wasm', import.meta.url)));
 const newBus = (rate = 48000) => new Motor(code, rate);
@@ -299,4 +301,90 @@ test('an open portal passes direct sound, a cliff blocks it', () => {
   assert.ok(a[vehicleAt(0) + 20] < 0.05);
   view.terrain.at = () => mic.h + 10;
   assert.ok(s.take(race, view)[vehicleAt(0) + 20] > 0.95);
+});
+
+const samples = gunzipSync(readFileSync(new URL('../coast/media/ambience.bin', import.meta.url)));
+test('the bleachers wrap cleanly to the left of the car, even after a reset', () => {
+  const race = new Race(new Circuit(), { mode: 'sprint' });
+  const state = new Snapshot().take(race, { climate: 'day', effects: 0 });
+  assert.ok(state[16] > 0 && state[17] < -0.38);
+  assert.throws(() => new Motor(code, 48000, samples.subarray(1)));
+  const bus = new Motor(code, 44100, samples);
+  bus.state.set(state);
+  for (let i = 0; i < race.pack.length; i++) bus.state[vehicleAt(i) + 16] = 0;
+  const { l, r } = render(bus, 6.1);
+  assert.ok(power(l) > power(r) * 1.51);
+  assert.ok(power(l.subarray(44100 * 6)) > 0.000005);
+  const start = 44100 * 6;
+  assert.ok(Math.abs(l[start] - l[start - 1]) < 0.045);
+  bus.api.reset(bus.rate);
+  const repeated = render(bus, 6.1);
+  assert.ok(l.every((v, i) => v === repeated.l[i] && r[i] === repeated.r[i]));
+});
+test('only fog uses the south and midspan sequence with independent propagation delays', () => {
+  const road = new Circuit(),
+    race = new Race(road, { mode: 'free' });
+  const snap = new Snapshot();
+  const { south } = new Bay(road);
+  for (const t of [-80, 0, 40, 80]) {
+    for (let k = 0; k < 40; k++) {
+      assert.equal(blast(t + k + 0.5), +(k % 20 < 2));
+      assert.equal(blast(t + k + 0.5, true), +(k === 9 || k === 12));
+    }
+  }
+  race.ticks = Math.round((5.973 + 0.39) * 120);
+  const position = { ...south },
+    view = { external: true, camera: { position }, climate: 'fog' };
+  assert.ok(snap.take(race, view)[20] > 0);
+  position.x += 343;
+  assert.equal(snap.take(race, view)[20], 0);
+  race.ticks += 120;
+  assert.ok(snap.take(race, view)[20] > 0);
+  assert.equal(snap.take(race, { ...view, climate: 'day' })[20], 0);
+});
+test('approach triggers the grip bell, and only disturbed gulls call', () => {
+  const road = new Circuit(),
+    race = new Race(road, { mode: 'free' }),
+    s = new Snapshot();
+  const c = race.player;
+  const p = { x: c.x - 18 * c.R.x, y: c.y + 1.7, z: c.z - 18 * c.R.z };
+  const view = { climate: 'day', bells: [p], flock: [{ ...p, live: true, group: 0 }] };
+  c.speed = 25;
+  const first = s.take(race, view);
+  assert.equal(first[26], 0);
+  assert.equal(first[24], 0);
+  race.ticks += 30;
+  const bell = s.take(race, view);
+  assert.ok(bell[26] > 0 && bell[27] < -0.78);
+  assert.equal(bell[24], 0);
+  race.flights[0] = race.time;
+  race.ticks += 46;
+  const call = s.take(race, view);
+  assert.ok(call[24] > 0.8 && call[25] < -0.85);
+  assert.ok(call[SOUNDS + 2] > 0);
+  race.ticks += 120 * 7;
+  c.speed = 0;
+  const clear = s.take(race, view);
+  assert.equal(clear[24], 0);
+  assert.equal(clear[26], 0);
+});
+test('the start signal changes at lights out and never sounds on a camera cut', () => {
+  const bus = constant(3100, 0.9);
+  const f = bus.state;
+  f[29] = 1;
+  f[2] = 1;
+  f[1] = 0;
+  f[vehicleAt(0) + 16] = 0;
+  f[5] = 0;
+  render(bus, 0.1);
+  f[5] = 1;
+  const one = render(bus, 0.09).l;
+  f[5] = 3;
+  f[11]++;
+  assert.ok(power(render(bus, 0.1).l) < 0.000001);
+  f[5] = 0;
+  const go = render(bus, 0.28).l;
+  assert.ok(strength(one, 768, 48000) > 0.00053);
+  assert.ok(strength(go, 1197, 48000) > 0.0013);
+  assert.ok(power(render(bus, 0.083).r.subarray(950)) < 0.000001);
 });

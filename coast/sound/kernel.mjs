@@ -1,7 +1,7 @@
 // Also used by offline capture. The worklet module can be installed from
 // the local single-file edition without fetching any additional scripts.
 export class Motor {
-  constructor(module, sampleRate) {
+  constructor(module, sampleRate, bank) {
     const api = (this.api = new WebAssembly.Instance(module).exports);
     this.rate = sampleRate;
     this.max = api.stride();
@@ -9,6 +9,14 @@ export class Motor {
     this.state = new Float32Array(mem, api.inputs(), api.size());
     this.left = new Float32Array(mem, api.outputs(), this.max);
     this.right = new Float32Array(mem, api.outputs() + this.max * 4, this.max);
+    if (bank) {
+      if (bank.length !== api.samples()) throw Error('Damaged ambient samples');
+      const samples = new Float32Array(mem, api.bank(), bank.length);
+      for (let i = 0; i < bank.length; i++) {
+        const x = (bank[i] - 128) / 127;
+        samples[i] = x * Math.abs(x);
+      }
+    }
     api.reset(sampleRate);
   }
   play(l, r, from = 0, to = l.length) {

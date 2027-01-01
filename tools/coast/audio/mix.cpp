@@ -5,6 +5,7 @@
 #include "impact.h"
 #include "field.h"
 #include "echo.h"
+#include "harbour.h"
 
 struct Bus {
   Powertrain engine;
@@ -14,6 +15,7 @@ struct Bus {
   Controls cabin;
   Impact crunch;
   Room room;
+  Bay bay;
   Neighbours traffic;
   Travel exterior;
   Knob mounted;
@@ -28,12 +30,15 @@ struct Bus {
     crunch.init(0);
     traffic.init();
     room.init();
+    bay.init();
     first = true;
   }
   void play(const Frame &f, float *l, float *r, int n) {
     Pair track[QUANTUM] = {};
     traffic.play(f, track, n);
     room.set(f, n);
+    if (f.scenery)
+      bay.set(f, n);
     exterior.set(f, f.car[0], n);
     if (first) {
       mounted.x = f.onboard;
@@ -65,7 +70,11 @@ struct Bus {
       const float a = blend(listener.l, dry.l, seat) + track[i].l;
       const float b = blend(listener.r, dry.r, seat) + track[i].r;
       Pair out = {a, b};
+      if (f.scenery)
+        bay.add(out);
       room.add(out);
+      if (f.scenery)
+        bay.line.add(out, f.effects);
       l[i] = f.game * .95f * soft(out.l);
       r[i] = f.game * .95f * soft(out.r);
     }
@@ -77,6 +86,12 @@ Bus bus;
 float stereo[2][QUANTUM];
 
 #define EXPOSE(field) extern "C" __attribute__((export_name(#field)))
+EXPOSE(samples) int samples() {
+  return FANS + BIRDS;
+}
+EXPOSE(bank) float *bank() {
+  return sounds;
+}
 EXPOSE(inputs) Frame *inputs() {
   return &frame;
 }

@@ -87,9 +87,13 @@ export function service(stage, g, material, { origin, line, offset }) {
   g.translate(-origin[0], -origin[1], -origin[2]);
   const mesh = new T.Mesh(g, material);
   const path = new CableRun(line, offset);
+  const bell = new T.Vector3();
+  (stage.bells ??= []).push(bell);
   const update = (_, t) => {
     path.pose(mesh.matrix, t);
     mesh.matrixWorldNeedsUpdate = true;
+    bell.setFromMatrixPosition(mesh.matrix);
+    bell.y += 2.41;
     mesh.visible = stage.origin.distanceToSquared(a) < 392 * 392;
   };
   mesh.matrixAutoUpdate = false;

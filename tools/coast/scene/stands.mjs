@@ -4,6 +4,7 @@ import { paint, tint, STEEL, CONCRETE, STUCCO, normal, sub, cross } from './kit.
 import { streetSite } from './street.mjs';
 import { raceway } from './paddock.mjs';
 import { cast } from './letters.mjs';
+import { terracePlan } from '../../../coast/core/landmarks.mjs';
 import { printed } from './press.mjs';
 const { milk, iron, nickel, carbon, silver, mint, honey, teal, concrete } = raceway;
 const canvas = paint(0xf8eacd, 17, 0.79, 0.324);
@@ -29,10 +30,7 @@ const rows = 12,
   chairs = 20;
 const last = front + steps * rows;
 const upper = deck + rise * rows;
-export const terracePlan = [
-  { s: 792.05, d: -15.98, y: 23.531, count: 3, name: 'Cypress' },
-  { s: 858.15, d: -14.21, y: 21.887, count: 5, name: 'Marina' },
-];
+export { terracePlan };
 export function terraces(road) {
   return terracePlan.map(({ s, d, y, count, name }) => {
     const origin = streetSite(road, s, d, y, true);

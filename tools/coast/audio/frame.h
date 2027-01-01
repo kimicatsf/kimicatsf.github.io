@@ -33,5 +33,7 @@ struct Frame {
   float airSpeed, cross, hand, steering;
   float rightG, forwardG, verticalG, yaw;
   float leftDisc, rightDisc, traction, staged;
+  float southPitch, midPitch, callAge, callPitch;
+  float bellAge, bellPitch;
 };
-static_assert(sizeof(Frame) == (32 + 28 * CARS + 20 * 4 + 12) * 4);
+static_assert(sizeof(Frame) == (32 + 28 * CARS + 20 * 4 + 12 + 6) * 4);

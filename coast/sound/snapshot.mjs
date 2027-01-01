@@ -4,11 +4,13 @@ import { FINAL } from '../core/power.mjs';
 import { RESERVE } from '../core/rubber.mjs';
 import { RATE } from '../core/step.mjs';
 import { Positions } from './geometry.mjs';
+import { Bay } from './bay.mjs';
 import { walls } from './walls.mjs';
 import { PORTALS } from '../core/bore.mjs';
 
 export const DECK = 32 + 28 * 7 + 20 * 4;
-export const WORDS = DECK + 12;
+export const SOUNDS = DECK + 12;
+export const WORDS = SOUNDS + 6;
 export const vehicleAt = (i) => 32 + i * 28;
 export const wheelAt = (i) => 32 + 7 * 28 + i * 20;
 const { abs, max } = Math;
@@ -55,6 +57,7 @@ export class Snapshot {
   reset() {
     this.clear();
     this.space.reset();
+    this.bay = null;
   }
   tick(race) {
     this.space.tick(race);
@@ -93,6 +96,10 @@ export class Snapshot {
     a[10] = m.external ? 0 : 1;
     a[11] = m.serial;
     walls(m, a);
+    if (view.climate) {
+      if (this.bay?.road !== race.road) this.bay = new Bay(race.road);
+      this.bay.frame(m, race, view, a, SOUNDS);
+    }
     for (let i = 0; i < race.pack.length; i++) {
       const c = race.pack[i],
         e = c.engine;
