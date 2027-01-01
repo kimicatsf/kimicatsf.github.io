@@ -45,6 +45,8 @@ ${wash}
 // footprint of the floorpan blocking diffuse light from the sky. A tire
 // loses its contact shadow as it rises away from a crest.
 uniform vec4 clearances[8];
+uniform float tailLight[8];
+uniform float activePipes;
 float contactOcclusion(vec2 p) {
   float amount=0.;
   for(int i=0;i<8;i++){
@@ -236,6 +238,19 @@ void main(){
     outCol=mix(outCol,interior,indoor);
     outCol+=base*ao*movingLights(wp,nm)*spill;
   }
+  if(activePipes>.0&&range<98.){
+    for(int i=0;i<8;i++){
+      if(i>=bodies)break;
+      if(tailLight[i]<=.01)continue;
+      vec4 f=footprint[i];
+      vec2 dp=wp.xz-f.xy+f.zw*2.41;
+      float dist=dot(dp,dp);
+      if(dist<4.){
+        float intensity=tailLight[i]*.343/pow(.227+dist,1.5);
+        outCol+=base*vec3(1.,.277,.049)*intensity;
+      }
+    }
+  }
   outCol*=contactOcclusion(wp.xz);
   outCol*=1.-(1.-sand)*(.31*cracks+practiced*.21);
   if(showGuide>.001){
@@ -398,6 +413,8 @@ export function pave(stage, road, profile) {
     lapLength: unit(road.length),
     showGuide: unit(0),
     ownSpeed: unit(0),
+    activePipes: unit(0),
+    tailLight: unit(new Float32Array(8)),
     footprint: stage.uniforms.footprint,
   };
   const material = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });

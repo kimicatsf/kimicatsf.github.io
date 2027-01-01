@@ -1,3 +1,5 @@
+import { afterfire } from '../core/power.mjs';
+import { Exhaust } from './pipe.mjs';
 import * as T from '../vendor/engine.mjs';
 import { METRICS as CAR } from '../core/rig.mjs';
 import { clamp, smooth } from '../core/math.mjs';
@@ -79,6 +81,7 @@ function rival(stage, data, entry) {
 }
 
 function detail(model, distance, quality, focused) {
+  model.visibleDistance = distance;
   const far = model.lod;
   if (!far) return;
   const fall = quality === 'lite' ? 27 : quality === 'sport' ? 41 : 59;
@@ -88,7 +91,6 @@ function detail(model, distance, quality, focused) {
     far.visible = distant;
   }
   model.car.visible = distance < (quality === 'lite' ? 330 : 680);
-  model.visibleDistance = distance;
 }
 
 export class Fleet {
@@ -101,6 +103,7 @@ export class Fleet {
     this.models = players.map((id, i) => (i ? rival(stage, data, id) : makeModel(stage, data, id)));
     stage.film.actors = this.models.map((model) => model.car);
     this.player = this.models[0];
+    this.exhaust = new Exhaust(stage, this.models, roadMaterial);
     this.jacket = new Sleeves(this.player);
     this.mirror = new Mirror(this.probe, this.player);
     this.cluster = new Cluster(this.player);
@@ -111,6 +114,7 @@ export class Fleet {
     const { camera } = stage;
     const u = roadMaterial.uniforms;
     let n = 0;
+    u.activePipes.value = 0;
     for (let i = 0; i < models.length; i++) {
       const car = pack[i],
         model = models[i];
@@ -129,6 +133,9 @@ export class Fleet {
         u.ownSpeed.value = car.speed;
       }
       if (n < u.footprint.value.length && model.car.visible) {
+        model.uniforms.exhaust.value = car.ghost ? 0 : afterfire(car.engine);
+        this.exhaust.place(i, model, car, n);
+        u.activePipes.value += model.uniforms.exhaust.value;
         u.clearances.value[n].set(gap(car, 0), gap(car, 1), gap(car, 2), gap(car, 3));
         u.beams.value[n].set(
           car.y + 0.103,

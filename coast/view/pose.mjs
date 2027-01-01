@@ -72,6 +72,9 @@ export function interpolatePose(road, out, a, b, t) {
   blend(out.engine, a.engine, b.engine, t, motor);
   out.engine.gear = b.engine.gear;
   out.engine.shiftNumber = b.engine.shiftNumber;
+  out.engine.shiftDirection = b.engine.shiftDirection;
+  out.engine.charge = b.engine.charge;
+  if (a.engine.shiftNumber !== b.engine.shiftNumber) out.engine.shifting = b.engine.shifting;
   out.engine.revCut = b.engine.revCut;
   out.staged = b.staged;
   out.ghost = b.ghost;

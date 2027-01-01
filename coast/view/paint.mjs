@@ -48,6 +48,7 @@ uniform vec4 culvert;
 uniform float liveReflection;
 uniform vec4 groundPlane;
 uniform float braking;
+uniform float exhaust;
 uniform float reverse;
 uniform float lights;
 uniform vec3 enamel;
@@ -171,6 +172,12 @@ void main() {
   if(m==15. || m==16.)c+=vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
   if(m==17.)c+=vec3(1.,.29,.032)*.57;
   if(m==39.)c+=reverse*vec3(2.9,2.7,2.4);
+  if(exhaust>.0&&pos.z>1.78){
+    vec3 dp=vec3(abs(pos.x),pos.yz)-vec3(.081,.316,2.265);
+    float r2=dot(dp,dp);
+    float kick=sat(dot(n,normalize(-dp)));
+    c+=vec3(1.,.224,.032)*exhaust*(.19+.88*kick)*.0114/(.005+r2);
+  }
   // Sky and cube-map reflections can't see the tire's own contact patch.
   // Quench their grazing highlights only where the tread meets the ground.
   if(m==7.||m==42.){
@@ -226,6 +233,7 @@ export function makeModel(stage, { panels, sheet, table }, entry = 0) {
     printSheet: unit(sheet),
     pitCell: unit(new T.Vector2((entry % 4) / 4, (-352 * (entry >> 2)) / 1024)),
     braking: unit(0),
+    exhaust: unit(0),
     reverse: unit(0),
     lights: unit(0.52),
     surfaceGrain: unit(stage.maps.wear),

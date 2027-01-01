@@ -36,6 +36,7 @@ export function makeEngine() {
     blip: 0,
     shiftNumber: 0,
     shiftDirection: 0,
+    charge: 0,
     desired: 0,
     esc: 0,
     correction: 0,
@@ -46,10 +47,27 @@ export function makeEngine() {
 
 function select(engine, gear) {
   engine.shiftDirection = Math.sign(gear - engine.gear);
+  // An ignition cut under boost can leave a short combustible charge in
+  // the exhaust. Use the load *before* the cut, including traction control.
+  engine.charge =
+    engine.shiftDirection > 0 && gear > 1
+      ? smooth(5350, 7450, engine.rpm) * smooth(0.436, 0.968, engine.load) * smooth(0.26, 0.88, engine.boost)
+      : 0;
   engine.gear = gear;
   engine.shifting = engine.shiftDirection === 1 ? 0.106 : 0.121;
   engine.lockout = 0.305;
   engine.shiftNumber++;
+}
+
+// Normalized flash intensity. Short ignition cuts and exhaust transport
+// are much faster than the whole shift, which includes taking up the load.
+export function afterfire(e) {
+  if (!e.charge || e.shifting <= 0) return 0;
+  const t = 0.106 - e.shifting;
+  const pulse = smooth(0.023, 0.036, t) * smooth(0.089, 0.048, t);
+  const echo = 0.36 * smooth(0.064, 0.077, t) * smooth(0.099, 0.079, t);
+  const heat = 0.782 + 0.202 * Math.cos(e.shiftNumber * 5.76 + 1.38);
+  return heat * e.charge * (pulse + echo);
 }
 
 // Reverse is deliberate. A request at speed is rejected rather than queued.
