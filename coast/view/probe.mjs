@@ -228,7 +228,8 @@ class Feed {
     const weather = stage.film.weather?.draw(eye, target, this.mist);
     const u = this.material.uniforms;
     u.receiver.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
-    u.viewFeed.value = stage.film.indirect.airlight.reflect(eye, stage.uniforms, target, this.haze);
+    u.viewFeed.value =
+      stage.film.indirect?.airlight.reflect(eye, stage.uniforms, target, this.haze) ?? target.texture;
     u.spray.value = weather ?? null;
     u.hazy.value = weather ? 1 : 0;
   }

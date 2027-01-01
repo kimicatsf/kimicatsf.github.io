@@ -326,6 +326,7 @@ test('Convex door mirrors project different quarters from the actual driver eye,
     camera.updateMatrixWorld();
     mirror.capture();
     assert.ok(targets.has(f.target));
+    assert.equal(f.material.uniforms.viewFeed.value, f.target.texture);
     assert.ok(f.axis.x * side > 0.224 && f.axis.x * side < 0.33 && f.axis.z > 0.945 && f.axis.y < -0.045);
     assert.ok(
       Math.abs(
@@ -348,6 +349,31 @@ test('Convex door mirrors project different quarters from the actual driver eye,
     assert.notEqual(f.mist, main.mist);
   }
   assert.equal(targets.size, 3);
+  const misted = new Set();
+  stage.film.indirect = {
+    airlight: {
+      reflect(cam, lighting, source, destination) {
+        const feed = mirror.feeds.find((p) => p.eye === cam);
+        assert.ok(feed);
+        assert.equal(lighting, stage.uniforms);
+        assert.equal(lighting.lightPass.value, 0);
+        assert.equal(source, feed.target);
+        assert.equal(destination, feed.haze);
+        assert.notEqual(feed.haze, feed.mist);
+        assert.notEqual(feed.haze, source);
+        misted.add(destination);
+        return destination.texture;
+      },
+    },
+  };
+  for (const f of sides) {
+    camera.lookAt(f.origin);
+    camera.updateMatrixWorld();
+    mirror.capture();
+    assert.equal(f.material.uniforms.viewFeed.value, f.haze.texture);
+  }
+  assert.equal(misted.size, 3);
+  assert.equal(main.material.uniforms.viewFeed.value, main.haze.texture);
   assert.ok(model.car.visible);
   assert.equal(stage.uniforms.lightPass.value, 0);
   mirror.visible = false;
