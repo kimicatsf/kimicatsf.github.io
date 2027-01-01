@@ -1,7 +1,7 @@
 """Wraparound screen, flying buttresses, roof scoops and sealed side lights."""
 from shape import *
 from finish import *
-from shell import cap_a
+from shell import cap_at
 
 
 def roof(u,v):
@@ -94,7 +94,7 @@ def side_parts():
 def ears():
     def scoop(t,v):
         # A swept, rounded edge. Keep both apertures functional from ahead.
-        y=.035-.415*v-.04*t*
+        y=.035-.415*v-.04*t*t
         x=.312+t*(.141-.027*v)+.035*v
         q=roof(x/.577,clamp((y+.865)/.985))
         q.y=y;q.x=x;q.z-=.012

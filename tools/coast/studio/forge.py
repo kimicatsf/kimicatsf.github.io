@@ -8,7 +8,7 @@ from shell import shell
 from lod import scenery_car
 from graphics import graphics
 from doors import doors
-from driver import steering, suit, helme
+from driver import steering, suit, helmet
 from cabin import cabin
 from nose import nose
 from rear import rear, wing

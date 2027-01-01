@@ -5,11 +5,11 @@ sheet. The two values in TEXCOORD_1 are the paint sample and baked visibility.
 The vertex colours give an approximate unlit preview in other glTF viewers.
 """
 from array import array
-from collections import defaultdic
-from math import sin, cos, pi, sqr
+from collections import defaultdict
+from math import sin, cos, pi, sqrt
 import json
 import os
-import struc
+import struct
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
@@ -63,7 +63,7 @@ def bake(batch,samples):
             cache[key]=value
             values.append(value)
         result[id(p)]=values
-    return resul
+    return result
 
 
 def save_blender(path):

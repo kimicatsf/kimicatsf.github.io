@@ -10,7 +10,18 @@ const target = resolve(dir, '../../coast');
 const out = mkdtempSync(join(tmpdir(), 'coast-forge-'));
 const blender = process.env.BLENDER || 'blender';
 const stdio = 'inherit';
-const rays = process.env.RAYS ?? '192';
+const rays = process.env.RAYS ?? '256';
+const check = process.argv.includes('--check');
+function output(name, data) {
+  const file = join(target, name);
+  if (!check) {
+    writeFileSync(file, data);
+    return;
+  }
+  if (!readFileSync(file).equals(Buffer.from(data)))
+    throw Error(name + ' differs from the build. Check Blender, gltfpack and the ray count.');
+  console.log('Reproduced', name);
+}
 const main = join(out, 'coupe.glb');
 
 try {
@@ -45,14 +56,16 @@ try {
     if (factor) args.push('-si', factor, '-se', tolerance);
     execFileSync(
       join(dir, 'node_modules/.bin/gltfpack'),
-      [...args, '-i', join(out, name + '.glb'), '-o', join(target, 'media', name + '.glb')],
+      [...args, '-i', join(out, name + '.glb'), '-o', join(out, name + '-ready.glb')],
       { stdio },
     );
   }
+  for (const name of ['coupe', 'grid', 'distant'])
+    output('media/' + name + '.glb', readFileSync(join(out, name + '-ready.glb')));
   const json = readFileSync(join(out, 'coupe.json'), 'utf8');
   const palette = JSON.parse(json);
-  writeFileSync(
-    join(target, 'view/swatches.mjs'),
+  output(
+    'view/swatches.mjs',
     '// Generated from finish.py by the Blender export.\nexport const FINISH = ' +
       JSON.stringify(palette) +
       ';\n',

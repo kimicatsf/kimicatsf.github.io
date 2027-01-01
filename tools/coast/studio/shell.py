@@ -67,7 +67,7 @@ def cap(y,t):
     # t spans the deck from centre to the shoulder. Two sculpted channels
     # catch the sky along the outer edge of the bonnet.
     a=abs(t)
-    x=(waist(y)-bead(y))*
+    x=(waist(y)-bead(y))*t
     l=smooth(.41,1.11,y)*smooth(2.063,1.936,y)
     dip=.022*l*smooth(.32,.53,a)*smooth(.804,.607,a)
     rib=.019*l*smooth(.61,.83,a)*smooth(.994,.83,a)

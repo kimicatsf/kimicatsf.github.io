@@ -4,7 +4,7 @@ X points to the right, Y to the nose, Z upwards. The static tire patch is
 at Z=0. A part is kept editable, then batched by moving group for the game.
 """
 from math import sin, cos, sqrt, pi, tau, atan2
-from bisect import bisect_righ
+from bisect import bisect_right
 from dataclasses import dataclass
 from mathutils import Vector, Matrix, Quaternion
 
@@ -17,7 +17,7 @@ def clamp(t, a=0, b=1):
 
 
 def mix(a, b, t):
-    return a + (b - a) *
+    return a + (b - a) * t
 
 
 def smooth(a, b, x):
@@ -71,22 +71,22 @@ def curve(points, steps=6, loop=False):
         slope0=v*((b-a)/u-(c-a)/(u+v)+(c-b)/v)
         slope1=v*((c-b)/v-(d-b)/(v+w)+(d-c)/w)
         for j in range(steps):
-            t=j/steps;s=1-
+            t=j/steps;s=1-t
             result.append((2*t+1)*s*s*b+(1+2*s)*t*t*c+t*s*(s*slope0-t*slope1))
     if not loop:result.append(p[-2])
-    return resul
+    return result
 
 
 @dataclass
 class Patch:
     name: str
     group: str
-    finish: in
-    vertices: lis
-    faces: lis
-    normals: lis
-    uv: lis
-    shade: floa
+    finish: int
+    vertices: list
+    faces: list
+    normals: list
+    uv: list
+    shade: float
     occluder: bool
 
 
@@ -111,7 +111,7 @@ def patch(name,finish,p,faces,n=None,uv=None,shade=1,occlude=True):
     texcoords=uv if uv is not None else [(0,0)]*len(p)
     result=Patch(name,group,finish,points,list(faces),normals,texcoords,shade,occlude)
     parts.append(result)
-    return resul
+    return result
 
 
 def surface(name,mat,pos,us,vs,face=None,flip=False,norm=None,uv=None,loop_u=False,loop_v=False,**kw):
@@ -216,7 +216,7 @@ def cylinder(name,mat,p0,p1,r,n=16,bevel=0,closed=True,**kw):
     if closed:
         circle(name,mat,a,a-b,r-r0,n,**kw)
         circle(name,mat,b,b-a,r-r0,n,**kw)
-    return par
+    return part
 
 
 def tube(name,mat,points,r,n=8,closed=False,**kw):
@@ -233,7 +233,7 @@ def tube(name,mat,points,r,n=8,closed=False,**kw):
         else:
             u=previous.rotation_difference(tangent)@u
             v=tangent.cross(u).normalized()
-        previous=tangen
+        previous=tangent
         axes0.append(u);axes1.append(v)
     if closed:
         axis=axes0[0].cross(axes1[0])
@@ -272,7 +272,7 @@ def mirror(part,axis=0):
                  [tuple(reversed(face)) for face in part.faces],[neg(n) for n in part.normals],
                  part.uv.copy(),part.shade,part.occluder)
     parts.append(result)
-    return resul
+    return result
 
 
 def twins(fn,*args,**kw):

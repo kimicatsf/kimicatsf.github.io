@@ -15,6 +15,8 @@ RAYS=256 node tools/coast/garage.mjs
 node --test tests/*.test.*
 ```
 
+Run `node tools/coast/garage.mjs --check` to rebuild all three cars and compare the packed meshes and paint table byte for byte without overwriting game data. The comparison expects the same build tools and 256 rays.
+
 Set `BLEND_FILE` to a temporary .blend path to inspect the panels in Blender. The Blender materials are swatches. The custom paint, transparent lettering, lights, glass and pose are finished in the game. `RAYS=0` is a fast shape preview that omits the occlusion bake. The final asset tests require the full bake.
 
 The hero, grid and distant meshes share one finish table. Keep `-vtf` in the packer options. The second glTF UV channel stores a material ID and ambient visibility. Quantising that channel together with the graphics UVs can lose an entire finish. Changes to simplification can also delete small brake lights. Tests decode all three meshes with the actual game loader.

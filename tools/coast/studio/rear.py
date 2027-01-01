@@ -1,7 +1,7 @@
 """Tail stampings, two-stripe optics, diffuser and wing."""
 from shape import *
 from finish import *
-from shell import side, longitudinal, end_point, TAIL_END, cap_a
+from shell import side, longitudinal, end_point, TAIL_END, cap_at
 
 
 def end(x,z,depth=.011):

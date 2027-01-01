@@ -1,7 +1,7 @@
 """Door skins, recesses, pressure relief behind the front arch, filler, mirrors."""
 from shape import *
 from finish import *
-from shell import belt, edge, side, normal_side, cap_a
+from shell import belt, edge, side, normal_side, cap_at
 from glasshouse import window, screen
 
 

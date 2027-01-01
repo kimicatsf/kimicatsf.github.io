@@ -24,7 +24,7 @@ NAME=(350,297,159,42)
 
 
 def print_on(key,rect,pos,us,vs,normal,ink=DECAL):
-    x,y,w,h=rec
+    x,y,w,h=rect
     uv=lambda t,v:((x+t*w)/2048,1-(y+v*h)/1024)
     return surface(key,ink,pos,us,vs,face=normal,uv=uv,occlude=False)
 

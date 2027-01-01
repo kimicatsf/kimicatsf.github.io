@@ -46,7 +46,7 @@ def tire():
             outside=lane in (0,3)
             side=1 if lane>=2 else -1
             mid=.080 if outside else .027
-            phase=tau*(j+.42*(lane%2))/coun
+            phase=tau*(j+.42*(lane%2))/count
             pts=[]
             for r in [.331,.339]:
                 for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]:
