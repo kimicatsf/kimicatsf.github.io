@@ -5,6 +5,7 @@ import { WEST, NORTH, STEP, COLS, ROWS } from './height.mjs';
 import { chop, littoral } from './swell.mjs';
 import { TAU } from '../core/math.mjs';
 import { seaFunction } from './seaway.mjs';
+import { breeze, wash } from './regatta.mjs';
 import { ferries, whitewater } from './shipping.mjs';
 
 const vertex = /* glsl */ `
@@ -28,6 +29,7 @@ void main(){
 const fragment = /* glsl */ `
 ${lighting}
 ${whitewater}
+${breeze}
 uniform sampler2D swells;
 uniform sampler2D shoreline;
 uniform vec4 chart;
@@ -65,6 +67,7 @@ void main(){
   vec3 wavelets=vec3(a.z,b.z,c.z);
   track(p,passageA,spread.x,wavelets,water,trail);
   track(p,passageB,spread.y,wavelets,water,trail);
+  trimWake(p,range,wavelets,water,trail);
   vec3 n=normalize(sea+vec3(water.x,0.,water.y));
   float nv=sat(dot(n,view));
   vec3 r=reflect(-view,n);
@@ -192,6 +195,7 @@ export function pacific(stage, terrain) {
   const uniforms = {
     ...stage.uniforms,
     ...ferries(stage).uniforms,
+    ...wash(stage),
     swells: unit(map(chop(), 256, 256, true)),
     shoreline: unit(map(littoral(terrain), COLS, ROWS)),
     chart: unit(new T.Vector4(WEST - STEP / 2, NORTH - STEP / 2, 1 / (COLS * STEP), 1 / (ROWS * STEP))),

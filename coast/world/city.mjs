@@ -6,6 +6,7 @@ import { Scoreboard } from './board.mjs';
 import { Fittings } from './fittings.mjs';
 import { service } from './transit.mjs';
 import { vessel } from './shipping.mjs';
+import { yacht } from './regatta.mjs';
 import { observation } from './wheel.mjs';
 import { roomView } from './interior.mjs';
 import { groundContact } from './contact.mjs';
@@ -222,13 +223,15 @@ export class City {
       const set = flags.repeat ? new Fittings(g, this.moving, flags) : null;
       const mesh = set
         ? set.mesh
-        : flags.ship
-          ? vessel(this.stage, g, this.moving, flags.ship)
-          : flags.shuttle
-            ? service(this.stage, g, this.moving, flags.shuttle)
-            : flags.ride
-              ? observation(this.stage, g, this.moving, flags.ride)
-              : new T.Mesh(g, flags.contact ? this.contact : flags.horizon ? this.horizon : this.material);
+        : flags.sail
+          ? yacht(this.stage, g, flags.sail, this.material.uniforms)
+          : flags.ship
+            ? vessel(this.stage, g, this.moving, flags.ship)
+            : flags.shuttle
+              ? service(this.stage, g, this.moving, flags.shuttle)
+              : flags.ride
+                ? observation(this.stage, g, this.moving, flags.ride)
+                : new T.Mesh(g, flags.contact ? this.contact : flags.horizon ? this.horizon : this.material);
       mesh.matrixAutoUpdate = false;
       mesh.name = name;
       mesh.layers.set(probe ? (cast ? 0 : 1) : cast ? 6 : 7);
