@@ -151,10 +151,9 @@ test('The live sheet rewinds with a multi-car race, including tiles that change 
 });
 test('Wet events have independent records. Recorded rivals always run on their original surface', () => {
   const p = preferences({ wet: true, level: 2 });
-  for (const mode of ['sprint', 'prix', 'free']) assert.ok(setup(mode, p, 0).wet);
-  for (const mode of ['trial', 'nine']) {
-    assert.ok(!setup(mode, p, 0).wet);
-    assert.ok(!new Race(road, { mode, wet: true }).wet);
+  for (const mode of ['sprint', 'prix', 'free', 'trial', 'nine']) {
+    assert.ok(setup(mode, p, 0).wet);
+    assert.ok(new Race(road, { mode, wet: true }).wet);
   }
   const a = { mode: 'prix', level: 2, wet: true },
     b = { ...a, wet: false };

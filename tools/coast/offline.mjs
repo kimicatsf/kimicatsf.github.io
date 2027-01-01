@@ -87,7 +87,7 @@ try {
   let guest;
   if (process.argv[3]) {
     await page.locator('.cards input').setInputFiles(process.argv[3]);
-    await page.waitForFunction(() => document.querySelector('.card-task')?.textContent.includes('Visitor'));
+    await page.locator('[data-choice="guest"][aria-pressed="true"]').waitFor();
     guest = await ready();
   }
   await tap('race-card');

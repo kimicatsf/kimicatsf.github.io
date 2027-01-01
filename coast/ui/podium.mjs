@@ -85,7 +85,7 @@ function readings(g) {
     return `<div class="ribbons">
     <h3>${r.leg.name}</h3>
     ${medals(t, b.tier, pb)}
-    <p>${!b.clean ? 'Keep a tire on the track and avoid contact for a medal.' : b.tier === 3 ? 'You have a medal in ' + g.journal.medals + ' of 9 runs.' : (b.time - t[b.tier + 1]).toFixed(3) + ' s to ' + MEDALS[b.tier + 1] + '. ' + r.leg.tip}</p></div>`;
+    <p>${!b.clean ? 'Keep a tire on the track and avoid contact for a medal.' : b.tier === 3 ? 'You have a medal in ' + g.journal.medals + ' of 9 runs.' : (b.time - t[b.tier + 1]).toFixed(3) + ' s to ' + MEDALS[b.tier + 1] + '. ' + (r.wet ? r.leg.rain : r.leg.tip)}</p></div>`;
   }
   if (r.mode !== 'trial') return classification(g);
   const ref = s.target,

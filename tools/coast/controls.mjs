@@ -48,11 +48,12 @@ export function testLap(
     recording,
     session,
     reaction = 0,
+    wet = false,
   } = {},
 ) {
-  const race = session?.race ?? new Race(road, { mode: 'trial' });
+  const race = session?.race ?? new Race(road, { mode: 'trial', wet });
   const c = race.player;
-  const plan = pace(new Line(road, amp), { grip, braking, power });
+  const plan = pace(new Line(road, amp), { grip, braking, power, water: race.sweep.water });
   const driver = session?.driver ?? new Driver(),
     mentor = new BrakeCoach(plan);
   let next = Math.round(reaction * RATE),

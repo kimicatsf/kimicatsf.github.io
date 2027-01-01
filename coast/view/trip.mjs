@@ -20,7 +20,7 @@ export class Trip {
   constructor(drive, { tape, trace }, scheme) {
     const road = tape.road;
     this.lap = trace;
-    const options = { mode: 'trial', scheme };
+    const options = { mode: 'trial', scheme, wet: tape.options.wet };
     this.view = new Replay({ road, tape, options, log: { now: trace, laps: [trace], best: trace } });
     this.printer = drive.printer ??= new Printer(drive.venue);
     this.drive = drive;

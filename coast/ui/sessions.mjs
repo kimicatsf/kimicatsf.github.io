@@ -1,4 +1,3 @@
-import { canRain } from '../core/options.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
 import { conditions } from '../view/weather.mjs';
 import { LESSONS } from '../core/lessons.mjs';
@@ -17,7 +16,7 @@ export function prepare(g) {
   const { p, preparing: mode = g.mode } = g;
   return `<section class="screen prepare">
  <header class="bar">${back('Cancel')}</header>
- <div class="tune-in"><p class="eyebrow">${bands} ${conditions[p.sky].name}${canRain(mode) && p.wet ? ' · Rain' : ''}</p><h2>${eventName(mode, p)}</h2>
+ <div class="tune-in"><p class="eyebrow">${bands} ${conditions[p.sky].name}${p.wet ? ' · Rain' : ''}</p><h2>${eventName(mode, p)}</h2>
  <p>${lead(mode, p)}</p>
  <div class="arming"><b></b></div>
  <small role="status">Preparing the circuit</small></div>

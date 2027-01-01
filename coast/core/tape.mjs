@@ -181,6 +181,9 @@ export class Tape {
     if (this.first || count > MAX_GHOST) throw Error('Run too long');
     const bytes = new Uint8Array(HEADER + BYTES * count);
     bytes.set(SIGNATURE);
+    // Header byte 6 is the surface bit. A zero keeps existing v7
+    // recordings identical. The ghost always runs on its own sheet.
+    bytes[SURFACE] = Number(this.options.wet);
     let off = HEADER;
     for (const page of this.pages) {
       const n = Math.min(bytes.length - off, page.view.byteLength);
@@ -228,11 +231,12 @@ export class Playback {
   }
 }
 
-// Rev the dynamics byte and regenerate the three bundled command streams
+// Rev the dynamics byte and regenerate the bundled command streams
 // whenever a physics change makes old inputs describe a different run.
 export const DYNAMICS = 7;
 const SIGNATURE = [75, 67, 67, 49, 120, 8, 0, DYNAMICS];
 const HEADER = SIGNATURE.length;
+const SURFACE = 6;
 export const MAX_GHOST = RATE * 600;
 export const GHOST_BYTES = MAX_GHOST * BYTES + HEADER;
 
@@ -243,7 +247,7 @@ export class Ghost {
       bytes.length > GHOST_BYTES ||
       bytes.length < HEADER + 8 ||
       (bytes.length - HEADER) % 8 ||
-      SIGNATURE.some((v, i) => bytes[i] !== v)
+      SIGNATURE.some((v, i) => (i === SURFACE ? bytes[i] > 1 : bytes[i] !== v))
     )
       throw Error('Wrong recording format');
     const view = new DataView(bytes.buffer, bytes.byteOffset + HEADER, bytes.byteLength - HEADER);
@@ -254,7 +258,7 @@ export class Ghost {
       if (bit & RESET || (bit & 96) === 96 || view.getInt16(i * BYTES, true) < -32767)
         throw Error('Invalid trial command');
     }
-    this.race = new Race(road, { mode: 'trial' });
+    this.race = new Race(road, { mode: 'trial', wet: !!bytes[SURFACE] });
     this.cmd = {};
     this.at = 0;
   }

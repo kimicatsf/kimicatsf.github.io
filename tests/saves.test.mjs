@@ -110,3 +110,60 @@ test('one trained lap can beat Sunny and return as a real ghost. A replay cannot
   assert.equal(next.best(session.race, true).time, target.duration);
   assert.equal(target.trace.clean, true);
 });
+
+test('Medals count once per section across road conditions with separate times and grades', () => {
+  const local = area(),
+    j = new Journal(local);
+  for (let i = 0; i < 9; i++) {
+    const run = flag('nine', { time: 16, id: i });
+    run.race.wet = i % 2 === 0;
+    const report = j.finish(run);
+    assert.equal(report.tier, 2);
+    assert.deepEqual(report.unlocked, i === 8 ? [5] : []);
+  }
+  const again = flag('nine', { time: 14.7, id: 0 });
+  const solo = j.finish(again);
+  assert.equal(solo.tier, 3);
+  assert.ok(solo.pb);
+  const read = new Journal(local);
+  assert.equal(read.best({ leg: { id: 0 }, wet: true }).time, 16);
+  assert.equal(read.best({ leg: { id: 0 } }).time, 14.7);
+  assert.equal(read.medals, 9);
+  assert.equal(read.grades(true).filter(Boolean).length, 5);
+  assert.equal(read.grades(false).filter(Boolean).length, 5);
+  assert.deepEqual(read.collection, [3, 2, 2, 2, 2, 2, 2, 2, 2]);
+  assert.ok(read.data.available[5]);
+});
+test('A wet ghost can be saved next to the dry one without changing its commands or clearing our road', async () => {
+  const road = new Circuit(),
+    local = area(),
+    j = new Journal(local);
+  const runs = [];
+  for (const wet of [false, true]) {
+    const session = new Session(road, { mode: 'trial', wet });
+    testLap(road, { session, ticks: 30 });
+    const report = j.finish(session);
+    assert.ok(report.clean && report.pb && report.ghost);
+    const bytes = session.tape.ghost();
+    assert.equal(bytes[6], Number(wet));
+    const other = bytes.slice();
+    other[6] = 7;
+    await assert.rejects(challenge(road, other), /format/);
+    runs.push({ wet, bytes, time: report.time });
+  }
+  const book = new Journal(local);
+  for (const { wet, bytes, time } of runs) {
+    assert.deepEqual(bytes, book.readLap(false, wet));
+    assert.equal(book.best({ mode: 'trial', wet }).time, time);
+    assert.equal(book.readLap(true, wet), null);
+  }
+  const target = await challenge(road, book.readLap(false, true));
+  assert.equal(target.duration, runs[1].time);
+  assert.throws(() => new Session(road, { mode: 'trial', target }), /surface/);
+  const attempt = new Session(road, { mode: 'trial', target, wet: true });
+  const water = attempt.race.sweep.water;
+  const before = water.pages.slice();
+  for (const tick of [1800, 7200, 15600, 120]) target.at(tick);
+  assert.equal(water.time, 0);
+  assert.deepEqual(water.pages, before);
+});

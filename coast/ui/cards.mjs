@@ -26,7 +26,7 @@ const captions = {
 function sources(g) {
   if (g.report) return ['last'];
   const ids = [];
-  if (g.journal.readLap(g.p.braking)) ids.push('best');
+  if (g.journal.readLap(g.p.braking, g.p.wet)) ids.push('best');
   if (g.guest) ids.push('guest');
   return ids.length ? ids : ['demo'];
 }
@@ -201,7 +201,8 @@ export class Cards {
     );
     ui.message.textContent =
       selected === 'guest'
-        ? 'The game drove this lap again to measure its time. Race it here or select Visitor in Time Trial.'
+        ? (g.guest.tape.options.wet ? 'Wet' : 'Dry') +
+          ' lap. The game measured it by driving it again. Race this card to match its road conditions.'
         : selected === 'demo'
           ? 'Race Sunny, or open a friend’s card. Finish a clean Time Trial to make your own.'
           : 'Send the original PNG as a file. A friend can drop it on the title screen to race your ghost.';
@@ -255,7 +256,7 @@ export class Cards {
       g.guest = candidate;
       g.p.rival = 'guest';
       g.event = 'trial';
-      g.previewLap = { id: 'guest', time: candidate.duration };
+      g.previewLap = { id: 'guest', time: candidate.duration, wet: candidate.tape.options.wet };
       g.audio.cue('confirm');
       await this.pick('guest');
     } catch (err) {
@@ -292,6 +293,7 @@ export class Cards {
       image: trip.image,
       imperial: g.p.imperial,
       location: trip.place,
+      wet: trip.view.race.wet,
       coach: this.choice === 'last' ? g.session.usedCoach : this.choice === 'best' && g.p.braking,
     });
     this.el.classList.add('printed');
@@ -340,6 +342,7 @@ export class Cards {
     }
     if (name === 'save-card') return this.save();
     if (name === 'race-card' && !this.live) {
+      g.p.wet = this.trip.view.race.wet;
       g.p.rival = this.choice === 'demo' ? 1 : this.choice;
       g.event = 'trial';
       g.back();

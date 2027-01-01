@@ -7,13 +7,16 @@ import { chromium, webkit, firefox } from 'playwright';
 import { reference } from './reference.mjs';
 
 const files = {};
+const wet = process.argv.includes('--wet');
 for (const key of ['sunny', 'kiki', 'oscar']) {
-  const raw = readFileSync(new URL('../../coast/media/' + key + '.bin', import.meta.url));
+  const raw = readFileSync(
+    new URL('../../coast/media/' + key + (wet ? '-wet.bin' : '.bin'), import.meta.url),
+  );
   files[key] = gunzipSync(raw).toString('base64');
 }
 const args = {
   files,
-  wet: process.argv.includes('--wet'),
+  wet,
   mode: process.argv.includes('--prix') ? 'prix' : 'sprint',
   seed: 770707,
 };

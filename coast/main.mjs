@@ -32,7 +32,8 @@ const scenes={home,rally,finder,about,hardware,events,data,cards,photo,replay:re
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
-const media={1:'sunny.bin',2:'kiki.bin',7:'oscar.bin'};
+const media={1:'sunny',2:'kiki',7:'oscar'};
+const runKey=(id,wet)=>id+(wet?'-wet':'');
 function prefs(){
   let data;
   try{data=JSON.parse(storage()?.getItem(prefKey)||'{}')}catch{data=null}
@@ -344,7 +345,7 @@ class Game{
   record(){
     this.report=this.journal.finish(this.session);
     if(this.mode==='trial'&&this.report.ghost){
-      this.library.delete(this.session.usedCoach?'training':'best');
+      this.library.delete(runKey(this.session.usedCoach?'training':'best',this.session.race.wet));
       this.previewLap=null;
     }
   }
@@ -363,9 +364,10 @@ class Game{
   }
   rival(id){
     if(id==='guest'&&this.guest)return Promise.resolve(this.guest);
-    const key=id==='best'&&this.p.braking?'training':id;
+    const {wet,braking}=this.p;
+    const key=runKey(id==='best'&&braking?'training':id,wet);
     if(!this.library.has(key)){
-      const input=media[key]?binary(media[key]):Promise.resolve(this.journal.readLap(this.p.braking));
+      const input=media[id]?binary(runKey(media[id],wet)+'.bin'):Promise.resolve(this.journal.readLap(braking,wet));
       const lap=input.then(bytes=>challenge(this.road,bytes,frame)).catch(err=>{this.library.delete(key);throw err});
       this.library.set(key,lap);
     }
@@ -375,7 +377,7 @@ class Game{
     this.preparing=mode;
     const {p,dom}=this;
     const turn=++this.turn;
-    if(mode==='trial'&&p.rival==='best'&&!this.journal.readLap(p.braking))p.rival='solo';
+    if(mode==='trial'&&!rivals(this).includes(p.rival))p.rival='solo';
     const id=mode==='nine'?2:mode==='trial'?p.rival:'solo';
     this.starting=true;
     this.audio.cue('confirm');
@@ -564,6 +566,9 @@ class Game{
     }
     if(name==='wet'&&(this.scene==='events'||this.scene==='home')){
       this.p.wet=!this.p.wet;
+      this.previewLap=null;
+      if(!rivals(this).includes(this.p.rival))this.p.rival=1;
+      if(this.scene==='events'&&this.event==='trial')target(this);
       this.write();
       this.drive?.showroom();
       this.render(true,'wet');

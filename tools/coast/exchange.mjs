@@ -9,7 +9,8 @@ import { readCard } from '../../coast/core/postcard.mjs';
 import { timer } from '../../coast/ui/kit.mjs';
 
 const road = new Circuit();
-const drive = new Session(road, { mode: 'trial' });
+const wet = process.env.WET === '1';
+const drive = new Session(road, { mode: 'trial', wet });
 const input = [];
 testLap(road, { session: drive, ticks: 30, report: (_, cmd) => input.push(cmd) });
 const t = drive.race.you.finish;
@@ -32,16 +33,19 @@ async function verify(page) {
   const g = (fn) => page.evaluate(fn);
   await open(page);
   await page.waitForFunction(ready);
-  await page.evaluate(async (raw) => {
-    const g = window.club;
-    Object.assign(g.p, { reduced: true, rival: 2 });
-    await g.launch('trial');
-    cancelAnimationFrame(g.frame);
-    for (const sample of raw) g.session.tick(sample);
-    for (let i = 0; i < 230; i++) g.session.tick({});
-    g.drive.race(0.01, performance.now());
-    g.frame = requestAnimationFrame(g.animate);
-  }, input);
+  await page.evaluate(
+    async ({ raw, wet }) => {
+      const g = window.club;
+      Object.assign(g.p, { reduced: true, rival: 2, wet, sky: wet ? 'dusk' : g.p.sky });
+      await g.launch('trial');
+      cancelAnimationFrame(g.frame);
+      for (const sample of raw) g.session.tick(sample);
+      for (let i = 0; i < 230; i++) g.session.tick({});
+      g.drive.race(0.01, performance.now());
+      g.frame = requestAnimationFrame(g.animate);
+    },
+    { raw: input, wet },
+  );
   await scene('results');
   const original = await g(() => window.club.report.time);
   assert.equal(original, t);
@@ -122,11 +126,12 @@ async function verify(page) {
   await tap('race-card');
   await scene('race');
   assert.equal(await g(() => window.club.session.options.versus), 'guest');
+  assert.equal(await g(() => window.club.session.race.wet), wet);
   const result = await page.evaluate((raw) => {
     const g = window.club,
       s = g.session;
     cancelAnimationFrame(g.frame);
-    const same = s.target === g.guest;
+    const same = s.target === g.guest && s.target.tape.options.wet === s.race.wet;
     let max = 0;
     for (let i = s.tape.count; i < raw.length; i++) {
       s.tick(raw[i]);

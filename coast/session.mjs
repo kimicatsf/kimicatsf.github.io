@@ -17,6 +17,8 @@ export class Session {
     this.road = road;
     this.options = options;
     this.race = new Race(road, { mode, level, seed, aids, wet: options.wet, lesson: options.lesson });
+    if (mode === 'trial' && options.target?.tape && !!options.target.tape.options.wet !== this.race.wet)
+      throw Error('Choose a ghost on the same surface');
     this.practice = this.race.leg ? rehearse(this.race, options.target) : null;
     this.tape = new Tape(this.race);
     this.log = new Recorder(this.race);

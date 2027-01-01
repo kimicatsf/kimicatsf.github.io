@@ -19,6 +19,7 @@ export function rehearse(r, source) {
   if (!source?.tape || source.tape.road !== road || source.tape.options.mode !== 'trial')
     throw Error('Missing reference lap');
   const tape = source.tape;
+  if (!!tape.options.wet !== r.wet) throw Error('Practice surface differs from reference');
   const { cut, offset, trace } = referenceRun(source, leg);
   const duration = trace.duration;
   const input = {},
@@ -32,6 +33,9 @@ export function rehearse(r, source) {
     r.you.station = car.frame.s;
     r.you.distance = r.you.start = delta(leg.from, car.frame.s, road.length);
     r.sweep.restore(lead.sweep.checkpoint());
+    // Preserve elapsed runoff time and the tracks left by the lead-in
+    // along with the car's wet tread, glass and wiper angle.
+    if (r.wet) r.sweep.water.restore(lead.sweep.water.checkpoint());
     r.transfer.restore(lead.transfer.checkpoint());
     r.flyby = lead.flyby - offset;
     for (let i = 0; i < lead.flights.length; i++) r.flights[i] = lead.flights[i] - offset;

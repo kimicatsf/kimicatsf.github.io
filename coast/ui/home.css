@@ -572,8 +572,7 @@
 
 /* Rain changes grip and must be chosen before the start. Keep it a
    separate control from the four lighting presets. */
-.bar .surface,
-.bar .fixed-road {
+.bar .surface {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -587,9 +586,6 @@
   flex-shrink: 0;
   background: rgb(32 27 24/0.79);
   box-shadow: inset 0 0 0 1px rgb(255 246 229/0.18);
-}
-.bar .fixed-road {
-  color: var(--ghost);
 }
 .bar .surface .icon {
   width: 1.38em;
@@ -628,8 +624,7 @@
   }
 }
 @media (max-width: 1040px) {
-  .bar .surface,
-  .bar .fixed-road {
+  .bar .surface {
     padding-inline: 0.64em;
     gap: 0.38em;
   }
@@ -671,9 +666,6 @@
   .bar .surface span {
     display: none;
   }
-  .bar .fixed-road {
-    font-size: 12px;
-  }
 }
 @media (max-width: 509px) {
   .welcome .bar,
@@ -682,9 +674,6 @@
   }
   .welcome .bar .brand img {
     width: clamp(84px, calc(100vw - 5 * var(--size) - var(--l) - var(--r) - 2.38rem), 145px);
-  }
-  .programme .bar .fixed-road {
-    padding: 0 0.31rem;
   }
 }
 @media (max-width: 379px) {
@@ -695,11 +684,6 @@
   .programme .bar .tools,
   .welcome .bar .tools {
     gap: 4px;
-  }
-}
-@media (max-width: 311px) {
-  .programme .bar .fixed-road {
-    display: none;
   }
 }
 

@@ -36,7 +36,7 @@ const flag = `<g transform="translate(204 59) rotate(-6)">
 
 function mark(g, id, active) {
   const [x, y] = id === 1 ? [334, 49] : g.map.point(pins[id]);
-  const medal = g.journal.data.stamps[id],
+  const medal = g.journal.grades(g.p.wet)[id],
     stamp = medal ? ', ' + MEDALS[medal] : '';
   const title = 'Run ' + (id + 1) + ', ' + LESSONS[id].name + stamp;
   return `<button class="map-point" data-act="mark-${id}" data-run="${id}" data-grade="${medal}" aria-pressed="${active === id}" title="${title}" aria-label="${title}" style="left:${(100 * (x + 88)) / 458}%;top:${(100 * (y + 34)) / 280}%"><span>${id + 1}</span></button>`;
@@ -158,7 +158,7 @@ function brief(g, leg) {
   const trace = g.school ? referenceRun(g.school, leg).trace : null;
   const rolling = id && trace ? rate(trace.at(0).speed, p.imperial) + ' ' + unit(p.imperial) : '';
   const start = id ? 'Rolling start' : 'Standing start';
-  const best = journal.best({ leg }, p.braking);
+  const best = journal.best({ leg, wet: p.wet }, p.braking);
   const metres = p.imperial ? distance(leg.length, true) : Math.round(leg.length) + ' m';
   return `<div class="binder lesson">
  <div class="run-nav">
@@ -167,11 +167,11 @@ function brief(g, leg) {
  ${button('run-next', 'right', 'Next run', '', 'data-key="run-right"')}
  </div>
  <div class="this-run">
- <p class="eyebrow">${bands} ${leg.focus}</p>
+ <p class="eyebrow">${bands} ${p.wet ? 'Rain · ' : ''}${leg.focus}</p>
  <h2>${leg.name}</h2>
  <small class="mileage">${metres} <i></i> ${start} ${rolling ? ' · ' + rolling : ''}</small></div>
- <p class="explain">${leg.tip}</p>
- ${medals(trace && targets(trace.duration), journal.data.stamps[id], best?.time || null)}
+ <p class="explain">${p.wet ? leg.rain : leg.tip}</p>
+ ${medals(trace && targets(trace.duration), journal.grades(p.wet)[id], best?.time || null)}
  <div class="start-run">
  <p class="instructions">${g.p.braking ? 'Brake coach on. ' : ''}Stay on the road and clear of barriers.</p>
  ${action('run', 'Start run ' + (id + 1), 'data-default')}
@@ -218,9 +218,13 @@ export function atlasAction(g, name, node) {
   return true;
 }
 export async function prepareRuns(g) {
-  if (g.school) return;
+  const wet = g.p.wet;
+  if (g.school && g.school.tape.options.wet === wet) return;
+  g.school = null;
   try {
-    g.school = await g.rival(2);
+    const target = await g.rival(2);
+    if (g.p.wet !== wet) return;
+    g.school = target;
     if (g.scene === 'nine' && !g.starting) g.render(true);
   } catch {
     if (g.scene === 'nine') g.toast('Couldn’t load the reference lap. Check your connection.');

@@ -135,7 +135,7 @@ function readings(c, lap, imperial) {
 
 // Render once at the file resolution. Layout is fixed and independent
 // of device pixel ratio, language preferences and the viewer's screen.
-export function impression(canvas, { lap, image, mark, location, imperial, coach }) {
+export function impression(canvas, { lap, image, mark, location, imperial, coach, wet }) {
   canvas.width = 1440;
   canvas.height = 1800;
   const c = canvas.getContext('2d', { alpha: false });
@@ -149,7 +149,8 @@ export function impression(canvas, { lap, image, mark, location, imperial, coach
   rect(c, 0, 867, 1440, 154, fall);
   text(c, location.name + '   /   San Francisco', 72, 971, 39, 580, milk, 'left', -0.5);
   text(c, 'Nº 77', 1368, 972, 44, 620, milk, 'right', -1, 'Fraunces');
-  const caption = 'TIME TRIAL' + (coach ? '    /    BRAKE COACH' : '    /    STANDING START');
+  const caption =
+    (wet ? 'WET TRIAL' : 'TIME TRIAL') + (coach ? '    /    BRAKE COACH' : '    /    STANDING START');
   for (let i = 0; i < 6; i++) rect(c, 72 + (i >> 1) * 32 + 16 * (i % 2), 1064 + 16 * (i % 2), 16, 16, clay);
   text(c, caption, 192, 1091, 32, 740, clay, 'left', 3.24, 'DM', 741);
   text(c, timer(lap.duration), 59, 1303, 222, 670, ink, 'left', -10.6, 'DM', 821);

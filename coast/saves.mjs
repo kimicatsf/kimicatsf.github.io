@@ -6,11 +6,12 @@ import { DYNAMICS, GHOST_BYTES } from './core/tape.mjs';
 const profileKey = 'kimi.coast.records.' + DYNAMICS;
 const keys = [];
 for (const coach of [true, false]) {
-  keys.push(keyFor({ mode: 'trial' }, coach));
+  for (const wet of [false, true]) keys.push(keyFor({ mode: 'trial', wet }, coach));
   for (const mode of ['sprint', 'prix'])
     for (let level = 0; level <= 2; level++)
       for (const wet of [false, true]) keys.push(keyFor({ mode, level, wet }, coach));
-  for (let id = 0; id < 9; id++) keys.push(keyFor({ leg: { id } }, coach));
+  for (let id = 0; id < 9; id++)
+    for (const wet of [false, true]) keys.push(keyFor({ leg: { id }, wet }, coach));
 }
 function integer(v, n = 1e8) {
   return Number.isInteger(v) && v >= 0 && v <= n ? v : 0;
@@ -33,13 +34,24 @@ function parse(data = {}) {
     };
   }
   const stamps = Array.from({ length: 9 }, (_, i) => integer(data?.stamps?.[i], 3));
+  const rainStamps = Array.from({ length: 9 }, (_, i) => integer(data?.rainStamps?.[i], 3));
   const available = FINISHES.map(({ id, goal }) => !goal || data?.available?.[id] === true);
   const scheme = integer(data?.scheme, FINISHES.length - 1);
   const distance = number(data?.distance, 1e12);
   const top = number(data?.top, 112);
   const finishes = integer(data?.finishes);
   const wins = integer(data?.wins);
-  return { available, scheme: available[scheme] ? scheme : 0, stamps, stats, top, distance, finishes, wins };
+  return {
+    available,
+    scheme: available[scheme] ? scheme : 0,
+    stamps,
+    rainStamps,
+    stats,
+    top,
+    distance,
+    finishes,
+    wins,
+  };
 }
 
 function encode(bytes) {
@@ -79,8 +91,16 @@ export class Journal {
   get scheme() {
     return this.data.scheme;
   }
+  grades(wet) {
+    return wet ? this.data.rainStamps : this.data.stamps;
+  }
+  // The garage reward needs one medal per section in either weather.
+  // Display and compare only the medals earned on the selected road.
+  get collection() {
+    return this.data.stamps.map((grade, i) => Math.max(grade, this.data.rainStamps[i]));
+  }
   get medals() {
-    return this.data.stamps.filter(Boolean).length;
+    return this.collection.filter(Boolean).length;
   }
   best(r, coach = false) {
     return this.data.stats[keyFor(r, coach)] ?? null;
@@ -99,8 +119,8 @@ export class Journal {
       this.persistent = false;
     }
   }
-  readLap(coach = false) {
-    const key = profileKey + (coach ? '.training' : '.ghost');
+  readLap(coach = false, wet = false) {
+    const key = profileKey + (coach ? '.training' : '.ghost') + (wet ? '.wet' : '');
     if (this.cache[key]) return this.cache[key];
     try {
       const bytes = decode(this.local?.getItem(key));
@@ -111,7 +131,7 @@ export class Journal {
     }
   }
   remember(session) {
-    const key = profileKey + (session.usedCoach ? '.training' : '.ghost');
+    const key = profileKey + (session.usedCoach ? '.training' : '.ghost') + (session.race.wet ? '.wet' : '');
     let bytes;
     try {
       bytes = session.tape.ghost(session.race.duration + session.race.endTick);
@@ -156,8 +176,9 @@ export class Journal {
     report.pb = qualifies && quicker;
     if (report.pb) record.time = report.time;
     report.ghost = report.pb && report.mode === 'trial' && this.remember(session);
-    if (race.leg) data.stamps[race.leg.id] = Math.max(report.tier, data.stamps[race.leg.id]);
-    report.unlocked = discoveries(session, report, data.stamps).filter((id) => !data.available[id]);
+    const grades = this.grades(race.wet);
+    if (race.leg) grades[race.leg.id] = Math.max(report.tier, grades[race.leg.id]);
+    report.unlocked = discoveries(session, report, this.collection).filter((id) => !data.available[id]);
     for (const id of report.unlocked) data.available[id] = true;
     this.saved.set(session, report);
     this.commit();

@@ -33,42 +33,55 @@ test('the nine stages partition the full circuit, with one finish beyond the dir
   assert.throws(() => stage(1, { target: null }));
 });
 
-test('a live start reproduces the original car, surface and timed section, including in replay', () => {
-  const ref = target.tape.player();
-  for (const leg of LESSONS) {
-    const game = stage(leg.id);
-    const r = game.race,
-      { cut, duration } = game.practice;
-    const start = cut + ref.race.duration;
-    const cmd = {};
-    const follow = () => {
-      target.tape.input(start + r.ticks, cmd, r.player.aids);
-      game.tape.advance(r, cmd);
-    };
-    while (!r.live) {
-      if (r.rolling) {
-        assert.equal(r.lights, 0);
-        game.tick({ throttle: 0.43, brake: 1, steer: -0.8, hand: 0.79, reset: true, reverse: true });
-      } else follow();
-    }
-    const reference = ref.seek(start);
-    assert.deepEqual(r.player, reference.player);
-    assert.ok(Math.abs(r.you.distance) < (r.rolling ? 0.33 : 6));
-    assert.deepEqual(r.sweep.blocks, reference.sweep.blocks);
-    assert.equal(r.you.penalty, false);
-    while (!r.finished && r.ticks < 32 * RATE) follow();
-    assert.ok(r.finished);
-    assert.equal(r.you.splits.length, 1);
-    assert.ok(Math.abs(r.you.finish - duration) < 0.00025);
-    assert.throws(() => game.tape.ghost());
-    const playback = new Replay(game);
-    playback.seek(game.tape.count);
-    playback.seek(33);
-    playback.seek(game.tape.count);
-    assert.deepEqual(r.player, playback.race.player);
-    assert.equal(playback.race.you.finish, r.you.finish);
-  }
-});
+for (const wet of [false, true])
+  test(
+    (wet ? 'Wet' : 'Dry') +
+      ' practice reproduces the car, road and timing of all nine sections, including in replay',
+    async () => {
+      const run = wet ? await challenge(road, data('kiki-wet')) : target;
+      assert.throws(() => stage(1, { target: run, wet: !wet }), /surface/);
+      const ref = run.tape.player();
+      for (const leg of LESSONS) {
+        const game = stage(leg.id, { target: run, wet });
+        const r = game.race,
+          { cut, duration } = game.practice;
+        const start = cut + ref.race.duration;
+        const cmd = {};
+        const follow = () => {
+          run.tape.input(start + r.ticks, cmd, r.player.aids);
+          game.tape.advance(r, cmd);
+        };
+        while (!r.live) {
+          if (r.rolling) {
+            assert.equal(r.lights, 0);
+            game.tick({ throttle: 0.43, brake: 1, steer: -0.8, hand: 0.79, reset: true, reverse: true });
+          } else follow();
+        }
+        const reference = ref.seek(start);
+        assert.deepEqual(r.player, reference.player);
+        assert.ok(Math.abs(r.you.distance) < (r.rolling ? 0.33 : 6));
+        assert.deepEqual(r.sweep.blocks, reference.sweep.blocks);
+        if (wet) {
+          assert.equal(r.sweep.water.time, reference.sweep.water.time);
+          assert.deepEqual(r.sweep.water.pages, reference.sweep.water.pages);
+          assert.notEqual(r.sweep.water, reference.sweep.water);
+        }
+        assert.equal(r.you.penalty, false);
+        while (!r.finished && r.ticks < 32 * RATE) follow();
+        assert.ok(r.finished);
+        assert.equal(r.you.splits.length, 1);
+        assert.ok(Math.abs(r.you.finish - duration) < 0.00025);
+        assert.throws(() => game.tape.ghost());
+        const playback = new Replay(game);
+        playback.seek(game.tape.count);
+        playback.seek(33);
+        playback.seek(game.tape.count);
+        assert.deepEqual(r.player, playback.race.player);
+        assert.equal(playback.race.you.finish, r.you.finish);
+        if (wet) assert.deepEqual(playback.race.sweep.water.pages, r.sweep.water.pages);
+      }
+    },
+  );
 
 test('a practice run can take real keys, use manual gears and turn off brake aids after the lead-in', () => {
   const man = stage(6, { aids: { auto: false, abs: false } });

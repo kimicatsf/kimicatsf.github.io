@@ -89,6 +89,7 @@ async function check(page) {
   assert.match((await state()).selected, /Lateral .+rear .+Used .+Scrub .+Grit/);
   await tap('sheet-4');
   assert.match((await state()).selected, /Tailwind .+mph.+Crosswind .+Drag .+lbf.+Downforce/);
+  assert.equal(await page.locator('[data-act="sheet-5"]').count(), 0);
   await tap('read-desk');
   await page.keyboard.press('Escape');
   await scene('data');
@@ -107,6 +108,8 @@ async function check(page) {
   assert.ok(
     head.includes('wind_tail_kmh') && head.includes('drag_saved_pct') && head.includes('aero_yaw_right_Nm'),
   );
+  assert.ok(head.includes('film_FL_mm') && head.includes('wet_lateral_loss_rear_pct'));
+  assert.equal(head.split(',').length, 58);
   assert.equal(lines.at(-1).split(',').length, head.split(',').length);
   assert.ok(Math.abs(+lines.at(-1).split(',')[1] - finish) < 0.000001);
   const map = page.locator('.study');

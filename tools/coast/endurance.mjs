@@ -1,7 +1,9 @@
 // One full standing-start Time Trial. Generate discrete key states at
 // quarter-second intervals on Node. Drive the shipped game with DOM key
 // transitions on the same physics ticks, leaving its real RAF, clock,
-// graphics settings, dashboard, ghost and audio running.
+// graphics settings, dashboard, ghost and audio running. WET=1 runs a
+// six-car Sprint instead. Read a virtual controller once per real
+// animation frame, so the exact line and finish time vary with load.
 import assert from 'node:assert/strict';
 import { Circuit } from '../../coast/core/ground.mjs';
 import { Session } from '../../coast/session.mjs';
@@ -28,23 +30,32 @@ function keys() {
   return { seq, summary };
 }
 
-const { seq, summary } = keys();
+const wet = process.env.WET === '1';
+const { seq, summary } = wet ? { seq: null, summary: {} } : keys();
 const quality = process.env.QUALITY || 'auto';
 const seat = process.env.SEAT || 'chase';
-const sky = process.env.SKY || 'fog';
+const sky = process.env.SKY || (wet ? 'dusk' : 'fog');
 
 async function trial(page) {
   await open(page);
   await page.waitForFunction(ready);
   await action(page, 'events');
-  await action(page, 'select-trial');
-  await page.waitForFunction(() => window.club.previewLap?.time > 0, null, { timeout: 12500 });
+  if (!wet) {
+    await action(page, 'select-trial');
+    await page.waitForFunction(() => window.club.previewLap?.time > 0, null, { timeout: 12500 });
+  }
   await page.evaluate(
-    async ({ seq, quality, seat, sky }) => {
+    async ({ seq, quality, seat, sky, wet }) => {
       const g = window.club;
-      Object.assign(g.p, { quality, seat, sky });
+      const kit = wet ? await import('/tools/coast/capture/tester.mjs') : null;
+      const pad = wet ? new kit.TestPad() : null;
+      if (wet) {
+        pad.connect();
+        g.p.steering = 'wheel';
+      }
+      Object.assign(g.p, { quality, seat, sky, wet });
       g.drive.apply();
-      await g.launch('trial');
+      await g.launch(wet ? 'sprint' : 'trial', 77);
       const { session: s, drive: d } = g;
       const keys = ['KeyW', 'KeyS', 'KeyA', 'KeyD'];
       let current = 0;
@@ -56,9 +67,12 @@ async function trial(page) {
         dropped: 0,
         braking: 0,
         cornering: 0,
+        pressure: 0,
+        peak: 0,
+        decel: 0,
+        speed: 0,
       });
       const press = () => {
-        const r = s.race;
         const next = seq[s.tape.count] || 0;
         for (let i = 0; i < keys.length; i++) {
           const mask = 1 << i;
@@ -76,13 +90,33 @@ async function trial(page) {
           }
         }
         current = next;
-        if (r.live) {
-          if (r.player.brake > 0.3) hits.braking++;
-          if (Math.abs(r.player.steer) > 0.04) hits.cornering++;
-        }
       };
-      s.stepHooks.push(press);
-      press();
+      s.stepHooks.push(() => {
+        const r = s.race;
+        if (!wet) press();
+        if (r.live) {
+          // A digital key goes all the way to one. The virtual driver
+          // uses light trigger pressure on water and a linear steering
+          // axis. Check the deceleration too, excluding the grid hold.
+          if (r.player.brake > (wet ? 0.04 : 0.3)) hits.braking++;
+          if (Math.abs(r.player.steer) > (wet ? 0.012 : 0.04)) hits.cornering++;
+          if (r.ticks > 30 && r.player.speed > 8) {
+            hits.pressure += r.player.brake;
+            hits.peak = Math.max(hits.peak, r.player.brake);
+            hits.speed = Math.max(hits.speed, r.player.speed);
+            if (r.player.brake > 0.04) hits.decel = Math.max(hits.decel, -r.player.forwardG);
+          }
+        }
+      });
+      if (wet) {
+        const driver = new kit.Wheel(s.race, { wait: 78 });
+        const poll = g.controls.poll.bind(g.controls);
+        g.controls.poll = () => {
+          pad.move(driver.read());
+          hits.edges++;
+          poll();
+        };
+      } else press();
       const run = d.run.bind(d);
       d.run = (ms) => {
         const start = performance.now(),
@@ -95,7 +129,7 @@ async function trial(page) {
         hits.dropped = d.clock.dropped;
       };
     },
-    { seq, quality, seat, sky },
+    { seq, quality, seat, sky, wet },
   );
   await page.waitForFunction(() => ['lost', 'results', 'paused'].includes(window.club.scene), null, {
     timeout: 215000,
@@ -117,9 +151,15 @@ async function trial(page) {
       time: g.session?.race.you.finish,
       hits: g.session?.race.you.impacts,
       coach: g.session?.usedCoach,
-      valid: !!g.journal.readLap(false),
+      rank: g.session.race.you.rank,
+      wet: g.session.race.wet,
+      valid: g.session.race.wet ? g.session.log.now.clean : !!g.journal.readLap(false),
       pedals: hits.braking,
       steering: hits.cornering,
+      brakeSeconds: hits.pressure / 120,
+      peakBrake: hits.peak,
+      brakingG: hits.decel,
+      topKmh: hits.speed * 3.6,
       audio: g.audio.kind,
       edges: hits.edges,
       levels: [...hits.levels],
@@ -134,10 +174,13 @@ async function trial(page) {
   });
   console.log({ quality, seat, sky, expected: summary.time, ...end });
   assert.equal(end.scene, 'results');
-  assert.equal(end.time, summary.time);
+  assert.equal(end.wet, wet);
+  if (wet) assert.ok(end.time > 145 && end.time < 180);
+  else assert.equal(end.time, summary.time);
   assert.equal(end.hits, 0);
   assert.equal(end.coach, false);
   assert.ok(end.valid && end.pedals > 700 && end.steering > 2800 && end.edges > 120);
+  assert.ok(end.brakeSeconds > 1.6 && end.peakBrake > 0.12 && end.brakingG > 0.44 && end.topKmh > 130);
   assert.equal(end.err, 0);
 }
 await visit(trial, {

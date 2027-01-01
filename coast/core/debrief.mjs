@@ -169,7 +169,8 @@ export function observation(result, imperial = false) {
       Contact: 'There was contact. Watch the replay for the space on entry.',
       'Track limits': 'All four tires left the course. Keep a tire on the road or the kerb.',
     }[issue];
-  if (!key) return focus.lesson.tip;
+  const tip = result.lap?.wet ? focus.lesson.rain : focus.lesson.tip;
+  if (!key) return tip;
   const measurements = imperial ? 3.28084 : 1;
   const velocity = (v) => Math.round(v * (imperial ? 2.2369363 : 3.6));
   const { lift, other, your } = key;
@@ -180,5 +181,5 @@ export function observation(result, imperial = false) {
     return `You reached the marked point at ${velocity(your.speed)} ${imperial ? 'mph' : 'km/h'}. The reference car was doing ${velocity(other.speed)}.`;
   }
   if (abs(focus.delta) < 0.001) return 'You matched the reference through this section.';
-  return focus.lesson.tip;
+  return tip;
 }

@@ -92,6 +92,7 @@ export class Lap {
   constructor(r, lap = 1, start = 0) {
     const c = r.player;
     this.id = lap;
+    this.wet = !!r.wet;
     this.length = r.leg?.length ?? r.road.length;
     this.road = r.road;
     this.from = r.leg?.from ?? r.road.start;

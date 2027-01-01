@@ -1,6 +1,6 @@
 import { FIELD } from '../core/field.mjs';
 import { EVENTS, LEVELS } from '../core/race.mjs';
-import { RIVALS, advance, canRain } from '../core/options.mjs';
+import { RIVALS, advance } from '../core/options.mjs';
 import { action, button, timer, icon, two, link } from './kit.mjs';
 import { utilities, skyControl, surface } from './home.mjs';
 
@@ -23,13 +23,13 @@ export const rivalName = (id) =>
   id === 'best' ? 'My best' : id === 'solo' ? 'Solo' : (FIELD[id]?.name ?? 'Visitor');
 
 export function rivals(g) {
-  const book = RIVALS.filter((id) => id !== 'best' || g.journal.readLap(g.p.braking));
-  if (g.guest) book.splice(-1, 0, 'guest');
+  const book = RIVALS.filter((id) => id !== 'best' || g.journal.readLap(g.p.braking, g.p.wet));
+  if (g.guest && g.guest.tape.options.wet === g.p.wet) book.splice(-1, 0, 'guest');
   return book;
 }
 function description(g) {
   const { event, p } = g;
-  const info = g.journal.best({ mode: event, level: p.level, wet: p.wet && canRain(event) }, p.braking);
+  const info = g.journal.best({ mode: event, level: p.level, wet: p.wet }, p.braking);
   const time = info?.time;
   let title, extra;
   if (event === 'sprint') {
@@ -46,12 +46,19 @@ function description(g) {
     extra = time ? 'Best ' + timer(time) : 'Standing start';
   } else if (event === 'nine') {
     title = 'One corner at a time. Medal in every run to unlock Midnight.';
-    extra = g.journal.medals + ' / 9 medals';
+    extra = g.journal.grades(p.wet).filter(Boolean).length + ' / 9 medals';
   } else {
     title = 'Drive solo or find seven pictures for Kimi’s album.';
     extra = 'Unlimited laps';
   }
-  if (p.wet && canRain(event))
+  if (p.wet && (event === 'trial' || event === 'nine')) {
+    title =
+      event === 'nine'
+        ? 'Nine wet runs. Medals in either weather count toward Midnight.'
+        : p.rival === 'solo'
+          ? 'Set a clean wet time and save your ghost.'
+          : 'Chase a wet lap. Your ghost has its own water on the road.';
+  } else if (p.wet)
     title =
       event === 'free'
         ? 'Wet road. Explore the shore or follow a photo clue.'
@@ -71,15 +78,23 @@ function choice(g) {
   if (event === 'sprint' || event === 'prix') return dial('level', 'Difficulty', LEVELS[p.level]);
   if (event === 'trial') {
     const { rival: id } = p;
-    const stamp = id === 'solo' ? '' : id === g.previewLap?.id ? timer(g.previewLap.time) : 'Checking…';
+    const stamp =
+      id === 'solo'
+        ? ''
+        : id === g.previewLap?.id && p.wet === g.previewLap.wet
+          ? timer(g.previewLap.time)
+          : 'Checking…';
     return dial('rival', 'Ghost', rivalName(id), stamp);
   }
   if (event === 'free')
     return `<button class="dial rally-ticket" data-act="rally">
     ${icon('scope')}<span><strong>Photo rally</strong><small>${g.album.count} / 7</small></span>${icon('right')}</button>`;
-  return `<div class="score-strip" aria-label="${g.journal.medals} of 9 medals">
+  return `<div class="score-strip" aria-label="${g.journal.grades(p.wet).filter(Boolean).length} of 9 medals">
   <small>Medals</small>
-  <div aria-hidden="true">${g.journal.data.stamps.map((t) => '<i data-grade="' + t + '"></i>').join('')}</div>
+  <div aria-hidden="true">${g.journal
+    .grades(p.wet)
+    .map((t) => '<i data-grade="' + t + '"></i>')
+    .join('')}</div>
   </div>`;
 }
 export function list(g) {
@@ -103,7 +118,7 @@ export function details(g) {
 }
 export function events(g) {
   return `<section class="screen programme">
- <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}</div>${skyControl(g.p)}${canRain(g.event) ? surface(g.p) : '<span class="fixed-road">Dry only</span>'}${utilities(g.p)}</header>
+ <header class="bar"><div class="programme-exit">${link('back', 'back', '<span>Back</span>', 'aria-label="Back"')}${link('cards', 'cards', '<span>Lap cards</span>', 'aria-label="Lap cards" title="Lap cards"')}</div>${skyControl(g.p)}${surface(g.p)}${utilities(g.p)}</header>
  <section class="calendar">
  <h2>Events</h2>
  <div class="entries" aria-label="Events" role="group">${list(g)}</div>
@@ -132,12 +147,19 @@ export function select(g, id, focused = true) {
 }
 export async function target(g) {
   const id = g.p.rival;
+  const { wet, braking } = g.p;
   if (id === 'solo') return;
-  const needed = () => g.scene === 'events' && g.event === 'trial' && g.p.rival === id && !g.starting;
+  const needed = () =>
+    g.scene === 'events' &&
+    g.event === 'trial' &&
+    g.p.rival === id &&
+    g.p.wet === wet &&
+    (id !== 'best' || braking === g.p.braking) &&
+    !g.starting;
   try {
     const lap = await g.rival(id);
     if (!needed()) return;
-    g.previewLap = { id, time: lap.duration };
+    g.previewLap = { id, time: lap.duration, wet };
     const choice = g.dom.surface.querySelector('[data-step=rival]');
     const time = choice.querySelector('span') || document.createElement('span');
     time.textContent = timer(lap.duration);

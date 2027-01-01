@@ -10,7 +10,7 @@ import { Stopwatch } from './core/clock.mjs';
 import { soundView } from './sound/stereo.mjs';
 import {Instruments} from './ui/instruments.mjs';
 import {Sheet} from './core/sheet.mjs';
-import { setup,canRain } from './core/options.mjs';
+import { setup } from './core/options.mjs';
 
 import {Review} from './view/review.mjs';
 import {updateReel} from './ui/reel.mjs';
@@ -138,7 +138,7 @@ export class Drive {
     if(scene==='events'){
       const programme=this.programme??=new Programme(this.game.road);
       programme.set(this.game.event,journal.scheme);
-      this.shower(programme.session,this.game.p.wet&&canRain(this.game.event));
+      this.shower(programme.session,this.game.p.wet);
       this.director=programme;
       if(venue.session!==programme.session)this.attach(programme.session);
       else venue.fleet.refinish(journal.scheme);

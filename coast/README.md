@@ -32,10 +32,18 @@ The course measures 4.113 km in plan. Its 3.212 km of asphalt runs along [the tw
 
 The third timing sector measures the full gravel stretch. Do most of your braking before the surface changes. Each tire crosses the seam separately. Steering hard while braking leaves less grip for either job. A racing line swept by other cars can stop you sooner than an untouched strip beside it. Watch for loose material just outside that line. Each tire takes grit onto the asphalt. Grip returns as the tire rolls and scrubs clean. Open **Lap data → Grip** and zoom in on *Back on the ink* to see the transition.
 
+## In the rain
+
+Select **Rain** on the title screen or in Events. Weather and lighting are separate. You can drive in rain at any hour. Every event supports both surfaces. Wet times and dry times go in separate tables. In Time Trial a rival has a separate copy of the road. Driving through a ghost’s tracks won’t clear water for you. Racing a lap card switches to the conditions recorded on the card.
+
+Start braking earlier, release the brake smoothly before turning and feed the power in as you straighten up. The dark paths through standing water are where the previous cars pushed water aside. A tire on the polished line can still slide. Take care on the white paint and in the dips on the uphill gravel. The bridge and Oscar Tunnel keep rain off the road. Your tires still carry moisture in with you.
+
+Open **Lap data → Rain** after a wet lap. The solid line follows the front axle and the dashed line follows the rear. Zoom in on *Oscar in the dark*. Water drops as the car passes under cover. Damp shows how the tread dries over the next few metres. Lift estimates how much of the load water supports under the more affected tire on each axle. Grip loss shows the reduction in peak cornering grip due to water. Save the CSV for depth under all four wheels.
+
 ## Find a race
 
 - **Sprint** puts you sixth on the grid for one lap. **Grand Prix** gives seven cars three laps on the same tires. Both have Rookie, Club and Pro grids.
-- **Nine Lives** divides the lap into nine timed runs. Try *The missing stripe* to rehearse the gravel entry. Earn medals with clean finishes.
+- **Nine Lives** divides the lap into nine timed runs. Try *The missing stripe* to rehearse the gravel entry. Earn medals with clean finishes. The guide shows medals for the selected weather. A medal in either weather counts toward unlocking the Midnight finish.
 - **Time Trial** lets you chase Sunny, Kiki Dee, Oscar, your own best or a visiting ghost. A negative gap means you’re ahead at the same point on the road.
 - **Free Drive** leaves the course to you. Stop at the Ferry Building and check the clock. Back in the Garage, turn the car around, look inside and try petting the co-driver.
 
@@ -49,12 +57,12 @@ Finish a clean Time Trial and open **Lap cards** to save your run as a picture. 
 
 No. 77 is a fictional 1,260 kg all-wheel-drive coupe. Steering, throttle and brake commands are sampled 120 times a second. Each sample advances the body and wheels in three smaller steps. Gravity, spring and damper forces, wheel spin, tire slip, aerodynamic loads, engine torque, gearing, differentials and brakes determine the path. The opponents drive the same vehicle model. The track guide and the replay cameras never place the player on a prescribed path.
 
-Tire grip depends on load, combined braking and cornering, heat, wear, material and the surface beneath each wheel. The model approximates these effects with selected parameters. It has no measured tire data for a real car. The physical road and gravel response are shared across the four lighting choices. Fog changes visibility. It doesn’t make the pavement wet.
+Tire grip depends on load, combined braking and cornering, heat, wear, material and the surface beneath each wheel. The model approximates these effects with selected parameters. It has no measured tire data for a real car. Lighting affects visibility. The Rain switch changes the surface under the tires.
 
 Watch the sails for the prevailing wind. The buildings and the hillside break it up, and Oscar Tunnel is sheltered. When the nose emerges into a gust before the rear, you may need a small steering correction. Close behind another car you trade some downforce for lower drag. In a crosswind, the best tow can be slightly to the downwind side.
 
 ## Browser and files
 
-Use a current browser with hardware acceleration and WebGL 2. **Settings → Display** includes Lite graphics, units and reduced motion. Sound starts after an interaction. Settings has an information button on the title screen for the family story, the [earlier Grand Prix](../race-arcade.html) and the [classic race](../race-classic.html).
+Use a current browser with hardware acceleration and WebGL 2. **Settings → Display** includes Lite graphics, units and reduced motion. Sound starts after an interaction. The information button in Settings opens the family story, the [earlier Grand Prix](../race-arcade.html) and the [classic race](../race-classic.html).
 
 The website uses a static HTTP server. For direct opening from disk, use the portable edition. See the [studio instructions](../tools/coast/README.md) for building and verification, and the [credits](CREDITS.md) for the software, lettering, textures and audio.

@@ -153,7 +153,7 @@ export function garageAction(g, name, node) {
     g.toast(FINISHES[applied].name + ' fitted.', 1480);
   } else if (name === 'earn') {
     if (g.paint === 5) {
-      g.p.lesson = Math.max(0, g.journal.data.stamps.indexOf(0));
+      g.p.lesson = Math.max(0, g.journal.collection.indexOf(0));
       g.write();
       g.open('nine', 'earn');
     } else {

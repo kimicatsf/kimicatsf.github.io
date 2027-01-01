@@ -80,6 +80,7 @@ await visit(
       const observed = [r.wet, !!water.grid, water.wet.value, s.uniforms.shower.value];
       g.leave();
       g.p.rival = 'solo';
+      g.p.wet = false;
       await g.launch('trial');
       v.render(1 / 60, 1, { seat: 'driver' });
       const dry = [g.session.race.wet, water.wet.value, s.uniforms.shower.value];
