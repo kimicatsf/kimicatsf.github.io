@@ -178,7 +178,7 @@ export class Venue {
     fleet.player.uniforms.showroom.value = shot.cards || 0;
     floor.uniforms.showGuide.value = guide ? 1 : 0;
     fleet.place(pack, shot);
-    fleet.ghost(session.ghost);
+    fleet.ghost(shot.hideGhost ? null : session.ghost);
     this.crowd.race = session.race;
     this.gulls.starts = session.race.flights;
     this.gulls.time = time;

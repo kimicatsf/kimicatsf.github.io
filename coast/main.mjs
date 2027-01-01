@@ -15,7 +15,8 @@ import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
 import { Turntable } from './ui/turntable.mjs';
 import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
 import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
-import { prepare,lost,pause,check,finish } from './ui/sessions.mjs';
+import { prepare,lost,pause,check } from './ui/sessions.mjs';
+import { finish,resultAction } from './ui/podium.mjs';
 
 const scenes={home,events,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -242,6 +243,7 @@ class Game{
       this.loadWorld();
       if(scene==='events'&&this.event==='trial')target(this);
     }
+    if(scene==='results')this.drive.podium();
     this.toast('');
     this.render(false,key);
     if(scene==='race'){
@@ -309,6 +311,13 @@ class Game{
     this.audio.pause();
     this.stack=[];
     this.enter('results');
+    const wipe=this.dom.change;
+    this.audio.cue('shutter');
+    if(!wipe.hidden){
+      const turn=this.turn;
+      wipe.className='running';
+      setTimeout(()=>{if(this.turn===turn)wipe.hidden=true},335);
+    }
   }
   rival(id){
     const key=id==='best'&&this.p.braking?'training':id;
@@ -469,8 +478,12 @@ class Game{
     if(this.scene==='garage'&&garageAction(this,name,node))return;
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
     if(this.scene==='events'&&eventAction(this,name,node))return;
+    if(this.scene==='results'&&resultAction(this,name))return;
     if(name==='sprint')return this.launch('sprint');
-    if(name==='again')return this.launch(this.mode);
+    if(name==='again'){
+      if(this.session?.race.leg)this.p.lesson=this.session.race.leg.id;
+      return this.launch(this.mode);
+    }
     if(name==='abandon')return this.leave();
     if(name==='recover-now')return this.resume(true);
     if(name==='controls'&&name===this.scene)return this.back();

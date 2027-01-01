@@ -76,12 +76,3 @@ export function check(g) {
  ${strip('back', 'back', 'Cancel', 'data-default')}
  </div></section>`;
 }
-export function finish(g) {
-  const { mode, session, report } = g;
-  return `<section class="screen left-menu"><div class="menu-pages">
- <p class="eyebrow">${bands} ${session.race.leg?.name || EVENTS[mode].name}</p>
- <h2>${timer(report.time)}</h2>
- ${action('again', 'Drive again', 'data-default')}
- ${strip('abandon', 'home', 'Main menu')}
- </div></section>`;
-}

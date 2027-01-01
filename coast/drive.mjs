@@ -10,6 +10,10 @@ import { soundView } from './sound/stereo.mjs';
 import {Instruments} from './ui/instruments.mjs';
 import { setup } from './core/options.mjs';
 
+import { FinishPhoto } from './view/finish.mjs';
+import { Standings } from './core/standings.mjs';
+import { updateTimes } from './ui/podium.mjs';
+
 // The menu, race, replay and camera share the context. Switching sessions
 // resets temporal state, particle emitters and audio history, not the GPU.
 export class Drive {
@@ -66,7 +70,20 @@ export class Drive {
     this.clock.reset();
     this.refresh();
   }
+  podium(){
+    const {session:live}=this.game;
+    if(!this.snapshot||this.snapshot.source!==live){
+      this.table=new Standings(live);
+      this.snapshot=new FinishPhoto(live);
+      this.attach(this.snapshot.session);
+      this.snapshot.expose();
+    }else if(this.venue.session!==this.snapshot.session)this.attach(this.snapshot.session);
+    this.director=this.snapshot;
+    this.refresh();
+    this.menu(performance.now());
+  }
   showroom(){
+    this.table=this.snapshot=null;
     const {scene,journal,paint,look}=this.game;
     const {exhibit,venue}=this;
     if(scene==='events'){
@@ -108,7 +125,7 @@ export class Drive {
     if(gallery)options.fit=studio.frame??=studio.bounds();
     exhibit.tick(dt,p.reduced);
     if(gallery)studio.run(dt,amount);
-    venue.render(dt,1,options);
+    venue.render(dt,exhibit.alpha??1,options);
     if(audio.output){
       const seat=gallery&&exhibit.look>=3?'driver':'chase';
       audio.update(soundView(venue,p,{
@@ -127,6 +144,7 @@ export class Drive {
       options.versus=mode==='nine'?2:p.rival;
       options.rival=typeof options.versus==='number'?options.versus:7;
     }
+    this.table=this.snapshot=this.director=null;
     const session=new Session(g.road,options);
     session.stepHooks.push(r=>{
       if(g.scene==='race'&&g.session===session&&controls.last==='pad'&&p.vibration)controls.feedback.tick(r.player);
@@ -151,6 +169,13 @@ export class Drive {
     if(r.finished&&!g.report)g.record();
     controls.vibrate(r.finished?0:p.vibration,now);
     this.draw(dt,alpha);
+    if(r.finished&&!p.reduced&&r.cooldown>=1.515&&g.dom.change.hidden){
+      const wipe=g.dom.change;
+      wipe.className='';
+      wipe.hidden=false;
+      void wipe.offsetWidth;
+      wipe.className='starting';
+    }
     if(r.finished&&r.cooldown>=1.85)g.results();
   }
   draw(dt,alpha){
@@ -161,6 +186,7 @@ export class Drive {
   }
   run(ms){
     const {scene,dom}=this.game;
+    if(scene==='results'&&this.table?.pending&&this.table.advance())updateTimes(this.game);
     if(scene==='course'||scene==='nine'){
       if(this.game.audio.playing)this.game.audio.pause();
       this.preview=-Infinity;

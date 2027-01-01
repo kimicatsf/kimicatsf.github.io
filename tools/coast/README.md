@@ -384,3 +384,9 @@ ffmpeg -r 60 -f h264 -i /tmp/grid.264 -f f32le -ar 48000 -ac 2 -i /tmp/grid.f32 
 ```
 
 Use distinct paths for config and output. The output includes an H.264 stream, a state file for the game's own audio engine, and a JSON record of finish, timing loops, frame counts and a 10 Hz trace. The capture checks for missing, repeated or reordered timestamps before accepting the stream. The sound utility renders 800 stereo samples per frame at 48 kHz through the same WebAssembly mixer as the browser.
+
+## At the flag
+
+FinishPhoto loads the correct keyframe, runs the recorded inputs up to the timing beam and uses its measured fraction of a tick for the image. Its camera tests both sides of the car for passing traffic and the walls before it begins a slow arc. Reduced motion locks the camera in place. Selecting an earned finish in the results opens that paint in the garage for inspection. The car changes only when the driver chooses to fit it.
+
+Standings runs the rest of the field in a separate copy after you finish. A driver yet to finish shows distance remaining. Their measured gap replaces that distance when their car crosses the line. This continues the same car, surface, traffic and tire simulation without advancing the saved replay.
