@@ -27,7 +27,7 @@ export function printed(
   z,
   w,
   name,
-  { rough = 0.75, wear = 0.354, glow = 0.034, colour = 'ffffff', height = 0 } = {},
+  { rough = 0.75, wear = 0.354, glow = 0.034, colour = 'ffffff', height = 0, cols = 1 } = {},
 ) {
   const id = Object.keys(stock).indexOf(name);
   if (id < 0) throw Error('Unknown print ' + name);
@@ -37,22 +37,30 @@ export function printed(
     b = z + w * 0.5,
     base = y - h * 0.5,
     top = y + h * 0.5;
-  p.face(
-    [
-      [x, base, a],
-      [x, base, b],
-      [x, top, b],
-      [x, top, a],
-    ],
-    finish,
-    {
-      uv: [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
+  // A long fabric fascia may bow between two fixing points. Keep the
+  // corners of its artwork attached to the same stations as the fabric.
+  for (let i = 0; i < cols; i++) {
+    const u = i / cols,
+      v = (i + 1) / cols;
+    const left = i ? a + u * w : a,
+      right = i + 1 < cols ? a + v * w : b;
+    p.face(
+      [
+        [x, base, left],
+        [x, base, right],
+        [x, top, right],
+        [x, top, left],
       ],
-    },
-  );
+      finish,
+      {
+        uv: [
+          [u, 0],
+          [v, 0],
+          [v, 1],
+          [u, 1],
+        ],
+      },
+    );
+  }
   return h;
 }
