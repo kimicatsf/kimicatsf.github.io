@@ -5,6 +5,8 @@ import { gunzipSync } from 'node:zlib';
 import { Bay, blast } from '../coast/sound/bay.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
+import { Stream } from '../coast/sound/stream.mjs';
+import { switchSound } from '../coast/sound/switches.mjs';
 import { Motor } from '../coast/sound/kernel.mjs';
 import { Snapshot, SOUNDS, WORDS, vehicleAt, wheelAt } from '../coast/sound/snapshot.mjs';
 
@@ -426,4 +428,91 @@ test('seven loaded engines share headroom through a shift without folding the st
     bus.state[0] = 0;
     assert.equal(power(render(bus, 0.05).l), 0);
   }
+});
+
+test('engine and effects faders isolate slipping tires on a competitor and on the player', () => {
+  const race = new Race(new Circuit(), { mode: 'sprint' });
+  const snap = new Snapshot();
+  for (const c of race.pack) {
+    c.engine.rpm = 5650;
+    c.throttle = c.engine.load = 1;
+    c.speed = 21;
+    for (const w of c.wheels) {
+      w.load = 2460;
+      w.scrub = 5;
+      w.utilization = 1;
+      w.spin = 64;
+    }
+  }
+  const level = (source, engine, effects) => {
+    const b = newBus();
+    const pos = race.player;
+    const view = {
+      engine,
+      effects,
+      ambient: 0,
+      climate: 'day',
+      external: source === 1,
+      camera: { position: { x: pos.x + 3, y: pos.y + 1, z: pos.z } },
+    };
+    b.state.set(snap.take(race, view));
+    for (let i = 0; i < race.pack.length; i++) if (i !== source) b.state[vehicleAt(i) + 16] = 0;
+    if (source) b.state[vehicleAt(0) + 18] = 200;
+    return power(render(b, 0.58).l.subarray(4800));
+  };
+  for (const k of [0, 1]) {
+    assert.ok(level(k, 0, 0) < 1e-10);
+    assert.ok(level(k, 1, 0) > 0.000001);
+    assert.ok(level(k, 0, 1) > 0.000001);
+  }
+});
+
+test('watchdog, pause and a fast restart ramp between coherent stereo buffers', () => {
+  for (const n of [128, 1024]) {
+    const bus = constant(5340);
+    const state = bus.state.slice();
+    const link = new Stream(bus);
+    const l = new Float32Array(n),
+      r = l.slice();
+    const block = () => {
+      link.play(l, r);
+      return power(l) + power(r);
+    };
+    assert.equal(block(), 0);
+    link.read(state);
+    for (let t = 0; t < 48000 * 0.12; t += n) block();
+    assert.equal(link.level, 1);
+    assert.ok(block() > 0.001);
+    for (let t = 0; t < 48000 * 0.16; t += n) block();
+    assert.equal(block(), 0);
+    link.read(state);
+    for (let t = 0; t < 48000 * 0.08; t += n) block();
+    assert.ok(block() > 0.001);
+    link.read(0);
+    state[vehicleAt(0)] = 4700;
+    link.read(state);
+    state[vehicleAt(0)] = 6529;
+    link.read(state);
+    for (let t = 0; t < 48000 * 0.07; t += n) block();
+    assert.ok(block() > 0.001);
+    assert.equal(link.level, 1);
+    assert.deepEqual(bus.state, state);
+    link.read(null);
+    for (let t = 0; t < 48000 * 0.025; t += n) block();
+    assert.equal(block(), 0);
+  }
+});
+test('short switch cues taper at both ends and reproduce exactly', () => {
+  for (const key of ['close', 'confirm', 'shutter', 'tick', 'lock', 'open']) {
+    const x = switchSound(key, 44100);
+    assert.ok(x.length < 0.28 * 44100 && power(x) > 0.00002);
+    assert.equal(Math.abs(x[0]) + Math.abs(x.at(-1)), 0);
+    assert.ok(x.every((v) => Math.abs(v) < 0.57));
+    assert.deepEqual(x, switchSound(key, 44100));
+  }
+  assert.equal(switchSound('purr', 44100), null);
+  const purr = gunzipSync(readFileSync(new URL('../coast/media/purr.bin', import.meta.url)));
+  assert.equal(purr[0], 128);
+  assert.equal(purr.at(-1), 128);
+  assert.ok(purr.length > 7200);
 });

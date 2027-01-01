@@ -1,6 +1,7 @@
 // Offline. Fold the cat's existing purr into a small pressure table.
 // Run with the same FFmpeg binary to regenerate the checked-in table.
 // No decoding or HTML audio element is required on the render thread.
+import { gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,13 @@ const buf = execFileSync(process.env.FFMPEG || 'ffmpeg', [
   '-',
 ]);
 const clip = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
+// Keep a codec-independent copy of the short original for the dash ornament.
+const pcm = new Uint8Array(clip.length);
+for (let i = 0; i < clip.length; i++) {
+  const v = clip[i] * Math.min(1, i / 150, (clip.length - 1 - i) / 260);
+  pcm[i] = 128 + Math.round(Math.sign(v) * Math.sqrt(Math.min(1, Math.abs(v))) * 127);
+}
+writeFileSync(new URL('../../../coast/media/purr.bin', import.meta.url), gzipSync(pcm, { level: 9 }));
 let mean = 0;
 const power = new Float64Array(clip.length + 1);
 for (let i = 0; i < clip.length; i++) {

@@ -10,7 +10,7 @@ import { PORTALS } from '../core/bore.mjs';
 
 export const DECK = 32 + 28 * 7 + 20 * 4;
 export const SOUNDS = DECK + 12;
-export const WORDS = SOUNDS + 6;
+export const WORDS = SOUNDS + 7;
 export const vehicleAt = (i) => 32 + i * 28;
 export const wheelAt = (i) => 32 + 7 * 28 + i * 20;
 const { abs, max } = Math;
@@ -81,6 +81,7 @@ export class Snapshot {
     const a = this.frame;
     a.fill(0);
     a[0] = view.volume ?? 1;
+    a[SOUNDS + 6] = clamp(view.engine ?? 1, 0, 1);
     a[1] = view.ambient ?? 1;
     a[2] = view.effects ?? 1;
     a[3] = +(view.seat === 'driver' && !view.back);

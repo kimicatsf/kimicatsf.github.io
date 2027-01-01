@@ -16,7 +16,7 @@ struct Rival {
   Ring tyre;
   Knob track, loose, rough, speed;
   Random air;
-  float spine, grit, road, flow, level, dark, age;
+  float spine, grit, road, flow, motor, level, dark, age;
   void init(int index) {
     direct.air.init(index);
     cycle.init(index);
@@ -42,6 +42,7 @@ struct Rival {
     grit = scale * flow * (.101f + .436f * dust);
     road = scale * flow * (.155f + .18f * dust);
     level = f.effects;
+    motor = f.engines;
     direct.set(f, v, n);
   }
   void sample(Pair &out) {
@@ -56,7 +57,7 @@ struct Rival {
     const float mouth = intake.sample(cycle, b);
     const float noise = (wheel + impact.sample() * .621f) * level;
     const float tip = .371f * shell + .26f * shift.crack + shift.force;
-    direct.write(tip + noise * .53f, .41f * mouth + noise * .469f);
+    direct.write(tip * motor + noise * .53f, .41f * mouth * motor + noise * .469f);
     direct.add(out);
   }
 };

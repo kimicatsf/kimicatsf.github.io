@@ -60,16 +60,15 @@ struct Bus {
       crunch.add(road);
       Pair air = gale.sample();
       Pair hands = cabin.sample();
-      const float grip = road.mono() * f.effects;
-      const float exteriorNoise = grip + .612f * air.mono();
-      exterior.write(engine.tail + .579f * exteriorNoise,
-                     engine.inlet + .511f * exteriorNoise + .316f * engine.mechanics);
+      const float exteriorNoise = (road.mono() + .612f * air.mono()) * f.effects;
+      exterior.write(engine.tail * f.engines + .579f * exteriorNoise,
+                     (engine.inlet + .316f * engine.mechanics) * f.engines + .511f * exteriorNoise);
       Pair listener = {};
       exterior.add(listener);
       const float seat = mounted.to(f.onboard, blendTime);
       road.add(air.l + hands.l, air.r + hands.r);
-      dry.l = dry.l * f.car[0].gain + road.l * f.effects;
-      dry.r = dry.r * f.car[0].gain + road.r * f.effects;
+      dry.l = dry.l * f.car[0].gain * f.engines + road.l * f.effects;
+      dry.r = dry.r * f.car[0].gain * f.engines + road.r * f.effects;
       const float a = blend(listener.l, dry.l, seat) + track[i].l;
       const float b = blend(listener.r, dry.r, seat) + track[i].r;
       Pair out = {a, b};
