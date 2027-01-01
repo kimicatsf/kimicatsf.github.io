@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#211D1A" />
+    <meta name="color-scheme" content="dark" />
+    <title>Kimi Coast Circuit | San Francisco 3D Racing Game</title>
+    <meta
+      name="description"
+      content="Race Kimi’s No. 77 in San Francisco. Two cheek stripes and a gravel link make one closed circuit. Chase your best time or race the family in 3D."
+    />
+    <link rel="canonical" href="https://kimicatsf.com/race.html" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/favicon-180.png" />
+    <link rel="preload" href="assets/DMSans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/Fraunces.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="coast/ui/shell.css" />
+  </head>
+  <body>
+    <main id="game" aria-label="Kimi Coast Circuit" tabindex="-1">
+      <div id="venue" aria-hidden="true">
+        <canvas id="view"></canvas>
+        <picture id="cover">
+          <source media="(max-aspect-ratio: 13/20)" srcset="coast/art/mobile.webp" />
+          <source media="(max-aspect-ratio: 53/50)" srcset="coast/art/book.webp" />
+          <source media="(max-aspect-ratio: 3/2)" srcset="coast/art/laptop.webp" />
+          <source media="(min-aspect-ratio: 2/1)" srcset="coast/art/wide.webp" />
+          <img src="coast/art/bay.webp" alt="" fetchpriority="high" />
+        </picture>
+      </div>
+      <div id="trackside" hidden>
+        <canvas id="instruments" aria-hidden="true"></canvas>
+        <div id="driving"></div>
+      </div>
+      <div id="surface"></div>
+      <div id="change" hidden aria-hidden="true"></div>
+      <div
+        id="loading"
+        role="progressbar"
+        aria-label="Preparing the circuit"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        hidden
+      ></div>
+      <div id="notice" role="status" aria-atomic="true"></div>
+      <div id="reader" class="reader" aria-live="polite" aria-atomic="true"></div>
+      <noscript>
+        <h1>Kimi Coast Circuit</h1>
+        <p>Turn on JavaScript to race No. 77. <a href="index.html">Back to Kimi</a></p>
+      </noscript>
+    </main>
+    <script type="module" src="coast/main.mjs"></script>
+  </body>
+</html>

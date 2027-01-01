@@ -195,7 +195,11 @@ export class Navigation {
       code,
       this.items().map((node) => [node, rect(node)]),
     );
-    if (neighbor) this.focus(neighbor);
+    if (neighbor) {
+      this.focus(neighbor, false);
+      if (neighbor.dataset.event) this.g.over(neighbor);
+      else this.g.audio.cue('tick');
+    }
   }
   stick(pad, ms) {
     if (!pad || this.g.scene === 'race') {

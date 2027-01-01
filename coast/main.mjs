@@ -1,0 +1,440 @@
+import { Circuit } from './core/ground.mjs';
+import { Controls } from './controls.mjs';
+import { challenge } from './core/tape.mjs';
+import { Journal,storage } from './saves.mjs';
+import { preferences,advance,cycles,SEATS,CAMERA_NAMES } from './core/options.mjs';
+import { conditions } from './view/weather.mjs';
+import { binary } from './view/media.mjs';
+import { Stereo } from './sound/stereo.mjs';
+import { Navigation } from './ui/nav.mjs';
+import { diagram } from './ui/map.mjs';
+import { home,sizeButton,muteButton,canExpand,isFull,skyControl,homeHints } from './ui/home.mjs';
+import { events,eventAction,cycleRival,select,target,rivals } from './ui/events.mjs';
+import { prepare,lost,pause,check,finish,driveButtons } from './ui/sessions.mjs';
+
+const scenes={home,events,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const prefKey='kimi.coast.settings.1';
+const media={1:'sunny.bin',2:'kiki.bin',7:'oscar.bin'};
+function prefs(){
+  let data;
+  try{data=JSON.parse(storage()?.getItem(prefKey)||'{}')}catch{data=null}
+  return preferences(data,matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+class Game{
+  constructor(){
+    this.dom=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
+    this.p=prefs();
+    this.journal=new Journal();
+    this.road=new Circuit();
+    this.map=diagram(this.road);
+    this.library=new Map();
+    this.audio=new Stereo(()=>this.toast('Sound is unavailable on this device.'));
+    this.audio.set(this.p.volume,this.p.muted);
+    this.mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+    this.device=this.mobile?'touch':'keys';
+    this.nav=new Navigation(this,this.dom.surface);
+    this.controls=new Controls(this.dom.driving,{
+      action:name=>this.scene==='race'?this.act(name):this.nav.move(name),
+      live:()=>this.scene==='race',
+      device:kind=>this.deviceChanged(kind)
+    });
+    this.dom.driving.addEventListener('click',e=>{
+      const a=e.target.closest('[data-act]');
+      if(a&&this.scene==='race')this.act(a.dataset.act,a);
+    });
+    this.stack=[];
+    this.mode='sprint';
+    this.event='sprint';
+    this.scene='home';
+    this.paint=this.journal.scheme;
+    this.look=0;
+    this.samples=[];
+    this.load=0;
+    this.turn=0;
+    this.starting=false;
+    this.locked=false;
+    this.failed=false;
+    this.mobileData=!!navigator.connection?.saveData;
+    this.bind();
+    this.enter('home');
+    this.animate=ms=>{this.step(ms);this.frame=requestAnimationFrame(this.animate)};
+    this.frame=requestAnimationFrame(this.animate);
+    if(!this.mobileData)this.loadWorld();
+  }
+  bind(){
+    const {dom}=this;
+    const hidden=()=>{
+      if(this.scene==='race')this.pause();
+      this.audio.hide();
+      this.controls.clear();
+    };
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)hidden();
+      else this.refresh();
+    });
+    window.addEventListener('blur',()=>{
+      if(this.scene==='race')this.pause();
+      this.audio.pause();
+    });
+    window.addEventListener('pagehide',hidden);
+    const size=()=>this.updateButton('full',sizeButton());
+    document.addEventListener('fullscreenchange',size);
+    document.addEventListener('webkitfullscreenchange',size);
+    dom.view.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();
+      this.failure('Graphics interrupted','The browser released the graphics memory. Try Lite to use less memory.');
+    });
+    this.resize=new ResizeObserver(()=>this.refresh());
+    this.resize.observe(dom.game);
+    dom.surface.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='mouse'||!this.drive||this.p.reduced||this.session)return;
+      const {exhibit}=this.drive;
+      exhibit.cursor(e.clientX/dom.game.clientWidth,e.clientY/dom.game.clientHeight);
+      this.drive.requested=performance.now();
+    });
+  }
+  refresh(){
+    if(this.failed||!this.drive)return;
+    this.drive.apply();
+    this.hud?.size();
+  }
+  deviceChanged(kind){
+    if(kind===this.device)return;
+    this.device=kind;
+    if(this.scene==='home'){
+      const el=this.dom.surface.querySelector('.hints');
+      if(el&&!el.contains(document.activeElement))el.outerHTML=homeHints(this);
+    }
+    if(this.scene==='race')this.hud?.controls();
+  }
+  gesture(device){
+    if(device)this.controls.use(device);
+    if(!this.audio.ctx||this.audio.silent||this.audio.ctx.state!=='running')this.audio.wake();
+    if(this.drive)this.drive.requested=performance.now();
+  }
+  async loadWorld(){
+    this.ready??=this.build();
+    return this.ready;
+  }
+  async build(){
+    this.progress(.015);
+    try{
+      const {Drive}=await import('./drive.mjs');
+      await frame();
+      this.progress(.044);
+      const d=new Drive(this);
+      this.audio.preload();
+      await d.load();
+      if(this.failed)return false;
+      this.drive=d;
+      d.apply();
+      d.showroom();
+      d.menu(performance.now());
+      this.progress(.96);
+      for(let i=0;i<6;i++)await frame();
+      if(!this.failed)this.coverOff();
+      this.progress(1);
+      return !this.failed;
+    }catch(err){
+      console.error(err);
+      this.failure('Couldn’t load the circuit','Check your connection and turn on hardware acceleration. This game uses WebGL 2.');
+      return false;
+    }
+  }
+  coverOff(){
+    const {cover}=this.dom;
+    if(!cover||cover.hidden)return;
+    cover.classList.add('fade');
+    setTimeout(()=>cover.hidden=true,550);
+  }
+  progress(value){
+    this.load=value;
+    const el=this.dom.loading;
+    el.hidden=value>=1||this.failed;
+    el.setAttribute('aria-valuenow',String(Math.floor(value*100)));
+    this.dom.game.style.setProperty('--progress',String(value));
+  }
+  failure(title,message){
+    this.failed=true;
+    this.failTitle=title;
+    this.failText=message;
+    this.controls.clear();
+    this.audio.pause();
+    this.dom.cover.hidden=false;
+    this.dom.cover.classList.remove('fade');
+    this.dom.loading.hidden=this.dom.change.hidden=true;
+    this.turn++;
+    this.starting=this.locked=false;
+    this.stack=[];
+    this.enter('lost');
+  }
+  step(ms){
+    if(document.hidden)return;
+    try{
+      this.controls.poll();
+      this.nav.stick(this.controls.controller,ms);
+      if(this.failed)return;
+      if(!this.drive){
+        if(this.last!=null&&this.samples.length<50)this.samples.push((ms-this.last)*.001);
+        this.last=ms;
+        return;
+      }
+      this.drive.run(ms);
+    }catch(err){
+      console.error(err);
+      this.failure('Drive interrupted','Reload the circuit to try again. Completed times stay in this browser when local storage is available.');
+    }
+  }
+  toast(text,ms=2200){
+    const el=this.dom.notice;
+    clearTimeout(this.hideNotice);
+    el.classList.toggle('active',!!text);
+    el.textContent=text;
+    if(text)this.hideNotice=setTimeout(()=>el.classList.remove('active'),ms);
+  }
+  updateButton(name,html){
+    const current=this.dom.surface.querySelector('[data-act="'+name+'"]');
+    if(!current)return;
+    const active=document.activeElement===current;
+    current.outerHTML=html;
+    if(active)this.nav.focus(this.nav.prefer(name),false);
+  }
+  write(){
+    try{storage()?.setItem(prefKey,JSON.stringify(this.p))}
+    catch{this.journal.persistent=false}
+    this.dom.game.dataset.motion=this.p.reduced?'off':'on';
+  }
+  render(keep=true,key=null){
+    const build=scenes[this.scene];
+    this.nav.draw(build?build(this):'',{keep,key});
+  }
+  enter(scene,key=null){
+    const old=this.scene;
+    this.scene=scene;
+    const {dom}=this;
+    dom.game.dataset.scene=scene;
+    dom.game.dataset.motion=this.p.reduced?'off':'on';
+    dom.trackside.hidden=scene!=='race';
+    if(scene!=='race')this.controls.clear();
+    if(scene==='events'&&this.event==='trial'&&!rivals(this).includes(this.p.rival))this.p.rival=1;
+    if(!this.session&&this.drive&&(scene==='events'||scene==='garage'||old==='garage'||scene==='home'))this.drive.showroom();
+    if(scene==='events'||scene==='garage'){
+      this.loadWorld();
+      if(scene==='events'&&this.event==='trial')target(this);
+    }
+    this.toast('');
+    this.render(false,key);
+    if(scene==='race'){
+      this.nav.highlight(false);
+      dom.game.focus({preventScroll:true});
+    }
+  }
+  open(scene,from=this.nav.key()){
+    if(!scenes[scene])return;
+    this.audio.cue('open');
+    this.stack.push({scene:this.scene,key:from});
+    this.enter(scene);
+  }
+  back(){
+    if(this.scene==='paused')return this.resume();
+    if(this.scene==='results')return this.leave();
+    if(this.starting){
+      if(this.locked)return;
+      this.starting=false;
+      this.turn++;
+      this.dom.change.hidden=true;
+    }
+    const previous=this.stack.pop();
+    if(!previous)return;
+    this.audio.cue('close');
+    this.enter(previous.scene,previous.key);
+  }
+  leave(){
+    this.controls.clear();
+    this.audio.pause();
+    this.audio.cue('close');
+    this.session=this.report=null;
+    this.stack=[];
+    this.enter('home');
+  }
+  pause(){
+    if(this.scene!=='race')return;
+    if(this.report)return this.results();
+    this.audio.pause();
+    this.audio.cue('open');
+    this.stack=[];
+    this.enter('paused');
+  }
+  resume(recover=false){
+    this.stack=[];
+    this.drive.clock.reset();
+    this.drive.budget.reset();
+    this.enter('race');
+    this.audio.cue('close');
+    if(recover)this.controls.queue('reset');
+  }
+  record(){
+    this.report=this.journal.finish(this.session);
+    if(this.mode==='trial'&&this.report.ghost){
+      this.library.delete(this.session.usedCoach?'training':'best');
+      this.previewLap=null;
+    }
+  }
+  results(){
+    this.controls.clear();
+    this.audio.pause();
+    this.stack=[];
+    this.enter('results');
+  }
+  rival(id){
+    const key=id==='best'&&this.p.braking?'training':id;
+    if(!this.library.has(key)){
+      const input=media[key]?binary(media[key]):Promise.resolve(this.journal.readLap(this.p.braking));
+      const lap=input.then(bytes=>challenge(this.road,bytes,frame)).catch(err=>{this.library.delete(key);throw err});
+      this.library.set(key,lap);
+    }
+    return this.library.get(key);
+  }
+  async launch(mode){
+    this.mode=mode;
+    const {p,dom}=this;
+    const turn=++this.turn;
+    const id=mode==='nine'?2:mode==='trial'?p.rival:'solo';
+    this.starting=true;
+    this.audio.cue('confirm');
+    this.stack.push({scene:this.scene,key:this.nav.key()});
+    const waiting=!this.drive||this.load<1||id!=='solo';
+    if(waiting)this.enter('prepare');
+    let opponent;
+    try{
+      const [ready,lap]=await Promise.all([this.loadWorld(),id==='solo'?null:this.rival(id)]);
+      if(!ready||turn!==this.turn)return;
+      opponent=lap;
+    }catch{
+      if(turn!==this.turn)return;
+      this.back();
+      this.toast('The ghost couldn’t be loaded. Try again or choose a solo lap.');
+      return;
+    }
+    if(turn!==this.turn)return;
+    const wipe=dom.change;
+    wipe.hidden=false;
+    wipe.className='';
+    if(!p.reduced){
+      await frame();
+      if(turn!==this.turn)return;
+      wipe.className='starting';
+      await fade(194);
+    }
+    if(turn!==this.turn)return;
+    this.locked=true;
+    this.stack=[];
+    this.report=null;
+    try{
+      this.drive.start(mode,opponent);
+      this.dom.driving.innerHTML=driveButtons();
+      this.drive.venue.render(1/60,1,this.drive.drivingView());
+      await frame();
+      if(turn!==this.turn)return;
+      this.drive.venue.render(1/60,1,this.drive.drivingView());
+      this.starting=this.locked=false;
+      this.enter('race');
+      this.drive.clock.reset();
+      if(!document.hasFocus()||document.hidden)this.pause();
+      wipe.className='running';
+      setTimeout(()=>{if(this.turn===turn)wipe.hidden=true},330);
+    }catch(err){
+      console.error(err);
+      this.failure('Couldn’t start','Reload the game to try again.');
+    }
+  }
+  async full(){
+    if(!canExpand())return;
+    try{
+      const html=document.documentElement;
+      if(isFull())await(document.exitFullscreen??document.webkitExitFullscreen).call(document);
+      else await(html.requestFullscreen??html.webkitRequestFullscreen).call(html);
+    }catch{this.toast('Full screen is unavailable here.')}
+  }
+  apply(k){
+    const {p}=this;
+    this.write();
+    if(['quality','sky','reduced'].includes(k))this.refresh();
+    if(k==='sky'){
+      const el=this.dom.surface.querySelector('.climate');
+      if(el){
+        const focus=this.nav.key();
+        el.outerHTML=skyControl(p);
+        if(this.nav.active&&focus)this.nav.focus(this.nav.prefer(focus),false);
+      }
+      this.dom.reader.textContent=conditions[p.sky].name;
+      if(!this.dom.surface.querySelector('.climate span')?.offsetWidth)this.toast(conditions[p.sky].name,1320);
+      this.loadWorld();
+    }
+    if(k==='seat')this.toast(CAMERA_NAMES[SEATS.indexOf(p.seat)],1100);
+    if(k==='guide')this.toast(p.guide?'Racing line on':'Racing line off',1100);
+    if(k==='hud')this.toast({full:'Instruments on',slim:'Minimal instruments',off:'Instruments off'}[p.hud],1040);
+    if(['volume','muted'].includes(k)){
+      this.audio.set(p.volume,p.muted);
+      if(k==='muted'){
+        this.updateButton('mute',muteButton(p));
+        if(this.scene==='race')this.toast(p.muted?'Sound off':'Sound on',1100);
+        if(!p.muted)this.audio.wake();
+      }
+    }
+  }
+  cycle(k,d=1){
+    if(!Object.hasOwn(this.p,k))return;
+    if(k==='rival')cycleRival(this,d);
+    else {
+      this.p[k]=cycles[k]?advance(cycles[k],this.p[k],d):!this.p[k];
+      this.apply(k);
+    }
+    if(this.scene==='events')this.render(true);
+    this.audio.cue('tick');
+  }
+  over(node){
+    if(this.scene==='events'&&node?.dataset?.event&&node.dataset.event!==this.event)select(this,node.dataset.event,false);
+  }
+  input(k,node){
+    if(k==='volume'){this.p.volume=node.valueAsNumber;this.apply(k)}
+  }
+  act(name,node){
+    if(name==='full')return this.full();
+    if(name==='mute')return this.cycle('muted');
+    if(this.locked)return;
+    if(this.scene==='race'){
+      if(name==='disconnect'){this.pause();return this.toast('Controller disconnected.')}
+      if(name==='pause')return this.pause();
+      if(name==='camera')return this.cycle('seat');
+      if(name==='view')return this.cycle('hud');
+      if(name==='guide')return this.cycle('guide');
+      return;
+    }
+    if(name==='back'||name==='cancel')return this.back();
+    if(name==='retry'||name==='lite'){
+      if(name==='lite'){this.p.quality='lite';this.write()}
+      return location.reload();
+    }
+    if(this.failed||this.starting)return;
+    if(name==='pause'||name==='resume'){
+      if(this.scene==='paused')return this.resume();
+      if(this.scene==='home')return this.launch('sprint');
+      return;
+    }
+    if(name==='sky'||name==='next-sky'||name==='prev-sky')return this.cycle('sky',name==='prev-sky'?-1:1);
+    if(name==='before'||name==='after'||name==='choose')return this.cycle(node.dataset.dial,name==='before'?-1:1);
+    if(this.scene==='events'&&eventAction(this,name,node))return;
+    if(name==='sprint')return this.launch('sprint');
+    if(name==='again')return this.launch(this.mode);
+    if(name==='abandon')return this.leave();
+    if(name==='recover-now')return this.resume(true);
+    if(name==='controls'&&name===this.scene)return this.back();
+    if(scenes[name]&&name!==this.scene)this.open(name,node?.dataset.act);
+  }
+}
+
+export const game=new Game();

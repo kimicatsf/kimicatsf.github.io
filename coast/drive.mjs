@@ -1,0 +1,150 @@
+import { budget } from './view/build.mjs';
+import { warm } from './view/warm.mjs';
+import { Venue } from './view/venue.mjs';
+import { Budget,baseline } from './view/budget.mjs';
+import { Programme } from './view/programme.mjs';
+import { Exhibit } from './view/exhibit.mjs';
+import { Session } from './session.mjs';
+import { Stopwatch } from './core/clock.mjs';
+import { soundView } from './sound/stereo.mjs';
+import { setup } from './core/options.mjs';
+
+// The menu, race, replay and camera share the context. Switching sessions
+// resets temporal state, particle emitters and audio history, not the GPU.
+export class Drive {
+  constructor(g){
+    this.game=g;
+    const {p,dom,road}=g;
+    this.budget=new Budget(p.quality,{mobile:g.mobile,cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory});
+    this.venue=new Venue(dom.view,road,this.budget.quality,this.budget.compact);
+    this.exhibit=new Exhibit(road,g.journal.scheme);
+    this.clock=new Stopwatch();
+    this.preview=-Infinity;
+    this.options={};
+    this.liveStep=()=>{
+      const {session,controls}=g;
+      if(!session.race.finished||session.race.cooldown<1.9)session.tick(controls.read());
+    };
+  }
+  async load(){
+    const g=this.game;
+    await this.venue.load(x=>g.progress(x*.88),budget());
+    this.budget.target=baseline(g.samples);
+    this.apply();
+    this.showroom();
+    await warm(this.venue);
+    g.progress(.91);
+  }
+  apply(){
+    const {p,dom}=this.game;
+    if(this.budget.mode!==p.quality)this.budget.set(p.quality);
+    const {stage}=this.venue;
+    if(stage.conditions!==p.sky)stage.climate(p.sky);
+    this.budget.fit(stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
+    this.refreshFrame=8;
+    this.refresh();
+  }
+  refresh(){
+    this.preview=-Infinity;
+    this.settle=14;
+    this.requested=performance.now();
+  }
+  attach(session){
+    this.venue.attach(session);
+    this.game.audio.attach(session);
+    this.budget.reset();
+    this.clock.reset();
+    this.refresh();
+  }
+  showroom(){
+    const {scene,journal,paint,look}=this.game;
+    const {exhibit,venue}=this;
+    if(scene==='events'){
+      const programme=this.programme??=new Programme(this.game.road);
+      programme.set(this.game.event,journal.scheme);
+      this.director=programme;
+      if(venue.session!==programme.session)this.attach(programme.session);
+      else venue.fleet.refinish(journal.scheme);
+      this.refresh();
+      return;
+    }
+    this.director=exhibit;
+    const gallery=scene==='garage';
+    const scheme=gallery?paint:journal.scheme;
+    exhibit.session.options.scheme=scheme;
+    if(venue.session!==exhibit.session)this.attach(exhibit.session);
+    else venue.fleet.refinish(scheme);
+    exhibit.panel(gallery,look);
+    this.refresh();
+  }
+  menu(ms){
+    const {p,dom,audio}=this.game;
+    const {venue,director:exhibit}=this;
+    if(this.preview!==-Infinity){
+      const idle=ms-this.requested;
+      if(!this.settle&&!(exhibit.sway>0)&&(p.reduced||idle>60000)){
+        if(audio.playing)audio.pause();
+        return;
+      }
+      const fps=idle<3300&&exhibit.garage?60:idle<18000?30:15;
+      if(ms-this.preview<1000/fps-1.1)return;
+    }
+    const dt=Math.min(.091,(ms-this.preview)*.001);
+    this.preview=ms;
+    this.settle=Math.max(0,this.settle-1);
+    const options={director:exhibit,stack:dom.game.clientWidth/dom.game.clientHeight<=1.06,imperial:p.imperial,reduced:p.reduced};
+    exhibit.tick(dt,p.reduced);
+    venue.render(dt,1,options);
+    if(audio.output)audio.update(soundView(venue,p,{engine:0,effects:0,ambient:.36*p.ambient,external:true,seat:'chase'}));
+  }
+  start(mode,opponent){
+    const g=this.game;
+    const {controls,p,journal}=g;
+    const options=setup(mode,p,journal.scheme);
+    if(mode==='prix'||mode==='sprint')options.seed=(Math.random()*0x100000000)>>>0;
+    if(opponent){options.target=opponent;options.rival=mode==='nine'?2:(typeof p.rival==='number'?p.rival:7)}
+    const session=new Session(g.road,options);
+    session.stepHooks.push(r=>{
+      if(g.scene==='race'&&g.session===session&&controls.last==='pad'&&p.vibration)controls.feedback.tick(r.player);
+    });
+    this.attach(session);
+    g.session=session;
+    return session;
+  }
+  drivingView(){
+    const {controls,p}=this.game;
+    const o=Object.assign(this.options,p);
+    o.back=controls.back;
+    o.look=controls.look;
+    return o;
+  }
+  race(dt,now){
+    const g=this.game;
+    const {session,controls,p}=g;
+    const alpha=this.clock.advance(dt,this.liveStep);
+    const r=session.race;
+    if(r.finished&&!g.report)g.record();
+    controls.vibrate(r.finished?0:p.vibration,now);
+    this.draw(dt,alpha);
+    if(r.finished&&r.cooldown>=1.85)g.results();
+  }
+  draw(dt,alpha){
+    const o=this.drivingView();
+    this.venue.render(dt,alpha,o);
+    this.game.audio.update(soundView(this.venue,o,{external:!!this.venue.shot?.external}));
+    this.game.hud?.draw(dt);
+  }
+  run(ms){
+    const {scene,dom}=this.game;
+    if(scene==='race'){
+      const dt=this.clock.measure(ms);
+      if(this.budget.measure(dt))this.budget.fit(this.venue.stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
+      this.race(dt,ms);
+    }else if(this.venue.session===this.director?.session)this.menu(ms);
+    else if(this.refreshFrame>0&&this.venue.session&&this.game.session&&!this.game.locked){
+      // Preserve a sharp paused frame through rotation, DPI and quality changes.
+      this.refreshFrame--;
+      this.venue.render(1/60,this.clock.phase,this.drivingView());
+    }
+  }
+}
