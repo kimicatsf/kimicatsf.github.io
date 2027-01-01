@@ -28,14 +28,14 @@ vec3 seventySeven(vec3 p,float aa) {
   // two brush strokes on the side of Kimi's single seater.
   float sweep=smoothstep(.06,1.29,-fwd);
   float shoulder=.733+.151*sweep-.222*smoothstep(.52,1.19,fwd)
-    +.043*smoothstep(1.28,1.75,fwd);
+    -.082*smoothstep(1.224,1.747,fwd);
   float edge=y-shoulder;
   float tip=smoothstep(-2.16,-1.39,fwd)*(1.-smoothstep(.56,1.82,fwd));
   float ribbon=.061*tip+.071*max(0.,1.-abs(fwd+.81));
   vec3 side=mix(trim,enamel,inkEdge(edge,aa));
   side=mix(side,contrast,inkEdge(ribbon*.49-abs(edge-.016),aa));
   side=mix(side,trim,inkEdge(.006-abs(edge-ribbon*.52-.004),aa));
-  float lower=y-(.277+.027*sweep+.13*smoothstep(.45,.88,fwd));
+  float lower=y-(.277+.027*sweep+.13*smoothstep(.45,.88,fwd)-.113*smoothstep(1.,1.73,fwd));
   side=mix(side,contrast,inkEdge(.012-abs(lower),aa));
   side=mix(side,accent,inkEdge(.005-abs(lower-.024),aa));
   side=mix(side,enamel,inkEdge(-.013-lower,aa)*.32);

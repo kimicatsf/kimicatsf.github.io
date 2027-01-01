@@ -219,7 +219,7 @@ def cylinder(name,mat,p0,p1,r,n=16,bevel=0,closed=True,**kw):
     return part
 
 
-def tube(name,mat,points,r,n=8,closed=False,**kw):
+def tube(name,mat,points,r,n=8,closed=False,caps=False,**kw):
     """Sweep a profile along a guide with a parallel-transport frame."""
     positions=list(map(V,points))
     axes0=[];axes1=[];vertices=[];faces=[];normals=[]
@@ -249,6 +249,15 @@ def tube(name,mat,points,r,n=8,closed=False,**kw):
                 k=(i-1)%len(positions)
                 l=(j+1)%n
                 faces.append((k*n+j,k*n+l,i*n+l,i*n+j))
+    if caps and not closed:
+        # Duplicate the last ring so the ends retain a sharp cutoff.
+        for ring,sign in [(0,-1),(len(positions)-1,1)]:
+            tangent=axes0[ring].cross(axes1[ring])*sign
+            start=len(vertices)
+            vertices.extend(vertices[ring*n:(ring+1)*n])
+            normals.extend([tangent]*n)
+            row=tuple(range(start,start+n))
+            faces.append(row if sign>0 else row[::-1])
     return patch(name,mat,vertices,faces,normals,**kw)
 
 

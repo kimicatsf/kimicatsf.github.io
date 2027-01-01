@@ -11,6 +11,7 @@ import { FIELD } from '../core/field.mjs';
 import { FINISHES } from '../core/club.mjs';
 import { casing } from './casing.mjs';
 import { scarUniforms, deform, abrade } from './creases.mjs';
+import { boxes } from './cards.mjs';
 import { coatings } from './coatings.mjs';
 import { livery } from './livery.mjs';
 import { unit, media, texture } from './stage.mjs';
@@ -123,6 +124,7 @@ vec3 clearCoat(vec3 base,vec3 n,vec3 v,vec3 env,float shade) {
 }
 ${livery}
 ${coatings}
+${boxes}
 ${cabinMaterial}
 ${abrade}
 void main() {
@@ -240,6 +242,13 @@ void main() {
   float fresnel=pow5(1.-nv);
   vec3 f=mix(f0,vec3(1.-rough*.67),fresnel);
   vec3 diffuseCol=diffuse(base*(1.-metal),ao,n,shade);
+  #if !defined(ROTARY) && !defined(INNER)
+  if(showroom>.0){
+    vec3 light=vec3(0.);
+    bounce(env,light,n,r,wp,ao,rough,metal);
+    diffuseCol+=light*base;
+  }
+  #endif
   vec3 spec=ggx(f0,rough,n,v)*sunColor*(nl*shade);
   vec3 c=(1.-f)*diffuseCol+spec+env*f*(1.-.79*rough);
   if(m==53.||m==54.){
@@ -304,7 +313,22 @@ void main() {
   float lamp=pos.z<0.?(pos.x<0.?bulbs.x:bulbs.y):(pos.x<0.?bulbs.z:bulbs.w);
   if(abs(pos.x)<.194)lamp=1.;
   if(m==12. || m==13. || m==18.)c+=lamp*vec3(1.,.006,.001)*((m==13.?.79:.009)+braking*(m==13.?3.4:6.35));
-  if(m==15. || m==16.)c+=lamp*vec3(1.3,1.5,1.66)*(m==15.?1.45:lights*3.8);
+  if(m==15.)c+=lamp*vec3(1.3,1.5,1.66)*1.45;
+  if(m==16.){
+    // The virtual filament lies behind a convex cover. Clear at
+    // normal incidence, with a cool rim and warmer reflection at
+    // oblique angles. Average the image before the cup goes subpixel.
+    float radius=length(finish.xy*2.-1.);
+    float pupil=1.-smoothstep(.396,.782,radius);
+    float rim=1.-smoothstep(.022,.094,abs(radius-.836));
+    float bright=1.-smoothstep(.06,.277,radius);
+    vec3 glow=vec3(1.28,1.5,1.62)*(pupil*6.92+bright*13.2+.43);
+    glow+=vec3(.31,.77,1.48)*rim*1.63;
+    glow*=.604+.596*nv;
+    vec3 shell=mix(c*.14,env,clamp(.104+.82*fresnel,.0,1.));
+    vec3 point=shell+glow*(lights*lamp);
+    c=mix(point,c+lamp*vec3(1.3,1.5,1.66)*(lights*3.8),smoothstep(.0029,.015,aa));
+  }
   if(m==17.)c+=lamp*vec3(1.,.29,.032)*.57;
   if(m==39.)c+=lamp*reverse*vec3(2.9,2.7,2.4);
   #ifndef ROTARY
@@ -442,6 +466,7 @@ export function makeModel(stage, { panels, sheet, labels, wraps, table }, entry 
     lights: unit(0.52),
     surfaceGrain: unit(stage.maps.wear),
     soil: unit(0),
+    showroom: unit(0),
     showFinish: unit(0),
     spectral: unit(-1),
     blink: unit(0),
