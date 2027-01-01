@@ -29,7 +29,7 @@ function grid(road, players, aids) {
     const slot = index ? index - 1 : players.length - 1;
     const s = road.start - 5.405 - 6 * slot;
     const lateral = players.length === 1 ? 0 : slot % 2 ? 2.18 : -2.18;
-    const c = place(makeCar(index ? {} : aids), road, s, lateral);
+    const c = place(makeCar(index ? { esc: true } : { esc: true, ...aids }), road, s, lateral);
     c.dust = 0;
     c.scuff = 0;
     c.brakeTemp = 70;

@@ -1,4 +1,5 @@
 import { approach, clamp, mix, sat, smooth, TAU } from './math.mjs';
+import { stability } from './stability.mjs';
 import { WHEEL_INERTIA } from './tire.mjs';
 
 const RAD_TO_RPM = 60 / TAU,
@@ -35,6 +36,11 @@ export function makeEngine() {
     blip: 0,
     shiftNumber: 0,
     shiftDirection: 0,
+    desired: 0,
+    esc: 0,
+    correction: 0,
+    selective: 0,
+    delay: 0,
   };
 }
 
@@ -68,12 +74,16 @@ function manage(car, dt) {
   e.shifting = Math.max(0, e.shifting - dt);
   e.lockout = Math.max(0, e.lockout - dt);
   e.absActive = Math.max(0, e.absActive - dt);
+  stability(car, dt);
   let excess = 0;
   for (let i = 0; i < 4; i++) {
     const w = ws[i],
       dir = Math.sign(w.u);
     const locking = -dir * w.slip;
-    const pedal = car.brake;
+    const selected = e.selective === i;
+    const release = !selected && w.side !== Math.sign(e.correction) ? 1 - 0.58 * e.esc : 1;
+    const system = selected ? e.esc * (w.front ? 0.596 : 0.631) : 0;
+    const pedal = Math.max(car.brake * release, system);
     // Four independent pressure valves. Leave the rear circuit free to
     // lock when the separate hydraulic handbrake is pulled.
     if (car.aids.abs && Math.abs(w.u) > 2.45 && pedal > 0.035 && (i < 2 || car.hand < 0.1)) {
@@ -137,7 +147,7 @@ export function drive(car, dt) {
   const limit = car.staged ? 4440 : e.gear < 0 ? 4250 : MAX_RPM;
   if (e.rpm > limit) e.revCut = true;
   if (e.rpm < limit - 245) e.revCut = false;
-  const throttle = car.throttle * (1 - e.tcCut);
+  const throttle = car.throttle * (1 - e.tcCut) * (1 - 0.66 * e.esc);
   const changing = e.shifting > 0;
   const engage = car.staged ? 0 : smooth(0.115, 0, e.shifting);
   const blip = changing && e.shiftDirection < 0 && e.gear > 0 && e.rpm < speedRpm - 120;

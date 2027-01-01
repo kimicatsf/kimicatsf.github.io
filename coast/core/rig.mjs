@@ -128,7 +128,7 @@ export function makeCar(options = {}) {
     frame: {},
     matrix: new Float64Array(25),
     accel: new Float64Array(5),
-    aids: { abs: true, tc: true, auto: true, ...options },
+    aids: { abs: true, tc: true, auto: true, esc: false, ...options },
   };
 }
 
