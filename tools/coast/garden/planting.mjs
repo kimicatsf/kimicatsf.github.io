@@ -1,4 +1,5 @@
 import { randomStream, TAU, mix } from '../../../coast/core/math.mjs';
+import { plots } from '../scene/heights.mjs';
 import { waterfrontPalms } from '../scene/palms.mjs';
 import { roof } from '../../../coast/world/ridge.mjs';
 import { noise } from '../../../coast/world/noise.mjs';
@@ -279,5 +280,34 @@ export function planting(road, terrain) {
     raised.push(p);
     plants.push(p);
   }
-  return plants;
+  // Leafy gaps between the apartment terraces. Add these last to
+  // keep the existing forest's seed sequence stable.
+  for (const [a, b, d] of [
+    [2015, 2087, 46.7],
+    [2098, 2140, 51.9],
+    [2140, 2190, 71.7],
+    [2189, 2264, 61.8],
+    [2200, 2280, 85],
+    [2259, 2304, 65.6],
+    [2312, 2330, 49.1],
+    [2359, 2384, 43],
+    [2318, 2372, 87],
+    [2305, 2345, 70.2],
+  ]) {
+    for (let s = a; s < b; s += R(6.1, 14.21)) {
+      const id = park[Math.floor(rng() * park.length)];
+      roadTree(s, d + R(-1.3, 1.3), id, R(0.51, 0.803), R(-3, 3), R(0.672, 1.058));
+    }
+  }
+  const urban = plots(road, terrain).flat();
+  return plants.filter((p) => {
+    if (p.x < 630 || p.z < 227 || p.z > 534) return true;
+    return !urban.some(({ o, F, R }) => {
+      const x = p.x - o[0],
+        z = p.z - o[2];
+      const longitudinal = x * F[0] + z * F[2];
+      const transverse = x * R[0] + z * R[2];
+      return longitudinal > -3.768 && longitudinal < 12.262 && Math.abs(transverse) < 5.761;
+    });
+  });
 }

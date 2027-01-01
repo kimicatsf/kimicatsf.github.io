@@ -5,6 +5,9 @@ import { decodeTerrain } from '../../coast/world/height.mjs';
 import { Town } from './scene/kit.mjs';
 import { pack } from './scene/pack.mjs';
 import { bakeVisibility } from './scene/ambient.mjs';
+import { eastSlope } from './scene/heights.mjs';
+import { stalls } from './scene/produce.mjs';
+import { merchants } from './scene/merchants.mjs';
 import { pier } from './scene/pier.mjs';
 import { promenade } from './scene/promenade.mjs';
 import { starWheel } from './scene/observation.mjs';
@@ -25,6 +28,7 @@ const jobs = {
   midway: [starWheel],
   promenade: [promenade],
   pier: [pier],
+  market: [merchants, stalls, eastSlope],
 };
 const selected = process.argv.slice(2);
 for (const [name, builders] of Object.entries(jobs)) {

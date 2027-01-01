@@ -8,11 +8,12 @@ import { tint } from './kit.mjs';
 const font = create(readFileSync(new URL('../../../assets/DMSans.woff2', import.meta.url)));
 const faces = new Map();
 const types = new Map();
-function curves(letter, weight, resolution) {
-  const key = letter + ':' + weight + '/' + resolution;
+function curves(letter, weight, resolution, opticalSize) {
+  const face = weight + ':' + opticalSize;
+  const key = letter + ':' + face + '/' + resolution;
   if (types.has(key)) return types.get(key);
-  if (!faces.has(weight)) faces.set(weight, font.getVariation({ wght: weight, opsz: 32 }));
-  const shape = faces.get(weight).glyphForCodePoint(letter.codePointAt(0));
+  if (!faces.has(face)) faces.set(face, font.getVariation({ wght: weight, opsz: opticalSize }));
+  const shape = faces.get(face).glyphForCodePoint(letter.codePointAt(0));
   const advance = shape.advanceWidth / font.unitsPerEm;
   const g = new ShapePath();
   for (const { command, args } of shape.path.commands) {
@@ -40,6 +41,13 @@ function curves(letter, weight, resolution) {
       const triangles = ShapeUtils.triangulateShape(stroke, holes);
       const rings = [stroke, ...holes],
         points = rings.flat();
+      // Refuse a fill that bridges a counter or a stroke intersection.
+      const expected = rings.reduce((a, ring) => a + ShapeUtils.area(ring), 0);
+      const actual = triangles.reduce(
+        (a, tri) => a + Math.abs(ShapeUtils.area(tri.map((i) => points[i]))),
+        0,
+      );
+      if (Math.abs(expected - actual) > 0.0002) throw Error('Outline failed triangulation: ' + key);
       outlines.push({ rings, points, triangles });
     }
   }
@@ -64,7 +72,10 @@ export function cast(
     resolution = 3,
   } = {},
 ) {
-  const letters = Array.from(text, (ch) => curves(ch, weight, resolution));
+  // At smaller optical sizes DM Sans overlaps the strokes at the
+  // bottom of a lowercase w. Use its display cut on mixed-case signs.
+  const opticalSize = /[a-z]/.test(text) ? 40 : 32;
+  const letters = Array.from(text, (ch) => curves(ch, weight, resolution, opticalSize));
   const w = letters.reduce((n, c) => n + c.advance + spacing, -spacing);
   const scale = height / 0.7;
   const unit = width ? width / w : scale;
