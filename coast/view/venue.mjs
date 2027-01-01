@@ -8,7 +8,7 @@ import { assemble } from './build.mjs';
 import { garage } from './paint.mjs';
 import { Fleet } from './vehicle.mjs';
 import { Lens } from './camera.mjs';
-import { pace, Line } from '../core/line.mjs';
+import { drivingGuide, Line } from '../core/line.mjs';
 import { readTerrain } from '../world/height.mjs';
 import { Sight } from '../world/sight.mjs';
 import { hills, groundTextures } from '../world/hills.mjs';
@@ -32,7 +32,7 @@ export class Venue {
     this.road = road;
     this.stage = new Stage(canvas, quality, compact);
     this.lens = new Lens(this.stage, road);
-    this.profile = pace(new Line(road), { grip: 0.877, braking: 0.71, power: 0.76 });
+    this.profile = drivingGuide(new Line(road));
     this.hooked = new WeakSet();
     this.sun = [-0.553, 0.198];
   }

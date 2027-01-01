@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Circuit } from '../coast/core/ground.mjs';
+import { drivingGuide, Line } from '../coast/core/line.mjs';
 import { Race } from '../coast/core/race.mjs';
 import { DT, RATE } from '../coast/core/step.mjs';
 import { interval, classify, deltaTime } from '../coast/ui/scoring.mjs';
@@ -127,4 +128,33 @@ test('a visual brake prompt tracks a falling speed plan, never commands the car'
   g.session.braking = true;
   cue.tick(g, 0.21);
   assert.equal(cue.urge, 0);
+});
+
+test('the warning and road chevrons use the wet approach speed before Fort Point', () => {
+  const profile = drivingGuide(new Line(road));
+  function first(wet, speed) {
+    const r = new Race(road, { mode: 'free', wet });
+    const g = { session: { race: r }, p: { guide: true, hud: 'full' }, drive: { venue: { profile } } };
+    const cue = new BrakingCue();
+    const u = (r.player.u = speed / 3.6);
+    for (let s = 1090; s < 1450; s++) {
+      r.player.frame.s = s;
+      cue.tick(g, 1 / u);
+      if (cue.urge > 0.45) {
+        const plan = wet ? r.sweep.water.guide : profile;
+        assert.equal(cue.here.speed, plan.at(s + u * 0.52).speed);
+        assert.equal(cue.next.speed, plan.at(s + u * 1.19).speed);
+        return s;
+      }
+    }
+    throw Error('No warning');
+  }
+  for (const speed of [110, 120, 130, 140, 150, 160, 170]) {
+    const seconds = ((first(false, speed) - first(true, speed)) * 3.6) / speed;
+    assert.ok(seconds > 0.8 && seconds < 1.45);
+  }
+  const firstSheet = new Race(road, { mode: 'free', wet: true }).sweep.water;
+  const other = new Race(road, { mode: 'free', wet: true }).sweep.water;
+  assert.equal(firstSheet.guide, other.guide);
+  assert.notEqual(firstSheet.pages, other.pages);
 });

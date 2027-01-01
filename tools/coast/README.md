@@ -500,7 +500,7 @@ The Wind page in Lap data plots ambient wind resolved along and across the drive
 
 ## Rain
 
-Enable Rain on the title screen or on Events. The road setting travels with a race, its checkpoints and the replay. It can be combined with any sky. All five events support rain. Wet records and medals stay separate from dry ones. The garage reward accepts a medal on either surface for each of the nine sections. Free Drive never writes a record. The coach and computer drivers use the same conservative wet speed estimate. The player still has to steer and accelerate.
+Enable Rain on the title screen or on Events. The road setting travels with a race, its checkpoints and the replay. It can be combined with any sky. All five events support rain. Wet records and medals stay separate from dry ones. The garage reward accepts a medal on either surface for each of the nine sections. Free Drive never writes a record. The guide arrows and the brake prompt share one approach speed profile. It uses the steady storm, so a rewind or a car passing through a puddle cannot shift the warning. The coach and computer drivers use the same wet surface estimate with separate braking margins. The player still has to steer and accelerate.
 
 Each Time Trial rival has an independent sheet. Challenge a PNG to use its recorded wet or dry road. The game measures the time by driving the commands again. A ghost cannot clear water for the player. A rolling Nine Lives start restores Kiki Dee’s own surface checkpoint and its runoff clock, including the state of the glass, wheels and tires before handover. `tests/practice.test.mjs` checks every start in both conditions. Use `CHANNEL=chrome WET=1 node tools/coast/exchange.mjs` for a wet card export and race.
 

@@ -159,7 +159,7 @@ export class BrakingCue {
       this.urge = 0;
       return;
     }
-    const profile = g.drive.venue.profile;
+    const profile = s.race.sweep.water?.guide ?? g.drive.venue.profile;
     const at = c.frame.s;
     profile.at(at + Math.max(7, c.u * 0.52), this.here);
     profile.at(at + Math.max(15, c.u * 1.19), this.next);

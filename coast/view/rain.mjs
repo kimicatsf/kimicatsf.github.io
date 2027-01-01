@@ -3,7 +3,6 @@
 // original road mesh are drawn, so the wet pass needs no full-size buffer.
 import * as T from '../vendor/engine.mjs';
 import { WIDTH, HEIGHT, PIXELS } from '../core/sheet.mjs';
-import { pace } from '../core/line.mjs';
 
 const uniform = (value) => ({ value });
 const runoff = /*glsl*/ `
@@ -289,11 +288,11 @@ export class Reflections {
     this.wet.value = 1;
     if (this.grid === field && this.revision === field.revision && Math.abs(this.time - field.time) < 0.068)
       return;
-    if (!this.plan) {
-      const speed = pace(field.groove, { grip: 0.877, braking: 0.71, power: 0.76, water: field }).speed;
+    if (this.plan !== field.guide) {
+      const { speed } = field.guide;
       this.braking.image.data.set(speed.map((v) => Math.round(v * 4)));
       this.braking.needsUpdate = true;
-      this.plan = true;
+      this.plan = field.guide;
     }
     field.copy(this.sheet.image.data);
     this.sheet.needsUpdate = true;

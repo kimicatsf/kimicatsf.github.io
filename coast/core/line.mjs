@@ -129,3 +129,8 @@ export function pace(line, settings = {}) {
     },
   };
 }
+
+// One speed plan for the on-road chevrons and the dashboard warning.
+// The optional pedal coach has its own more conservative braking margin.
+export const drivingGuide = (line, water = null) =>
+  pace(line, { grip: 0.877, braking: 0.71, power: 0.76, water });

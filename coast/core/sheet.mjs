@@ -1,7 +1,7 @@
 // Effective free water at a contact patch. The archived shower is in
 // chassis coordinates (s, d), between the same kerbs as the tire solver.
 // Every layer of the circuit sees the same millimetres.
-import { Line } from './line.mjs';
+import { Line, drivingGuide } from './line.mjs';
 import encoded from './catchment.mjs';
 import { band, clamp, smooth, mix, wrap } from './math.mjs';
 import { exp } from './scalar.mjs';
@@ -61,16 +61,21 @@ export function paint(g) {
 // each wheel pass and use lazy recovery, so stationary cars and thousands
 // of cells far behind the pack don't require a per-tick update.
 const blank = new Float32Array(CELLS * 2);
+// The static guide is computed with a fresh storm, before any tire has
+// passed. Replays can then seek without shifting the brake markers.
+const guides = new WeakMap();
 export class Sheet {
   constructor(road) {
     this.py = HEIGHT / road.length;
-    this.groove = road.frame ? new Line(road) : null;
     this.sample = {};
     this.base = rainfall();
     this.pages = Array(PAGES).fill(blank);
     this.owned = new Uint8Array(PAGES);
     this.time = 0;
     this.revision = 0;
+    if (road.frame && !guides.has(road)) guides.set(road, drivingGuide(new Line(road), this));
+    this.guide = guides.get(road);
+    this.groove = this.guide?.line;
   }
   checkpoint() {
     this.owned.fill(0);
