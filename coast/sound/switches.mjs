@@ -35,7 +35,58 @@ const box = [
   [2859, 0.0077, 0.181],
   [3290, 0.0124, 0.051],
 ];
+// Roll a short, irregular train of foil folds over a soft palm impact.
+// Each crimp releases at its own time with a different pitch and decay.
+// The noise band is in Hz so the fabric doesn't brighten at 96 kHz.
+function crinkle(hz) {
+  const x = new Float32Array(Math.round(hz * 0.275));
+  let seed = 7707;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const tau = 2 * Math.PI;
+  const settle = 1 - Math.exp((-tau * 6850) / hz);
+  const gloss = 1 - Math.exp((-tau * 970) / hz);
+  function pulse(ms, weight) {
+    const i0 = Math.round(ms * 0.001 * hz);
+    const life = 0.0018 + 0.0041 * random();
+    const foil = 926 + random() * 3706;
+    const bend = random() * 2 * foil;
+    let low = 0,
+      high = 0;
+    for (let i = i0; i < Math.min(i0 + 7 * life * hz, x.length); i++) {
+      const t = (i - i0) / hz;
+      high += settle * (2 * random() - 1 - high);
+      low += gloss * (high - low);
+      const flap = Math.sin(tau * t * (foil - bend * t * 5)) * Math.exp(-t / (life * 0.416));
+      const wave = (high - low) * 0.34 + flap * 0.16;
+      x[i] += weight * wave * Math.exp(-t / life) * Math.min(t * 14840, 1);
+    }
+  }
+  for (const [at, width, amp, count] of [
+    [0, 36, 0.49, 13],
+    [27, 31, 0.428, 13],
+    [40, 53, 0.243, 24],
+    [74, 44, 0.396, 17],
+    [106, 27, 0.278, 9],
+    [132, 87, 0.23, 15],
+    [214, 19, 0.157, 6],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const offset = random() ** 1.4;
+      pulse(at + width * offset, amp * (0.5 + 0.5 * random()) * (1 - 0.41 * offset));
+    }
+  }
+  for (let i = 0; i < x.length; i++) {
+    const t = i / hz;
+    const pad = Math.sin(tau * t * (137 + 93 * Math.exp(-t * 155))) + 0.469 * Math.sin(tau * 363 * t);
+    const cup = 0.189 * Math.sin(tau * 539 * t) * Math.exp(-t * 85);
+    const tap = 0.159 * (pad * Math.exp(-t * 62) + cup);
+    const env = Math.min(1, t * 1717, (x.length - 1 - i) / (hz * 0.015));
+    x[i] = env * 0.535 * Math.tanh((x[i] + tap) * 1.618);
+  }
+  return x;
+}
 export function switchSound(which, hz) {
+  if (which === 'foil') return crinkle(hz);
   const strikes = parts[which];
   if (!strikes) return null;
   const x = new Float32Array(Math.ceil((strikes.at(-1)[0] + 0.167) * hz));

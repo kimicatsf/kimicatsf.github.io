@@ -4,18 +4,19 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
 import { COMPACT, plate } from '../../coast/view/residency.mjs';
 const media = (name) => fileURLToPath(new URL('../../coast/media/' + name, import.meta.url));
-mkdirSync(media('compact'), { recursive: true });
 const check = process.argv.includes('--check');
 let before = 0,
   after = 0;
 for (const name of COMPACT) {
   const source = name + '.webp';
   const file = media(plate(source, true));
+  if (!check) mkdirSync(dirname(file), { recursive: true });
   const precision = ['pit', 'recce', 'stratus', 'sunbreaks'].includes(name)
     ? 100
-    : ['wraps', 'letterpress', 'rooms', 'leaves', 'canopy', 'pacific', 'tide'].includes(name)
+    : ['pit/hide', 'wraps', 'letterpress', 'rooms', 'leaves', 'canopy', 'pacific', 'tide'].includes(name)
       ? 94
       : 88;
   const ffmpeg = process.env.FFMPEG || 'ffmpeg';

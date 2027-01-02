@@ -105,6 +105,7 @@ export class Navigation {
       if (this.g.scene === 'replay' && reelKey(this.g, e)) return;
       if (this.g.scene === 'clips' && e.target.tagName === 'VIDEO' && e.code !== 'Escape') return;
       if (this.g.scene === 'finder' && this.g.finder.key(e)) return;
+      if (this.g.scene === 'pounce' && this.g.pit.key(e)) return;
       if (this.g.scene === 'garage' && e.code === 'KeyO') {
         e.preventDefault();
         if (!e.repeat) this.g.act('photo');

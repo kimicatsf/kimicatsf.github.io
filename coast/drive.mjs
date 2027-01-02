@@ -5,6 +5,7 @@ import { Venue } from './view/venue.mjs';
 import { Budget,baseline } from './view/budget.mjs';
 import { Programme } from './view/programme.mjs';
 import { Exhibit } from './view/exhibit.mjs';
+import { givePrize } from './pit/prize.mjs';
 import { Session } from './session.mjs';
 import { Stopwatch } from './core/clock.mjs';
 import { soundView } from './sound/stereo.mjs';
@@ -135,6 +136,7 @@ export class Drive {
   showroom(){
     this.table=this.snapshot=null;
     const {scene,journal,paint,look,p}=this.game;
+    if(this.game.paws?.wins)givePrize(this.venue.fleet);
     if(this.venue.stage.conditions!==p.sky)this.venue.stage.climate(p.sky);
     const {exhibit,venue}=this;
     if(scene==='events'){
@@ -148,7 +150,7 @@ export class Drive {
       return;
     }
     this.director=exhibit;
-    const gallery=scene==='garage';
+    const gallery=scene==='garage'||scene==='pounce';
     const scheme=gallery?paint:journal.scheme;
     exhibit.session.options.scheme=scheme;
     this.shower(exhibit.session,this.game.p.wet&&!gallery);
@@ -179,7 +181,7 @@ export class Drive {
     exhibit.tick(dt,p.reduced);
     if(gallery)studio.run(dt,amount);
     venue.render(dt,exhibit.alpha??1,options);
-    if(audio.output){
+    if(audio.output&&scene!=='pounce'){
       const seat=gallery&&exhibit.inside?'driver':'chase';
       audio.update(soundView(venue,p,{
         engine:gallery?exhibit.test.gain*p.engine:0,effects:0,ambient:.36*p.ambient,
@@ -249,6 +251,17 @@ export class Drive {
     if(scene==='replay')return this.review(ms);
     if(scene==='photo')return this.game.lab.run(ms);
     if(scene==='finder')return this.game.finder.run(ms);
+    if(scene==='pounce'){
+      const {pit,audio}=this.game;
+      if(!pit.view&&this.director===this.exhibit)this.menu(ms);
+      pit.tick();
+      if(pit.view&&!pit.loading&&audio.output&&ms<pit.woke+60000&&document.hasFocus()){
+        audio.update(soundView(this.venue,this.game.p,{
+          seat:'chase',external:true,engine:0,effects:0,ambient:.23*this.game.p.ambient
+        }));
+      }else if(audio.playing)audio.pause();
+      return;
+    }
     if(scene==='rally'||scene==='postcard')return;
     if(scene==='cards')return this.game.cards.run();
     if(scene==='results'&&this.table?.pending&&this.table.advance())updateTimes(this.game);

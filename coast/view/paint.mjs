@@ -163,6 +163,17 @@ void main() {
   float metal=texture2D(table,vec2((m+.5)/64.,.75)).r;
   vec3 base=pow(color.rgb,vec3(2.2));
   float rough=color.a;
+  #ifdef INNER
+    // Four foil dyes on the little ball earned in the garage.
+    if(m==29.&&finish.x<-.5){
+      float foil=-finish.x-1.;
+      vec3 dye=foil<.5?vec3(.331,.813,.689):foil<1.5?vec3(.981,.417,.526):
+        foil<2.5?vec3(.949,.603,.166):vec3(.922,.904,.817);
+      base=dye*dye*finish.y;
+      rough=.239;
+      metal=.476;
+    }
+  #endif
   float optical=occluded(wp);
   float shade=visibility(wp,n)*exp(-.74*optical);
   ao*=.84+.16*exp(-.67*optical);

@@ -53,6 +53,18 @@ export class Exhibit {
     this.lift = 0.953;
     this.zoom = 1;
   }
+  // The pit's still photograph uses the preview livery and fresh camera
+  // springs, leaving the visitor's garage view and steering angle alone.
+  workbench() {
+    return Object.assign(Object.create(this), {
+      look: 0,
+      garage: true,
+      orbit: -1.15,
+      lift: 0.511,
+      zoom: 1.12,
+      springs: Object.fromEntries(names.map((x) => [x, new Spring()])),
+    });
+  }
   panel(open, view = 0) {
     if (open && !this.garage) {
       this.reset();

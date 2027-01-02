@@ -8,6 +8,8 @@ The Photo rally postcards pair the driver’s own prints with seven photographs 
 
 The crowd, cable car crews, and the porcelain kitten in the cockpit use the curves of the eyes, nose and freckles in the [primary artwork](../assets/kimi-primary-color.svg). The two forelegs on *One Shelf* carry the separate markings in the [paw illustration](../assets/kimi-icon-paws.svg). The [profile photograph](../assets/about/tattoo.webp) shows the faint return used to complete the track. The car, drivers and scenery are original models.
 
+Kimi on the garage workbench is an original [jointed model](../tools/coast/kitten/bake.py) with a painted Snow Bengal coat. The model follows his photographs and the Seafoam guide’s face studies. The eyes keep two reflections each and a flat Seafoam iris. His attention turns ears first, drawing on [observations of feline ear movements](https://pubmed.ncbi.nlm.nih.gov/9592101/). His slow blink draws on [Humphrey and colleagues](https://www.nature.com/articles/s41598-020-73426-0). The reaction game, times and result poses are fictional.
+
 The mirrored visor uses a custom four-layer coating. Its offline colour calculation draws on [Byrnes’ notes on thin films](https://arxiv.org/abs/1603.02720), the [CIE observer approximation by Wyman, Sloan and Shirley](https://jcgt.org/published/0002/02/01/) and [Belcour and Barla’s work on iridescence](https://belcour.github.io/blog/slides/2017-brdf-thin-film/slides.html).
 
 ## Software and lettering
@@ -53,6 +55,6 @@ The bridge uses the Golden Gate district’s [published dimensions](https://www.
 
 ## Sound
 
-The engine follows crank speed, boost and individual exhaust pulses. Its quieter texture comes from [Kimi’s purr](../assets/kimi-purr.mp3). The transmission, tires, debris, collisions, wind, rain, breakers, signals, horns and bells use original real-time synthesis. Two short effects in `ambience.bin` use edited crowd and gull sounds made for this track with OpenAI Sound.
+The engine follows crank speed, boost and individual exhaust pulses. Its quieter texture comes from [Kimi’s purr](../assets/kimi-purr.mp3). The transmission, tires, debris, collisions, wind, rain, breakers, signals, horns and bells use original real-time synthesis. The [garage toy](pit/rattle.mjs) uses synthetic foil, a rolling sound and the resonances of the case. Two short effects in `ambience.bin` use edited crowd and gull sounds made for this track with OpenAI Sound.
 
 The [Golden Gate Bridge District](https://www.goldengate.org/bridge/history-research/bridge-features/foghorns-beacons/) gives the locations and the separate timing patterns for the south tower and midspan horns. The horn pitches approximate [local descriptions](https://www.sfgate.com/news/article/Are-you-shore-3075838.php). The [SFMTA account of the cable car bells](https://www.sfmta.com/blog/bells-behind-cable-car-bell-ringing-contest) describes the grip operator’s brass warning bell.

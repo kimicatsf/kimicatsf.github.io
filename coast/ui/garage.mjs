@@ -111,6 +111,7 @@ export function garage(g) {
  <nav class="drawer" aria-label="Garage">
  <button data-act="coats" aria-pressed="${!technical}">Liveries</button>
  <button data-act="tech" aria-pressed="${!!technical}">Engine</button>
+ <button data-act="pounce" title="Race Kimi to the crinkle ball" aria-label="Play Kimi at Lights out">${icon('ball')}Play Kimi</button>
  </nav>
  ${technical ? sheet(g) : options(g)}
  </section>

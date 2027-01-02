@@ -15,6 +15,7 @@ export const COMPACT = [
   'meadow',
   'pacific',
   'pit',
+  'pit/hide',
   'recce',
   'rooms',
   'scree',

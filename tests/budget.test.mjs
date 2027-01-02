@@ -146,6 +146,10 @@ test('the progress bar measures the requested artwork once in each build', () =>
     'moment-sprint.bin': ['abc', 140],
     'kiki-wet.bin': ['p', 88],
     'purr.bin': ['p', 12],
+    'pit/hide.webp': ['sn', 74],
+    'compact/pit/hide.webp': ['lite', 17],
+    'pit/snow.bin': ['ball', 12],
+    'compact/pit/snow.bin': ['mini', 2],
   };
   for (const compact of [false, true]) {
     const manifest = new Map(launchAssets(files, compact));

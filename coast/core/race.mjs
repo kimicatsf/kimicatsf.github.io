@@ -27,7 +27,7 @@ export const LEVELS = ['Rookie', 'Club', 'Pro'];
 export const TRIAL_SEED = 770707;
 const lightsWait = 39,
   lampStep = 75;
-const startSequence = (seed) => lightsWait + 4 * lampStep + 109 + Math.round(64 * randomStream(seed)());
+export const startSequence = (seed) => lightsWait + 4 * lampStep + 109 + Math.round(64 * randomStream(seed)());
 export function lamps(countdown, elapsed) {
   if (elapsed >= 0) return 0;
   return clamp(1 + Math.floor((elapsed + countdown - lightsWait) / lampStep), 0, 5);

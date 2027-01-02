@@ -204,6 +204,12 @@ export class Stereo {
     }
     this.output(this.snapshot.take(this.session.race, view));
   }
+  prepare(which, channels) {
+    if (!this.ctx || this.disposed || this.buffers.has(which)) return;
+    const clip = this.ctx.createBuffer(channels.length, channels[0].length, this.ctx.sampleRate);
+    channels.forEach((x, i) => clip.copyToChannel(x, i));
+    this.buffers.set(which, clip);
+  }
   cue(which) {
     const ctx = this.ctx;
     if (!ctx || this.disposed || this.muted || this.silent || !this.volume) return;
@@ -232,9 +238,7 @@ export class Stereo {
     if (!this.buffers.has(which)) {
       const x = switchSound(which, ctx.sampleRate);
       if (!x) return;
-      const clip = ctx.createBuffer(1, x.length, ctx.sampleRate);
-      clip.copyToChannel(x, 0);
-      this.buffers.set(which, clip);
+      this.prepare(which, [x]);
     }
     this.emit(this.buffers.get(which));
   }

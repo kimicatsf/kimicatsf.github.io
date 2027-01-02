@@ -19,6 +19,7 @@ import { MAX_RPM, ratioFor, torqueAt } from '../coast/core/power.mjs';
 import { SWIVEL, MAX_LEAN } from '../coast/core/bobble.mjs';
 import { JIG } from '../coast/core/cell.mjs';
 import { FINISHES } from '../coast/core/club.mjs';
+import { givePrize } from '../coast/pit/prize.mjs';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -946,3 +947,42 @@ test('each glove covers its entire panel once and the knuckles never sample the 
     }
   }
 });
+
+for (const key of ['formula', 'compact/formula']) {
+  test(
+    key + ' mounts one ball between Kimi’s feet without changing the glaze, surface directions or bounds',
+    async () => {
+      const { Lucky: original } = await decode(key);
+      const n = original.attributes.position.count;
+      const Lucky = { geometry: original, userData: {} },
+        fleet = { player: { nodes: { Lucky } } };
+      givePrize(fleet);
+      const ball = Lucky.geometry;
+      givePrize(fleet);
+      assert.equal(Lucky.geometry, ball);
+      assert.ok(ball.attributes.position.count > n);
+      assert.ok(ball.boundingBox.equals(original.boundingBox));
+      assert.deepEqual(ball.index.array.slice(0, original.index.count), original.index.array);
+      for (const [name, source] of Object.entries(original.attributes)) {
+        const target = ball.attributes[name];
+        assert.equal(target.count, ball.attributes.position.count);
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < source.itemSize; j++) {
+            const a = source.getComponent(i, j),
+              b = target.getComponent(i, j);
+            if (name === 'uv1' && j === 1)
+              assert.ok(b > 0 && b <= a); // Contact shadow
+            else assert.equal(a, b);
+          }
+      }
+      const dyes = new Set();
+      for (let i = original.index.count; i < ball.index.count; i++) {
+        const j = ball.index.getX(i);
+        assert.ok(j >= n && j < ball.attributes.position.count);
+        assert.equal(Math.round(63 * ball.attributes.uv1.getX(j)), 29);
+        dyes.add(-1 - ball.attributes.uv.getX(j));
+      }
+      assert.deepEqual([...dyes].sort(), [0, 1, 2, 3]);
+    },
+  );
+}

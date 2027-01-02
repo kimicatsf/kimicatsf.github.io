@@ -95,6 +95,33 @@ await visit(
     await open(page);
     await page.waitForFunction(ready);
     await page.waitForFunction(() => window.club.controls.wheel.armed);
+    // Keep the pedal down while entering. Only the next press starts
+    // the sequence, and moving within the dead band cannot double tap.
+    await tap('garage');
+    await state('garage');
+    await put({ throttle: 0.91 });
+    await tap('pounce');
+    const lights = (goal) => page.waitForFunction((s) => window.club.pit?.root.dataset.start === s, goal);
+    await lights('rest');
+    await put({ throttle: -0.765 });
+    await lights('rest');
+    await put(neutral);
+    await put({ throttle: -0.4 });
+    await lights('red');
+    await put({ throttle: -0.73 });
+    await put({ throttle: 0.3 });
+    await lights('red');
+    await put(neutral);
+    await lights('out');
+    await put({ throttle: 0.24 });
+    await lights('score');
+    const score = await page.evaluate(() => window.club.pit.game.points);
+    assert.deepEqual(score, [1, 0]);
+    await put(neutral);
+    await tap('back');
+    await state('garage');
+    await tap('back');
+    await state('home');
     await tap('sprint');
     await state('race');
     await put({ button: 6, n: 1 });

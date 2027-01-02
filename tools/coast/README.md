@@ -380,7 +380,7 @@ The [district lighting notes](https://www.goldengate.org/bridge/history-research
 
 Wheel setup uses the browser’s [Gamepad API](https://www.w3.org/TR/gamepad/) with standard or unrecognized layouts. An explicit calibration reads excursions from neutral and waits for a return. Left, right and each pedal get independent limits. A combined pedal axis requires opposite signs. The user can bind a button on another connected controller. The saved setup stores the browser’s controller names, slot numbers and channel ranges locally. The game reserves those controllers so that a button cannot also press a second standard action. A disconnection drops the input, pauses an active wheel driver and requires neutral to arm again. The physical rack retains its rate limit and the replay stores its command. No WebHID driver, torque or motor command is used.
 
-`CHANNEL=chrome node tools/coast/rigcheck.mjs` exercises the visible wizard, key overrides, storage, reconnect, a full timed lap and removal with a virtual wheel and pedal set. `tests/calibration.test.mjs` also covers mixed signs, two identical devices, combined pedals, noise and invalid setup data. Virtual tests cannot establish which real hardware a given operating system and browser will expose. The separation between wheel, pedals and switches follows [iRacing’s controller setup](https://support.iracing.com/support/solutions/articles/31000133335-controller-setup-and-calibration).
+`CHANNEL=chrome node tools/coast/rigcheck.mjs` exercises the visible wizard, key overrides, storage, reconnect, reaction starts, a full timed lap and removal with a virtual wheel and pedal set. `tests/calibration.test.mjs` also covers mixed signs, two identical devices, combined pedals, noise and invalid setup data. Virtual tests cannot establish which real hardware a given operating system and browser will expose. The separation between wheel, pedals and switches follows [iRacing’s controller setup](https://support.iracing.com/support/solutions/articles/31000133335-controller-setup-and-calibration).
 
 Nine Lives uses Kiki Dee's actual lap as a rolling approach. Pass the object returned by `challenge(road, kikiBytes)` as `target` to a Session with `mode: 'nine'` and `lesson: 0…8`. The first run launches from the grid. Each later entry restores a saved state and plays two seconds of recorded pedal and steering commands. The player's controls take effect at the nearest 120 Hz tick to the start. The finishing beam interpolates between ticks. A new attempt starts with the same conditioned tires and surface, including on the wrap from gravel to asphalt.
 
@@ -455,6 +455,39 @@ The co-driver and cockpit use a shifted projection, so moving the instruments be
 Hold **Rev** in Engine, R in the garage or a gamepad’s right trigger to hear the launch limiter. While staged, the parked engine has an open clutch. Its crank and turbo use the same substeps as the driving model. The coloured lines chart the full-boost power and torque curves, each relative to its own peak. The dashed line indicates crank speed. The sheet’s power, torque and mass come from the model.
 
 Use `node --test tests/exhibit.test.mjs` for the orbit and engine checks. `node tools/coast/standcheck.mjs` exercises both steering stops, a quarter-turn on the rim, two pet hotspots, the gamepad and a portrait swipe. It also checks the five RPM labels against the drawing in a desktop view and in a 560 × 301 window at 120% text size. Keep this scale separate from the distance scale in the lap graphs. Chromium also combines steering with throttle from a second finger and cancels both touches. With the same browser options as the warmup, `node tools/coast/tour.mjs` checks the garage, a livery selection, starting the sixth timed section and reloading in a temporary browser profile.
+
+### Lights out with Kimi
+
+Choose **Garage → Play Kimi**. You can pet him or tap his foil ball before the round. Start with the button, Space, W, the right trigger or a calibrated accelerator. Release the control. Wait through all five lights, then press again as soon as they go dark. On touchscreens a single tap anywhere below the toolbar counts. The first to win two rounds takes the match. Ties replay. **See prize** takes the winner straight to the co-driver. The ball stays in that car between visits.
+
+The match borrows the grid’s five-light sequence and randomized hold from [race.mjs](../../coast/core/race.mjs). [Starts](../../coast/pit/trial.mjs) measures a response from the end of the first dark draw call to the input event, or the first controller poll above threshold. That includes display and input latency. Kimi’s response is a fictional draw on a separate random stream. Use the scores for in-game comparisons on the same device. A long frame, a view resize or a hidden tab can void a start without awarding a point. The browser stores only a personal best in milliseconds and two match counters in `kimi.coast.paws.1`. No server is involved. With storage disabled the prize lasts for this visit.
+
+[Kitten](kitten/bake.py) builds the face, the two fans of whiskers, joint weights, coat flow and markings directly on the surfaces. Both builds keep the brow stripes, paired cheek marks, six bridge freckles and two eye highlights. The GPU moves the eyelids, bones, guard hairs and contact shadows together. [Motion](../../coast/pit/motion.mjs) aims each paw using the start clock. [Return](../../coast/pit/return.mjs) rolls the ball along the curved tracks, compresses a damped stop and uses the same path to pan the sound. The car receives a smaller copy in its existing co-driver draw. Neither the coat nor the portrait mesh is part of a normal race download.
+
+The optional pair costs 460,893 bytes for the compact model or 916,187 for the full one. The undercoat is painted along the growth direction. [Velvet](../../coast/pit/velvet.mjs) distributes the longer hairs over sixteen interleaved groups. Each group spans the whole body. Under sustained load, Auto can omit groups and lower the rendering resolution. It holds detail steady through the last three lights and the pounce, ignores intentionally skipped idle frames and keeps its measurements separate from race graphics. A fixed quality overrides that choice.
+
+Regenerate from the root in an isolated environment with NumPy, SciPy, Pillow with WebP support, a C++20 compiler and FFmpeg. Tested with NumPy 2.6.0, SciPy 1.18.1 and Pillow 13.0.0.
+
+```sh
+python tools/coast/kitten/bake.py
+python tools/coast/kitten/bake.py --shape --size .71 --out coast/media/compact/pit
+node tools/coast/compact.mjs
+node tools/coast/bundle.mjs
+node --test tests/pounce.test.mjs tests/garage.test.mjs
+CHANNEL=chrome node tools/coast/pouncecheck.mjs
+CHANNEL=chrome DESKTOP=1 node tools/coast/pouncecheck.mjs
+```
+
+The browser checks cover failed downloads, retry, cancellation, petting, repeat presses, triggers and the garage prize. [rigcheck.mjs](rigcheck.mjs) also uses a separate virtual pedal set in the garage before its timed lap.
+
+Use `CHANNEL=chrome node tools/coast/capture/lights.mjs /tmp/lights` to record one scripted three-round match at 60 fps, or add `TOUCH=1 DPR=3` for a portrait recording. The script saves actual browser frames, cue times and a stereo mix. Encode a viewing copy with
+
+```sh
+ffmpeg -framerate 60 -f mjpeg -i /tmp/lights.mjpg -f f32le -ar 48000 -ac 2 -i /tmp/lights.f32 \
+  -vf 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p' \
+  -c:v libx264 -crf 16 -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -c:a aac -af volume=2.45 -b:a 256k -movflags +faststart /tmp/lights.mp4
+```
 
 ### Driving and instrumentation
 

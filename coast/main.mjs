@@ -16,6 +16,8 @@ import {hardware,WheelSetup,loadSetup} from './ui/hardware.mjs';
 import { about } from './ui/about.mjs';
 import { stroke } from './ui/sill.mjs';
 import { settings,settingsAction,slide } from './ui/settings.mjs';
+import { pounce,PitGame } from './ui/pounce.mjs';
+import { PawRecord } from './pit/trial.mjs';
 import { garage,garageAction,lookAt,swatch } from './ui/garage.mjs';
 import { Turntable } from './ui/turntable.mjs';
 import { atlas,atlasAction,prepareRuns } from './ui/atlas.mjs';
@@ -36,7 +38,7 @@ import { bookMoment,startMoment,retryMoment } from './moments.mjs';
 
 import { clips,ClipEditor } from './ui/clips.mjs';
 
-const scenes={postcard,clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
+const scenes={pounce,postcard,clips,moments,'moment-load':loadingMoment,home,rally,finder,about,hardware,events,data,cards,photo,replay:reel,practice:stageAsk,'read-desk':deskHelp,garage,settings,controls:manual,inputs,nine:atlas,course:atlas,prepare,lost,paused:pause,results:finish,quit:check,restart:check,recover:check};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 const fade=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const prefKey='kimi.coast.settings.1';
@@ -56,6 +58,7 @@ class Game{
     this.dom=Object.fromEntries([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
     this.p=prefs();
     this.journal=new Journal();
+    this.paws=new PawRecord(this.journal.local);
     this.road=new Circuit();
     this.map=diagram(this.road);
     this.library=new Map();
@@ -106,6 +109,7 @@ class Game{
     const hidden=()=>{
       if(this.scene==='race')this.pause();
       if(this.scene==='replay')this.review.play(false);
+      this.pit?.pause();
       this.audio.hide();
       this.studio.clear();
       this.controls.clear();
@@ -117,6 +121,7 @@ class Game{
     window.addEventListener('blur',()=>{
       if(this.scene==='race')this.pause();
       if(this.scene==='replay')this.review.play(false);
+      this.pit?.pause();
       this.audio.pause();
     });
     window.addEventListener('pagehide',hidden);
@@ -142,11 +147,13 @@ class Game{
     if(this.scene==='photo'){this.lab.resize();return}
     if(this.scene==='finder'){this.finder.resize();return}
     this.drive.apply();
+    if(this.pit)this.pit.box=null;
     this.hud?.size();
   }
   deviceChanged(kind){
     if(kind===this.device)return;
     this.device=kind;
+    if(this.scene==='pounce')this.pit.show();
     if(this.scene==='home'){
       const el=this.dom.surface.querySelector('.hints');
       if(el&&!el.contains(document.activeElement))el.outerHTML=homeHints(this);
@@ -262,6 +269,7 @@ class Game{
     const build=scenes[this.scene];
     this.nav.draw(build?build(this):'',{keep,key});
     if(this.scene==='garage')this.studio.release();
+    if(this.scene==='pounce')this.pit.hook();
     if(this.scene==='data')setUpDesk(this);
     if(this.scene==='replay')setUpReel(this);
     if(this.scene==='photo')this.lab.hook();
@@ -281,6 +289,8 @@ class Game{
     if(old==='cards'){this.cards.close();this.cards=null}
     if(scene==='cards')this.cards=new Cards(this);
     if(old==='garage')this.studio.clear();
+    if(old==='pounce'){this.pit.close();this.pit=null}
+    if(scene==='pounce')this.pit=new PitGame(this);
     const {dom}=this;
     dom.game.dataset.scene=scene;
     dom.game.dataset.motion=this.p.reduced?'off':'on';
@@ -613,6 +623,11 @@ class Game{
     if(this.scene==='about'&&name==='sill')return stroke(this);
     if(this.scene==='settings'&&settingsAction(this,name,node))return;
     if(this.scene==='garage'&&garageAction(this,name,node))return;
+    if(this.scene==='pounce'){
+      if(name==='pause')this.pit.pause();
+      else if(['punch','stroke','prize'].includes(name))this.pit.command(name);
+      return;
+    }
     if((this.scene==='course'||this.scene==='nine')&&atlasAction(this,name,node))return;
     if(this.scene==='moments'&&name.startsWith('jump-')){
       const film=MOMENTS.find(m=>m.id===name.slice(5));

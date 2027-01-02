@@ -16,6 +16,8 @@ export function* launchAssets(catalog, compact) {
     if (
       name === 'mux.js' ||
       name.startsWith('moment-') ||
+      name.startsWith('pit/') ||
+      name.startsWith('compact/pit/') ||
       name.endsWith('-wet.bin') ||
       ['sunny.bin', 'oscar.bin', 'kiki.bin', 'purr.bin'].includes(name)
     )

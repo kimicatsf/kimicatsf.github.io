@@ -540,7 +540,7 @@ test('watchdog, pause and a fast restart ramp between coherent stereo buffers', 
   }
 });
 test('short switch cues taper at both ends and reproduce exactly', () => {
-  for (const key of ['close', 'confirm', 'shutter', 'tick', 'lock', 'open']) {
+  for (const key of ['close', 'confirm', 'shutter', 'tick', 'lock', 'open', 'foil']) {
     const x = switchSound(key, 44100);
     assert.ok(x.length < 0.28 * 44100 && power(x) > 0.00002);
     assert.equal(Math.abs(x[0]) + Math.abs(x.at(-1)), 0);
