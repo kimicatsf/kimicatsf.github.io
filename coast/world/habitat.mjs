@@ -29,6 +29,10 @@ const field = [
   [3635, 3779, 1.22, 1.25],
   [3779, 3951, 0.82, 0.97],
   [3951, 4087, 1.07, 1.08],
+  [4087, 4139, 0.93, 1.09],
+  [4139, 4197, 1.11, 0.91],
+  [4197, 4241, 0.882, 1.12],
+  [4241, 4266, 0.93, 0.75],
 ];
 // Centreline, side, half-length and depth past the rail. Gold poppies,
 // white buckwheat and bush lupine alternate at open, sunny turns.
@@ -66,11 +70,34 @@ const bloom = [
   [3901, -1, 29, 12, 11],
   [3975, 1, 15, 11, 15],
   [4037, -1, 13, 9, 14],
+  [4102, -1, 18, 9, 11],
+  [4117, 1, 14, 7.6, 15],
+  [4178, -1, 29, 11, 14],
+  [4187, 1, 21, 8.1, 11],
+  [4210, -1, 23, 17, 15],
+  [4234, -1, 23, 11, 14],
+  [4249, 1, 12, 8, 14],
+  [4259, -1, 10, 9, 11],
 ];
 
 // Positive out runs away from the rail. A narrow inside tip, buildings
 // on the waterfront and both tunnel portals are deliberate exclusions.
 function radius(s, side) {
+  // The western hairpin passes the rear of two blocks on the way in.
+  // The left bank opens onto parkland after the last house at 4140.
+  if (s >= 4009) {
+    if (side < 0) {
+      if (s < 4112) return Math.min(18, 11 + (4112 - s) * 0.124);
+      if (s < 4144) return 7.4;
+      if (s < 4246) return 34;
+      return 17;
+    }
+    if (s < 4074) return 6.54;
+    if (s < 4118) return 8.8;
+    if (s < 4146) return 10.8;
+    if (s < 4225) return 15;
+    return 12.8;
+  }
   if (side < 0) {
     if (s < 392) return 14;
     if (s > 578 && s < 704) return 22;
@@ -81,7 +108,6 @@ function radius(s, side) {
     if (s > 2791 && s < 2871) return 26;
     if (s > 3110 && s < 3216) return 19;
     if (s > 3627 && s < 3782) return 23;
-    if (s > 4060) return 18;
   } else {
     if (s < 467) return 12;
     if (s >= 678 && s < 722) return 8.23;
@@ -96,7 +122,6 @@ function radius(s, side) {
     if (s > 3307 && s < 3375) return 44;
     if (s > 3563 && s < 3668) return 22;
     if (s > 3838 && s < 3950) return 37;
-    if (s > 4062) return 14;
   }
   return 79;
 }
@@ -133,6 +158,12 @@ export function* sowField(road, terrain, print) {
     const d = side < 0 ? -f.left - out : f.right + out;
     const x = f.x - f.fz * d,
       z = f.z + f.fx * d;
+    if (s >= 4009) {
+      // Leave space at the end of the promenade and at the base of
+      // the yellow direction boards. Nothing tall on the inside line.
+      if (out + 0.43 * w > radius(s, side) || (x > -9.3 && z < 10.3)) return;
+      if (out < 1.93 + 0.51 * w && h > 0.666 && s > 4160) return;
+    }
     const floor = terrain.at(x, z);
     if (floor < 1.32 || keeperPath(x, z, w * 0.53)) return;
     if (out > 7) {

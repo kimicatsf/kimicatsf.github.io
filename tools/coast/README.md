@@ -159,6 +159,8 @@ The eight original specimens each have a skeleton shared between two meshes. The
 
 The lower planting is generated from short, hand-positioned runs in `coast/world/habitat.mjs`. It uses the final triangles, the graded shoulders and the contact print after the trees and stone have been placed. The renderer groups the result into 24 m squares. Inner fronds stay in place while peripheral fronds and fine blades recede. Keep the sight lines and road clearance test intact if a district changes.
 
+The last gravel bend runs below the rear of two blocks. The taper in `habitat.mjs` leaves space at the end of the promenade, under five chevrons and beside the nearest building lots. Run `node tools/coast/garden/layout.mjs` after changing the trees or outcrops and `node --test tests/garden.test.mjs tests/geology.test.mjs` to check tree clearance, planted edges, the road and all three rock detail levels. [Inspiration Point](https://www.nps.gov/goga/learn/nature/geologicactivity.htm) informed the dark greenish rock among the wildflowers. This is an invented route with adapted scans.
+
 ## Waterfront rooms
 
 Run `node tools/coast/rooms.mjs` with Blender, Node and FFmpeg on the path (or set `BLENDER` and `FFMPEG`). It uses the finished `letterpress.webp` prints, `pit/snow.bin` and `pit/hide.webp`. Rebuild `node tools/coast/compact.mjs` after a change. `node tools/coast/city.mjs ferry` builds the plaza, signs, four clock faces, galleries and glazing. `VIS=0` skips the visibility bake for previews only.

@@ -415,6 +415,18 @@ export function planting(road, terrain) {
     [889, -39.758, H, 0.747],
   ])
     roadTree(s, d, id, w, S(-1.64, 0.26), w * S(0.91, 1.209));
+  // Wind-pruned silhouettes on the inland lip of the western bend.
+  // Keep their stochastic tint separate from all earlier plantings.
+  for (const specimen of [
+    [4194, -37.8, W, 0.975, -0.43, 0.841],
+    [4215.6, -53.3, W, 1.038, 1.07, 0.973],
+    [4218.8, -46.8, H, 0.731, 0.58, 0.591],
+    [4220.5, -52.9, C, 0.87, 0.18, 0.72],
+    [4224.9, -45.1, O, 0.631, 0.319, 0.6],
+    [4250.1, -29.1, W, 0.946, -1.21, 0.908],
+    [4262.4, -22.6, O, 0.713, 2.94, 0.653],
+  ])
+    roadTree(...specimen);
   // Under the murals, use low shrubs to keep the art visible from
   // the approach. The gaps above them frame the last reveal at dusk.
   for (const p of plants) {

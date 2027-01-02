@@ -12,6 +12,10 @@ import { roof } from '../coast/world/ridge.mjs';
 import { habitat, STRIDE } from '../coast/world/habitat.mjs';
 import { coastline } from '../coast/world/shore.mjs';
 import { ledges } from '../tools/coast/garden/substrate.mjs';
+import { SEQUENCES, roadside } from '../tools/coast/scene/signals.mjs';
+import { boundary, railHeight } from '../coast/world/kerbside.mjs';
+import { safeForTree } from '../tools/coast/scene/footprint.mjs';
+import { uplandLots } from '../tools/coast/scene/upland.mjs';
 import { clears } from '../tools/coast/garden/clearance.mjs';
 
 const file = (name) => gunzipSync(readFileSync(new URL('../coast/media/' + name + '.bin', import.meta.url)));
@@ -76,4 +80,42 @@ test('the verge has no roots or large crowns in the lane, including the opposite
       if (h > 0.66) assert.ok(gap - w * 0.6 > -0.32, 'intruding crown at ' + f.s);
     }
   }
+});
+
+test('planting around the final gravel bend misses both rows of houses and leaves the chevrons visible', () => {
+  const road = new Circuit(),
+    terrain = decodeTerrain(file('headlands'));
+  const { lots } = uplandLots(road, terrain);
+  const buildings = lots.filter((q) => q.c[0] < 166 && q.c[0] > -100 && q.c[2] < 160 && q.c[2] > -80);
+  const [direction, out, stations] = SEQUENCES.at(-1),
+    side = -direction;
+  const boards = stations.map((s) => roadside(road, s, side, out, railHeight(boundary(s, side)) + 0.943).o);
+  const { cells } = habitat(road, terrain, new ContactPrint());
+  const beside = new Uint32Array(boards.length);
+  for (const cell of cells) {
+    if (cell.x > 132 || cell.x < -120 || cell.z < -40 || cell.z > 163) continue;
+    const p = cell.items;
+    for (let i = 0; i < p.length; i += STRIDE) {
+      const x = p[i],
+        y = p[i + 1],
+        z = p[i + 2],
+        h = p[i + 6],
+        width = Math.hypot(p[i + 4], p[i + 5]);
+      if (road.project(x, z).s < 4009) continue;
+      assert.ok(
+        buildings.every((q) => safeForTree(q, x, z, 0.57 * width)),
+        'foliage inside property at ' + x + ' ' + z,
+      );
+      for (const [j, [a, b, c]] of boards.entries()) {
+        const clearance = Math.hypot(x - a, z - c) - 0.61 * width;
+        if (clearance < 4) beside[j]++;
+        if (clearance < 0.63)
+          assert.ok(y + 1.122 * h < b - 0.663 - 0.22, 'obscures turn arrow ' + stations[j]);
+      }
+    }
+  }
+  assert.ok(
+    beside.every((n) => n > 14),
+    'unexpected gap in the planted verge',
+  );
 });
