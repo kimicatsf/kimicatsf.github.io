@@ -1,6 +1,7 @@
 """Prop library for stocking the rooms beside the track."""
 
 from room import *
+from window import visitor, framed_art
 
 
 def palette(i):
@@ -39,9 +40,18 @@ def palette(i):
         )
     ]
     poster = [choice(books), terra, blue, sage, teal, ear, honey]
-    leaf = [material("Leaf", c, 0.66) for c in ("326238", "038661", "628549", "224933", "54722e")]
-    fruit = [material("Fruit", c, 0.51) for c in ("ec5629", "c6cc50", "ff9c29", "9a2635", "719133", "dcb45b")]
-    bottles = [material("Bottle", c, 0.163, 0.37) for c in ("365033", "18332e", "633419", "799595")]
+    leaf = [
+        material("Leaf", c, 0.66)
+        for c in ("326238", "038661", "628549", "224933", "54722e")
+    ]
+    fruit = [
+        material("Fruit", c, 0.51)
+        for c in ("ec5629", "c6cc50", "ff9c29", "9a2635", "719133", "dcb45b")
+    ]
+    bottles = [
+        material("Bottle", c, 0.163, 0.37)
+        for c in ("365033", "18332e", "633419", "799595")
+    ]
 
 
 def pendant(x, y, z, r, shade, watts=52, round=False):
@@ -116,7 +126,15 @@ def envelope(i):
                 )
     else:
         for j in range(30):
-            box(wood if j % 6 else walnut, -2.32 + 0.16 * j, 2.62, -0.031, 0.157, 5.24, 0.062)
+            box(
+                wood if j % 6 else walnut,
+                -2.32 + 0.16 * j,
+                2.62,
+                -0.031,
+                0.157,
+                5.24,
+                0.062,
+            )
     for sign in (-1, 1):
         x = W / 2 * sign
         box(wall, x + 0.073 * sign, D / 2, H / 2, 0.146, D + 0.14, H + 0.11)
@@ -137,14 +155,29 @@ def envelope(i):
             box(iron, -2.22 + 0.34 * j, D / 2 + 0.08, H - 0.018, 0.024, D - 0.16, 0.043)
     # Cool daylight from the display window. Warm fixtures below establish
     # the interior depth cues in addition to the geometry buffer.
-    light(0.46, -1.76, 2.63, 242 if i < 8 else 355, "cdddfa", 4.28, (-0.44, 3.8, 1.25), 3.12)
+    light(
+        0.46,
+        -1.76,
+        2.63,
+        242 if i < 8 else 355,
+        "cdddfa",
+        4.28,
+        (-0.44, 3.8, 1.25),
+        3.12,
+    )
     light(-0.71, 1.6, 3.48, 72, "fff2da", 2.1, (0.45, 4, 0.27), 1.26)
 
 
 def plant(x, y, z, s, pot=None, blossom=False):
     pot = pot if pot is not None else choice([china, terra, fawn])
     r = 0.18 * s
-    vase(pot, x, y, z, [(0, r * 0.69), (1.58 * r, r), (1.58 * r, r * 1.15), (1.78 * r, r * 1.15)])
+    vase(
+        pot,
+        x,
+        y,
+        z,
+        [(0, r * 0.69), (1.58 * r, r), (1.58 * r, r * 1.15), (1.78 * r, r * 1.15)],
+    )
     rod(ink, (x, y, z + r * 1.78), (x, y, z + r * 1.79), r * 0.94)
     bottom = z + r * 1.69
     for j in range(14):
@@ -168,7 +201,9 @@ def plant(x, y, z, s, pot=None, blossom=False):
         if blossom and j % 2 == 1:
             for k in range(4):
                 p = tip + Vector((cos(k * 1.57), sin(k * 1.57), 0.21)) * s * 0.062
-                sphere(choice([ear, honey, milk, terra]), *p, s * 0.055, (1, 1, 0.83), 6, 4)
+                sphere(
+                    choice([ear, honey, milk, terra]), *p, s * 0.055, (1, 1, 0.83), 6, 4
+                )
 
 
 def still_life(x, y, z, w, h, palette=None):
@@ -218,10 +253,21 @@ def bookcase(x, y, w, z0, count, objects="books"):
                     a,
                     y,
                     z + 0.03,
-                    [(0, 0.052), (height * 0.61, 0.052), (height * 0.79, 0.024), (height, 0.023)],
+                    [
+                        (0, 0.052),
+                        (height * 0.61, 0.052),
+                        (height * 0.79, 0.024),
+                        (height, 0.023),
+                    ],
                     8,
                 )
-                rod(choice([linen, ink, honey]), (a, y, z + 0.049), (a, y, z + 0.133), 0.053, 7)
+                rod(
+                    choice([linen, ink, honey]),
+                    (a, y, z + 0.049),
+                    (a, y, z + 0.133),
+                    0.053,
+                    7,
+                )
             continue
         if objects == "vases":
             for k in range(int(w / 0.498)):
@@ -241,52 +287,61 @@ def bookcase(x, y, w, z0, count, objects="books"):
             height = uniform(0.207, 0.339)
             cover = choice(books)
             b = y - uniform(0.011, 0.051)
-            box(cover, a + 0.5 * length, b, z + 0.026 + height * 0.5, length, 0.241, height)
+            box(
+                cover,
+                a + 0.5 * length,
+                b,
+                z + 0.026 + height * 0.5,
+                length,
+                0.241,
+                height,
+            )
             stripe = choice([milk, brass, ink])
             for z1 in [0.73, 0.82]:
-                box(stripe, a + 0.5 * length, b - 0.122, z + 0.027 + height * z1, length * 0.8, 0.007, 0.011)
+                box(
+                    stripe,
+                    a + 0.5 * length,
+                    b - 0.122,
+                    z + 0.027 + height * z1,
+                    length * 0.8,
+                    0.007,
+                    0.011,
+                )
             a += length + 0.005
-
-
-def cat(x, y, z, s=1):
-    def fur(ix, iy, iz, r, sc, c=None):
-        sphere(c if c is not None else milk, x + s * ix, y + s * iy, z + s * iz, r * s, sc, 13, 9)
-
-    fur(0, 0, 0.171, 0.128, (1.05, 1, 1.37))
-    fur(0.013, -0.052, 0.352, 0.108, (1, 0.94, 0.88))
-    for sign in (-1, 1):
-        a = x + s * (0.014 + 0.065 * sign)
-        rod(
-            fawn,
-            (a, y - 0.046 * s, z + 0.392 * s),
-            (a + 0.018 * sign * s, y - 0.052 * s, z + 0.491 * s),
-            0.046 * s,
-            9,
-            0.008 * s,
-        )
-        fur(0.014 + sign * 0.046, -0.144, 0.361, 0.014, (1, 0.4, 0.851), ink)
-        fur(sign * 0.057, -0.096, 0.078, 0.035, (1, 1, 2.3))
-    fur(0.015, -0.161, 0.339, 0.014, (1, 0.6, 0.7), ear)
-    for j in range(21):
-        a = j * 0.193
-        fur(0.156 * sin(a), 0.164 * cos(a), 0.027, 0.031, (1.1, 1.1, 0.89), fawn if j % 6 == 0 else milk)
 
 
 def studio():
     for k in [-1, 0, 1]:
         bookcase(k * 1.416, 4.942, 1.368, 0.14, 8)
-    still_life(-1.55, 3.191, 2.237, 1.17, 1.694, teal)
+    plane(3)
+    framed_art(-1.55, 3.191, 2.237, 1.193, 1.283, 13)
     for x in (-1.95, -1.15):
         box(oak, x, 3.26, 1.522, 0.056, 0.052, 0.71)
+    plane(2)
     box(walnut, -0.79, 3, 0.61, 2.785, 0.64, 1.222)
     box(oak, -0.79, 3, 1.247, 2.99, 0.814, 0.095)
     for k in range(8):
-        box(choice(books), -0.88, 2.916, 1.321 + 0.056 * k, 0.327, 0.421, 0.053, uniform(-0.18, 0.18))
+        box(
+            choice(books),
+            -0.88,
+            2.916,
+            1.321 + 0.056 * k,
+            0.327,
+            0.421,
+            0.053,
+            uniform(-0.18, 0.18),
+        )
+    plane(1)
     bookcase(1.617, 1.465, 1.165, 0, 3)
-    cat(1.616, 1.404, 1.213, 1.17)
+    box(oak, 1.616, 1.736, 1.208, 1.214, 0.997, 0.067)
+    visitor(0, 1.504, 1.576, 1.24, 0.00269)
+    plane(0)
     plant(-1.969, 0.738, 0, 1.45)
+    plane(2)
     plant(0.187, 2.931, 1.292, 0.62)
+    plane(3)
     pendant(0.39, 3.14, 2.723, 0.373, honey, 72)
+    plane(1)
     pendant(1.718, 1.34, 2.86, 0.207, brass, 27, True)
     light(-1.321, 3.741, 3.151, 54, "ffcb97", 1.774, (0.1, 4.965, 1.52), 0.31)
 
@@ -303,7 +358,12 @@ def chair(x, y, direction, finish):
     at = lambda a, b, z: centre + q @ Vector((a, b, z))
     for s in [-1, 1]:
         for k in [-1, 1]:
-            rod(walnut, at(s * 0.193, k * 0.192, 0.024), at(s * 0.161, k * 0.165, 0.48), 0.021)
+            rod(
+                walnut,
+                at(s * 0.193, k * 0.192, 0.024),
+                at(s * 0.161, k * 0.165, 0.48),
+                0.021,
+            )
         rod(walnut, at(s * 0.174, 0.172, 0.412), at(s * 0.206, 0.225, 0.887), 0.021)
     block(finish, at(0, 0, 0.452), (0.437, 0.416, 0.086), q)
     block(finish, at(0, 0.231, 0.791), (0.446, 0.082, 0.226), q)
@@ -316,18 +376,38 @@ def bench(x, y, w, h, finish, trim):
     box(brass, x, y - 0.426, h - 0.119, w, 0.071, 0.039)
     n = int(w / 0.123)
     for j in range(n):
-        box(trim, x + w * ((j + 0.5) / n - 0.5), y - 0.403, h * 0.5, 0.031, 0.031, h - 0.277)
+        box(
+            trim,
+            x + w * ((j + 0.5) / n - 0.5),
+            y - 0.403,
+            h * 0.5,
+            0.031,
+            0.031,
+            h - 0.277,
+        )
 
 
 def bar(wine):
     for i in (-1, 0, 1):
         bookcase(1.33 * i, 4.86, 1.259, 1.27, 4, "bottles")
         light(1.39 * i, 4.249, 3.216, 31, "ffc567", 1.036, (1.31 * i, 4.89, 1.29), 0.26)
+    plane(3)
     bench(0, 3.575, 4.3, 1.17, teal, oak)
     for i in range(4):
         x = 1.53 * (i - 0.5 * 3) / 1.5
+        plane(1)
         pedestal(x, 2.612, 0.77, 0.24, honey if wine else terra)
-        pendant(x, 3.094, 2.527, 0.174 if wine else 0.226, brass if wine else teal, 32, not wine)
+        plane(2)
+        pendant(
+            x,
+            3.094,
+            2.527,
+            0.174 if wine else 0.226,
+            brass if wine else teal,
+            32,
+            not wine,
+        )
+    plane(0)
     for k in [-1, 1]:
         table = (-1) ** (int(wine)) * k * 1.33
         y = uniform(0.715, 1.421)
@@ -335,13 +415,33 @@ def bar(wine):
         chair(table + 0.66, y, -1.49, sage)
         chair(table - 0.66, y, 1.43, terra)
         if wine:
-            vase(bottles[0], table, y, 0.747, [(0, 0.073), (0.182, 0.072), (0.25, 0.029), (0.37, 0.028)])
+            vase(
+                bottles[0],
+                table,
+                y,
+                0.747,
+                [(0, 0.073), (0.182, 0.072), (0.25, 0.029), (0.37, 0.028)],
+            )
             rod(linen, (table, y, 0.79), (table, y, 0.895), 0.074)
         else:
             plant(table, y, 0.753, 0.367, china, True)
         for s in [-1, 1]:
-            rod(china, (table + 0.282 * s, y, 0.749), (table + 0.282 * s, y, 0.765), 0.122, 11)
-            rod(china, (table + 0.282 * s, y, 0.762), (table + 0.282 * s, y, 0.85), 0.056, 11, 0.073)
+            rod(
+                china,
+                (table + 0.282 * s, y, 0.749),
+                (table + 0.282 * s, y, 0.765),
+                0.122,
+                11,
+            )
+            rod(
+                china,
+                (table + 0.282 * s, y, 0.762),
+                (table + 0.282 * s, y, 0.85),
+                0.056,
+                11,
+                0.073,
+            )
+    plane(3)
     if not wine:
         box(iron, 0.978, 3.71, 1.422, 1.12, 0.49, 0.476)
         box(terra, 0.978, 3.46, 1.508, 1.208, 0.114, 0.226)
@@ -354,10 +454,14 @@ def bar(wine):
 def market():
     box(ink, 0, 4.97, 1.51, 4.3, 0.29, 2.92)
     for sign in [-1, 1]:
+        plane(-1)
         bookcase(1.08 * sign, 4.58, 2.0, 0.48, 4, "vases" if sign < 0 else "bottles")
+        plane(3)
         pendant(1.187 * sign, 3.38, 2.89, 0.34, terra, 62)
+    plane(1)
     pendant(0, 1.472, 2.756, 0.29, honey, 46)
     for j in range(3):
+        plane(j)
         y = 0.845 + j * 0.949
         z = 0.625 + 0.398 * j
         for i in range(4):
@@ -375,12 +479,14 @@ def market():
             box(ink, x - 0.193, y - 0.405, z + 0.19, 0.298, 0.053, 0.181)
             box(milk, x - 0.19, y - 0.438, z + 0.17, 0.186, 0.018, 0.026)
     for i in range(3):
+        plane(i + 1)
         plant(-2.102, 1.314 + i * 0.971, 0, 1.7, walnut)
     light(-1.01, 1.16, 3.48, 74, "fff0b9", 1.739, (0.9, 1.62, 0.642), 1.25)
 
 
 def flowers():
     bookcase(-0.488, 4.941, 2.99, 0.115, 5, "vases")
+    plane(3)
     bench(-0.261, 3.23, 3.08, 1.011, sage, walnut)
     plant(0.167, 3.266, 1.018, 1.062, terra, True)
     for sign in [-1, 1]:
@@ -389,14 +495,17 @@ def flowers():
             x = sign * uniform(1.172, 1.896)
             y = 0.67 + 3.31 * j / 7
             z = uniform(0.13, 0.661)
+            plane(1 if j == 1 else 0 if j == 0 else 2 if j < 5 else 3)
             box(wood_color(j), x, y, z * 0.5, 0.605, 0.533, z)
             plant(x, y, z, s, choice([terra, fawn, china]), True)
+    plane(0)
     for j in range(7):
         x = -1.95 + 0.616 * j
         z = uniform(2.126, 3.04)
         y = uniform(0.635, 1.377)
         rod(ink, (x, y, z), (x, y, 4), 0.01)
         plant(x, y, z, 0.421, brass)
+    plane(2)
     pendant(-0.339, 2.343, 2.971, 0.231, milk, 70, True)
     light(1.51, 2.837, 3.08, 96, "ffc771", 2.061, (-0.245, 1.465, 0.508))
 
@@ -416,16 +525,33 @@ def garage():
             box(jack, x, 4.038, 0.289 + 0.278 * j, 0.864, 0.066, 0.048)
         box(walnut, x, 4.61, 2.682, 1.24, 1.12, 0.14)
         for j in range(4):
-            box(choice([milk, red, blue, terra]), x - 0.41 + 0.27 * j, 4.52, 2.922, 0.167, 0.238, 0.341)
-    still_life(-0.221, 5.044, 2.443, 1.378, 1.55, terra)
+            box(
+                choice([milk, red, blue, terra]),
+                x - 0.41 + 0.27 * j,
+                4.52,
+                2.922,
+                0.167,
+                0.238,
+                0.341,
+            )
+    framed_art(-0.221, 5.044, 2.36, 1.237, 1.617, 12)
+    plane(2)
     for x in (-1.313, 1.564):
         box(iron, x, 2.33, 1.733, 0.177, 0.207, 3.47)
         box(honey, x, 2.33, 0.348, 0.258, 0.339, 0.711)
         box(honey, x, 2.177, 0.627, 0.142, 0.081, 0.079)
     box(jack, 0.117, 2.381, 3.391, 2.997, 0.211, 0.224)
     for i in range(5):
+        plane(1)
         x, y = 1.331, 1.191
-        vase(rubber, x, y, 0.25 * i, [(0.01, 0.301), (0.046, 0.337), (0.2, 0.337), (0.232, 0.306)], 24)
+        vase(
+            rubber,
+            x,
+            y,
+            0.25 * i,
+            [(0.01, 0.301), (0.046, 0.337), (0.2, 0.337), (0.232, 0.306)],
+            24,
+        )
         rod(milk, (x, y, 0.083 + 0.25 * i), (x, y, 0.112 + 0.25 * i), 0.338, 24)
     for w in (-1.671, -0.887):
         rod(rubber, (w, 1.113, 0.34), (w, 1.396, 0.34), 0.337, 24)
@@ -435,6 +561,7 @@ def garage():
             xx, zz = w + 0.157 * cos(a), 0.34 + 0.157 * sin(a)
             rod(ink, (xx, 1.092, zz), (xx, 1.085, zz), 0.068, 9)
     for y in [0.61, 3.46]:
+        plane(0 if y < 1 else 3)
         box(lights, 0, y, 3.562, 3.77, 0.126, 0.067)
         light(0, y, 3.404, 136, "def7ff", 3.73, (0, y, 0.572), 0.226)
 
@@ -446,25 +573,39 @@ def arcade(i):
     for sign in [-1, 1]:
         x = 1.83 * sign
         for y in [1.112, 3.842]:
+            plane(0 if y < 2 else 3)
             rod(milk, (x, y, 0.0), (x, y, H), 0.193, 12, 0.146)
             box(fawn, x, y, 0.289, 0.417, 0.415, 0.6)
             box(fawn, x, y, 3.713, 0.455, 0.465, 0.36)
             box(iron, x, y, 3.519, 0.473, 0.48, 0.08)
+    plane(-1)
     box(sage, 0, 5.061, 1.752, 3.06, 0.139, 3.51)
     for j in range(6):
         box(tile, -1.27 + 0.506 * j, 4.953, 1.752, 0.419, 0.134, 3.472)
     box(lights, 0, 4.863, 3.281, 3.251, 0.066, 0.244)
     for x, y in [(-0.8, 1.441), (0.81, 1.441), (-0.8, 3.826), (0.81, 3.826)]:
+        plane(0 if y < 2 else 3)
         pendant(x, y, 2.738, 0.209, brass, 57, True)
     if i == 7:
         for k in [-1, 1]:
+            plane(1)
             plant(1.436 * k, 2.312, 0, 1.675, fawn)
     else:
         for j in range(21):
             x = uniform(-1.39, 1.423)
             y = uniform(1.78, 4.38)
+            plane(1 if y < 2.56 else 2 if y < 3.4 else 3)
             z = uniform(1.974, 3.157)
-            pendant(x, y, z, uniform(0.076, 0.215), choice([terra, teal, brass]), 8, j % 3 == 1)
+            pendant(
+                x,
+                y,
+                z,
+                uniform(0.076, 0.215),
+                choice([terra, teal, brass]),
+                8,
+                j % 3 == 1,
+            )
+        plane(1)
         bench(0.134, 2.214, 2.881, 1.047, ink, oak)
         for i in range(5):
             plant(-0.949 + i * 0.457, 2.16, 1.053, 0.4, china)
@@ -486,6 +627,7 @@ def dress(i):
         arcade(i)
     else:
         home(i)
+    plane(-1)
     wall_display(i)
 
 
@@ -516,8 +658,18 @@ def wall_display(i):
                 box(iron, x, -0.026, 2.193, 1.628, 0.103, 1.321)
                 for j in range(6):
                     a = x - 0.612 + 0.242 * j
-                    rod(choice([terra, milk, honey]), (a, -0.108, 2.613), (a, -0.108, 2.364), 0.047)
-                    rod(brass, (a, -0.111, 2.381), (a, -0.111, uniform(1.66, 2.121)), 0.019)
+                    rod(
+                        choice([terra, milk, honey]),
+                        (a, -0.108, 2.613),
+                        (a, -0.108, 2.364),
+                        0.047,
+                    )
+                    rod(
+                        brass,
+                        (a, -0.111, 2.381),
+                        (a, -0.111, uniform(1.66, 2.121)),
+                        0.019,
+                    )
             elif i in (2, 3, 6, 7):
                 box(walnut, x, -0.162, 1.537, 1.567, 0.311, 0.084)
                 box(oak, x, -0.141, 2.36, 1.461, 0.294, 0.079)
@@ -532,7 +684,20 @@ def wall_display(i):
                         [(0, 0.117), (0.123, 0.15), (0.281, 0.036), (0.337, 0.074)],
                     )
             else:
-                still_life(x, 0.0, 2.239, 1.391, 1.584)
+                side, tile, aspect = (
+                    (-1, 6, 1),
+                    (1, 13, 1.09),
+                    (-1, 9, 0.452),
+                    (1, 4, 0.435),
+                    (-1, 13, 1.09),
+                    (1, 6, 1),
+                    (-1, 3, 0.823),
+                    (1, 5, 1),
+                )[i - 8]
+                if sign == side and k == int(sign > 0):
+                    framed_art(x, 0, 2.268, 1.616, 1.423 * aspect + 0.193, tile)
+                else:
+                    still_life(x, 0, 2.176, 1.441, 1.636)
         q = Matrix.Rotation(-pi * 0.5 * sign, 3, "Z")
         offset = Vector((sign * 2.349, 2.57, 0))
         for j in range(start, len(positions)):
@@ -567,16 +732,36 @@ def couch(x, y, tone, w=2.1):
     box(tone, x, y + 0.304, 0.67, w, 0.273, 0.688)
     for s in [-1, 1]:
         box(tone, x + s * (w - 0.181) * 0.5, y, 0.613, 0.188, 0.866, 0.45)
-        sphere(tone, x + s * w * 0.207, y + 0.159, 0.779, 0.327, (1.473, 0.665, 1.093), 18, 12)
-        sphere(
-            choice([honey, ear, teal, linen]),
-            x + s * w * 0.284,
-            y - 0.081,
-            0.664,
-            0.221,
-            (1.0, 0.592, 1.0),
-            13,
-            9,
+        cushion(
+            tone,
+            (x + s * 0.218 * w, y + 0.064, 0.835),
+            w * 0.417,
+            0.691,
+            0.275,
+            1.379,
+            0.032 * s,
+            piping=tone,
+        )
+        accent = choice([honey, ear, teal, linen])
+        cushion(
+            accent,
+            (x + s * 0.283 * w, y - 0.159, 0.723),
+            0.515,
+            0.481,
+            0.169,
+            1.23,
+            -s * 0.246,
+            piping=linen,
+        )
+        cushion(
+            tone,
+            (x + s * 0.217 * w, y - 0.073, 0.523),
+            w * 0.422,
+            0.645,
+            0.137,
+            0,
+            0,
+            piping=tone,
         )
 
 
@@ -586,38 +771,77 @@ def rug(x, y, w, d, col):
     box(col, x, y, 0.039, w - 0.194, d - 0.198, 0.013)
     for s in [-1, 1]:
         for j in range(12):
-            box(linen, x + s * w * 0.411, y + (j - 5.5) * d * 0.071, 0.053, 0.082, 0.086, 0.017, pi / 4)
+            box(
+                linen,
+                x + s * w * 0.411,
+                y + (j - 5.5) * d * 0.071,
+                0.053,
+                0.082,
+                0.086,
+                0.017,
+                pi / 4,
+            )
 
 
 def reading_lamp(x, y, h, base=0):
     rod(brass, (x, y, base), (x, y, h), 0.022)
     rod(ink, (x, y, base), (x, y, base + 0.039), 0.134, 16)
-    vase(material("Shade", "ffddb0", 0.48, 0, 0.69), x, y, h - 0.117, [(0, 0.252), (0.383, 0.149)])
-    light(x, y, h - 0.225, 38, "ffcc92", 0.183)
+    vase(
+        material("Shade", "ffddb0", 0.48, 0, 0.69),
+        x,
+        y,
+        h - 0.117,
+        [(0, 0.252), (0.383, 0.149)],
+    )
+    light(x, y, h - 0.225, 21 if base else 38, "ffcc92", 0.183)
 
 
 def home(i):
     if i in (9, 14):
         bookcase(-1.01, 4.913, 2.27, 0, 8)
         bookcase(1.26, 4.917, 1.997, 0, 8)
+        plane(2)
         pendant(0.47, 2.728, 3.115, 0.291, brass, 43)
     else:
-        still_life(-0.488, 5.09, 2.311, 2.168, 1.674)
-        still_life(1.39, 5.086, 2.087, 1.152, 1.38)
+        if i in (8, 12, 15):
+            print_id = {8: 9, 12: 2, 15: 7}[i]
+            framed_art(-0.38, 5.081, 2.315, 2.228, 1.239, print_id)
+            still_life(1.399, 5.087, 2.087, 0.965, 1.278)
+        else:
+            still_life(-0.659, 5.09, 2.311, 1.853, 1.637)
+            framed_art(1.23, 5.086, 2.087, 1.359, 1.225, 10 if i == 10 else 3)
+        plane(3 if i in (10, 12) else 2)
         pendant(-0.42, 3.21, 2.944, 0.236, honey, 84, i % 2 == 1)
     if i in (8, 9, 13, 14):
         tone = {8: blue, 9: terra, 13: ear, 14: sage}[i]
+        plane(3)
         couch(-0.13, 3.711, tone, 2.6)
+        plane(-1)
         rug(-0.087, 2.667, 3.112, 2.129, tone)
-        pedestal(-0.14, 2.034, 0.48, 0.64, oak)
+        plane(2)
+        pedestal(-0.023, 2.034, 0.48, 0.736, oak)
         for k in range(3):
-            box(choice(books), -0.239, 2.06, 0.521 + k * 0.063, 0.376, 0.242, 0.058, uniform(-0.067, 0.193))
+            cover = choice(books)
+            angle = uniform(-0.08, 0.173)
+            height = 0.509 + k * 0.063
+            for t in [-1, 1]:
+                box(cover, -0.263, 2.06, height + 0.027 * t, 0.372, 0.242, 0.008, angle)
+            box(linen, -0.263, 2.06, height, 0.36, 0.235, 0.047, angle)
+            block(
+                cover,
+                (-0.264 - 0.182 * cos(angle), 2.06 - 0.182 * sin(angle), height),
+                (0.014, 0.242, 0.058),
+                Matrix.Rotation(angle, 3, "Z"),
+            )
         if i in (8, 13):
-            cat(0.102, 2.08, 0.499, 1.11)
+            visitor(i, 0.143, 2.005, 0.484, 0.002635)
         chair(-1.617, 2.146, 1.859, sage)
+        plane(3)
         reading_lamp(1.694, 3.921, 1.659)
+        plane(2 if i in (9, 14) else 1)
         plant(1.81, 1.831, 0, 1.292, terra)
     elif i in (10, 12):
+        plane(2 if i == 10 else 3)
         box(walnut, 0, 2.826, 0.751, 2.493, 1.229, 0.12)
         for s in [-1, 1]:
             for k in [-1, 1]:
@@ -632,27 +856,187 @@ def home(i):
                 )
             chair(s * 1.505, 2.826, -s * 1.57, ink)
         plant(0, 2.826, 0.836, 0.628, terra, True)
-        plant(-1.393, 1.117, 0, 1.68)
+        plane(1 if i == 10 else 2)
+        plant(-1.669, 1.207, 0, 1.42)
+        plane(-1)
         reading_lamp(1.808, 4.731, 1.877)
     else:
+        plane(2)
         box(walnut, 0, 3.671, 0.311, 2.21, 2.367, 0.453)
+        plane(3)
         box(walnut, 0, 4.897, 0.871, 2.34, 0.224, 1.439)
+        plane(2)
         box(linen, 0, 3.627, 0.598, 2.21, 2.397, 0.331)
         cover = ear if i == 11 else blue
         box(cover, 0, 3.159, 0.72, 2.23, 1.689, 0.126)
+        box(cover, 0, 2.364, 0.642, 2.249, 0.081, 0.273)
+        for hand in (-1, 1):
+            box(cover, 1.115 * hand, 3.164, 0.62, 0.068, 1.647, 0.292)
+            box(brass, 1.121 * hand, 2.363, 0.523, 0.069, 0.074, 0.022)
+        box(linen, 0, 2.326, 0.561, 2.236, 0.014, 0.017)
+        box(linen, 0, 2.333, 0.583, 2.236, 0.014, 0.004)
+        plane(3)
         for s in (-1, 1):
-            sphere(china, s * 0.503, 4.529, 0.856, 0.248, (1.973, 0.987, 0.592), 14, 10)
+            cushion(
+                material("Sand", "cbb996"),
+                (s * 0.497, 4.512, 0.866),
+                0.959,
+                0.533,
+                0.252,
+                0.289,
+                -0.057 * s,
+                piping=cover,
+            )
+            cushion(
+                material("Washed cotton", "b5a482"),
+                (s * 0.49, 4.652, 1.071),
+                0.914,
+                0.65,
+                0.197,
+                1.24,
+                -0.013 * s,
+                piping=cover,
+            )
             box(oak, s * 1.545, 4.388, 0.317, 0.604, 0.66, 0.621)
             reading_lamp(s * 1.554, 4.418, 1.199, 0.63)
-        cat(-0.677, 3.962, 0.802, 1.33)
+        plane(2)
+        box(linen, 0, 3.952, 0.779, 2.218, 0.294, 0.049)
+        for t in (0.063, 0.105):
+            box(cover, 0, 3.811 + t, 0.805, 2.218, 0.016, 0.003)
+        visitor(i, -0.328, 2.924, 0.782, 0.003265)
+        plane(-1)
         rug(0, 1.54, 3.66, 1.231, cover)
     if i in (9, 12, 14):
-        box(walnut, 0, 0.516, 0.849, 4.76, 0.461, 0.171)
-        cat((1 if i == 14 else -1) * 0.36, 0.511, 0.932, 1.528)
+        plane(0)
+        box(walnut, 0, 0.792, 0.849, 4.76, 1.14, 0.171)
+        bay_seat(i)
+        x = (1 if i == 14 else -1) * 0.38
+        visitor(i, x, 0.66, 0.934, 0.003187)
+        if i in (12, 14):
+            hand = 1 if i == 12 else -1
+            chaser(x + hand * 0.154, 0.4 if hand > 0 else 0.376, 0.936, hand)
+            sitter["end"] = len(faces)
+        plane(1)
+        pot_x = (-1.63, 1.53, 1.922, -1.2)
         for k in range(4):
-            plant(choice([-1, 1]) * uniform(1, 1.828), 0.462, 0.934, 0.636)
+            if (k == 3 and i == 12) or (k == 1 and i == 14):
+                continue
+            plant(pot_x[k], 0.573 + k * 0.059, 0.934, 0.562 if k > 1 else 0.699)
+    plane(0)
     if i % 2 or i == 8:
         drapery(linen if i != 11 else ear, 0.39 if i == 9 else 0.682)
     else:
         for j in range(6):
-            block(oak, (0, 0.119, 3.89 - j * 0.092), (W, 0.143, 0.029), Matrix.Rotation(0.423, 3, "X"))
+            block(
+                oak,
+                (0, 0.119, 3.89 - j * 0.092),
+                (W, 0.143, 0.029),
+                Matrix.Rotation(0.423, 3, "X"),
+            )
+
+
+def chaser(x, y, z, hand):
+    """A striped felt Cat Dancer with twin cord loops, below the lifted paw."""
+
+    def point(t, v, h):
+        return x + hand * (t + 0.21 * v), y + 0.21 * t - v, z + h
+
+    cord = material("Hemp", "b49167", 0.917)
+    for sign in (-1, 1):
+        prev = None
+        for j in range(23):
+            a = tau * j / 22
+            at = point(
+                0.063 + 0.045 * sin(a),
+                sign * (0.07 + 0.056 * cos(a)),
+                0.009 + 0.016 * (1 + sin(a)),
+            )
+            if prev:
+                rod(cord, prev, at, 0.009, 7)
+            prev = at
+    for j, rgb in enumerate(
+        ["43478b", "8a4ca4", "de3258", "ef691e", "ffc836", "97cf40"]
+    ):
+        fabric = material("Felt", rgb, 0.88)
+        t = 0.109 - 0.041 * j
+        profile = []
+        faces = []
+        for k, r in enumerate([0.981, 1, 0.974]):
+            for i in range(24):
+                a = tau * i / 24
+                profile.append(
+                    point(t - 0.021 * k, r * 0.063 * cos(a), 0.037 + r * 0.037 * sin(a))
+                )
+                if k:
+                    h = (k - 1) * 24 + i
+                    g = (k - 1) * 24 + (i + 1) % 24
+                    ring = (h, g, g + 24, h + 24)
+                    faces.append(ring if hand < 0 else ring[::-1])
+        add(profile, faces, fabric, True)
+        if j == 0:
+            add(profile, [tuple(range(24))], fabric)
+        if j == 5:
+            add(profile, [tuple(range(48, 72))], fabric)
+
+
+def cushion(c, center, w, d, h, tilt=0, yaw=0, piping=None):
+    """A pair of bowed fabric panels, pinched at the seam and corded."""
+    origin = Vector(center)
+    axes = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(tilt, 3, "X")
+
+    def panel(u, v, sign):
+        a = 0.48 * w * u * (1 + 0.054 * v * v - 0.045 * v**8)
+        b = 0.472 * d * v * (1 + 0.061 * u * u - 0.054 * u**8)
+        belly = (max(0, (1 - v * v) * (1 - u * u))) ** 0.417
+        fold = (
+            1
+            - 0.086 * abs(u) ** 5 * sin(12 * v + u) ** 4
+            - 0.085 * abs(v) ** 5 * sin(16 * u - v) ** 4
+        )
+        y = 0.012 * sin(2 * u + v) * d
+        return origin + axes @ Vector(
+            (a, b, y + sign * (0.003 + 0.49 * h * belly * fold))
+        )
+
+    n = 22
+    ts = [-cos(pi * i / n) for i in range(n + 1)]
+    for sign in [-1, 1]:
+        pts = []
+        faces = []
+        for i, u in enumerate(ts):
+            for j, v in enumerate(ts):
+                a = len(pts)
+                pts.append(panel(u, v, sign))
+                if i and j:
+                    ring = (a - n - 2, a - 1, a, a - n - 1)
+                    faces.append(ring if sign == 1 else ring[::-1])
+        add(pts, faces, c, True)
+    for s in [-1, 1]:
+        for horizontal in [False, True]:
+
+            def stitch(t):
+                return panel(t, s, 0) if horizontal else panel(s, t, 0)
+
+            for a, b in zip(ts[:-1], ts[1:]):
+                rod(piping or c, stitch(a), stitch(b), 0.009, 6, closed=False)
+
+
+def bay_seat(i):
+    # The five-door cabinet supports the deep redwood counter.
+    tone = teal if i == 12 else blue if i == 9 else material("Olive", "607462")
+    box(walnut, 0, 0.681, 0.389, 4.737, 0.708, 0.739)
+    box(oak, 0, 0.33, 0.084, 4.726, 0.11, 0.097)
+    box(oak, 0, 0.281, 0.77, 4.728, 0.053, 0.083)
+    for j in range(-2, 3):
+        x = 0.936 * j
+        box(tone, x, 0.292, 0.425, 0.908, 0.078, 0.61)
+        box(walnut, x, 0.239, 0.416, 0.793, 0.031, 0.509)
+        box(tone, x, 0.22, 0.419, 0.773, 0.013, 0.487)
+        for end in [-1, 1]:
+            rod(
+                brass,
+                (x + 0.109 * end, 0.254, 0.628),
+                (x + 0.109 * end, 0.148, 0.628),
+                0.016,
+            )
+        rod(brass, (x - 0.137, 0.157, 0.628), (x + 0.137, 0.157, 0.628), 0.02)

@@ -14,6 +14,17 @@ W, D, H = 4.8, 5.2, 4.0
 eye = Vector((0, -W / 2, H / 2))
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 positions, faces, colors, mats, smooth = [], [], [], [], []
+maps = []
+stops = []
+slides = {}
+
+
+def plane(j):
+    """Group whole props to preserve silhouettes. -1 is the furnished shell."""
+    stops.append((len(faces), j))
+
+
+sitter = {}
 bank = {}
 rng = Random()
 uniform, choice = rng.uniform, rng.choice
@@ -21,7 +32,18 @@ uniform, choice = rng.uniform, rng.choice
 
 def reset(index):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for values in (positions, faces, colors, mats, smooth, bank):
+    for values in (
+        positions,
+        faces,
+        colors,
+        mats,
+        smooth,
+        maps,
+        bank,
+        sitter,
+        stops,
+        slides,
+    ):
         values.clear()
     rng.seed(77157 + index * 37)
 
@@ -65,10 +87,24 @@ def block(color, center, size, rotation=None):
     c = Vector(center)
     axes = [X, Y, Z] if rotation is None else [rotation @ a for a in (X, Y, Z)]
     points = [
-        c + axes[0] * (u if k & 1 else -u) + axes[1] * (v if k & 2 else -v) + axes[2] * (w if k & 4 else -w)
+        c
+        + axes[0] * (u if k & 1 else -u)
+        + axes[1] * (v if k & 2 else -v)
+        + axes[2] * (w if k & 4 else -w)
         for k in range(8)
     ]
-    add(points, [(0, 4, 6, 2), (5, 1, 3, 7), (0, 1, 5, 4), (6, 7, 3, 2), (1, 0, 2, 3), (4, 5, 7, 6)], color)
+    add(
+        points,
+        [
+            (0, 4, 6, 2),
+            (5, 1, 3, 7),
+            (0, 1, 5, 4),
+            (6, 7, 3, 2),
+            (1, 0, 2, 3),
+            (4, 5, 7, 6),
+        ],
+        color,
+    )
 
 
 def box(color, x, y, z, width, depth, height, yaw=0):
@@ -82,7 +118,9 @@ def rod(color, a, b, r, n=9, end=None, closed=True):
     v = u.cross(X if abs(u.x) < 0.87 else Y).normalized()
     w = u.cross(v)
     directions = [v * cos(i * tau / n) + w * sin(i * tau / n) for i in range(n)]
-    pts = [a + f * r for f in directions] + [b + f * (r if end is None else end) for f in directions]
+    pts = [a + f * r for f in directions] + [
+        b + f * (r if end is None else end) for f in directions
+    ]
     rings = [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)]
     add(pts, rings, color, True)
     if closed:
@@ -102,7 +140,11 @@ def vase(color, x, y, z, sections, n=14):
             b = k * n + (i + 1) % n
             strips.append((a, b, b + n, a + n))
     add(points, strips, color, True)
-    add(points, [tuple(reversed(range(n))), tuple(range(len(points) - n, len(points)))], color)
+    add(
+        points,
+        [tuple(reversed(range(n))), tuple(range(len(points) - n, len(points)))],
+        color,
+    )
 
 
 def sphere(color, x, y, z, r, spread=(1, 1, 1), n=10, m=6):
@@ -135,7 +177,9 @@ def light(x, y, z, power, color="ffdda6", size=0.25, aim=None, height=None):
     lamp.energy = power
     lamp.color = rgb(color)
     if aim:
-        obj.rotation_euler = (Vector(aim) - obj.location).to_track_quat("-Z", "Y").to_euler()
+        obj.rotation_euler = (
+            (Vector(aim) - obj.location).to_track_quat("-Z", "Y").to_euler()
+        )
         lamp.shape = "RECTANGLE"
         lamp.size = size
         lamp.size_y = height or size
@@ -146,16 +190,39 @@ def light(x, y, z, power, color="ffdda6", size=0.25, aim=None, height=None):
 def mesh_and_depth(size, path):
     # First hit in room space. Save true depth along the optical axis
     # separately from the beauty render so RGB never needs a second pass.
-    mesh = bpy.data.meshes.new("Interior")
-    mesh.from_pydata(positions, [], faces)
-    for item in mats:
-        mesh.materials.append(item)
-    mesh.polygons.foreach_set("material_index", colors)
-    mesh.polygons.foreach_set("use_smooth", smooth)
-    mesh.update()
-    obj = bpy.data.objects.new("Room", mesh)
-    bpy.context.scene.collection.objects.link(obj)
-    tree = BVHTree.FromPolygons(positions, faces, all_triangles=False)
+    from window import set_maps
+
+    groups = [-1] * len(faces)
+    for (offset, layer), (end, _) in zip(stops, stops[1:] + [(len(faces), 0)]):
+        groups[offset:end] = [layer] * (end - offset)
+    if sitter:
+        a, b = sitter["start"], sitter["end"]
+        groups[a:b] = [4] * (b - a)
+    from collections import defaultdict
+
+    sections = defaultdict(list)
+    for i, j in enumerate(groups):
+        sections[j].append(i)
+    for j, indices in sorted(sections.items()):
+        name = "Window seat" if j == 4 else "Room" if j == -1 else f"Furniture {j}"
+        mesh = bpy.data.meshes.new(name)
+        parts = [faces[k] for k in indices]
+        mesh.from_pydata(positions, [], parts)
+        for item in mats:
+            mesh.materials.append(item)
+        mesh.polygons.foreach_set("material_index", [colors[k] for k in indices])
+        mesh.polygons.foreach_set("use_smooth", [smooth[k] for k in indices])
+        set_maps(mesh)
+        mesh.update()
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.visible_camera = j == -1
+        if j == 4:
+            sitter["actor"] = obj
+        elif j == -1:
+            tree = BVHTree.FromPolygons(positions, parts, all_triangles=False)
+        else:
+            slides[j] = obj
     depth = bytearray(size * size)
     for j in range(size):
         z = (0.5 - (j + 0.5) / size) * H
@@ -199,3 +266,33 @@ def render(size, samples, path):
     scene.world.color = (0.21, 0.28, 0.39)
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+
+
+def furniture(index, stem):
+    """Keep the same bounce light and cast shadows for hidden props."""
+    scene = bpy.context.scene
+    cam = scene.camera
+    scene.render.use_persistent_data = True
+    scene.render.film_transparent = True
+    scene.render.image_settings.color_mode = "RGBA"
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = W
+    for j in range(4):
+        path = stem.with_name(f"{stem.name}-props{j}.png")
+        if j not in slides:
+            path.unlink(missing_ok=True)
+            continue
+        for obj in scene.objects:
+            if obj.type == "MESH":
+                obj.visible_camera = slides[j] == obj
+        if j == 0 and index in (9, 12, 14):
+            # Spare space over the pot plants holds a projection looking
+            # straight down at the redwood sill, including contact shadows.
+            cam.rotation_euler[0] = 0.0
+            cam.location = (0, -0.5, 2.12)
+            scene.render.filepath = str(stem.with_name(f"{stem.name}-sill.png"))
+            bpy.ops.render.render(write_still=True)
+            cam.rotation_euler[0] = pi * 0.5
+            cam.location = eye
+        scene.render.filepath = str(path)
+        bpy.ops.render.render(write_still=True)

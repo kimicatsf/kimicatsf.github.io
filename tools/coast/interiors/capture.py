@@ -7,6 +7,7 @@ import argparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import room
 from dress import dress
+from portraits import portraits
 
 parser = argparse.ArgumentParser()
 parser.add_argument("directory")
@@ -18,6 +19,10 @@ out = Path(cfg.directory)
 for idx in cfg.frames or range(16):
     room.reset(idx)
     dress(idx)
-    print("Set", idx, len(room.positions), "corners", len(room.faces), "faces", flush=True)
+    print(
+        "Set", idx, len(room.positions), "corners", len(room.faces), "faces", flush=True
+    )
     room.mesh_and_depth(cfg.size, out / f"{idx}.depth")
     room.render(cfg.size, cfg.samples, out / f"{idx}.png")
+    room.furniture(idx, out / str(idx))
+    portraits(out / str(idx))
