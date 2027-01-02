@@ -52,9 +52,15 @@ function stitch(p, a, b, u, v, width, thread) {
 function torso(p, lod) {
   const n = lod === 0 ? 19 : lod === 1 ? 10 : lod === 2 ? 7 : 5;
   const t = (a, r, b, q, finish, cap = false) => p.tube([0, a, 0], [0, b, 0], r, finish, n, q, cap);
+  if (lod === 4) {
+    t(0.438, 0.193, 1.038, 0.159, jersey, true);
+    return;
+  }
   if (lod >= 2) {
-    t(0.438, 0.19, lod === 2 ? 0.86 : 1.023, lod === 2 ? 0.215 : 0.134, jersey, true);
-    if (lod === 2) t(0.843, 0.21, 1.035, 0.124, collar, true);
+    t(0.438, 0.185, 0.868, 0.203, jersey, true);
+    t(0.867, 0.203, 0.907, 0.173, jersey);
+    t(0.907, 0.173, 1.012, 0.124, collar);
+    if (lod === 2) t(0.936, 0.162, 0.959, 0.153, seam);
     return;
   }
   t(0.43, 0.181, 0.506, 0.189, lining, true);
@@ -113,7 +119,7 @@ function sleeves(f, lod, s) {
     hand = chalk(lower),
     tip = fur(lower);
   const q = f.pivot(0, 0.881, 0.197 * s);
-  if (lod === 3) {
+  if (lod >= 3) {
     // A low-poly sleeve stays articulated even at the last distance.
     q.tube([-0.037, 0, 0], [-0.276, 0, 0], 0.089, cloth, 3, 0.072, false);
     q.tube([-0.256, 0, 0], [-0.508, 0, 0], 0.074, hand, 3, 0.064, false);
@@ -166,12 +172,18 @@ export function spectator(p, lod) {
   for (const d of sides) sleeves(p, lod, d);
 }
 
-function accessories(p, lod) {
+// Just the silhouette and the two moving lenses are visible from the
+// other grandstand. Crew and guests share one stream per style.
+export function headwear(p, style) {
+  accessories(p.pivot(-0.041, 1.124, 0), 2, style);
+}
+function accessories(p, lod, style) {
   const near = lod === 0;
   const cap = ink(2, 0xf8f6fb, 2, 1),
     edge = ink(2, 0xede2cf, 3, 1);
   const n = near ? 14 : 7;
-  capPanels(p, lod, cap, edge);
+  if (!style || style === 1) capPanels(p, lod, cap, edge);
+  if (style === 1) return;
   const cushion = ink(2, 0x1d1b1a, 0, 2),
     muff = ink(2, 0xfffcf8, 2, 2);
   const headset = ink(2, 0xeee2d7, 3, 2);
@@ -179,19 +191,38 @@ function accessories(p, lod) {
     smoke = ink(2, 0x282e34, 10, 3);
   for (const s of sides) {
     const pivot = p.pivot(0.04, 0.013, 0.194 * s, -0.107 * s);
+    if (lod === 2) {
+      if (style === 3) {
+        catEye(p, s, lod, rim, smoke);
+        continue;
+      }
+      pivot.tube([0, 0, -0.022 * s], [0, 0, 0.033 * s], 0.092, cushion, 6, 0.089, false);
+      pivot.tube([0, 0, 0.031 * s], [0, 0, 0.064 * s], 0.09, muff, 6, 0.061);
+      p.tube([0.041, 0.035, 0.237 * s], [0.087, 0.125, 0.19 * s], 0.014, cushion, 4, 0.015, false);
+      p.tube([0.087, 0.125, 0.19 * s], [0.088, 0.156, 0.09 * s], 0.015, cushion, 4, 0.016, false);
+      continue;
+    }
     pivot.tube([0, 0, -0.017 * s], [0, 0, 0.026 * s], 0.094, cushion, n, 0.092);
     pivot.tube([0, 0, 0.019 * s], [0, 0, 0.059 * s], 0.084, muff, n, 0.069);
     pivot.tube([0, 0, 0.056 * s], [0, 0, 0.065 * s], 0.054, cushion, n, 0.05);
     pivot.tube([0, 0, 0.061 * s], [0, 0, 0.072 * s], 0.024, headset, near ? 9 : 5);
     p.beam([0.041, 0.013, 0.259 * s], [0.091, 0.128, 0.206 * s], 0.022, 0.023, cushion);
     p.beam([0.091, 0.128, 0.206 * s], [0.097, 0.162, 0.106 * s], 0.02, 0.024, cushion);
-    catEye(p, s, near, rim, smoke);
+    catEye(p, s, lod, rim, smoke);
+  }
+  if (style === 2) {
+    p.tube([0.088, 0.156, -0.09], [0.088, 0.156, 0.09], 0.016, cushion, 4, 0.016, false);
+    return;
   }
   const bridge = [
     [-0.222, 0.025, -0.026],
     [-0.229, 0.032, 0],
     [-0.222, 0.025, 0.026],
   ];
+  if (lod === 2) {
+    p.tube(bridge[0], bridge[2], 0.009, rim, 3, 0.009, false);
+    return;
+  }
   stroke(p, bridge, 0.0056, rim, { steps: near ? 4 : 2, segments: near ? 7 : 4 });
   p.beam([0.097, 0.162, -0.106], [0.097, 0.162, 0.106], 0.028, 0.046, cushion);
 }
@@ -200,7 +231,7 @@ function accessories(p, lod) {
 // grandstand figures. Its feet are 290 mm lower in that same local frame.
 // A longer inseam and a separate pelvis keep the soles planted.
 function overalls(p, level) {
-  const n = [12, 8, 5, 4][level];
+  const n = [12, 8, 5, 4, 3][level];
   const wool = ink(0, 0x323135);
   const boot = ink(0, 0x191919);
   const webbing = shirt(0);
@@ -209,6 +240,10 @@ function overalls(p, level) {
     const foot = [0, -0.188, 0],
       knee = [-0.024, 0.135, -side * 0.01],
       hip = [-0.015 * side, 0.47, -side * 0.039];
+    if (level === 4) {
+      q.tube(foot, hip, 0.086, wool, n, 0.107, false);
+      continue;
+    }
     q.tube(foot, knee, 0.081, wool, n, 0.086, false);
     q.tube(knee, hip, 0.088, wool, n, 0.108, level < 2);
     if (level === 3) continue;
@@ -426,7 +461,7 @@ function nutRunner(p, lod) {
 // here as he turns under the sun. The bound bill curls over both temples.
 function capPanels(p, lod, cap, edge) {
   const near = !lod;
-  const cuts = near ? 24 : 12;
+  const cuts = [24, 12, 8][lod];
   const rings = [
     [0.088, 0.184, 0.192, 0.009],
     [0.095, 0.194, 0.198, 0.009],
@@ -448,7 +483,7 @@ function capPanels(p, lod, cap, edge) {
     const b = sub(point(i, Math.min(rings.length - 1, j + 1)), point(i, Math.max(0, j - 1)));
     return { xyz: point(i, j), n: normal(cross(a, b)) };
   };
-  const heights = near ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 2, 4, 5, 7, 8];
+  const heights = near ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : lod === 1 ? [0, 2, 4, 5, 7, 8] : [0, 2, 5, 7];
   let last;
   for (const j of heights) {
     const row = Array.from({ length: cuts + 1 }, (_, i) => vertex(i, j));
@@ -463,7 +498,12 @@ function capPanels(p, lod, cap, edge) {
       }
     last = row;
   }
-  p.tube([0.024, 0.216, 0], [0.024, 0.229, 0], 0.022, edge, near ? 12 : 6, 0.017);
+  if (lod === 2)
+    p.face(
+      last.slice(0, cuts).map((v) => v.xyz),
+      cap,
+    );
+  else p.tube([0.024, 0.216, 0], [0.024, 0.229, 0], 0.022, edge, near ? 12 : 6, 0.017);
   const bill = (t, u, bottom) => {
     const z = t * 0.192;
     const arc = Math.sqrt(1 - 0.997 * t * t);
@@ -474,7 +514,7 @@ function capPanels(p, lod, cap, edge) {
     ];
   };
   const border = [];
-  const n = near ? 24 : 10;
+  const n = [24, 10, 4][lod];
   let previous;
   for (let i = 0; i <= n; i++) {
     const row = [];
@@ -503,9 +543,10 @@ function capPanels(p, lod, cap, edge) {
   }
 }
 
-function catEye(p, s, near, rim, smoke) {
+function catEye(p, s, lod, rim, smoke) {
+  const near = lod === 0;
   const frame = p.pivot(-0.218, 0.016, 0.093 * s, -s * 0.301);
-  const n = near ? 26 : 12;
+  const n = [26, 12, 8][lod];
   const at = (i, scale, dx = 0) => {
     const a = (Math.PI * 2 * i) / n;
     const w = Math.cos(a);
@@ -515,6 +556,22 @@ function catEye(p, s, near, rim, smoke) {
     return [-0.015 + 0.01 * scale * scale + dx, y, z * s];
   };
   const chain = (r, dx = 0) => Array.from({ length: n }, (_, i) => at(i, r, dx));
+  if (lod === 2) {
+    const points = chain(0.963);
+    const outer = chain(1.11);
+    if (s < 0) {
+      points.reverse();
+      outer.reverse();
+    }
+    frame.face(points, smoke, { normals: points.map(([, y, z]) => normal([-1, y * 5.7, z * 3.94])) });
+    frame.face([...outer].reverse(), rim);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      frame.face([points[i], outer[i], outer[j], points[j]], rim);
+    }
+    frame.tube([0, 0.012, 0.069 * s], [0.176, 0.015, 0.082 * s], 0.009, rim, 3, 0.008, false);
+    return;
+  }
   let last = chain(0.0001);
   for (const r of near ? [0.32, 0.63, 0.92, 1] : [0.59, 1]) {
     const ring = chain(r);

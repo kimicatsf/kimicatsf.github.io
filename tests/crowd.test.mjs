@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { Scene, Vector4 } from '../coast/vendor/engine.mjs';
 import { unpack } from '../coast/world/parcels.mjs';
 import { Circuit } from '../coast/core/ground.mjs';
-import { Crowd, poseFan, wrist } from '../coast/world/crowd.mjs';
+import { Crowd, poseFan, wrist, faceWidth, portrait } from '../coast/world/crowd.mjs';
 
 async function tribunes() {
   const figures = await unpack(gunzipSync(readFileSync(new URL('../coast/media/fans.bin', import.meta.url))));
@@ -20,11 +20,11 @@ const fleet = [new Vector4()];
 function approach(fan, z = 0) {
   fleet[0].set(fan.x - 21 * fan.cos - z * fan.sin, fan.z - 21 * fan.sin + z * fan.cos, fan.sin, -fan.cos);
 }
-test('spectator tickets correspond to distinct seat positions with four camera distances', () => {
+test('spectator tickets correspond to distinct seat positions with five camera distances', () => {
   assert.equal(attendees.filter((p) => !p.zone).length, 1663);
   assert.equal(seats.total, 1729);
   assert.equal(new Set(attendees.map((fan) => [fan.x, fan.y, fan.z].join('/'))).size, seats.total);
-  assert.equal(seats.batches.length, 4);
+  assert.equal(seats.batches.length, 5);
   assert.equal(seats.poles.filter((p) => p.design <= 16).length, 18);
   assert.ok(attendees.filter((f) => f.banner >= 0).length > 53);
 });
@@ -73,7 +73,7 @@ test('both two-link arms keep their length as the shoulders lean and gestures ch
 test('standing crew keep a two-paw grip on tablets and impact wrenches', () => {
   assert.ok(crew.length >= 87);
   assert.equal(seats.assigned, crew.length);
-  assert.equal(seats.crew.length, 4);
+  assert.equal(seats.crew.length, 5);
   const rot = (a, b, t) => [a * Math.cos(t) - b * Math.sin(t), a * Math.sin(t) + b * Math.cos(t)];
   function body(fan, side) {
     const [a, b, c] = wrist(fan, side, []);
@@ -225,9 +225,13 @@ function islands(batch, channel, rgb) {
 test("Kimi's eyes, bridge freckles and rounded ears survive the compressed crowd meshes", () => {
   for (const group of [seats.batches, seats.crew]) {
     for (const [i, b] of group.entries()) {
-      assert.equal(islands(b, 9).length, 2);
       assert.equal(islands(b, 12).length, 2);
-      if (i >= 2) continue;
+      if (i >= 2) {
+        assert.equal(islands(b, 14).length, 1);
+        assert.equal(islands(b, 9).length, 0);
+        continue;
+      }
+      assert.equal(islands(b, 9).length, 2);
       assert.equal(islands(b, 7).length, 2);
       const glints = islands(b, 8),
         dots = islands(b, 0, 0x785337);
@@ -270,4 +274,75 @@ test('instanced fan meshes reuse shaded corners without collapsing joint or cap 
   }
   assert.ok(total < 25000);
   assert.ok(readFileSync(new URL('../coast/media/fans.bin', import.meta.url)).length < 245760);
+});
+
+test('view depth, zoom and face size choose the two small drawings at the brand thresholds', () => {
+  const eye = new Float64Array(16);
+  eye[10] = 1;
+  const p = { x: 0, y: 0, z: -21.1, height: 1, wardrobe: [0, 0.5, 0] };
+  for (const [w, layer] of [
+    [7, 1],
+    [47.99, 1],
+    [48, 2],
+    [95.99, 2],
+    [96, 0],
+    [138, 0],
+  ]) {
+    const width = faceWidth(p, w * 50, eye);
+    assert.ok(Math.abs(width - w) < 1e-10);
+    assert.equal(portrait(w), layer);
+    assert.equal(faceWidth({ ...p, x: 38 }, w * 50, eye), width);
+  }
+  eye[6] = -0.6;
+  eye[10] = 0.8;
+  for (const ticket of [
+    { ...p, height: 0.81 },
+    { ...p, wardrobe: [2, 0.5, -4] },
+  ]) {
+    const centre = ticket.wardrobe[2] < 0 ? 1.414 * ticket.height : 0.464 + 0.66 * ticket.height;
+    const expected = (422 * ticket.height) / (0.6 * centre - 0.8 * ticket.z);
+    assert.ok(Math.abs(faceWidth(ticket, 1000, eye) - expected) < 1e-9);
+  }
+});
+test('the packed stripe coordinates do not interpolate across the seam or stretch at a pole', () => {
+  for (const rigs of [seats.batches, seats.crew]) {
+    for (let i = 2; i < rigs.length; i++) {
+      const {
+        attributes: { surface, uv },
+        index,
+      } = rigs[i].geometry;
+      let faces = 0,
+        poles = 0;
+      for (let k = 0; k < index.count; k += 3) {
+        if (Math.round(255 * surface.getY(index.getX(k))) !== 14) continue;
+        faces++;
+        const ids = [0, 1, 2].map((q) => index.getX(k + q));
+        const u = ids.map((v) => uv.getX(v)),
+          v = ids.map((v) => uv.getY(v));
+        assert.ok(Math.min(...u) >= 0 && Math.max(...u) <= 1);
+        assert.ok(Math.max(...u) - Math.min(...u) <= 0.1251);
+        assert.ok(Math.max(...v) - Math.min(...v) <= 0.334);
+        const cap = v.findIndex((y) => y === 0 || y === 1);
+        if (cap >= 0) {
+          poles++;
+          assert.ok(Math.abs(2 * u[cap] - u[(cap + 1) % 3] - u[(cap + 2) % 3]) < 0.001);
+        }
+      }
+      assert.equal(faces, [168, 48, 32][i - 2]);
+      assert.equal(poles, i === 2 ? 28 : 16);
+    }
+  }
+});
+test('distant headwear batches follow head yaw and have capacity for all matching tickets', () => {
+  assert.equal(seats.headwear.length, 3);
+  for (const [level, gear] of seats.headwear.entries()) {
+    assert.equal(gear.capacity, ticketHolders.filter((p) => p.wardrobe[0] === level + 1).length);
+    const { surface } = gear.geometry.attributes;
+    assert.ok(surface.count > 0);
+    for (let i = 0; i < surface.count; i++) {
+      assert.equal(Math.round(255 * surface.getX(i)), 2);
+      assert.equal(Math.round(255 * surface.getZ(i)), level + 1);
+    }
+  }
+  assert.ok(seats.batches[4].geometry.index.count <= 3 * 100);
 });

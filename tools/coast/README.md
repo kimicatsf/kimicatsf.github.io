@@ -209,12 +209,17 @@ The public [California Street roster](https://www.cablecarmuseum.org/archive/car
 
 The sculpture, spectators, cable car operators and lighthouse keepers share a head pattern in `scene/snow.mjs`. It reads [the primary artwork](../../assets/kimi-primary-color.svg) from disk. If path order or coordinates change, register the eye lenses, two glints in each eye, six bridge dots and heart-shaped nose against the original. The sides carry the two ink curves without the gravel. Each ear has a separate swivel and the eyelids move with the glints. The shader evaluates those gestures on the audience. The monument uses a fixed pose and enamel inlays.
 
+The audience uses five meshes. Project the head in the active render target before choosing the drawing, including on a zoomed replay. Below 48 pixels, [the micro face](../../assets/kimi-micro-color.svg) keeps one glint per eye. From 48 to 95 pixels, [the small face](../../assets/kimi-small-color.svg) adds the six freckles. At 96 pixels the head has sculpted lenses with both glints. Keep the scale on the two eye plates independent of the two muzzle plates so closing the eyes leaves the nose in place. The third plate uses spherical coordinates from the same cheek, forehead and rosette curves as the near models.
+
 Rebuild affected models and textures from the root.
 
 ```sh
 node tools/coast/brush.mjs
+node tools/coast/expressions.mjs
 node tools/coast/city.mjs fans shipping lantern california square
+node tools/coast/practicals.mjs
 node --test tests/crowd.test.mjs
+node tools/coast/facecheck.mjs
 ```
 
 `brush.mjs` creates a seamless 256 × 256 hair pattern. Use FFmpeg with `libwebp`. The texture unwrap runs from the muzzle to the nape. After baking, the audience packer drops unused fabric coordinates, then welds corners only when all the remaining bytes agree. Reordering faces by material or assuming all vertices at one position are interchangeable can break the arm joints, wardrobe changes or seam. The tests examine the decoded meshes, including the number of separate glints and freckles at both nearest distances.

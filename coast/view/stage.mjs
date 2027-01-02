@@ -319,6 +319,7 @@ export class Stage {
     const keys = [
       'lamps',
       'brush',
+      'expressions',
       'stratus',
       'corona',
       'pacific',
@@ -334,6 +335,10 @@ export class Stage {
     if (!this.compact) keys.push('heights');
     await Promise.all(
       keys.map(async (k) => {
+        if (k === 'expressions') {
+          this.maps[k] = await layers('expressions.webp', 5);
+          return;
+        }
         if (k === 'lamps') {
           this.uniforms.lampBook.value = readLamps(await binary('lamps.bin'));
           return;

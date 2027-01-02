@@ -1,4 +1,4 @@
-// Snow Bengal heads. All four audience distances and the smaller
+// Snow Bengal heads. All five audience distances and the smaller
 // transport figures share one profile. Back is +X, up is +Y and the
 // viewer's right is +Z. Model units are metres.
 import { readFileSync } from 'node:fs';
@@ -44,12 +44,34 @@ function outline(id, samples) {
 function panel(p, vertices, mat, reverse) {
   const points = vertices.map((q) => q.p),
     normals = vertices.map((q) => q.n);
+  if (p.stamp) {
+    p.stamp(
+      vertices.map((q) => q.angles),
+      mat,
+    );
+    return;
+  }
+  let samples = vertices;
   if (reverse ?? dot(cross(sub(points[1], points[0]), sub(points[2], points[0])), mean(normals)) < 0) {
     points.reverse();
     normals.reverse();
+    samples = vertices.slice().reverse();
   }
   const slot = mat.surface[5];
   let uv;
+  if (slot === 14) {
+    const seam = samples.some((q) => q.angles?.[0] > 1.5);
+    let edge = 0;
+    uv = samples.map((q) => {
+      if (!q.angles) return [0.5, q.p[1] > 0 ? 1 : 0];
+      const [a, b] = q.angles;
+      const u = 0.5 + a / TAU + (seam && a < -1.5 ? 1 : 0);
+      edge += u;
+      return [u, 0.5 + b / PI];
+    });
+    // Give the pole a separate longitude on each wedge.
+    for (let k = 0; k < uv.length; k++) if (!samples[k].angles) uv[k][0] = edge * 0.5;
+  }
   if (mat.surface[4] === 2 && (slot === 1 || slot === 5 || slot === 11)) {
     // The pole sits just above the nose. Unwrap the seam beneath
     // the chin one patch at a time to keep the nap continuous.
@@ -97,11 +119,11 @@ function point(fn, u, v, lift = 0) {
   const du = sub(fn(u + 0.0001, v), fn(u - 0.0001, v)),
     dv = sub(fn(u, v + 0.0001), fn(u, v - 0.0001));
   const n = normal(cross(du, dv));
-  return { p: step(fn(u, v), n, lift), n };
+  return { p: step(fn(u, v), n, lift), n, angles: [u, v] };
 }
 function head(p, m, lod) {
-  const n = [40, 22, 10, 6][lod];
-  const count = [22, 11, 6, 4][lod];
+  const n = [40, 22, 14, 8, 8][lod];
+  const count = [22, 11, 7, 4, 3][lod];
   let prev = [{ p: skull(0, -PI / 2), n: [0, -1, 0] }];
   for (let j = 1; j <= count; j++) {
     const b = PI * (j / count - 0.5);
@@ -109,6 +131,9 @@ function head(p, m, lod) {
       j === count
         ? [{ p: skull(0, PI * 0.5), n: [0, 1, 0] }]
         : seq(n, (i) => point(skull, (i / n - 0.5) * TAU, b));
+    // At fewer than eight pixels, a lower and upper octagon share
+    // the equator. Let both rings reach the curve of the cheeks.
+    if (lod === 4) for (const q of row) q.p[2] *= 1.149;
     strip(p, prev, row, m.fur, true);
     prev = row;
   }
@@ -148,15 +173,12 @@ function ribbon(p, points, width, m, lift = 0.0023) {
   }
 }
 function markings(p, m, lod, s) {
-  if (lod > 2) return;
   // Use the actual path of the tarmac, omitting just the rounded
   // hairpin fitted inside the point where the two strands meet.
   const profile = stripes.filter((_, i) => i < 20 || i >= 26);
   const angles = profile.map(([x, y]) => [s * (0.778 + x * 0.00387), 0.144 - 0.00324 * y + 0.00068 * x]);
   const edge =
-    lod === 0
-      ? angles
-      : angles.filter((_, i) => i % [1, 2, 4][lod] === 0 || i === 19 || i === angles.length - 1);
+    lod === 0 ? angles : angles.filter((_, i) => i % 2 === 0 || i === 19 || i === angles.length - 1);
   ribbon(
     p,
     edge,
@@ -164,23 +186,21 @@ function markings(p, m, lod, s) {
     m.stripe,
     0.0021 + 0.002 * lod,
   );
-  if (lod < 2) {
-    for (const k of [0, 1]) {
-      const n = lod ? 6 : 14;
-      const points = seq(n, (i) => {
-        const t = i / (n - 1);
-        const a = 0.148 + 0.232 * k + 0.077 * sin(t * TAU + 0.52 * k) + t * (0.24 + k * 0.28);
-        const b = 0.392 + 0.137 * k + t * 0.979;
-        return [s * a, b];
-      });
-      ribbon(
-        p,
-        points,
-        (t) => (0.059 + 0.037 * t) * (0.035 + 0.965 * sin(t * PI) ** 0.551),
-        k ? m.honey : m.stripe,
-        lod ? 0.0043 : 0.002,
-      );
-    }
+  for (const k of [0, 1]) {
+    const n = lod ? 6 : 14;
+    const points = seq(n, (i) => {
+      const t = i / (n - 1);
+      const a = 0.148 + 0.232 * k + 0.077 * sin(t * TAU + 0.52 * k) + t * (0.24 + k * 0.28);
+      const b = 0.392 + 0.137 * k + t * 0.979;
+      return [s * a, b];
+    });
+    ribbon(
+      p,
+      points,
+      (t) => (0.059 + 0.037 * t) * (0.035 + 0.965 * sin(t * PI) ** 0.551),
+      k ? m.honey : m.stripe,
+      lod ? 0.0043 : 0.002,
+    );
   }
   if (lod) return;
   // A few open Bengal rosettes on the temples and nape.
@@ -205,6 +225,12 @@ function markings(p, m, lod, s) {
   }
 }
 
+// Project exactly the same ribbons and rosettes to the three distant
+// meshes. Longitude and latitude come from the head surface itself.
+export function pattern(stamp) {
+  for (const side of sides) markings({ stamp }, { stripe: 'chestnut', honey: 'fawn' }, 0, side);
+}
+
 function ear(p, m, lod, s) {
   // Cupped pinna, a rounded rim rolled towards the face. Blend normals
   // around the lip but keep the contrasting face of the inner ear.
@@ -220,11 +246,28 @@ function ear(p, m, lod, s) {
     [0.129, 0.073],
   ];
   const outline =
-    lod === 3
-      ? [[0.087, 0.086], controls[3], [0.183, 0.102]]
-      : lod === 2
-        ? [controls[0], controls[2], controls[3], controls[4], controls[6], controls[7], controls[8]]
-        : controls;
+    lod === 4
+      ? [
+          [0.071, 0.079],
+          [0.102, 0.18],
+          [0.187, 0.237],
+          [0.203, 0.15],
+          [0.149, 0.063],
+        ]
+      : lod === 3
+        ? [[0.076, 0.079], [0.091, 0.163], [0.17, 0.236], controls[4], [0.203, 0.154], [0.145, 0.063]]
+        : lod === 2
+          ? [
+              controls[0],
+              controls[1],
+              controls[2],
+              controls[3],
+              controls[4],
+              controls[6],
+              controls[7],
+              controls[8],
+            ]
+          : controls;
   const n = outline.length * (lod ? 1 : 3);
   const at = (i) => outline[(i + outline.length) % outline.length];
   const edge = seq(n, (i) => {
@@ -261,22 +304,30 @@ function ear(p, m, lod, s) {
             [0, 0.09],
             [0.915, 0.049],
             [1.064, 0.008],
-            [0.91, -0.018],
-            [0.58, -0.012],
+            [0.955, -0.016],
+            [0.703, -0.013],
             [0, 0.011],
           ]
         : lod === 2
           ? [
               [0, 0.096],
               [1.06, 0.006],
-              [0.61, -0.012],
+              [0.932, -0.018],
+              [0.702, -0.012],
               [0, 0.005],
             ]
-          : [
-              [0, 0.088],
-              [1.037, -0.016],
-              [0, -0.025],
-            ];
+          : lod === 3
+            ? [
+                [0, 0.088],
+                [1.075, 0.003],
+                [0.714, -0.016],
+                [0, 0.004],
+              ]
+            : [
+                [0, 0.087],
+                [1.072, -0.009],
+                [0, -0.01],
+              ];
   const pos = (i, j) => {
     const [r, h] = rings[j];
     const q = lerp(middle, edge[(i + n) % n], r);
@@ -307,36 +358,16 @@ function face(p, m, lod, close) {
   const fine = lod === 0;
   const extra = close && lod === 1 ? 2 : 0;
   for (const s of [0, 5]) {
-    bead(
-      p,
-      s + 1,
-      m.rim,
-      [7, 4 + extra, 2, 2][lod],
-      [4, 2, 1, 1][lod],
-      [0.001, 0.002, 0.006, 0.011][lod],
-      1.016,
-    );
-    if (lod > 1) {
-      if (lod === 2) {
-        bead(p, s + 2, m.iris, 2, 1, 0.012);
-        bead(p, s + 3, m.eye, 2, 1, 0.019);
-        bead(p, s + 4, m.glint, 1, 1, 0.026);
-      }
-      continue;
-    }
+    bead(p, s + 1, m.rim, fine ? 7 : 4 + extra, fine ? 4 : 2, fine ? 0.001 : 0.002, 1.016);
     bead(p, s + 2, m.iris, fine ? 6 : 3 + extra, fine ? 4 : 2, fine ? 0.002 : 0.004);
     bead(p, s + 3, m.eye, fine ? 6 : 3 + extra, fine ? 4 : 2, fine ? 0.0036 : 0.0069);
     bead(p, s + 4, m.glint, fine ? 4 : 2 + extra / 2, 1, fine ? 0.0056 : 0.009);
     bead(p, s + 5, m.glint, fine ? 3 : 1 + extra / 2, 1, fine ? 0.0056 : 0.009);
   }
-  if (lod > 2) return;
-  if (lod < 2) {
-    for (let id = 17; id <= 22; id++)
-      bead(p, id, m.dot, fine ? 3 : 1 + extra / 2, 1, 0.0026 + 0.001 * lod, 1.49);
-    bead(p, 12, m.lip, fine ? 4 : 2, fine ? 4 : 2, 0.0016 + 0.002 * lod, 1.11);
-  }
-  bead(p, 12, m.pink, [4, 2, 1][lod], [4, 2, 1][lod], [0.004, 0.007, 0.012][lod]);
-  if (lod > 1) return;
+  for (let id = 17; id <= 22; id++)
+    bead(p, id, m.dot, fine ? 3 : 1 + extra / 2, 1, 0.0026 + 0.001 * lod, 1.49);
+  bead(p, 12, m.lip, fine ? 4 : 2, fine ? 4 : 2, 0.0016 + 0.002 * lod, 1.11);
+  bead(p, 12, m.pink, fine ? 4 : 2, fine ? 4 : 2, fine ? 0.004 : 0.007);
   if (fine) bead(p, 16, m.snow, 3, 1, 0.006);
   function line(z, y, control, lift = 0.0012) {
     return plane(z, y, lift + (control ? 0.014 * exp(-(z * z + (y + 0.049) ** 2) / 0.000796) : 0));
@@ -417,9 +448,11 @@ export function snowHead(p, lod = 0, ink, palette) {
     whisker: color(0x9d7352),
     ...palette,
   };
-  head(p, m, lod);
+  const screen = lod >= 2;
+  if (screen && !ink) throw Error('Distant faces require the animated crowd material');
+  head(p, screen ? { fur: color(0xfffcf4, 14) } : m, lod);
   for (const s of sides) {
-    markings(p, m, lod, s);
+    if (!screen) markings(p, m, lod, s);
     ear(
       p,
       ink ? { fur: color(0xfff6e5, 11), pink: color(0xefa2af, 12), honey: color(0xc59a6f, 13) } : m,
@@ -427,5 +460,5 @@ export function snowHead(p, lod = 0, ink, palette) {
       s,
     );
   }
-  face(p, m, lod, !ink);
+  if (!screen) face(p, m, lod, !ink);
 }

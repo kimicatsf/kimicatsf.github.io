@@ -7,7 +7,7 @@ import { fieldTeam } from './serviceSite.mjs';
 import { terraces, seatSites } from './stands.mjs';
 
 import { teamsAtWork, bayPlace } from './trackTeam.mjs';
-import { spectator, paddockCat } from './fan.mjs';
+import { spectator, paddockCat, headwear } from './fan.mjs';
 import { randomStream } from '../../../coast/core/math.mjs';
 
 function seated(road) {
@@ -63,7 +63,7 @@ export function crowd(town) {
     );
   });
   for (const { crew } of positions(town.road)) crews.push(crew);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const origin = [0, -30 - 5 * i, 0];
     const flags = {
       rig: 'seat',
@@ -79,20 +79,29 @@ export function crowd(town) {
     const p = town.batch('Spectators ' + i, flags).pivot(...origin);
     spectator(p, i);
   }
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const origin = [0, -61 - i * 5, 0];
     const q = town.batch('Pit crew ' + i, { rig: 'crew', origin, level: i, ambient: 0.719, smooth: true });
     paddockCat(q.pivot(...origin), i);
+  }
+  for (let level = 0; level < 3; level++) {
+    const origin = [0, -84 - 4 * level, 0];
+    headwear(
+      town
+        .batch('Headwear ' + level, { rig: 'headwear', level, origin, ambient: 0.707, smooth: true })
+        .pivot(...origin),
+      level + 1,
+    );
   }
   // Only the skull meshes read artist UVs. The other fabrics use
   // a bind-space weave. Discard face-projected unused coordinates so
   // the packer can share their smooth edges and stitch adjacent faces.
   for (const { flags, ink, uv } of town.batches) {
-    if (flags.rig !== 'seat' && flags.rig !== 'crew') continue;
+    if (flags.rig !== 'seat' && flags.rig !== 'crew' && flags.rig !== 'headwear') continue;
     for (let i = 0; i < ink.length / 9; i++) {
       const joint = ink[i * 9 + 4],
         slot = ink[i * 9 + 5];
-      if (joint !== 2 || ![1, 5, 11].includes(slot)) uv[2 * i] = uv[2 * i + 1] = 0;
+      if (joint !== 2 || ![1, 5, 11, 14].includes(slot)) uv[2 * i] = uv[2 * i + 1] = 0;
     }
   }
   placards(town);

@@ -25,6 +25,7 @@ varying vec3 wp;
 varying vec4 axis;
 centroid varying vec4 base;
 centroid varying vec3 fiber;
+centroid varying vec3 muzzle;
 mat2 rot(float a){float c=cos(a), s=sin(a);return mat2(c,s,-s,c);}
 void main(){
   vec3 v=position;
@@ -42,7 +43,16 @@ void main(){
   float slot=floor(surface.y*255.+.5);
   // The eye lenses follow an upward arc as they close. Keep a narrow
   // sable edge at full blink, with the catchlights tucked under the lid.
-  float blink=wardrobe.w;
+  float drawing=floor(.5*wardrobe.w);
+  float blink=wardrobe.w-2.*drawing;
+  bool face=joint==2.&&variant==0.&&drawing>.5;
+  bool smoothHead=slot==14.;
+  bool printed=face&&(slot==1.||smoothHead);
+  if(face&&!printed&&slot<10.&&slot!=5.){
+    gl_Position=vec4(2.,2.,2.,1.);
+    return;
+  }
+  if(smoothHead)slot=1.;
   bool lens=joint==2.&&variant==0.&&slot>5.5&&slot<9.5;
   if(lens&&blink>.0){
     float u=(abs(v.z)-.093)/.044;
@@ -154,6 +164,11 @@ void main(){
       c=mix(c,vec3(.038,.022,.014),smoothstep(.53,.90,blink));
       if(blink>.82)slot=0.;
     }
+    muzzle=position-vec3(-.041,1.124,0.);
+    if(printed){
+      fiber.z=smoothHead?-2.:-1.;
+      slot=13.+drawing+.5*blink;
+    }
     axis=vec4(n,axisAO.w);
     base=vec4(c,slot);
   #endif
@@ -165,8 +180,10 @@ varying vec3 wp;
 varying vec4 axis;
 centroid varying vec4 base;
 centroid varying vec3 fiber;
+centroid varying vec3 muzzle;
 uniform sampler2D cloth;
 uniform sampler2D brush;
+uniform highp sampler2DArray expressions;
 #endif
 void main(){
  #ifndef SHADOW
@@ -181,6 +198,51 @@ void main(){
  // Interpolate on the covered portion and bound the albedo before
  // computing fabric transmission, which takes its square root.
  vec3 clothColour=clamp(base.rgb,0.,1.);
+ // The drawing stays attached to the moving skull. Use the face
+ // plane for the eyes and the angular chart for the crown and stripes.
+ vec2 across=muzzle.zy;
+ vec2 dx=dFdx(across),dy=dFdy(across);
+ float aa=max(.0004,.5*(abs(dx.y)+abs(dy.y)));
+ float eyeLight=0.,glint=0.;
+ if(fiber.z<-.5){
+   if(fiber.z< -1.5){
+     vec2 hairs=textureGrad(expressions,vec3(fiber.xy,2.),tuftDx,tuftDy).rg;
+     clothColour=mix(clothColour,vec3(.591,.365,.189),hairs.y);
+     clothColour=mix(clothColour,vec3(.187,.090,.042),hairs.x);
+   }
+   float layer=floor(slot+.125)-14.;
+   float blink=clamp((slot-14.-layer)*2.,0.,1.);
+   bool micro=layer<.5;
+   float u=(abs(across.x)-(micro?.069:.095))/(micro?.052:.044);
+   float line=(micro?.028:.017)-.011*u*u;
+   float edge=1.-smoothstep(.91,1.12,abs(u));
+   float lift=across.y-line;
+   float opening=max(.132,1.-.94*blink);
+   vec2 lookup=across;
+   lookup.y=line+lift/opening;
+   // Keep the thin dark outline of the iris through the last mip.
+   // Fade the highlight as it gets smaller than one display pixel.
+   float tiny=smoothstep(.008,.029,max(length(dx),length(dy)));
+   float detail=.79-.18*tiny;
+   vec2 scale=vec2(1.,1./opening)*detail/.43;
+   vec3 eye=textureGrad(expressions,vec3(.5+lookup/.43,layer),dx*scale,dy*scale).rgb;
+   vec3 details=textureGrad(expressions,vec3(.5+across/.43,layer+3.),dx*detail/.43,dy*detail/.43).rgb;
+   float shut=smoothstep(.63,.95,blink);
+   float stroke=1.-smoothstep(.002-aa,.004+aa,abs(lift));
+   eye*=1.-smoothstep(.105,.122,abs(lookup.y));
+   eye=mix(eye,vec3(edge*stroke,0.,0.),shut);
+   float front=smoothstep(.037,.108,-muzzle.x);
+   eye.r+=(.48*eye.g+.66*eye.b)*tiny;
+   eye.gb*=vec2(1.-.48*tiny,1.-.66*tiny);
+   vec3 mask=(eye+details)*front;
+   float nose=details.b*front;
+   glint=eye.b*front;
+   eyeLight=mask.g;
+   float fur=clamp(1.-dot(mask,vec3(1.)),0.,1.);
+   clothColour=fur*clothColour+vec3(.038,.020,.011)*mask.r+
+               vec3(.419,.659,.55)*mask.g+vec3(1.,.93,.79)*glint+vec3(.879,.404,.465)*nose;
+   slot=1.;
+ }
  vec3 light=ambient(n)*ao*1.04+sunColor*sunward*shaded;
  vec3 c=clothColour*light;
  float rim=pow5(1.-abs(dot(v,n)));
@@ -199,10 +261,10 @@ void main(){
        vec3 r=reflect(-v,n);
        c+=skyRadiance(r,3.)*mix(.039,.006,smoothstep(.06,.32,r.y)*.3)+vec3(.0,.023,.031);
      }
-   }else if(fiber.z>.5){
+   }else if(abs(fiber.z)>.5){
      vec3 fibreLight=vec3(.977,1.012,1.081)*mix(light,ambient(n)*ao+.47,.279);
      float pile=1.-smoothstep(3.2,8.4,length(cameraPosition-wp));
-     if(pile>.002){
+     if(pile>.002&&fiber.z>0.){
         vec2 uv=fiber.xy;
         float nap=textureGrad(brush,uv,tuftDx,tuftDy).r-.5;
         float under=textureGrad(brush,uv*.353+.35,tuftDx*.353,tuftDy*.353).r-.5;
@@ -216,6 +278,7 @@ void main(){
      c+=sunColor*shaded*(.13+.87*rim)*.071*sqrt(clothColour)*(.27+.73*sunward);
    }
  }
+ c+=vec3(.977,1.011,1.028)*(1.15*glint+.126*eyeLight);
  // Fill from the light passing through the linen roof.
  c+=clothColour*vec3(.079,.061,.045)*ao;
  c+=ao*lanterns(wp,n,v,clothColour,vec3(.026),slot>5.5?.434:.804);
@@ -445,7 +508,18 @@ export function poseFan(cat, t, fleet, count) {
   if (cat.banner >= 0) holdFlag(cat, t, beat);
 }
 
-function copyFan(batch, p) {
+// Project the cheek-to-cheek width in the working resolution. The
+// ear and nose rigs, eye spacing and markings stay in local coordinates.
+export function faceWidth(p, focus, eye) {
+  const y = p.y + (p.wardrobe[2] < 0 ? 1.414 * p.height : 0.464 + 0.66 * p.height);
+  const depth = -(eye[2] * p.x + eye[6] * y + eye[10] * p.z + eye[14]);
+  return (0.422 * p.height * (1 + 0.09 * (p.wardrobe[1] - 0.5)) * focus) / Math.max(0.1, depth);
+}
+export function portrait(px) {
+  return px < 48 ? 1 : px < 96 ? 2 : 0;
+}
+
+function copyFan(batch, p, drawing = 0) {
   const i = batch.count++ * 4;
   batch.place[i] = p.x;
   batch.place[i + 1] = p.y;
@@ -460,6 +534,9 @@ function copyFan(batch, p) {
   batch.jacket[i + 2] = p.jersey.b;
   batch.jacket[i + 3] = p.height;
   batch.wardrobe.set(p.wardrobe, i);
+  // Eyelid travel occupies [0,1]. The next two intervals select the
+  // micro and small drawings with no extra per-ticket buffer.
+  batch.wardrobe[i + 3] += 2 * drawing;
   batch.look.set(p.look, i);
   batch.leftPaw.set(p.left, i);
   batch.rightPaw.set(p.right, i);
@@ -472,13 +549,19 @@ export class Crowd {
     const rng = randomStream(747739);
     this.sections = [];
     const { material, shadow } = shaderPair({
-      uniforms: { ...stage.uniforms, cloth: { value: stage.maps.wear }, brush: { value: stage.maps.brush } },
+      uniforms: {
+        ...stage.uniforms,
+        cloth: { value: stage.maps.wear },
+        brush: { value: stage.maps.brush },
+        expressions: { value: stage.maps.expressions },
+      },
       vertexShader: vertex,
       fragmentShader: fragment,
     });
     this.batches = [];
     this.crew = [];
     this.posters = [];
+    this.headwear = [];
     this.assigned = 0;
     const seats = figures[0].flags.seats;
     this.total = 0;
@@ -508,32 +591,43 @@ export class Crowd {
       g.translate(-x, -y, -z);
       const staff = flags.rig === 'crew';
       const board = flags.rig === 'placard';
-      const set = board ? this.posters : staff ? this.crew : this.batches;
-      set[flags.level] = new Stream(
+      const hats = flags.rig === 'headwear';
+      let count = staff ? this.assigned : this.total;
+      if (hats || board)
+        count = this.sections.reduce(
+          (n, s) =>
+            n +
+            s.attendees.filter((p) => (hats ? p.wardrobe[0] === flags.level + 1 : p.poster === flags.level))
+              .length,
+          0,
+        );
+      const batch = new Stream(
         stage,
         name,
         g,
         material,
         shadow,
-        board
-          ? this.sections.reduce((n, s) => n + s.attendees.filter((p) => p.poster === flags.level).length, 0)
-          : staff
-            ? this.assigned
-            : this.total,
+        count,
         ['place', 'coat', 'jacket', 'look', 'wardrobe', 'leftPaw', 'rightPaw'],
         false,
       );
+      const set = board ? this.posters : hats ? this.headwear : staff ? this.crew : this.batches;
+      set[flags.level] = batch;
     }
-    this.levels = [0, 0, 0, 0];
+    this.levels = this.batches.map(() => 0);
     eachView(stage, (view) => this.draw(view));
   }
   draw(view) {
     const { position, main, near, detail, stage } = view;
     const u = stage.uniforms;
     const k = main ? detail * clamp(0.396 / Math.tan((view.camera.fov * Math.PI) / 360), 0.74, 3.8) : detail;
+    const focus = main ? stage.film.frame.height * view.camera.projectionMatrix.elements[5] * 0.5 : 0;
+    const eye = view.camera.matrixWorldInverse.elements;
     const high = main ? k * 7.98 : 0;
     const med = main ? k * 23.52 : near ? k * 9.76 : 0;
     const low = main ? k * 51.78 : near ? k * 22.69 : view.mirror ? 12 : 0;
+    // Drop headwear once the whole face measures about two pixels.
+    const hats = near && stage.quality !== 'lite' ? 48 : view.mirror ? 41 : 0;
     const far = main ? 339 : near ? 98 : view.far ? 121 : view.probe ? 44 : view.mirror ? 173 : 0;
     if (far > 0)
       for (const p of this.poles) {
@@ -562,7 +656,17 @@ export class Crowd {
             poseFan(p, u.clockSeconds.value, u.footprint.value, u.bodies.value);
             p.frame = stage.count;
           }
-          copyFan((p.job ? this.crew : this.batches)[which], p);
+          const width = main ? faceWidth(p, focus, eye) : 0;
+          const drawing = portrait(width);
+          let mesh = drawing ? which : Math.min(which, 1);
+          // Keep full silhouettes through the near desktop shadow and
+          // the closest part of the mirrors. In the mobile cascade the
+          // whole skull fits within six texels at most viewing angles.
+          if (mesh === 3 && (main ? width < 8 : near ? stage.quality === 'lite' : !view.mirror || d > 21))
+            mesh = 4;
+          copyFan((p.job ? this.crew : this.batches)[mesh], p, drawing);
+          if (mesh >= 2 && p.wardrobe[0] && (main ? width >= 2 : d < hats))
+            copyFan(this.headwear[p.wardrobe[0] - 1], p);
           if (p.poster != null) copyFan(this.posters[p.poster], p);
           if (p.banner >= 0 && (p.post || d < (main ? 128 : 72))) {
             const a = p.pennant;
@@ -588,6 +692,7 @@ export class Crowd {
         }
       }
     this.flags.flush(view.light);
+    for (const batch of this.headwear) batch.flush(view.light);
     for (const batch of this.posters) batch.flush(view.light);
     for (let i = 0; i < this.batches.length; i++) {
       if (main) this.levels[i] = this.batches[i].count;
