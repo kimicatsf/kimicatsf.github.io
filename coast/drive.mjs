@@ -192,6 +192,8 @@ export class Drive {
   start(mode,opponent,seed=(Math.random()*0x100000000)>>>0){
     const g=this.game;
     const {p,journal}=g;
+    // Restore detail behind the start transition, away from a live corner.
+    if(this.budget.beginRace())this.apply();
     const options=setup(mode,p,journal.scheme);
     if(mode==='prix'||mode==='sprint')options.seed=seed;
     if(opponent){
@@ -272,7 +274,7 @@ export class Drive {
     }
     if(scene==='race'){
       const dt=this.clock.measure(ms);
-      if(this.budget.measure(dt))this.budget.fit(this.venue.stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
+      if(this.budget.measure(dt,true))this.budget.fit(this.venue.stage,dom.game.clientWidth,dom.game.clientHeight,devicePixelRatio);
       this.race(dt,ms);
     }else if(this.venue.session===this.director?.session)this.menu(ms);
     else if(this.refreshFrame>0&&this.venue.session&&this.game.session&&!this.game.locked){

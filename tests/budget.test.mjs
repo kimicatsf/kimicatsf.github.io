@@ -55,9 +55,9 @@ test('the reduced ground atlas filters all four samples after plant placement', 
 });
 
 import { baseline, Budget } from '../coast/view/budget.mjs';
-const drive = (b, seconds, hz, preview = false) => {
+const drive = (b, seconds, hz, racing = false) => {
   const changes = [];
-  for (let i = 0; i < seconds * hz; i++) if (b.measure(1 / hz, preview)) changes.push([b.quality, b.scale]);
+  for (let i = 0; i < seconds * hz; i++) if (b.measure(1 / hz, racing)) changes.push([b.quality, b.scale]);
   return changes;
 };
 
@@ -98,9 +98,17 @@ test('a sustained drop changes the automatic resolution and leaves a fixed user 
     ['lite', 0.66],
   ]);
   assert.deepEqual(drive(b, 64, 90), []);
-  assert.deepEqual(drive(b, 18, 60, true), [['lite', 0.82]]);
-  assert.deepEqual(drive(b, 19, 60, true), [['lite', 1]]);
+  assert.equal(b.beginRace(), false, 'idle time cannot promote a slow device');
+  assert.deepEqual(drive(b, 18, 60, true), []);
+  b.reset(); // The results and showroom attach their own sessions.
+  assert.equal(b.beginRace(), true);
+  assert.equal(b.scale, 0.82);
+  assert.equal(b.beginRace(), false);
+  assert.deepEqual(drive(b, 19, 60, true), []);
+  assert.equal(b.beginRace(), true);
+  assert.equal(b.scale, 1);
   assert.deepEqual(drive(b, 90, 120, true), []);
+  assert.equal(b.beginRace(), false, 'two retries per Auto selection');
   b.set('ultra');
   assert.equal(b.quality, 'ultra');
   assert.equal(b.scale, 1);
@@ -162,4 +170,73 @@ test('the progress bar measures the requested artwork once in each build', () =>
       compact ? 21 : 302,
     );
   }
+});
+
+function raster(b, w = 390, h = 844, dpr = 3) {
+  const stage = {
+    quality: b.quality,
+    resize(width, height, scale) {
+      this.size = [Math.round(width * scale), Math.round(height * scale)];
+    },
+  };
+  b.fit(stage, w, h, dpr);
+  return stage.size;
+}
+
+test('a smooth compact run can sharpen the next grid without downloading full artwork', () => {
+  const b = new Budget('auto', { mobile: true });
+  assert.deepEqual(raster(b), [452, 979]);
+  drive(b, 50, 60);
+  assert.equal(b.beginRace(), false, 'only racing earns an upgrade');
+  drive(b, 20, 60, true);
+  assert.equal(b.beginRace(), false, 'short sessions stay at the lower scale');
+  assert.deepEqual(drive(b, 30, 60, true), []);
+  assert.deepEqual(raster(b), [452, 979], 'no resize within a healthy race');
+  b.reset();
+  assert.equal(b.beginRace(), true);
+  assert.equal(b.quality, 'lite');
+  assert.equal(b.compact, true);
+  assert.deepEqual(raster(b), [527, 1139]);
+  assert.deepEqual(raster(b, 844, 390), [1139, 527]);
+  assert.deepEqual(raster(b, 390, 844, 1), [390, 844]);
+  const [w, h] = raster(b, 1800, 1200);
+  assert.ok(Math.abs(w * h - 1.1e6) < 2000);
+  assert.deepEqual(raster(b), [527, 1139]);
+  assert.deepEqual(drive(b, 3, 48, true), [['lite', 1]], 'return extra pixels first');
+  assert.deepEqual(raster(b), [452, 979]);
+  drive(b, 70, 60, true);
+  assert.equal(b.beginRace(), false, 'a rejected increase is not retried');
+  b.set('lite');
+  assert.deepEqual(raster(b), [452, 979]);
+  drive(b, 90, 60, true);
+  assert.equal(b.beginRace(), false);
+});
+
+test('Auto respects device limits, transient recovery and severe pressure on the sharper grid', () => {
+  for (const [device, hz] of [
+    [{ mobile: true, cores: 4 }, 60],
+    [{ mobile: true, memory: 2 }, 60],
+    [{ mobile: true }, 30],
+    [{ mobile: false, cores: 2 }, 60],
+  ]) {
+    const b = new Budget('auto', device);
+    b.target = hz;
+    assert.deepEqual(raster(b), [452, 979]);
+    drive(b, 50, hz, true);
+    assert.equal(b.beginRace(), false);
+  }
+  const b = new Budget('auto', { mobile: true });
+  raster(b);
+  drive(b, 30, 60, true);
+  drive(b, 1.1, 47, true);
+  assert.equal(b.beginRace(), false, 'recent pressure cancels the upgrade');
+  drive(b, 30, 60, true);
+  assert.equal(b.beginRace(), true);
+  assert.deepEqual(raster(b), [527, 1139]);
+  assert.deepEqual(drive(b, 2, 25, true), [['lite', 0.82]]);
+  assert.deepEqual(raster(b), [371, 803]);
+  drive(b, 26, 60, true);
+  b.set('auto');
+  raster(b);
+  assert.equal(b.beginRace(), false, 'no pending upgrade after changing settings');
 });

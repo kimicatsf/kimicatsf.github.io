@@ -55,6 +55,16 @@ async function trial(page) {
     await action(page, 'select-trial');
     await page.waitForFunction(() => window.club.previewLap?.time > 0, null, { timeout: 12500 });
   }
+  await runLap(page);
+  if (process.env.REPEAT === '1') {
+    // Retain the same game, browser and WebGL context, including the
+    // actual frame-time history that Auto uses on the next start.
+    await page.evaluate(() => window.measurement.restore());
+    await runLap(page);
+  }
+}
+
+async function runLap(page) {
   await page.evaluate(
     async ({ seq, quality, seat, sky, wet, measure, fence, touch }) => {
       const g = window.club;
@@ -134,6 +144,13 @@ async function trial(page) {
           }
         }
       });
+      const originalPoll = g.controls.poll;
+      const originalRun = d.run;
+      hits.restore = () => {
+        if (pad) pad.move({});
+        g.controls.poll = originalPoll;
+        d.run = originalRun;
+      };
       if (wet) {
         const driver = new kit.Wheel(s.race, { wait: 78 });
         const poll = g.controls.poll.bind(g.controls);
@@ -253,6 +270,9 @@ async function trial(page) {
       rollOut: g.session.tape.count - hits.finishTick,
       mobile: g.mobile,
       compact: g.drive.venue.stage.compact,
+      targetHz: g.drive.budget.target,
+      smoothRun: g.drive.budget.stableRun,
+      sharpened: g.drive.budget.sharp,
       pads: [...hits.pads],
       raster: [...hits.raster],
       areas: Object.fromEntries(

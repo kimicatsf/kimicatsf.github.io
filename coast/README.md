@@ -99,4 +99,6 @@ Watch the sails for the prevailing wind. The buildings and the hillside break it
 
 Use a current browser with hardware acceleration and WebGL 2. **Settings → Display** includes Lite graphics, units and reduced motion. Sound starts after an interaction. The information button in Settings opens the family story, the [earlier Grand Prix](../race-arcade.html) and the [classic race](../race-classic.html).
 
+Auto graphics can lower detail mid-race to keep up with the browser. After a smooth run, Auto can restore detail or try a sharper image on a high-resolution phone at the next start.
+
 The website uses a static HTTP server. For direct opening from disk, use the portable edition. See the [studio instructions](../tools/coast/README.md) for building and verification, and the [credits](CREDITS.md) for the software, lettering, textures and audio.

@@ -29,6 +29,9 @@ export function baseline(samples) {
 export class Budget {
   constructor(mode = 'auto', { mobile = false, cores = 8, memory = 8 } = {}) {
     this.initial = mobile || cores < 4 || memory < 4 ? 2 : cores <= 6 || memory <= 4 ? 1 : 0;
+    // Keep compact artwork even after a smooth high-density run. A higher
+    // pixel cap alone does not require another texture set.
+    this.highDensityMobile = mobile && cores >= 6 && memory >= 4;
     this.target = 60;
     this.set(mode);
     // Keep loaded artwork across live changes. Choosing a fixed high
@@ -39,6 +42,10 @@ export class Budget {
     this.mode = QUALITIES.includes(mode) ? mode : 'auto';
     this.level = this.mode === 'auto' ? this.initial : QUALITIES.indexOf(this.mode) - 1;
     this.retries = 0;
+    this.stableRun = false;
+    this.sharp = false;
+    this.triedSharp = false;
+    this.canSharpen = false;
     this.reset();
   }
   get quality() {
@@ -58,7 +65,26 @@ export class Budget {
     this.frames = 0;
     this.late = 0;
   }
-  measure(seconds, preview = false) {
+  // A race can earn a single step back at the next standing start.
+  // Loading, menus, replays and idle screens never supply the evidence.
+  // The decision survives attach/reset while passing through the results.
+  beginRace() {
+    const stable = this.stableRun;
+    this.stableRun = false;
+    this.reset();
+    if (!stable || this.mode !== 'auto') return false;
+    if (this.level > this.initial && this.retries < 2) {
+      this.retries++;
+      this.level--;
+      return true;
+    }
+    if (this.level === this.initial && this.canSharpen && !this.triedSharp && this.target === 60) {
+      this.sharp = this.triedSharp = true;
+      return true;
+    }
+    return false;
+  }
+  measure(seconds, racing = false) {
     if (this.mode !== 'auto' || !(seconds > 0) || !Number.isFinite(seconds)) return false;
     // Count one main-thread stall as one missing frame in the window.
     // Persistent 10–20 fps still asks for a fast reduction.
@@ -77,19 +103,21 @@ export class Budget {
     const poor = severe || speed < 0.855 || misses > 0.192;
     const clean = speed > 0.973 && misses < 0.032;
     this.poor = poor ? this.poor + 1 : 0;
-    this.smooth = clean && preview ? this.smooth + this.time : 0;
+    this.smooth = clean && racing ? this.smooth + this.time : 0;
+    if (poor) this.stableRun = false;
+    else if (this.smooth > (this.level > this.initial ? 12 : 24)) this.stableRun = true;
     this.clear();
-    let change = 0;
-    if ((severe || this.poor >= 2) && this.level < budgets.length - 1) {
-      change = speed < 0.435 && this.level < 2 ? 2 - this.level : 1;
-    } else if (this.smooth > 12 && this.level > this.initial && this.retries < 2) {
-      // Try a higher setting only during a long, smooth menu preview.
-      // Do not cycle between sharp and soft frames on the same corner.
-      this.retries++;
-      change = -1;
+    if (!severe && this.poor < 2) return false;
+    if (this.sharp && this.canSharpen) {
+      this.sharp = false;
+      // Give back the extra pixels first. A severe drop still goes
+      // directly to the smaller 3D buffer on this frame.
+      if (severe) this.level++;
+    } else {
+      this.sharp = false;
+      if (this.level >= budgets.length - 1) return false;
+      this.level = speed < 0.435 && this.level < 2 ? 2 : this.level + 1;
     }
-    if (!change) return false;
-    this.level += change;
     this.reset();
     this.cool = severe ? 0.81 : 1.73;
     return true;
@@ -97,7 +125,10 @@ export class Budget {
   fit(stage, width, height, ratio = 1) {
     if (!(width >= 1 && height >= 1)) return;
     const q = DETAIL[this.quality];
-    const cap = Math.min(ratio, q.ratio, Math.sqrt(q.cap / (width * height)));
+    const limit = Math.min(ratio, q.ratio, Math.sqrt(q.cap / (width * height)));
+    const base = q.startRatio ?? q.ratio;
+    this.canSharpen = this.highDensityMobile && q === DETAIL.lite && limit > base + 0.01;
+    const cap = this.sharp && this.canSharpen ? limit : Math.min(limit, base);
     if (stage.quality !== this.quality) stage.setQuality(this.quality, false);
     stage.resize(width, height, cap * this.scale);
   }

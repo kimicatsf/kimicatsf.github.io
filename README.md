@@ -18,7 +18,7 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 - [About Kimi](https://kimicatsf.com/about.html) is a family photo album with Kimi’s markings, his first game of fetch and the story behind 777. Tap his portrait to hear him purr, then try saying goodnight when you reach his bedtime story.
 - [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) connects 820 cats across 29 generations. Meet his parents, Sunny and Kiki Dee, or follow both sides of his family back to [Kabuki of Millwood](https://kimicatsf.com/pedigree.html#trace=kabuki).
 - [Favorite Products](https://kimicatsf.com/favorites.html) lets you explore Kimi’s room, watch him try his toys and compare his ratings with Vivi’s and Joe’s.
-- [Kimi Coast Circuit](https://kimicatsf.com/race.html) puts you behind the wheel of No. 77 in San Francisco. Asphalt follows Kimi’s cheek stripes. A gravel road connects the open ends. Use W to accelerate, S to brake and A or D to steer. A controller or the touch pedals work too.
+- [Kimi Coast Circuit](https://kimicatsf.com/race.html) puts you behind the wheel of Kimi’s No. 77 Formula car in San Francisco. The asphalt follows his two dark cheek stripes. A gravel road follows the faint curl below his eye to close the lap. Use W to accelerate, S to brake and A or D to steer. A controller or the touch pedals work too.
 - [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
 
 The [pedigree guide](PEDIGREE.md) explains how to read the family tree, check a source and edit the records. We used AI to help assemble the tree. It hasn’t been independently verified. Please [email Kimi](mailto:kimicatsf@gmail.com) with corrections.

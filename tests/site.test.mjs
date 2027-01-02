@@ -20,6 +20,15 @@ test('the game, menu, album, sitemap and sharing artwork agree', () => {
   assert.ok(game.isAccessibleForFree);
   assert.equal(game.image, 'https://kimicatsf.com/assets/share/coast.jpg');
   assert.equal(shell.match(/<meta property="og:image" content="(.+?)"/)[1], game.image);
+  const tags = new Map(
+    [...shell.matchAll(/<meta\s+(?:name|property)="([^"]+)"\s+content="([^"]+)"/g)].map(([, k, v]) => [k, v]),
+  );
+  assert.match(tags.get('og:image:alt'), /No\. 77 Formula car/);
+  assert.equal(tags.get('twitter:image:alt'), tags.get('og:image:alt'));
+  assert.match(game.description, /No\. 77 Formula car/);
+  for (const key of ['description', 'og:description', 'twitter:description']) {
+    assert.equal(tags.get(key), game.description, key);
+  }
   exists(new URL(game.image).pathname.slice(1));
   for (const file of ['index.html', 'about.html']) assert.match(text(file), /href="race\.html"/);
   for (const file of ['llms.txt', 'sitemap.xml', 'PEDIGREE.md', 'README.md'])
