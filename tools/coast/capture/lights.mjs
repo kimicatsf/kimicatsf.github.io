@@ -166,6 +166,30 @@ const result = await visit(
       },
       { phone, fps },
     );
+    // Chromium can report the emulated CSS viewport from the CDP
+    // surface even when the page has a higher devicePixelRatio. Scale
+    // the clip from measured pixels and verify the actual output.
+    const scale = context.deviceScaleFactor ?? 1;
+    const pixelWidth = Math.round(width * scale),
+      pixelHeight = Math.round(height * scale);
+    const check = async (clip) => {
+      const png = Buffer.from(
+        (
+          await channel.send('Page.captureScreenshot', {
+            format: 'png',
+            fromSurface: true,
+            optimizeForSpeed: true,
+            clip,
+          })
+        ).data,
+        'base64',
+      );
+      return [png.readUInt32BE(16), png.readUInt32BE(20)];
+    };
+    const [initial] = await check();
+    const clip = { x: 0, y: 0, width, height, scale: pixelWidth / initial };
+    assert.deepEqual(await check(clip), [pixelWidth, pixelHeight]);
+    console.log('Frame size', pixelWidth, pixelHeight);
     const start = Date.now();
     const packets = [];
     let total = 0;
@@ -177,6 +201,7 @@ const result = await visit(
         const snapshot = await channel.send('Page.captureScreenshot', {
           format,
           fromSurface: true,
+          clip,
           optimizeForSpeed: true,
           ...(format === 'jpeg' ? { quality: 97 } : {}),
         });
@@ -195,7 +220,7 @@ const result = await visit(
     assert.ok(log.sounds.length >= 26);
     console.log('captured', total, format, 'frames,', log.sounds.length, 'cues');
     events.push(...packets);
-    return log;
+    return { ...log, pixelWidth, pixelHeight };
   },
   { width, height, context },
 );
