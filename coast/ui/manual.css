@@ -1,0 +1,548 @@
+.manual .action,
+.test-status .action {
+  width: 100%;
+  max-width: 15rem;
+  min-height: max(42px, 3.05rem);
+  font-size: 1.05em;
+}
+.end-pages .action {
+  margin-bottom: 4px;
+}
+.binding {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 3vh, 48px);
+}
+.schematic {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 1fr;
+  --rack-size: clamp(95px, 23vh, 13rem);
+  align-items: stretch;
+}
+.channel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  --tone: var(--honey);
+}
+.channel:not(:first-child) {
+  border-left: 1px solid var(--rule);
+}
+.channel strong {
+  font-size: 1.2em;
+  font-weight: 640;
+  letter-spacing: -0.024em;
+}
+.ch-brake {
+  --tone: var(--ear);
+}
+.ch-throttle {
+  --tone: var(--foam);
+}
+.channel span,
+.binding dd {
+  display: flex;
+  gap: 0.25em;
+  align-items: center;
+  justify-content: center;
+}
+.channel b,
+.binding dd b {
+  color: var(--foam);
+  font-size: var(--small);
+  font-weight: 640;
+}
+.binding kbd:last-child {
+  margin-right: 0;
+}
+.binding i {
+  font-style: normal;
+  font-size: var(--tiny);
+  color: var(--ghost);
+  margin-inline: 0.26em;
+}
+.axis {
+  width: 96%;
+  height: var(--rack-size);
+  position: relative;
+}
+.input-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--tone);
+  overflow: visible;
+  filter: drop-shadow(0 0.6em 0.39em rgb(0 0 0/0.4));
+  pointer-events: none;
+}
+.binding dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 3.17em;
+  margin: 0;
+}
+.binding dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: clamp(41px, 6.93vh, 3.5rem);
+  font-weight: 570;
+  font-size: 0.97em;
+  border-top: 1px solid var(--rule);
+  gap: 0.54em;
+}
+.binding dt,
+.binding dd {
+  margin: 0;
+}
+.binding dl div:nth-last-child(-n + 2) {
+  border-bottom: 1px solid var(--rule);
+}
+.control-tip,
+.test-status p {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.69em;
+  line-height: 1.44;
+  font-weight: 520;
+  color: var(--ghost);
+  font-size: var(--small);
+  text-wrap: pretty;
+}
+.control-tip .icon {
+  color: var(--foam);
+  flex-shrink: 0;
+  width: 1.33em;
+  height: 1.33em;
+}
+.control-tip p {
+  margin: 0;
+}
+.inputs .bench {
+  position: absolute;
+  inset: var(--book-top) var(--r) var(--b) var(--l);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(calc(100% - var(--r) - var(--l)), 65rem);
+  gap: clamp(16px, 4.2vh, 68px);
+}
+.select-rig,
+.test-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.select-rig h2 {
+  font-size: clamp(36px, 4vw, 64px);
+}
+.test-status {
+  gap: 2.41rem;
+  padding-top: clamp(16px, 3vh, 46px);
+  border-top: 1px solid var(--rule);
+}
+.test-status p {
+  margin: 0;
+  max-width: 23em;
+}
+.test-status .action {
+  flex: 0 1 10em;
+  min-width: 8.56em;
+}
+.brake-test {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  cursor: pointer;
+  padding: 0 1.04em;
+  border-radius: 4px;
+  border: 1px solid var(--edge);
+  min-height: var(--size);
+  font-weight: 640;
+}
+.brake-test.pressed,
+.brake-test.pulled {
+  background: var(--honey);
+  color: var(--night);
+  border-color: var(--honey);
+}
+.brake-test output {
+  font-variant-numeric: tabular-nums;
+  min-width: 3.3em;
+  text-align: right;
+}
+.wired {
+  --rack-size: clamp(110px, min(26vw, 35vh), 22rem);
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+.wired .channel {
+  gap: 0.64em;
+  cursor: pointer;
+}
+.wired .ch-steer {
+  cursor: ew-resize;
+}
+.inputs [data-drive] {
+  touch-action: none;
+}
+.wired .gauge {
+  height: 6px;
+  width: 68%;
+  margin-top: 0.44em;
+  background: var(--rule);
+  border-radius: 4px;
+  display: flex;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.wired .gauge i {
+  height: 100%;
+  width: 100%;
+  background: var(--tone);
+  transform: scaleX(var(--reading, 0));
+  transform-origin: left center;
+}
+.wired .ch-steer .gauge {
+  width: 80%;
+  background: linear-gradient(
+    90deg,
+    var(--rule) 0 calc(50% - 1px),
+    var(--milk) calc(50% - 1px) calc(50% + 1px),
+    var(--rule) calc(50% + 1px)
+  );
+}
+.ch-steer .gauge i {
+  width: 50%;
+  margin-left: 50%;
+}
+.wired output {
+  font-size: 1.29em;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+.rotate-wheel {
+  transform: rotate(calc(122deg * var(--reading, 0)));
+  transform-origin: 52px 46px;
+}
+.depress {
+  transform: scaleY(calc(1 - 0.28 * var(--reading, 0)));
+  transform-origin: center -10px;
+}
+[data-motion='on'] .rotate-wheel,
+[data-motion='on'] .depress {
+  transition: transform 120ms ease-out;
+}
+@media (max-width: 1000px) {
+  .binding dl {
+    column-gap: 1.73em;
+  }
+  .binding dl div {
+    font-size: var(--small);
+  }
+  .test-status {
+    gap: 1.73rem;
+  }
+}
+@media (max-width: 865px) {
+  .binding dl {
+    column-gap: 1.05em;
+  }
+  .binding dl div {
+    font-size: 13px;
+  }
+  .binding .channel {
+    font-size: 13px;
+  }
+  .binding dl div {
+    min-height: 37px;
+  }
+  .binding dd b,
+  .binding dd kbd {
+    font-size: 12px;
+  }
+  .test-status {
+    gap: 1.14rem;
+  }
+}
+@media (min-aspect-ratio: 53/50) and (max-height: 637px) {
+  .binding {
+    gap: 1.86vh;
+  }
+  .schematic:not(.wired) {
+    --rack-size: clamp(76px, 19vh, 112px);
+  }
+  .binding dl div {
+    min-height: clamp(30px, 7.13vh, 42px);
+  }
+  .binding .channel {
+    gap: 0.2em;
+  }
+  .control-tip {
+    font-size: 12px;
+  }
+  .inputs .bench {
+    gap: 2.97vh;
+  }
+  .select-rig h2,
+  .test-status p {
+    display: none;
+  }
+  .test-status {
+    justify-content: space-evenly;
+    padding-top: 2.37vh;
+  }
+  .inputs .select-rig {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 53/50) and (max-height: 462px) {
+  .binding .channel strong {
+    font-size: 1.02em;
+  }
+  .binding .channel span {
+    font-size: 12px;
+  }
+  .binding dl div {
+    min-height: 28px;
+    font-size: 12px;
+  }
+  .binding dd b,
+  .binding dd kbd {
+    font-size: 11px;
+  }
+  .binding .channel i,
+  .binding dd i {
+    margin: 0;
+  }
+  .binding .axis {
+    height: 16vh;
+  }
+  .binding kbd {
+    padding-inline: 0.25em;
+    min-width: 1.72em;
+    height: 1.71em;
+  }
+  .control-tip {
+    font-size: 11px;
+  }
+  .wired {
+    --rack-size: 28vh;
+  }
+  .wired .channel {
+    gap: 0.26em;
+  }
+  .wired .channel strong {
+    font-size: 1.06em;
+  }
+  .wired output {
+    font-size: 1.09em;
+  }
+  .manual .action,
+  .test-status .action {
+    min-height: 36px;
+    font-size: 1em;
+  }
+  .brake-test {
+    min-height: 36px;
+  }
+}
+@media (min-aspect-ratio: 53/50) and (max-width: 696px) {
+  .binding dl div {
+    font-size: 11px;
+  }
+  .binding dd b,
+  .binding dd kbd {
+    font-size: 10.5px;
+  }
+  .binding dd kbd {
+    min-width: 1.71em;
+    padding-inline: 0.14em;
+  }
+  .manual .end-pages .action {
+    font-size: 13px;
+  }
+}
+@media (max-aspect-ratio: 53/50), (max-width: 511px) {
+  .manual .action,
+  .test-status .action {
+    width: 45%;
+    max-width: 14rem;
+  }
+  .schematic:not(.wired) {
+    --rack-size: min(21.3vh, 27vw);
+  }
+  .binding .channel {
+    font-size: 1em;
+  }
+  .binding dl {
+    column-gap: 2.21em;
+  }
+  .binding dl div {
+    font-size: 1em;
+  }
+  .binding dd kbd {
+    font-size: 0.9em;
+  }
+  .wired {
+    --rack-size: min(30vh, 33vw);
+  }
+  .select-rig {
+    justify-content: center;
+  }
+  .select-rig h2 {
+    display: none;
+  }
+  .test-status {
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: space-between;
+  }
+  .test-status p {
+    order: -1;
+    text-align: center;
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 611px) and (max-aspect-ratio: 53/50) {
+  .binding {
+    gap: 1.65vh;
+  }
+  .binding dl {
+    grid-template-columns: 1fr;
+  }
+  .binding dl div {
+    min-height: clamp(29px, 4.14vh, 39px);
+    font-size: 14px;
+  }
+  .binding dl div:nth-last-child(2) {
+    border-bottom: none;
+  }
+  .binding .channel {
+    font-size: 12px;
+  }
+  .binding .channel i {
+    margin-inline: 0;
+  }
+  .binding .channel kbd {
+    min-width: 1.55em;
+    height: 1.71em;
+    padding: 0 0.19em;
+  }
+  .binding .channel strong {
+    font-size: 1.13em;
+  }
+  .schematic:not(.wired) {
+    --rack-size: min(12.96vh, 23vw);
+  }
+  .inputs .bench {
+    gap: 5.5vh;
+  }
+  .wired .channel {
+    font-size: 12px;
+    gap: 0.74em;
+  }
+  .test-status {
+    justify-content: center;
+  }
+  .test-status .action {
+    flex: 0 1 100%;
+    max-width: none;
+  }
+}
+@media (max-height: 729px) and (max-aspect-ratio: 53/50) {
+  .binding {
+    gap: 1.33vh;
+  }
+  .binding dl div {
+    min-height: clamp(25px, 4.23vh, 34px);
+  }
+  .binding dl dd kbd {
+    height: 1.75em;
+  }
+  .control-tip {
+    font-size: 12px;
+  }
+  .binding .channel .axis {
+    height: 10.5vh;
+  }
+  .binding .channel {
+    gap: 0.25em;
+  }
+  .inputs .bench {
+    gap: 3.54vh;
+  }
+}
+@media (max-height: 613px) and (max-aspect-ratio: 53/50) {
+  .binding dl div {
+    font-size: 13px;
+    min-height: 24px;
+  }
+  .binding .channel .axis {
+    height: 10vh;
+  }
+  .binding .channel {
+    font-size: 11px;
+  }
+  .manual .end-pages .action {
+    min-height: 37px;
+    font-size: 0.96em;
+  }
+  .test-status {
+    padding-top: 1.05em;
+    gap: 1.26em;
+  }
+}
+@media (max-height: 454px) and (max-aspect-ratio: 53/50) {
+  .inputs .bench {
+    gap: 1em;
+  }
+  .test-status p,
+  .inputs .select-rig {
+    display: none;
+  }
+  .test-status .action {
+    min-height: 36px;
+    flex: 0 1 38%;
+  }
+  .test-status .brake-test {
+    font-size: 12px;
+    min-height: 36px;
+    padding-inline: 0.58em;
+  }
+  .wired {
+    --rack-size: 22vh;
+  }
+}
+
+@media (max-height: 342px) and (min-aspect-ratio: 53/50) {
+  .binding dl div {
+    min-height: 24px;
+  }
+  .binding .channel {
+    font-size: 12px;
+  }
+}
+@media (max-height: 737px) and (max-width: 611px) {
+  .binding {
+    gap: 1.23vh;
+  }
+  .binding .channel .axis {
+    height: 10vh;
+  }
+  .binding .channel {
+    gap: 0.28em;
+  }
+  .control-tip {
+    font-size: 12px;
+    line-height: 1.29;
+  }
+}

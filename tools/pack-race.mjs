@@ -41,7 +41,7 @@ function game(name) {
     .replace(/<\/script/gi, '<\\/script');
   return { body, source };
 }
-const modern = game('race.html'),
+const modern = game('race-arcade.html'),
   classic = game('race-classic.html');
 const licenses = ['gp/vendor/THREE-LICENSE.txt', 'assets/DMSans-OFL.txt', 'assets/Fraunces-OFL.txt']
   .map((path) => path + '\n' + file(path))

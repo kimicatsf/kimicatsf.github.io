@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="name-golden-gate96 desc-golden-gate96" viewBox="0 0 96 96" width="96" height="96"><title id="name-golden-gate96">Golden Gate</title><desc id="desc-golden-gate96">The Golden Gate Bridge with two towers and a falling span.</desc>
+<g id="golden-gate">
+<path d="M5 64 Q26 45 42 57 Q56 46 66 53 Q79 43 91 52 L91 64Z" fill="#A5CFBD"/>
+<path d="M50 23 Q54 22 58 26 Q60 21 65 21" fill="none" stroke="#32241B" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M78 17Q81 16 83 19Q84 16 87 16" fill="none" stroke="#32241B" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M6 46 Q16 34 22 12 M39 12 Q54 59 76 34 Q82 46 90 48" fill="none" stroke="#32241B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M12 39V58 M49 34V57 M59 42 V57 M68 41 V55 M85 47V55" fill="none" stroke="#32241B" stroke-width="1.95" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M5 57L91 52V58L5 69Z" fill="#32241B"/>
+<path d="M7 60L89 54.5" fill="none" stroke="#EFA2AF" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(59.7 27) scale(0.53)">
+<path d="M16 77L17 70H19L20 10H26V69H35V10H41L42 70H44L45 77Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M25 13H36 V19 H33 V17 H28 V19 H25Z" fill="#32241B"/>
+<path d="M25 27H36 V33 H33 V31 H28 V33 H25Z" fill="#32241B"/>
+<path d="M25 41H36 V47 H33 V45 H28 V47 H25Z" fill="#32241B"/>
+<path d="M22.6 16L22.5 62 M38 16L38.5 62" fill="none" stroke="#FFF6E5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M15 77H46" fill="none" stroke="#32241B" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M16 77L17 70H19L20 10H26V69H35V10H41L42 70H44L45 77Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M25 13H36 V19 H33 V17 H28 V19 H25Z" fill="#32241B"/>
+<path d="M25 27H36 V33 H33 V31 H28 V33 H25Z" fill="#32241B"/>
+<path d="M25 41H36 V47 H33 V45 H28 V47 H25Z" fill="#32241B"/>
+<path d="M22.6 16L22.5 62 M38 16L38.5 62" fill="none" stroke="#FFF6E5" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M15 77H46" fill="none" stroke="#32241B" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M55 70H64 M53 78H84 M23 85H54 M76 71H88" fill="none" stroke="#32241B" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

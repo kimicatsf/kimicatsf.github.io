@@ -1,0 +1,276 @@
+.manual .control-tip {
+  align-items: center;
+}
+.manual .control-tip p {
+  margin-right: auto;
+}
+.manual [data-act='hardware'] {
+  flex: none;
+  font-size: 1em;
+  color: var(--foam);
+  min-height: 39px;
+  padding: 0.4em 0.64em;
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+}
+.manual [data-act='hardware']:is(:hover, :focus-visible) {
+  color: var(--sable);
+  background: var(--foam);
+}
+.manual [data-act='hardware']:is(:hover, :focus-visible) .icon {
+  color: inherit;
+}
+.rig-bench {
+  position: absolute;
+  inset: var(--book-top) var(--r) var(--b) var(--l);
+  width: min(100% - var(--l) - var(--r), 76rem);
+  margin: auto;
+}
+.rig-layout {
+  width: 100%;
+  margin: auto;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr);
+  gap: clamp(25px, 6.34vw, 135px);
+}
+.rig-read {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(14px, 3.6vh, 41px);
+}
+.rig-read h2 {
+  font-size: clamp(36px, min(4.4vw, 8.3vh), 5.23rem);
+  line-height: 0.99;
+  text-wrap: balance;
+}
+.rig-read p:not(.eyebrow) {
+  margin: 0;
+  line-height: 1.46;
+  max-width: 31rem;
+}
+.rig-read .hardware-status {
+  color: var(--foam);
+  font-size: var(--small);
+  min-height: 2.92em;
+}
+.rig-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.56em;
+}
+.rig-actions .action {
+  width: min(100%, 18rem);
+  font-size: 1.1rem;
+  min-height: max(45px, 3.05em);
+}
+.rig-actions > div {
+  width: min(100%, 18rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.rig-actions .link {
+  font-size: var(--small);
+  margin-left: -0.43em;
+}
+.rig-kit .wired {
+  --rack-size: clamp(124px, min(29.76vh, 18.9vw), 16.5rem);
+}
+.rig-kit .channel {
+  cursor: default;
+  transition: opacity var(--up);
+}
+.rig-kit .rotate-wheel {
+  transform: rotate(calc(243deg * var(--reading, 0)));
+}
+.rig-kit:is([data-calibrating='left'], [data-calibrating='right']) .channel:not(.ch-steer),
+.rig-kit[data-calibrating='brake'] .channel:not(.ch-brake),
+.rig-kit[data-calibrating='throttle'] .channel:not(.ch-throttle) {
+  opacity: 0.43;
+}
+.rig-devices,
+.assignments {
+  display: grid;
+  margin-top: clamp(16px, 3.2vh, 43px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em 1.62em;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.43em;
+  font-size: var(--small);
+  line-height: 1.48;
+}
+.rig-devices p,
+.rig-devices li {
+  color: var(--ghost);
+}
+.rig-devices strong {
+  color: var(--foam);
+  font-size: 1.1rem;
+}
+.rig-devices ul {
+  list-style: none;
+  margin-top: 0.54em;
+  overflow-wrap: anywhere;
+}
+.rig-devices li {
+  margin-bottom: 0.34em;
+}
+.assignments {
+  gap: 0 2.1em;
+  padding: 0;
+  border-top: none;
+}
+.assignments button {
+  border-top: 1px solid var(--rule);
+  min-height: max(41px, 2.82rem);
+  justify-content: space-between;
+  font-weight: 620;
+  padding: 0.43em;
+}
+.assignments span {
+  color: var(--foam);
+  font-size: 0.95em;
+}
+.assignments button.held,
+.assignments button:is(:hover, :focus-visible) {
+  background: var(--foam);
+  color: var(--sable);
+}
+.assignments button:is(.held, :hover, :focus-visible) span {
+  color: var(--sable);
+}
+@media (max-width: 1050px) {
+  .rig-layout {
+    gap: 3.85vw;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+  .rig-read p:not(.eyebrow) {
+    font-size: var(--small);
+  }
+  .rig-kit .channel strong {
+    font-size: 0.97em;
+  }
+  .rig-kit .channel {
+    gap: 0.4em;
+  }
+  .assignments {
+    gap: 0 1em;
+  }
+}
+@media (min-aspect-ratio: 53/50) and (max-height: 548px) {
+  .rig-kit .wired {
+    --rack-size: clamp(56px, 19vh, 102px);
+  }
+  .rig-read {
+    gap: 12px;
+  }
+  .rig-read h2 {
+    font-size: 32px;
+  }
+  .rig-actions .link {
+    min-height: 34px;
+  }
+  .rig-kit .channel output {
+    font-size: 1.064em;
+  }
+  .rig-kit .channel {
+    gap: 0.2em;
+  }
+  .rig-kit .gauge {
+    margin-top: 0.2em;
+    height: 4px;
+  }
+  .rig-kit .assignments button {
+    min-height: 35px;
+  }
+  .manual [data-act='hardware'] {
+    min-height: 34px;
+  }
+}
+@media (max-aspect-ratio: 53/50), (max-width: 592px) {
+  .rig-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .rig-bench {
+    width: min(100% - var(--l) - var(--r), 34rem);
+  }
+  .rig-read h2 {
+    font-size: clamp(28px, 7.91vw, 3.51rem);
+  }
+  .rig-read {
+    gap: 1em;
+  }
+  .rig-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.3em;
+  }
+  .rig-actions .action {
+    width: auto;
+    flex: auto;
+  }
+  .rig-actions > div {
+    width: auto;
+  }
+  .rig-actions > .link {
+    margin-left: 0.4em;
+  }
+  .rig-actions .link {
+    font-size: 0.9rem;
+    min-height: 38px;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .rig-actions .link .icon {
+    width: 1em;
+    height: 1em;
+  }
+  .rig-actions > div .link {
+    padding: 0.55em;
+  }
+  .rig-kit .wired {
+    --rack-size: clamp(82px, 25vw, 12rem);
+  }
+  .rig-kit .channel {
+    font-size: 12px;
+    gap: 0.25em;
+  }
+  .rig-kit .channel output {
+    font-size: 1.18em;
+  }
+  .rig-kit .gauge {
+    margin-top: 0.36em;
+  }
+  .rig-read .hardware-status {
+    min-height: 1.46em;
+  }
+  .rig-kit .rig-devices {
+    grid-template-columns: 100%;
+  }
+}
+@media (max-width: 712px) {
+  .manual .control-tip > .icon {
+    display: none;
+  }
+  .manual [data-act='hardware'] .icon {
+    display: none;
+  }
+  .manual [data-act='hardware'] {
+    font-size: 12px;
+  }
+  .rig-kit .assignments button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 440px) {
+  .rig-actions > div {
+    flex-direction: column;
+  }
+  .rig-kit .assignments {
+    gap: 0 0.86em;
+  }
+}

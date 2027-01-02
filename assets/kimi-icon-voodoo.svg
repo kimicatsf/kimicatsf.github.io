@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="name-voodoo96 desc-voodoo96" viewBox="0 0 96 96" width="96" height="96"><title id="name-voodoo96">Little voodoo</title><desc id="desc-voodoo96">Three twisted paper strips wrapped in striped felt.</desc>
+<g id="striped-toy" transform="rotate(3 48 48)">
+<path d="M40 24L17 15Q14 14 17 9L22 9Q33 12 42 17Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M23 10L25 17M30 13L32 19" fill="none" stroke="#785337" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M53 20Q66 14 76 13L77 18L57 27Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 17L67 21M68 15L73 19" fill="none" stroke="#785337" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M39 27L7 30Q5 34 8 37L39 34Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M11 30L17 36M19 30L25 35M28 29L33 34" fill="none" stroke="#785337" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56 26L89 25L90 32L56 34Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66 27L71 33M74 27L80 32M82 26L87 31" fill="none" stroke="#785337" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M43 35Q27 41 20 45L22 50L42 42Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M26 43L31 46M34 39L38 44" fill="none" stroke="#785337" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M55 33L82 39L80 45L54 40Z" fill="#C59A6F" stroke="#32241B" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M65 36L70 42M73 37L78 43" fill="none" stroke="#785337" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M36 16Q36 13 40 13L56 12Q60 12 60 16L61 82Q61 86 58 86L41 87Q37 87 37 84Z" fill="#5182CD"/>
+<path d="M36 29Q47 31 60 28V44L36 46Z" fill="#AB7DCA"/>
+<path d="M36 43Q47 45 60 42V58L36.6 59Z" fill="#E9567E"/>
+<path d="M36.5 57Q47 58 60 56L61 72L36.7 73Z" fill="#F18A43"/>
+<path d="M37 70Q47 72 61 69L61 81H37Z" fill="#F0B650"/>
+<path d="M37 81L61 79V84Q61 86 58 86L41 87Q37 87 37 84Z" fill="#A5CFBD"/>
+<path d="M36 16Q36 13 40 13L56 12Q60 12 60 16L61 82Q61 86 58 86L41 87Q37 87 37 84Z" fill="none" stroke="#32241B" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M41 19V25 M41 34V38 M41 50V52 M41.5 62V65 M41.5 74V76" fill="none" stroke="#FFF6E5" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

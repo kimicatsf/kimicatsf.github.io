@@ -1,0 +1,318 @@
+#driving {
+  --tx: max(13px, min(2.37vw, 3.98vh));
+  --ty: max(12px, 3.57vh);
+  --pad-left: max(env(safe-area-inset-left), var(--tx));
+  --pad-right: max(env(safe-area-inset-right), var(--tx));
+  --pad-top: max(env(safe-area-inset-top), var(--ty));
+  --pad-bottom: max(env(safe-area-inset-bottom), var(--ty));
+  --size: clamp(43px, min(3.96vw, 6.56vh), 68px);
+  --gx: clamp(6px, 1.1vh, 15px);
+  --bottom: max(env(safe-area-inset-bottom), min(6vh, 6.2vw), 20px);
+  --pedal: clamp(76px, 15.5vh, 136px);
+  --width: clamp(63px, min(15vw, 16vh), 105px);
+  --rail: clamp(131px, min(30vw, 38vh), 270px);
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+}
+#driving:not([data-touch]) .screen-key,
+#driving:not([data-manual]) .manual-shift {
+  display: none;
+}
+#driving button {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#driving .track-tools {
+  top: var(--pad-top);
+  right: var(--pad-right);
+  gap: var(--gx);
+  z-index: 1;
+}
+#driving .tool,
+#driving [data-drive] {
+  border-radius: 5px;
+  display: flex;
+  justify-content: center;
+  background: rgb(23 19 19/0.72);
+  border: 1px solid rgb(255 246 229/0.41);
+  color: var(--milk);
+}
+#driving .tool {
+  height: var(--size);
+  min-height: var(--size);
+}
+#driving:not([data-touch]) [data-drive='back'],
+#driving:not([data-manual]) [data-drive].manual-shift {
+  display: none;
+}
+.grips,
+.pedals {
+  position: absolute;
+  bottom: var(--bottom);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gx);
+}
+.grips {
+  left: var(--pad-left);
+  width: var(--rail);
+}
+.pedals {
+  right: var(--pad-right);
+}
+.paddles,
+.lever,
+.feet {
+  display: flex;
+  gap: var(--gx);
+}
+.paddles .tool,
+.lever .tool,
+.lever [data-drive='reverse'] {
+  min-width: var(--size);
+  height: var(--size);
+  font-size: 1.16rem;
+  font-weight: 700;
+}
+.lever [data-drive='reverse'] {
+  margin: 0;
+}
+.lever {
+  justify-content: flex-end;
+}
+.lever .tool {
+  width: calc(var(--width) * 0.94);
+}
+#driving .pad {
+  width: 100%;
+  height: calc(var(--pedal) * 0.82);
+  gap: 0.24em;
+  padding: 0 0.46em;
+  border-radius: 1.78em;
+}
+.pad span {
+  position: relative;
+  display: block;
+  flex: 1;
+  background: var(--edge);
+  height: 4px;
+  border-radius: 2px;
+}
+.pad span:before,
+.pad span:after {
+  position: absolute;
+  display: block;
+  content: '';
+  top: 50%;
+  left: 50%;
+  border-radius: 4px;
+}
+.pad span:before {
+  width: 2px;
+  height: 1em;
+  margin: -0.5em 0 0 -1px;
+  background: var(--milk);
+}
+.pad span:after {
+  background: var(--milk);
+  width: 1em;
+  height: 1.89em;
+  margin: -0.945em 0 0 -0.5em;
+  box-shadow:
+    inset 0 -3px 0 rgb(36 29 20/0.34),
+    0 2px 6px #100e0da8;
+}
+.pad span i {
+  position: absolute;
+  display: block;
+  inset: 0 0 0 50%;
+  transform-origin: left center;
+  transform: scaleX(var(--wheel, 0));
+  background: var(--foam);
+}
+.pad span:after {
+  left: calc(50% + 50% * var(--wheel, 0));
+}
+.pad.pressed span:after {
+  background: var(--foam);
+}
+.pad .icon {
+  flex-shrink: 0;
+  width: 1.28em;
+  height: 1.28em;
+  stroke-width: 2.3;
+}
+#driving .foot {
+  --tone: var(--foam);
+  position: relative;
+  overflow: hidden;
+  width: var(--width);
+  height: var(--pedal);
+  flex-direction: column;
+  gap: 0.36em;
+  padding: 0.5em 0.2em 0.74em;
+  justify-content: space-evenly;
+  border-radius: 12px;
+  isolation: isolate;
+}
+#driving .foot[data-drive='brake'] {
+  --tone: var(--ear);
+}
+.foot span {
+  width: 64%;
+  max-width: 39px;
+  height: 41%;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at center, #372b27 1.51px, transparent 1.68px) 0 0 / 8px 8px,
+    var(--tone);
+  color: transparent;
+  box-shadow:
+    0 2px 0 rgb(29 20 18/0.45),
+    inset 0 -3px 0 rgb(36 29 30/0.24);
+}
+.foot[data-drive='throttle'] span {
+  width: 42%;
+  height: 51%;
+}
+.foot i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  z-index: -1;
+  background: var(--tone);
+}
+.foot strong {
+  font-size: clamp(12px, 1.62vh, 19px);
+  font-weight: 680;
+}
+#driving [data-drive].pressed:not(.pad) {
+  color: var(--night);
+  background: var(--tone, var(--honey));
+  border-color: var(--milk);
+}
+#driving .foot.pressed i {
+  height: 100%;
+  background: #261c1c42;
+  transform-origin: center bottom;
+  transform: scaleY(var(--input, 0));
+}
+#driving .foot.pressed span {
+  background-color: var(--milk);
+}
+#driving [data-drive='reverse'].in-reverse {
+  background: var(--honey);
+  color: var(--night);
+}
+@media (hover: hover) {
+  #driving .tool:hover,
+  #driving button[data-drive='reverse']:hover {
+    color: var(--night);
+    background: var(--milk);
+  }
+  #driving[data-clean]:not([data-touch]) .track-tools {
+    opacity: 0;
+    transition: opacity var(--up);
+  }
+  #driving[data-clean]:not([data-touch]) .track-tools:hover,
+  #driving[data-clean]:not([data-touch]) .track-tools:focus-within {
+    opacity: 1;
+  }
+}
+@media (max-width: 759px), (max-height: 539px) {
+  #driving {
+    --tx: max(10px, min(3.59vw, 4vh));
+    --ty: max(10px, 2.72vh);
+    --size: clamp(37px, 10.38vh, 44px);
+    --pedal: clamp(66px, 21vh, 94px);
+    --bottom: max(env(safe-area-inset-bottom), 6.1vh, 20px);
+  }
+  .paddles .tool,
+  .lever [data-drive='reverse'] {
+    font-size: 15px;
+  }
+  #driving .tool .icon {
+    width: 1.38rem;
+    height: 1.38rem;
+  }
+  #driving .foot {
+    padding: 0.34em 0.15em 0.61em;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  #driving {
+    --bottom: max(env(safe-area-inset-bottom), 7.69vh, 34px);
+    --rail: 41.8vw;
+    --width: 18.59vw;
+    --pedal: clamp(74px, min(25vw, 14vh), 144px);
+    --ty: 2.61vh;
+  }
+}
+@media (max-width: 540px) and (orientation: landscape) {
+  #driving {
+    --rail: clamp(112px, 28vw, 144px);
+    --width: clamp(53px, 13.7vw, 68px);
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  #driving {
+    --rail: 41.86vw;
+    --width: 18.71vw;
+    --tx: 3.58vw;
+    --gx: 6px;
+  }
+  .grips .pad .icon {
+    width: 1em;
+    height: 1em;
+  }
+  #driving .pad {
+    padding-inline: 0.26em;
+    border-radius: 1.37em;
+  }
+}
+@media (max-width: 357px), (max-height: 336px) {
+  #driving {
+    --size: 36px;
+    --gx: 5px;
+    --ty: 9px;
+  }
+  #driving .foot strong {
+    font-size: 11px;
+  }
+}
+
+#driving[data-sleep] .track-tools {
+  visibility: hidden;
+  opacity: 0;
+}
+#driving[data-sleep] {
+  cursor: none;
+}
+#game[data-scene='race'] #notice {
+  bottom: auto;
+  left: auto;
+  right: var(--note-offset, 3%);
+  top: var(--note-top, 14%);
+  transform: translateY(4px);
+  max-width: min(26vw, 21em);
+  border: 0;
+  padding: 0.46em 0.81em;
+  font-size: clamp(13px, 1.87vh, 20px);
+  line-height: 1.28;
+}
+#game[data-scene='race'] #notice.active {
+  transform: none;
+}
+#game[data-scene='race'] #notice[data-low] {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: max(env(safe-area-inset-bottom), 1vh);
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+}
+@media (max-width: 650px) {
+  .lever .tool {
+    width: var(--size);
+  }
+}

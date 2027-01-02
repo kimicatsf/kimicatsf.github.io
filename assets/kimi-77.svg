@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 172" width="336" height="172" fill="#32241B" role="img" aria-labelledby="name desc"><title id="name">Kimi’s 77</title><desc id="desc">Two sevens for a July birthday.</desc>
+<path d="M65 6 H318 Q331 6 327 19 L281 154 Q279 165 267 165 H16 Q4 165 8 151 L52 16 Q55 6 65 6Z" fill="#FFF6E5" stroke="#32241B" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<g id="racing-numerals" transform="translate(72 36) scale(.954 1)">
+<g transform="translate(0 0)">
+<path d="M19 0 H100 L96 20 L37 92 Q31 100 22 100 H0 L66 21 H11 L11 20 Z" fill="#32241B"/>
+</g>
+<g transform="translate(96 0)">
+<path d="M19 0 H100 L96 20 L37 92 Q31 100 22 100 H0 L66 21 H11 L11 20 Z" fill="#32241B"/>
+</g>
+</g>
+<path d="M39 136 L73 36 L82 36 L48 136 Z M251 136 L284 36 L293 36 L260 136Z" fill="#A5CFBD"/>
+</svg>

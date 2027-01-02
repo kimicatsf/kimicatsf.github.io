@@ -1,0 +1,621 @@
+.programme {
+  --row: clamp(44px, min(5.12vw, 9.4vh), 102px);
+  --entry: clamp(236px, 27.1vw, 720px);
+  background:
+    linear-gradient(0deg, rgb(17 14 13/0.97) 0%, rgb(17 14 13/0.83) 13%, transparent 33%),
+    linear-gradient(
+      90deg,
+      rgb(23 19 17/0.97) 0%,
+      rgb(23 19 17/0.87) 18%,
+      rgb(26 20 18/0.6) 29%,
+      transparent 46%
+    ),
+    linear-gradient(180deg, rgb(21 17 14/0.23), transparent 24%);
+}
+.programme .bar > .link,
+.programme .links {
+  color: var(--milk);
+}
+.programme .bar > .link {
+  background: rgb(24 21 19/0.35);
+}
+.programme .climate [data-act='sky'] {
+  min-width: 10.1em;
+}
+.calendar {
+  position: absolute;
+  left: var(--l);
+  top: 48%;
+  width: var(--entry);
+  transform: translateY(-50%);
+}
+.calendar h2 {
+  margin: 0 0 min(3.2vh, 1.72rem);
+}
+.entries {
+  display: flex;
+  flex-direction: column;
+}
+.entry {
+  width: 100%;
+  min-height: var(--row);
+  padding-left: 0.2em;
+  text-align: left;
+  justify-content: flex-start;
+  border-top: 1px solid var(--rule);
+  color: var(--milk);
+  border-radius: 0;
+  font-size: clamp(16px, min(1.78vw, 3.14vh), 42px);
+  font-weight: 590;
+  letter-spacing: -0.023em;
+  gap: 0.77em;
+}
+.entry:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.entry em,
+.entry small {
+  font-size: var(--small);
+  font-style: normal;
+  font-weight: 550;
+  letter-spacing: 0;
+  color: var(--ghost);
+}
+.entry small {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--tiny);
+  font-weight: 730;
+}
+.entry em {
+  margin-left: auto;
+}
+.entry .end {
+  margin-left: 0;
+  margin-right: 0.51em;
+  width: 0.76em;
+  height: 0.76em;
+  opacity: 0;
+}
+.entry[aria-pressed='true'] {
+  color: var(--sable);
+  background: var(--milk);
+  border-color: transparent;
+  border-radius: var(--round);
+  padding-left: 0.79em;
+}
+.entry[aria-pressed='true'] .end {
+  opacity: 1;
+}
+.entry[aria-pressed='true'] + .entry {
+  border-top-color: transparent;
+}
+.entry[aria-pressed='true'] :is(small, em) {
+  color: var(--chestnut);
+}
+.entry[aria-pressed='true'] span {
+  font-weight: 720;
+}
+.entry:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+.dispatch {
+  position: absolute;
+  right: var(--r);
+  bottom: var(--b);
+  width: clamp(470px, 49vw, 1160px);
+  max-width: calc(100% - var(--r) - var(--l) - var(--entry) - 3vw);
+}
+.brief {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1.08rem;
+  gap: 1.35em;
+  font-size: var(--small);
+  line-height: 1.35;
+  font-weight: 560;
+  text-shadow:
+    0 1px 5px #15120f,
+    0 1px 8px #15120f;
+}
+.brief p {
+  max-width: 28em;
+  text-wrap: balance;
+}
+.brief span {
+  white-space: nowrap;
+  color: var(--foam);
+  font-variant-numeric: tabular-nums;
+  font-weight: 670;
+}
+.takeoff {
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
+}
+.takeoff .action {
+  flex: 1;
+}
+.score-strip,
+.dial {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: stretch;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: rgb(21 19 17/0.65);
+  min-height: clamp(56px, 4.29rem, 106px);
+  width: 44%;
+}
+.dial .tool {
+  align-self: stretch;
+  height: auto;
+}
+.dial .tool svg {
+  width: 1em;
+  height: 1em;
+}
+.dial .value,
+.score-strip {
+  flex-direction: column;
+  gap: 0.16em;
+  justify-content: center;
+}
+.dial .value {
+  flex: 1;
+  line-height: 1.15;
+  padding: 0.38em 0.1em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dial .value strong {
+  font-size: 1.09em;
+  font-weight: 680;
+}
+.dial .value small,
+.score-strip small {
+  font-size: var(--tiny);
+  font-weight: 570;
+  color: var(--ghost);
+}
+.dial .value span {
+  font-size: var(--tiny);
+  font-weight: 670;
+  color: var(--foam);
+}
+.score-strip {
+  border-color: var(--rule);
+  gap: 0.41em;
+  padding: 0 1rem;
+}
+.score-strip > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+}
+.score-strip i {
+  background: rgb(255 246 229/0.2);
+  width: 10%;
+  height: 0.8em;
+  transform: skew(-15deg);
+}
+[data-grade='1'] {
+  --award: var(--fawn);
+}
+[data-grade='2'] {
+  --award: #e6eeee;
+}
+[data-grade='3'] {
+  --award: var(--honey);
+}
+.score-strip i:not([data-grade='0']) {
+  background: var(--award);
+}
+.programme .links {
+  position: absolute;
+  bottom: var(--b);
+  left: var(--l);
+  display: flex;
+  gap: 1.23rem;
+  align-items: center;
+  min-height: clamp(56px, 4.29rem, 106px);
+  font-size: var(--small);
+}
+.links [data-act='course'] {
+  gap: 0.8em;
+  min-height: var(--size);
+  white-space: nowrap;
+  padding: 0 0.25em;
+  border-radius: var(--round);
+}
+.programme .links .circuit {
+  width: clamp(51px, min(6.2vw, 12vh), 164px);
+  stroke-width: 10;
+}
+.programme .links .link {
+  padding-right: 0.28em;
+}
+@media (hover: hover) {
+  .programme .bar > .link:hover {
+    background: var(--milk);
+    color: var(--sable);
+  }
+  .entry[aria-pressed='false']:hover {
+    background: rgb(255 246 229/0.14);
+  }
+  .entry[aria-pressed='false']:hover .end {
+    opacity: 0.86;
+  }
+  .programme .links button:hover {
+    background: none;
+    color: var(--foam);
+  }
+  .dial .value:hover {
+    background: rgb(255 246 229/0.11);
+  }
+}
+@media (max-width: 1000px) {
+  .programme .links {
+    gap: 0.63rem;
+  }
+  .programme .dispatch {
+    width: 54vw;
+  }
+  .programme .links .link {
+    display: none;
+  }
+  .programme .climate [data-act='sky'] {
+    min-width: var(--size);
+  }
+  .programme .climate [data-act='sky'] span {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 1061/1000) and (max-width: 898px) {
+  .programme {
+    --entry: clamp(176px, 30vw, 265px);
+  }
+  .entry {
+    gap: 0.47em;
+  }
+  .entry em {
+    font-size: 11px;
+  }
+  .entry[aria-pressed='true'] {
+    padding-left: 0.45em;
+  }
+  .dispatch .action {
+    padding: 0.6em 0.81em;
+    font-size: 1.1rem;
+  }
+  .dispatch .dial {
+    width: 46%;
+  }
+  .brief {
+    gap: 0.75em;
+    font-size: 13px;
+  }
+}
+@media (min-aspect-ratio: 1061/1000) and (max-height: 590px) {
+  .programme {
+    --row: max(40px, 9vh);
+  }
+  .calendar {
+    top: 47%;
+  }
+  .calendar h2 {
+    margin-bottom: 2vh;
+  }
+  .dial,
+  .score-strip,
+  .takeoff .action,
+  .programme .links {
+    min-height: 50px;
+  }
+  .brief {
+    font-size: 13px;
+    margin-bottom: 0.7em;
+  }
+  .brief p {
+    max-width: 24em;
+  }
+}
+@media (min-aspect-ratio: 1061/1000) and (max-height: 481px) {
+  .programme {
+    --row: max(35px, 10.4vh);
+    --entry: clamp(192px, 32vw, 300px);
+  }
+  .calendar {
+    top: calc(var(--t) + var(--size) + 7px);
+    bottom: calc(var(--b) + var(--size) + 7px);
+    transform: none;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .calendar h2 {
+    display: none;
+  }
+  .programme .links {
+    min-height: var(--size);
+  }
+  .dispatch .brief {
+    margin-bottom: 0.6em;
+  }
+  .dispatch .brief p {
+    display: none;
+  }
+  .dispatch .brief span {
+    margin-left: auto;
+  }
+  .dispatch .action {
+    font-size: 15px;
+    gap: 0.24em;
+    padding: 0.44em 0.72em;
+  }
+  .programme .links .link {
+    display: none;
+  }
+  .programme .climate [data-act='sky'] {
+    min-width: var(--size);
+  }
+  .programme .climate [data-act='sky'] span {
+    display: none;
+  }
+  .programme .dispatch {
+    width: min(58vw, 540px);
+  }
+  .dispatch :is(.score-strip, .dial, .action) {
+    min-height: var(--size);
+  }
+  .dispatch .dial .value {
+    gap: 0;
+    font-size: 13px;
+  }
+  .dispatch .dial .tool {
+    min-width: 31px;
+    width: 31px;
+  }
+}
+@media (min-aspect-ratio: 1061/1000) and (max-width: 715px) {
+  .entry {
+    font-size: 16px;
+  }
+  .entry em {
+    display: none;
+  }
+  .entry .end {
+    margin-left: auto;
+  }
+  .dispatch .dial .tool {
+    width: 32px;
+    min-width: 32px;
+  }
+  .dispatch .action .end {
+    display: none;
+  }
+  .dispatch .brief span {
+    display: none;
+  }
+  .dispatch .action {
+    justify-content: center;
+    font-size: 15px;
+  }
+  .programme .calendar h2 {
+    font-size: 28px;
+  }
+}
+@media (min-aspect-ratio: 1061/1000) and (max-width: 575px) {
+  .programme {
+    --entry: clamp(136px, 33vw, 182px);
+  }
+  .programme .climate {
+    display: none;
+  }
+  .programme .bar {
+    justify-content: space-between;
+  }
+  .dispatch .takeoff {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .dispatch .brief {
+    display: none;
+  }
+  .dispatch .dial,
+  .dispatch .score-strip,
+  .dispatch .action {
+    width: 100%;
+    min-height: var(--size);
+  }
+  .entry {
+    font-size: 14px;
+  }
+  .entry small {
+    font-size: 10px;
+  }
+  .entry em {
+    display: none;
+  }
+  .programme .links [data-act='course'] span {
+    font-size: 12px;
+  }
+  .programme .links .circuit {
+    display: none;
+  }
+  .programme .dispatch {
+    max-width: none;
+    width: 47%;
+  }
+  .dispatch .dial .value {
+    flex-direction: row;
+    gap: 0.41em;
+  }
+  .dispatch .dial .value small {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 53/50) {
+  .programme {
+    --dispatch: clamp(55px, 7vh, 82px);
+    --row: clamp(41px, 6.58vh, 86px);
+    background: linear-gradient(
+      180deg,
+      rgb(22 18 17/0.9),
+      transparent 19%,
+      transparent 32%,
+      rgb(22 18 17/0.95) 49%,
+      #171412 95%
+    );
+  }
+  .programme .calendar {
+    position: absolute;
+    top: auto;
+    left: var(--l);
+    right: var(--r);
+    width: auto;
+    transform: none;
+    bottom: calc(var(--b) + var(--dispatch) + 9.5vh);
+  }
+  .programme .calendar h2 {
+    display: none;
+  }
+  .programme .links {
+    bottom: auto;
+    left: auto;
+    right: var(--r);
+    top: var(--t);
+    min-height: var(--size);
+    display: none;
+  }
+  .programme .dispatch {
+    left: var(--l);
+    width: auto;
+    max-width: none;
+  }
+  .brief {
+    font-size: var(--small);
+    margin-bottom: 1.15em;
+    gap: 0.8em;
+  }
+  .brief span {
+    display: none;
+  }
+  .brief p {
+    max-width: none;
+  }
+  .takeoff .action,
+  .dial,
+  .score-strip {
+    min-height: var(--dispatch);
+    padding-block: 0.38em;
+  }
+  .takeoff .action {
+    font-size: 1.03rem;
+    line-height: 1.14;
+    padding-left: 0.9em;
+    gap: 0.36em;
+    white-space: nowrap;
+  }
+  .takeoff .dial {
+    width: 41%;
+    padding: 0;
+  }
+  .dial .tool {
+    width: 31px;
+    min-width: 31px;
+  }
+  .dial .value {
+    font-size: var(--small);
+  }
+  .entry {
+    font-size: clamp(17px, min(4.86vw, 2.49vh), 28px);
+  }
+  .programme .climate [data-act='sky'] {
+    min-width: var(--size);
+  }
+  .programme .climate [data-act='sky'] span,
+  .programme .climate .tool {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 53/50) and (max-width: 440px) {
+  .dispatch .action .end {
+    display: none;
+  }
+  .dispatch .action {
+    justify-content: center;
+  }
+  .dispatch .dial .tool {
+    min-width: 31px;
+    width: 31px;
+  }
+  .programme .bar > .link {
+    padding: 0.26em;
+  }
+  .programme .links {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 53/50) and (max-height: 682px) {
+  .programme {
+    --dispatch: 52px;
+    --row: 40px;
+  }
+  .programme .calendar {
+    bottom: calc(var(--b) + var(--dispatch) + 13px);
+  }
+  .brief {
+    display: none;
+  }
+  .entry {
+    font-size: 16px;
+  }
+}
+@media (max-aspect-ratio: 53/50) and (max-height: 539px) {
+  .programme {
+    --row: 36px;
+    --dispatch: 43px;
+    background: linear-gradient(0deg, #151211, rgb(22 18 17/0.6) 65%, rgb(22 18 17/0.53));
+  }
+  .programme .dial .value small {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 53/50) and (max-height: 386px) {
+  .programme {
+    --row: 34px;
+    --dispatch: 39px;
+  }
+  .entry {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .programme .climate {
+    display: none;
+  }
+  .programme .bar {
+    justify-content: space-between;
+  }
+  .dispatch .action {
+    font-size: 14px;
+    padding-inline: 0.52em;
+  }
+  .dispatch .dial .value span {
+    font-size: 10px;
+  }
+  .dispatch .dial .tool {
+    min-width: 26px;
+    width: 26px;
+  }
+  .dispatch .dial .value strong {
+    font-size: 13px;
+  }
+  .score-strip {
+    padding-inline: 0.5em;
+  }
+}
