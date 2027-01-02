@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { ink } from './lettering.mjs';
 import { rect, cheek, face, seven, group, render } from './vector.mjs';
+import { scout, pounce, prize, cave } from './hunt.mjs';
 import { stock } from './scene/press.mjs';
 
 const data = (name) => readFileSync(new URL('../../assets/' + name, import.meta.url));
@@ -357,6 +358,10 @@ const draw = {
   july: poster,
   books,
   freight,
+  scout,
+  pounce,
+  prize,
+  cave,
   cheek: () => ground(stock.cheek, green) + group(90, 92, cheek(820, 519, milk)),
 };
 const px = 416;
@@ -367,4 +372,4 @@ const output = Object.entries(stock).map(([name, height], i) => {
     y = Math.floor(i / 4) * px;
   return group(x, y, tile);
 });
-render(px * 4, px * 4, output.join(''), 'letterpress', 94);
+render(px * 4, px * Math.ceil(output.length / 4), output.join(''), 'letterpress', 94);

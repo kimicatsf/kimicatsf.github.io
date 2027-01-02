@@ -9,7 +9,7 @@ test('the lamp index covers every affected road cell without gaps, truncation or
   const { image } = readLamps(raw);
   assert.equal(image.width, 2048);
   assert.ok(image.height <= 2048);
-  assert.equal(raw[2], 205);
+  assert.equal(raw[2], 205 + 8 + 12); // Original lights, mural shades and veranda fixtures
   const rows = Array.from({ length: 65536 }, () => []);
   for (let i = 1; i <= raw[2]; i++) {
     const k = i * 16;

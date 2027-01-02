@@ -19,7 +19,7 @@ import { TAU } from '../../../coast/core/math.mjs';
 import { printed } from './press.mjs';
 import { parcels } from './steiner.mjs';
 
-const colours = [
+export const colours = [
   ['b6ad90', 'eee5cf', '5e5644', 3, 'octagon'],
   ['829599', 'efeacc', '5c403c', 2, 'twin'],
   ['e4c696', 'f7ecd4', '7e4942', 4, 'square'],

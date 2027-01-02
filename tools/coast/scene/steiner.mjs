@@ -7,7 +7,7 @@ import { windowWall, dusk, interior, rotateDial } from './masonry.mjs';
 import { streetSite } from './street.mjs';
 import { TAU } from '../../../coast/core/math.mjs';
 
-const profiles = [
+export const profiles = [
   // siding, mouldings, door, inset, roof, gable, height of main hall, bay
   ['d2a098', 'fff4e0', '733e3e', '435b67', '453e40', 0, 3.81, 1],
   ['7ba4ac', 'f8ecd4', '23576b', '673e3b', '393f4b', 2, 3.97, 0],

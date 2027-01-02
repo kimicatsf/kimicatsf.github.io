@@ -19,6 +19,10 @@ export const stock = {
   books: 1090,
   freight: 306,
   cheek: 704,
+  scout: 1000,
+  pounce: 1000,
+  prize: 1000,
+  cave: 1000,
 };
 export function printed(
   p,

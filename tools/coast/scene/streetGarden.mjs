@@ -79,7 +79,7 @@ export function leafFan(p, seed, size, plants, flowerHead) {
   }
 }
 
-function windowBox(p, kind) {
+export function windowBox(p, kind) {
   p.box(0, 0.102, 0, 0.341, 0.271, 1.779, kind === 1 ? algae : plank);
   p.box(0, 0.231, 0, 0.41, 0.079, 1.876, kind === 1 ? cream : oak);
   p.box(0, 0.281, 0, 0.344, 0.044, 1.783, dirt);

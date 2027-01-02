@@ -56,6 +56,10 @@ function install(name, f, g) {
   } else if (name.startsWith('Turned work ')) {
     const [point] = fittings(g);
     if (point) lamp(f, point, 8, 6, tungsten, [-0.32, -1, 0], -0.46, 0.2);
+  } else if (name === 'Gallery lamps') {
+    lamp(f, [-1.021, -0.125, 0], 7.5, 8, cream, [0.22, -1, 0], 0.551, 0.139);
+  } else if (name === 'Veranda rails') {
+    for (const p of fittings(g)) lamp(f, p, 3.25, 4.5, tungsten, down, -0.146, 0.218);
   } else if (name === 'Work lights') {
     for (const z of [-2.73, 2.73]) lamp(f, [4.42, 3.698, z], 25, 8, halide);
   } else if (name === 'Doors') {

@@ -22,6 +22,7 @@ import { drawPortal } from './scene/portal.mjs';
 import { drawFort } from './scene/fort.mjs';
 
 import { drawSteiner } from './scene/steiner.mjs';
+import { terraces } from './scene/veranda.mjs';
 import { flats, murals } from './scene/edwardian.mjs';
 import { transit } from './scene/california.mjs';
 import { skyline } from './scene/upland.mjs';
@@ -70,7 +71,7 @@ const jobs = {
   square: [oneShelf, gardens],
   uptown: [skyline],
   california: [transit, slopeContacts],
-  steiner: [drawSteiner, flats, murals],
+  steiner: [drawSteiner, flats, murals, terraces],
   market: [merchants, stalls, eastSlope],
 };
 const selected = process.argv.slice(2);

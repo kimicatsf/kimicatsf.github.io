@@ -419,6 +419,14 @@ export function planting(road, terrain) {
   // the approach. The gaps above them frame the last reveal at dusk.
   for (const p of plants) {
     if (p.x < 13 || p.x > 332 || p.z < 8 || p.z > 122) continue;
+    // The kitchen garden faces the return road across the hairpin.
+    // Clip a low cypress below the sill of the first feather painting.
+    if (p.x > 222 && p.x < 230 && p.z > 96 && p.z < 101) {
+      p.species = W;
+      p.height = 0.271;
+      p.width = 0.342;
+      continue;
+    }
     const f = road.project(p.x, p.z, p.x + 6);
     if (
       (f.d > 12 && f.d < 36 && f.s > 18 && f.s < 54.5) ||

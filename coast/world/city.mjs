@@ -98,12 +98,30 @@ void main(){
   float surface=1.-smoothstep(110.,273.,range);
   float variation=0.;
   vec2 footprint=fwidth(st);
+  vec2 tile=st;
+  // The four painted walls borrow the plank and render maps of the
+  // houses beneath. Blend pigment before the weather and normal map,
+  // including on a reflected pass. See scene/veranda.mjs for dimensions.
+  if(style>63.5&&style<67.5){
+    vec4 ink=texture(paper,vec3(st,style-48.));
+    // Keep unpainted fragments on the wall itself, including its
+    // baked occlusion. No rectangular decal shadow under the brushwork.
+    if(ink.a<.12)discard;
+    base=mix(base,pow(ink.rgb,vec3(2.2)),ink.a);
+    if(style<66.5){
+      tile=(st*5.68+vec2(-1.293,3.42))/2.719;
+      style=4.;
+    }else{
+      tile=(st*4.76+vec2(-2.38,4.56))/3.18;
+      style=7.;
+    }
+  }
   if(lightPass<.5&&surface*intensity>.001){
     vec3 p=wp*.104;
     vec2 aging=texture2D(weather,vec2(p.x-p.z*.43+p.y*.32,p.z+p.y)).rg-vec2(.735,.645);
     variation=intensity*(aging.x*.66+aging.y*.54);
     if(style>.5&&style<8.5){
-      vec3 data=texture(substrates,vec3(st,style-1.)).rgb;
+      vec3 data=texture(substrates,vec3(tile,style-1.)).rgb;
       float delta=dot(data,vec3(.299,.587,.114));
       vec2 map=1.88*(data.rb-delta);
       float bumps=style<1.5?.64:1.18;
