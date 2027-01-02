@@ -1,21 +1,14 @@
 // Garden boxes on balconies, native poppies in the park and old-style
 // high-pressure hydrants. Planting respects the measured sidewalk grade.
-import { paint, tint, STEEL, TILE, SIDING, STUCCO, CONCRETE, BRICK } from './kit.mjs';
+import { paint, STEEL, TILE, SIDING, STUCCO, CONCRETE, BRICK } from './kit.mjs';
 import { algae, white, oak, cream, charcoal, granite } from './storefront.mjs';
 import { randomStream, TAU } from '../../../coast/core/math.mjs';
 import { streetSite } from './street.mjs';
 import { parcels, datum, bayDimensions, stoop } from './steiner.mjs';
 import { relief, cast } from './letters.mjs';
+import { leafFan } from './blossoms.mjs';
 
-const leaf = paint('4b692e', STUCCO, 0.902, 0.482);
-const garden = paint('789638', STUCCO, 0.849, 0.332);
-const shine = paint('9baf47', STUCCO, 0.763, 0.456);
-const olive = paint('254835', STUCCO, 0.762, 0.487);
 const dirt = paint('4a3d2d', STUCCO, 0.924, 0.737);
-const rose = paint('d94256', STUCCO, 0.792, 0.222, 0, 0.023);
-const blush = paint('ed7974', STUCCO, 0.741, 0.163, 0, 0.041);
-const poppy = paint('ffad29', STUCCO, 0.767, 0.12, 0, 0.068);
-const amber = paint('d16423', STUCCO, 0.768, 0.126, 0, 0.056);
 const gold = paint('b98855', STEEL, 0.337, 0.349, 0.676);
 const clay = paint('a06251', TILE, 0.73, 0.471);
 const limestone = paint('dbcdb0', CONCRETE, 0.745, 0.52);
@@ -28,64 +21,19 @@ const jade = paint('305e55', STEEL, 0.544, 0.23, 0.267);
 const blue = paint('3e789d', STEEL, 0.546, 0.256, 0.336);
 const red = paint('b7382d', STEEL, 0.471, 0.229, 0.25);
 const signs = [-1, 1];
-export function leafFan(p, seed, size, plants, flowerHead) {
-  const rng = randomStream(seed);
-  const petals = [rose, blush, poppy, amber, cream];
-  const ends = [];
-  for (let j = 0; j < plants; j++) {
-    const u = TAU * ((j * 0.6035) % 1),
-      length = (0.47 + 0.61 * rng()) * size;
-    const x = Math.cos(u) * length,
-      z = Math.sin(u) * length;
-    const h = 0.112 * size + (0.617 - 0.34 * (length / size) + 0.631 * rng()) * size;
-    const base = [x * 0.127, 0, z * 0.127],
-      width = (0.139 + 0.193 * rng()) * size;
-    const offset = width / length;
-    const left = [x * 0.45 + z * offset, h * 0.87 - 0.037, z * 0.45 - x * offset],
-      right = [x * 0.45 - z * offset, h * 0.87 - 0.037, z * 0.45 + x * offset];
-    const top = [x, h * (0.43 + 0.681 * rng()), z];
-    const ridge = [x * 0.536, h * 1.067, z * 0.536];
-    const light = [shine, leaf, garden, olive][j % 4];
-    const back = [olive, olive, leaf, olive][j % 4];
-    for (const pts of [
-      [base, left, ridge],
-      [ridge, left, top],
-      [base, ridge, right],
-      [ridge, top, right],
-    ]) {
-      p.face(pts, back);
-      p.face(pts.reverse(), light);
-    }
-    if (flowerHead && j % 5 === 0) ends.push([x * 0.674, h * 1.13, z * 0.674]);
-  }
-  for (const [k, [x, y, z]] of ends.entries()) {
-    const q = p.pivot(x, y, z, rng() * TAU, rng() - 0.5, rng() - 0.5);
-    const outer = petals[(k % 2) + (flowerHead - 1) * 2] || cream;
-    const r = (0.112 + 0.094 * rng()) * size;
-    q.tube([0, -r * 0.77, 0], [0, 0.047, 0], r * 0.389, outer, 7, r, false);
-    for (let j = 0; j < 6; j++) {
-      const s = q.pivot(0, 0, 0, (TAU * j) / 6);
-      s.face(
-        [
-          [0, 0, 0],
-          [r * 0.767, r * 0.408, r * 0.751],
-          [r * 1.67, r * 0.591, 0],
-          [r * 0.767, r * 0.371, -r * 0.751],
-        ],
-        j % 2 ? outer : tint(outer, 1.114),
-      );
-    }
-    q.tube([0, 0.002, 0], [0, 0.058, 0], r * 0.387, poppy, 6, r * 0.168);
-  }
-}
-
 export function windowBox(p, kind) {
   p.box(0, 0.102, 0, 0.341, 0.271, 1.779, kind === 1 ? algae : plank);
   p.box(0, 0.231, 0, 0.41, 0.079, 1.876, kind === 1 ? cream : oak);
   p.box(0, 0.281, 0, 0.344, 0.044, 1.783, dirt);
   for (let i = -1; i <= 1; i++) {
     const z = i * 0.598;
-    leafFan(p.pivot(-0.04, 0.297, z, 0.173 * i), 1426 + kind * 87 + i, 0.374, 18, kind);
+    leafFan(
+      p.pivot(-0.04, 0.297, z, 0.173 * i),
+      1426 + kind * 87 + i,
+      0.374,
+      19,
+      i === 1 && kind === 2 ? 1 : kind,
+    );
     p.box(-0.188, 0.11, z, 0.049, 0.271, 0.068, kind === 1 ? paper : bottle);
     p.beam([0.149, -0.32, z], [-0.145, -0.068, z], 0.073, 0.073, charcoal);
   }

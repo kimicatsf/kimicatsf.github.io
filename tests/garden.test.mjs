@@ -139,3 +139,37 @@ test('all rotated cliff and boulder models fit their surveyed bounds at every re
         }
   }
 });
+
+test('balconies and park beds retain the rooted leaf pairs and corresponding flower layers', async () => {
+  let count = 0;
+  for (const site of ['steiner', 'square', 'presidio']) {
+    for (const { g, flags, name } of await unpack(file(site))) {
+      const { surface, uv, finish, position } = g.attributes;
+      const channel = (i) => Math.round(255 * surface.getX(i));
+      const seen = new Set();
+      for (let index = 0; index < position.count; index++) {
+        const layer = channel(index);
+        if (layer < 68) continue;
+        seen.add(layer);
+        assert.ok(layer <= 72);
+        const h = position.getY(index) - finish.getW(index);
+        if (layer === 70 || layer === 71) assert.ok(h > 0.19 && h < 0.69, name);
+        if (layer !== 72) {
+          for (const c of [uv.getX(index), uv.getY(index)]) assert.ok(c >= -0.041 && c <= 1.041);
+        }
+      }
+      if (!seen.size) continue;
+      count += flags.repeat.poses.length;
+      assert.ok(seen.has(72));
+      assert.equal(seen.has(70), seen.has(68));
+      assert.equal(seen.has(71), seen.has(69));
+      assert.ok(seen.has(68) || seen.has(69));
+      for (let j = 0; j < g.index.count; j += 3) {
+        const first = channel(g.index.getX(j));
+        if (first < 68) continue;
+        for (const k of [1, 2]) assert.equal(channel(g.index.getX(j + k)), first);
+      }
+    }
+  }
+  assert.equal(count, 139);
+});

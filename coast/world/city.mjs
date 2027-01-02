@@ -13,6 +13,7 @@ import { aircraft } from './flyover.mjs';
 import { vessel } from './shipping.mjs';
 import { yacht } from './regatta.mjs';
 import { observation } from './wheel.mjs';
+import { wind } from './leaves.mjs';
 import { roomView } from './interior.mjs';
 import { groundContact } from './contact.mjs';
 import { cityAcrossBay } from './windows.mjs';
@@ -22,6 +23,8 @@ attribute vec4 axisAO;
 attribute vec4 finish;
 attribute vec4 surface;
 uniform float lampPixel;
+uniform float clockSeconds;
+${wind}
 varying vec3 wp;
 varying vec4 plane;
 varying vec4 albedo;
@@ -43,6 +46,14 @@ void main(){
   #ifdef USE_INSTANCING_COLOR
     if(props.x==20.)albedo.rgb*=instanceColor;
   #endif
+  #ifdef MOVING_PART
+    // Keep the roots pinned to the soil. Share the meadow's wind field,
+    // including the clock used when the player scrubs through a replay.
+    if(props.x>67.5&&props.x<72.5){
+      float h=max(0.,position.y-albedo.a);
+      wp=sway(wp,clockSeconds,.82*h*h,dot(wp.xz,vec2(.23,.53)));
+    }
+  #endif
   st=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
   // On a single-sample display the deck fixtures flicker violently
@@ -63,6 +74,7 @@ ${striping}
 ${crossingLamps}
 uniform highp sampler2DArray substrates;
 uniform highp sampler2DArray paper;
+uniform highp sampler2DArray petals;
 uniform sampler2D weather;
 uniform float startSignal;
 uniform sampler2D classification;
@@ -99,6 +111,30 @@ void main(){
   float variation=0.;
   vec2 footprint=fwidth(st);
   vec2 tile=st;
+  bool plant=style>67.5&&style<72.5;
+  if(plant){
+    intensity=0.;
+    if(style<71.5){
+      // Filter coverage, relief and the disk separately. The map edge
+      // contributes no black fringe at the tips of the daisy rays.
+      vec3 sampleInk=texture(petals,vec3(st,style-68.)).rgb;
+      float density=sampleInk.r;
+      vec2 tone=sampleInk.gb/max(.075,density);
+      float relief=tone.x;
+      float petalsAA=smoothstep(.023,.21,max(footprint.x,footprint.y));
+      float lit=style<69.5?1.37:1.49;
+      base=mix(base,vec3(1.,.391,.021),tone.y);
+      base*=max(.22,lit*relief);
+      vec3 x=dFdx(wp),y=dFdy(wp);
+      vec3 a=cross(y,n),b=cross(n,x);
+      float origin=dot(x,a);
+      float scale=(style<69.5?.0017:.00076)*sign(origin)/max(1e-11,abs(origin));
+      vec3 slope=(a*dFdx(relief)+b*dFdy(relief))*scale;
+      nm=normalize(n-(1.-petalsAA)*clamp(slope,vec3(-.42),vec3(.42)));
+      float elasticity=style>68.5&&style<69.5?.21:.27;
+      if(density<mix(.43,elasticity,petalsAA))discard;
+    }
+  }
   // The four painted walls borrow the plank and render maps of the
   // houses beneath. Blend pigment before the weather and normal map,
   // including on a reflected pass. See scene/veranda.mjs for dimensions.
@@ -161,6 +197,10 @@ void main(){
     }
   }
   vec3 c=diffuse(base,ao,nm,shade)*(1.-metal*.78);
+  if(plant){
+    float glow=style>69.5&&style<71.5?.47:.225;
+    c+=base*glow*(.52*ambient(-nm)*ao+shade*sunColor*max(0.,-dot(nm,sun)));
+  }
   if(lightPass<.5||style>8.5){
     vec3 spec=mix(vec3(.036),base,metal);
     float facing=sat(dot(v,nm));
@@ -207,7 +247,7 @@ void main(){
     c+=weight*lanterns(wp,nm,v,base*(1.-metal*.788),mix(vec3(.029),base,metal),r);
   }
   if(skyLight.y>.5&&range<154.){
-    float returnAmount=style>47.5?.091:.01;
+    float returnAmount=style>47.5&&!plant?.091:.01;
     c+=base*ao*runningLights(wp,nm,returnAmount)*(.559-.24*metal);
   }
   if(skyLight.y>.5)c+=bridgeLighting(wp,base,nm,style)*(.535+.465*ao);
@@ -218,15 +258,17 @@ void main(){
 `;
 
 export async function substrates(compact = false) {
-  const [tiles, rooms, paper] = await Promise.all([
+  const [tiles, rooms, paper, petals] = await Promise.all([
     layers('buildings.webp', 4, true, compact),
     layers('rooms.webp', 4, true, compact),
     layers('letterpress.webp', 4, true, compact),
+    layers('petals.webp', 4, true, compact),
   ]);
   rooms.wrapS = rooms.wrapT = T.ClampToEdgeWrapping;
   rooms.anisotropy = 1;
   paper.wrapS = paper.wrapT = T.ClampToEdgeWrapping;
-  return { tiles, rooms, paper };
+  petals.wrapS = petals.wrapT = T.ClampToEdgeWrapping;
+  return { tiles, rooms, paper, petals };
 }
 
 export class City {
@@ -245,6 +287,7 @@ export class City {
         classification: unit(this.board.texture),
         rooms: unit(maps.rooms),
         paper: unit(maps.paper),
+        petals: unit(maps.petals),
         movers: unit(null),
         weather: unit(stage.maps.wear),
       },

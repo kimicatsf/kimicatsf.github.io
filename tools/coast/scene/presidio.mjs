@@ -7,7 +7,7 @@ import { sash } from './storefront.mjs';
 import { arch, interior, windowWall } from './masonry.mjs';
 import { companies } from './cantonment.mjs';
 import { randomStream } from '../../../coast/core/math.mjs';
-import { leafFan } from './streetGarden.mjs';
+import { leafFan } from './blossoms.mjs';
 
 const pi = Math.PI,
   sides = [-1, 1],
@@ -283,8 +283,8 @@ export function presidio(town) {
   roof(p, q);
   gardenWall(spots[0].inBatch(town.batch('Locust stair', { to: 250 })));
   const plants = spots.flatMap((f) => sides.map((s) => f.pivot(-3.556, 0.881, s * 5.46)));
-  const leaves = town.repeat('Blooming agaves', plants, { to: 180, probe: false });
-  leafFan(leaves, 707, 0.837, 38, 1);
+  const leaves = town.repeat('Coastal blooms', plants, { to: 180, probe: false });
+  leafFan(leaves, 707, 0.837, 38, 2);
   leafFan(leaves.pivot(0.269, 0.013, 0.131), 111, 0.638, 23, 0);
   leafFan(leaves.pivot(-0.273, 0.013, -0.113), 171, 0.514, 17, 3);
 

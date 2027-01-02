@@ -14,7 +14,7 @@ for (const name of COMPACT) {
   const source = name + '.webp';
   const file = media(plate(source, true));
   if (!check) mkdirSync(dirname(file), { recursive: true });
-  const precision = ['pit', 'recce', 'stratus', 'sunbreaks'].includes(name)
+  const precision = ['pit', 'recce', 'stratus', 'sunbreaks', 'petals'].includes(name)
     ? 100
     : ['pit/hide', 'kite', 'wraps', 'letterpress', 'rooms', 'leaves', 'canopy', 'pacific', 'tide'].includes(
           name,

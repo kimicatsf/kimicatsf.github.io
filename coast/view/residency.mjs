@@ -15,6 +15,7 @@ export const COMPACT = [
   'letterpress',
   'meadow',
   'pacific',
+  'petals',
   'pit',
   'pit/hide',
   'recce',

@@ -205,6 +205,20 @@ The public [California Street roster](https://www.cablecarmuseum.org/archive/car
 
 `node tools/coast/city.mjs square` builds the park, planting and the sculpture *One Shelf*. The bear and Kimi’s body start as volumes. The builder extracts a shared vertex for each cell crossed by the skin, then simplifies the contours with normal error in the cost. For each of the two forelegs `scene/inlay.mjs` projects a different set of paths from [the paw drawing](../../assets/kimi-icon-paws.svg). Subdividing longer edges before projection keeps the curls above the bronze.
 
+### Window boxes and the Presidio
+
+The [seaside daisy](https://www.nps.gov/prsf/learn/nature/seaside-daisy.htm) and [California poppy](https://www.nps.gov/prsf/learn/nature/california-poppy.htm) inspired two original models in `scene/blossoms.mjs`. Keep material numbers 68–71 in the order of the four plates in `flowers.mjs`. The red channel stores coverage. Green and blue store relief and the flower centre, with coverage applied before downsampling. Stalks use 72. On these five materials the finish byte stores the height of the soil above the pot origin. The city vertex shader uses that height to anchor each stem as the meadow wind passes.
+
+Rebuild both resolutions and all repeated planters with the following commands.
+
+```sh
+node tools/coast/flowers.mjs
+node tools/coast/compact.mjs
+node tools/coast/city.mjs steiner square presidio
+node tools/coast/practicals.mjs
+node --test tests/garden.test.mjs tests/budget.test.mjs
+```
+
 ### Kimi’s face
 
 The sculpture, spectators, cable car operators and lighthouse keepers share a head pattern in `scene/snow.mjs`. It reads [the primary artwork](../../assets/kimi-primary-color.svg) from disk. If path order or coordinates change, register the eye lenses, two glints in each eye, six bridge dots and heart-shaped nose against the original. The sides carry the two ink curves without the gravel. Each ear has a separate swivel and the eyelids move with the glints. The shader evaluates those gestures on the audience. The monument uses a fixed pose and enamel inlays.
