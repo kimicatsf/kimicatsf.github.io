@@ -54,8 +54,19 @@ await visit(
             Math.abs(before[i + 2] - after[i + 2]);
           if (d > 28) diff++;
         }
+        const coats = water.scene.children.filter((mesh) => mesh.visible);
+        const ranges = coats.every(({ geometry: g }) => {
+          const source = v.floor.root.children.find((mesh) => mesh.geometry.index === g.index)?.geometry;
+          if (!source || source.attributes.position !== g.attributes.position) return false;
+          const { start, count } = g.drawRange,
+            road = source.drawRange;
+          return count > 0 && start >= road.start && start + count <= road.start + road.count;
+        });
         data.push({
           quality,
+          ranges: ranges && coats.length > 0,
+          mask: water.bindings.roadMask.value < 0,
+          trace: s.film.indirect.enabled,
           msaa: s.film.frame.samples,
           pixels: +((4 * diff) / before.length).toFixed(4),
           error: gl.getError(),
@@ -83,7 +94,12 @@ await visit(
       g.p.wet = false;
       await g.launch('trial');
       v.render(1 / 60, 1, { seat: 'driver' });
-      const dry = [g.session.race.wet, water.wet.value, s.uniforms.shower.value];
+      const dry = [
+        g.session.race.wet,
+        water.wet.value,
+        s.uniforms.shower.value,
+        water.bindings.roadMask.value,
+      ];
       return { data, observed, speed, marks, dry, modes, cycles, total, travel };
     });
     console.log(report);
@@ -91,9 +107,11 @@ await visit(
     assert.ok(report.total > 1 && report.travel > 0.1);
     assert.equal(report.cycles, 0);
     assert.deepEqual(report.observed, [true, true, 1, 1]);
-    assert.deepEqual(report.dry, [false, 0, 0]);
+    assert.deepEqual(report.dry, [false, 0, 0, 0]);
     assert.ok(report.speed > 8 && report.marks > 20);
-    for (const { quality, pixels, error } of report.data) {
+    for (const { quality, pixels, error, trace, mask, ranges } of report.data) {
+      assert.ok(ranges);
+      assert.equal(mask, trace);
       assert.equal(error, 0);
       assert.ok(pixels > 0.032, quality + ' wet reflections disappeared');
     }

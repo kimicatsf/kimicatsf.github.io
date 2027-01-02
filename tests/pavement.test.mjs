@@ -8,6 +8,9 @@ import { shoulders } from '../coast/world/chips.mjs';
 import { DT } from '../coast/core/step.mjs';
 import { patches } from '../coast/view/relief.mjs';
 import { ribbonRanges, sparseRibbon } from '../coast/view/ribbon.mjs';
+import { Spans, reflectionReach } from '../coast/view/spans.mjs';
+import { Reflections } from '../coast/view/rain.mjs';
+import { Box3, BufferAttribute, BufferGeometry, Vector3 } from '../coast/vendor/engine.mjs';
 import { Sweep } from '../coast/core/sweep.mjs';
 
 const road = new Circuit();
@@ -226,4 +229,94 @@ test('the raised curb seen by a nearby driver follows the physical surface on bo
     assert.ok(Math.sqrt(error / n) < (compact ? 0.0038 : 0.0018));
     assert.ok(worst < (compact ? 0.012 : 0.007));
   }
+});
+
+test('each road tier keeps every triangle intersecting a narrow view or the last wet metre', () => {
+  const point = new Vector3();
+  const triangle = new Box3();
+  let kept = 0,
+    culled = 0;
+  for (const raw of [pieces[0], pieces[12], pieces.at(-2)]) {
+    const { g, near, middle, count, distance, reduced, light, depth } = ribbonRanges(raw.clone());
+    const pos = g.attributes.position,
+      indices = g.index.array;
+    const centre = point.fromBufferAttribute(pos, pos.count >> 1).clone();
+    const view = {
+      position: centre.clone().add(new Vector3(reflectionReach - 1, 1, 0)),
+      volume: new Box3().setFromCenterAndSize(centre, new Vector3(70, 50, 60)),
+    };
+    for (const [start, len] of [
+      [0, near],
+      [middle, count],
+      [distance, reduced],
+      [light, depth],
+    ]) {
+      const spans = new Spans(g, start, len, 137);
+      for (const reach of [Infinity, reflectionReach]) {
+        const visible = spans.draw(view, g, reach);
+        const { start: a, count: n } = g.drawRange;
+        assert.equal(visible, n > 0);
+        assert.equal(n % 3, 0);
+        if (visible) assert.ok(a >= start && a % 3 === 0 && a + n <= start + len);
+        for (let i = start; i < start + len; i += 3) {
+          if (i >= a && i < a + n) {
+            kept++;
+            continue;
+          }
+          triangle.makeEmpty();
+          for (let j = 0; j < 3; j++) triangle.expandByPoint(point.fromBufferAttribute(pos, indices[i + j]));
+          if (view.volume.intersectsBox(triangle) && triangle.distanceToPoint(view.position) <= reach)
+            assert.fail('a clipped triangle could still be visible');
+          culled++;
+        }
+      }
+    }
+  }
+  assert.ok(kept > 10000 && culled > 10000);
+});
+
+test('a returning corner stays in one draw, including an edge that crosses the last reflected metre', () => {
+  const g = new BufferGeometry();
+  const p = [];
+  for (const x of [200, 132, 240, 104, 152]) p.push(x - 1, 0, -2, x + 1, 0, -2, x + 1, 0, 2);
+  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+  g.setIndex(Array.from({ length: 15 }, (_, i) => i));
+  const spans = new Spans(g, 0, 15, 1);
+  const view = {
+    position: new Vector3(0, 1, 0),
+    volume: new Box3(new Vector3(-250, -10, -10), new Vector3(250, 10, 10)),
+  };
+  assert.ok(spans.draw(view, g, reflectionReach));
+  assert.deepEqual(g.drawRange, { start: 3, count: 9 });
+  view.position.x = -300;
+  assert.equal(spans.draw(view, g, reflectionReach), false);
+  assert.equal(g.drawRange.count, 0);
+  assert.ok(spans.draw(view, g));
+  assert.deepEqual(g.drawRange, { start: 0, count: 15 });
+});
+
+test('wet overlay shares the mesh buffers, keeps its range and masks only an indirect wet main pass', () => {
+  const uniforms = {},
+    intensity = { value: 1 };
+  const indirect = { enabled: true, uniforms: { intensity } };
+  const rain = new Reflections({ film: { frame: {}, indirect } }, uniforms, '');
+  const { g, near } = ribbonRanges(pieces[0].clone());
+  const overlay = rain.coating(g).geometry;
+  assert.equal(g.index, overlay.index);
+  assert.equal(g.attributes.position, overlay.attributes.position);
+  overlay.setDrawRange(0, 12);
+  assert.equal(g.drawRange.count, near);
+  const mask = (main = true) => {
+    rain.prepare({ main });
+    return uniforms.roadMask.value;
+  };
+  assert.equal(mask(), 0);
+  rain.wet.value = 1;
+  assert.ok(mask() < 0);
+  assert.equal(mask(false), 0);
+  indirect.enabled = false;
+  assert.equal(mask(), 0);
+  indirect.enabled = true;
+  intensity.value = 0;
+  assert.equal(mask(), 0);
 });

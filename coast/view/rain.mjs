@@ -2,9 +2,14 @@
 // lighting and before the temporal filter. Only the exposed pixels in the
 // original road mesh are drawn, so the wet pass needs no full-size buffer.
 import * as T from '../vendor/engine.mjs';
+import { reflectionReach } from './spans.mjs';
 import { JIG } from '../core/cell.mjs';
 import { WIDTH, HEIGHT, PIXELS } from '../core/sheet.mjs';
 
+// Use the sign of the linear floating-point source's alpha for wet
+// pavement. Positive alpha belongs to the car. A mixed car/pavement
+// pixel suppresses part of the reflection at the silhouette.
+const roadAlpha = -2;
 const uniform = (value) => ({ value });
 const runoff = /*glsl*/ `
 uniform float lapLength;
@@ -68,7 +73,7 @@ float depthAt(vec2 uv){
 }
 // Follow a line in projected space. Reciprocal depth is affine along
 // this line, even for the very long rays seen at grazing incidence.
-vec4 intersection(vec3 point,vec3 ray,float jitter){
+vec4 intersection(vec3 point,vec3 ray){
   float z=-point.z;
   float reach=min(162.,.96*z/max(ray.z,.0001));
   vec4 dst=project*vec4(point+ray*reach,1.);
@@ -77,16 +82,22 @@ vec4 intersection(vec3 point,vec3 ray,float jitter){
   vec2 wall=(mix(vec2(.001),vec2(.999),step(vec2(0.),delta))-at)/(abs(delta)+.000001);
   float length01=min(1.,min(abs(wall.x),abs(wall.y)));
   vec2 span=delta*length01;
-  float pixels=length(span/texel);
+  vec2 travel=abs(span/texel);
+  float pixels=length(travel);
   if(pixels<3.)return vec4(0.);
   float inc=(1./dst.w-1./z)*length01;
-  float count=min(float(steps),max(4.,pixels*.69));
+  // Walk the dominant axis by whole pixels. The first four samples
+  // touch consecutive texels and skip the reflector itself. Spread the
+  // remaining budget over a longer ray with gently increasing strides.
+  float run=max(travel.x,travel.y);
+  float count=min(floor(run),float(steps));
+  float remaining=max(0.,run-float(steps));
   float prev=0.;
   bool openSpace=false;
-  for(int i=1;i<=42;i++){
-    float q=(float(i)-jitter*.73)/count;
-    if(q>1.03)break;
-    float t=mix(q*q,q,.297);
+  for(int i=1;i<=38;i++){
+    if(float(i)>count)break;
+    float q=max(0.,float(i)-4.)/max(1.,count-4.);
+    float t=(float(i)+floor(.5+remaining*q*q))/run;
     vec2 here=at+span*t;
     float surface=depthAt(here);
     float beam=1./(1./z+t*inc);
@@ -138,17 +149,27 @@ vec2 ripple(vec2 point,float t){
 float spot(float x){return max(0.,1.-x*x);}
 void main(){
   float footprintSize=length(fwidth(wp.xz));
+  float coverage=1.;
   #ifdef ROAD_TRACE
-    float z=texelFetch(depthField,ivec2(gl_FragCoord.xy),0).r;
-    // Depth resolves to one of the MSAA subsamples. The second pass
-    // evaluates z at the pixel centre, up to half a pixel away.
-    if(gl_FragCoord.z>z+.000000179+.51*fwidth(gl_FragCoord.z))discard;
+    ivec2 pixel=ivec2(gl_FragCoord.xy);
+    coverage=clamp(texelFetch(sourceRgb,pixel,0).a/(${roadAlpha}.),0.,1.);
+    if(coverage<.001)discard;
+    // Where one stretch of road hides another, test depth too. A
+    // multisample resolve can choose an off-centre depth. Estimate the
+    // depth change over one pixel on the local tangent plane using
+    // z = constant - clipTerms.x / distance along the optical axis.
+    float z=texelFetch(depthField,pixel,0).r;
+    vec3 slope=mat3(viewMatrix)*nrm;
+    vec2 shift=slope.xy*texel/vec2(project[0][0],project[1][1]);
+    float height=abs(dot(cameraPosition-wp,nrm));
+    float bias=2.*clipTerms.x*(abs(shift.x)+abs(shift.y))/max(.2,height);
+    if(gl_FragCoord.z>z+.000000179+.84*bias)discard;
   #endif
   float mm=standingWater(ribbon);
   if(mm<.009)discard;
   vec3 relative=cameraPosition-wp;
   float range=length(relative);
-  if(range>132.)discard;
+  if(range>${reflectionReach}.)discard;
   vec3 toEye=relative/max(.001,range);
   vec3 n=normalize(nrm);
   float grit=max(info.z,info.w);
@@ -203,15 +224,14 @@ void main(){
     rainLamp*=smoothstep(.45,.78,longitudinal)/(1.+gap*.35);
     signals+=vec3(1.,.032,.007)*(lobe*(.354+1.71*beams[i].w)+rainLamp*(.881+1.51*beams[i].w));
   }
-  power=min(.818,power);
-  power*=masking*(1.-smoothstep(57.,132.,range));
+  power=coverage*min(.818,power);
+  power*=masking*(1.-smoothstep(57.,${reflectionReach}.,range));
   if(showGuide>.001)power*=.97-.65*spot((ribbon.y-wear.x)*2.85);
   if(power<.003)discard;
   vec3 environment=min(vec3(3.5),textureLod(surroundings,r,3.43-1.6*pool).rgb);
   #ifdef ROAD_TRACE
     vec3 eye=(viewMatrix*vec4(wp,1.)).xyz;
-    float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    vec4 hit=intersection(eye,mat3(viewMatrix)*r,hash);
+    vec4 hit=intersection(eye,mat3(viewMatrix)*r);
     if(hit.a>.001){
       float blur=clamp((.014-.0113*pool)*hit.z,.57,6.42);
       vec2 h=texel*blur;
@@ -236,7 +256,7 @@ function map(width, height) {
   return texture;
 }
 export class Reflections {
-  constructor(stage, parts, base, vertex) {
+  constructor(stage, base, vertex) {
     this.stage = stage;
     this.sheet = map(WIDTH, HEIGHT);
     this.sheet.wrapT = T.RepeatWrapping;
@@ -246,6 +266,7 @@ export class Reflections {
     film.road = this;
     Object.assign(base, {
       raining: uniform(0),
+      roadMask: uniform(0),
       puddles: uniform(this.sheet),
       caution: uniform(this.braking),
     });
@@ -278,11 +299,23 @@ export class Reflections {
       });
     this.trace = create(true);
     this.light = create(false);
-    for (const geometry of parts) {
-      const mesh = new T.Mesh(geometry, this.trace);
-      mesh.matrixAutoUpdate = false;
-      this.scene.add(mesh);
-    }
+  }
+  prepare(view) {
+    const { indirect } = this.stage.film;
+    const trace = view.main && this.wet.value && indirect.enabled && indirect.uniforms.intensity.value > 0;
+    this.bindings.roadMask.value = trace ? roadAlpha : 0;
+  }
+  // Same topology as the opaque road with a shorter draw range.
+  // Share every buffer, including the refined index stream.
+  coating(source) {
+    const geometry = new T.BufferGeometry();
+    geometry.setIndex(source.index);
+    for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
+    geometry.boundingSphere = source.boundingSphere;
+    const mesh = new T.Mesh(geometry, this.trace);
+    mesh.matrixAutoUpdate = false;
+    this.scene.add(mesh);
+    return mesh;
   }
   sync(field) {
     if (!field) {

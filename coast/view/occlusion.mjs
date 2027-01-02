@@ -170,6 +170,9 @@ float evaluate(float z){
 }
 void main(){
  vec4 sample0=texture2D(source,st);
+ // On wet frames negative alpha is road coverage for the reflection
+ // pass. Carry only the positive vehicle mask into motion filtering.
+ sample0.a=max(0.,sample0.a);
  float z=metres(readZ(ivec2(gl_FragCoord.xy)));
  float occlusion=evaluate(z);
  if(inspect>.5){gl_FragColor=vec4(vec3(1.-occlusion),sample0.a);return;}

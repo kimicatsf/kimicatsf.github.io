@@ -49,6 +49,7 @@ uniform float startStation;
 uniform float lapLength;
 varying float moisture;
 uniform float showGuide;
+uniform float roadMask;
 uniform float ownSpeed;
 ${fluorescent}
 ${wash}
@@ -322,7 +323,7 @@ void main(){
     guide=mix(guide,vec3(1.,.075,.024),smoothstep(-3.,.3,need));
     outCol=mix(outCol,guide,hint*chevron*.83*showGuide);
   }
-  gl_FragColor=vec4(atmosphere(outCol,wp),0.);
+  gl_FragColor=vec4(atmosphere(outCol,wp),roadMask);
 }
 `;
 
@@ -478,7 +479,7 @@ export function pave(stage, road, profile, parts = pavement(road, profile, stage
     tailLight: unit(new Float32Array(8)),
     footprint: stage.uniforms.footprint,
   };
-  const rain = new Reflections(stage, parts, uniforms, vertex);
+  const rain = new Reflections(stage, uniforms, vertex);
   const material = new T.ShaderMaterial({
     defines: stage.compact ? { SIMPLE_STONES: 1 } : {},
     uniforms,
@@ -493,7 +494,7 @@ export function pave(stage, road, profile, parts = pavement(road, profile, stage
     mesh.layers.enable(projector.layer);
     root.add(mesh);
   }
-  roadDetail(stage, root);
+  roadDetail(stage, root, rain);
   stage.scene.add(root);
   return { material, root, uniforms, ruts, imprint, rain };
 }

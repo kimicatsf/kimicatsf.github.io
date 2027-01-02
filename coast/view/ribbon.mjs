@@ -1,6 +1,7 @@
 // Near, ordinary and distant road topologies share vertex and material
 // data. The two ends stay at the same regular spacing in every view.
 import * as T from '../vendor/engine.mjs';
+import { Spans, reflectionReach } from './spans.mjs';
 import { eachView, fixedBounds } from './instances.mjs';
 
 export function sparseRibbon(rows, width, lamp = false) {
@@ -84,24 +85,42 @@ export function ribbonRanges(g) {
   };
 }
 
-export function roadDetail(stage, root) {
-  for (const mesh of root.children) fixedBounds(stage, mesh);
-  const sections = root.children.map((mesh) => ribbonRanges(mesh.geometry));
+export function roadDetail(stage, root, rain) {
+  const sections = root.children.map((mesh) => {
+    fixedBounds(stage, mesh);
+    const { g, near, middle, count, distance, reduced, light, depth } = ribbonRanges(mesh.geometry);
+    const size = g.userData.columns === 63 ? 512 : 240;
+    const close = new Spans(g, 0, near, size);
+    const normal = middle ? new Spans(g, middle, count, size) : close;
+    const far = new Spans(g, distance, reduced, 64);
+    const lamp = light === distance ? far : new Spans(g, light, depth, 96);
+    return { mesh, g, close, normal, far, lamp, coating: rain.coating(g) };
+  });
   eachView(stage, (view) => {
     if (!view.camera.layers.test(root.children[0].layers)) return;
+    rain.prepare(view);
     const lens = Math.max(1, view.camera.projectionMatrix.elements[5] * 0.52);
     const radius = view.probe ? 13 : view.mirror ? 36 : view.main ? 220 * view.detail * lens : 120;
     // Twelve small headlight maps can cover the same piece of road on
     // the grid. These need neither tread detail nor the visible curbs.
     const beam = view.projector && stage.quality === 'lite';
     const close = view.main || view.near ? 46 * view.detail * lens : 0;
-    for (const { g, count, near, middle, distance, reduced, light, depth } of sections) {
+    for (const section of sections) {
+      const { g, mesh, coating } = section;
+      if (view.main) coating.visible = false;
+      if (!mesh.visible) continue;
       const s = g.boundingSphere;
       const d2 = view.position.distanceToSquared(s.center);
-      if (beam) g.setDrawRange(light, depth);
-      else if (d2 > (s.radius + radius) ** 2) g.setDrawRange(distance, reduced);
-      else if (close > 0 && d2 < (s.radius + close) ** 2) g.setDrawRange(0, near);
-      else g.setDrawRange(middle, count);
+      let spans = section.normal;
+      if (beam) spans = section.lamp;
+      else if (d2 > (s.radius + radius) ** 2) spans = section.far;
+      else if (close > 0 && d2 < (s.radius + close) ** 2) spans = section.close;
+      if (!spans.draw(view, g)) {
+        mesh.visible = false;
+        view.hidden.push(mesh);
+      } else if (view.main && rain.wet.value) {
+        coating.visible = spans.draw(view, coating.geometry, reflectionReach);
+      }
     }
   });
 }

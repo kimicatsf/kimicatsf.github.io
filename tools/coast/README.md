@@ -75,6 +75,8 @@ The full tier loads one extra grayscale WebP. `aggregate.mjs` removes the broad 
 
 The sloping cliffs and individual stones use a [surface gradient](https://jcgt.org/published/0009/03/04/) from three projections. The shader accounts for the dip of the rock strata, mixes the gradients in world space and projects the result onto the tangent plane. The grid squares, alternating curb bands and thin paint lines use pixel coverage so they keep a stable weight in the distance.
 
+[Road spans](../../coast/view/spans.mjs) follow the index order of each level of road detail. A padded box encloses each group of complete triangles, including the fans at changes of resolution. Each view shortens the start and end of its draw range. If a bend leaves the picture and returns, the gap stays in that range so the section still needs just one draw call. A second mesh shares every buffer for the reflection pass. It uses the same level of detail and excludes spans beyond the 132 m reflection limit. `tests/pavement.test.mjs` checks the range against individual triangles and a returning curve.
+
 ### Hills as occluders
 
 `world/sight.mjs` tests fixed objects against cross sections of the rendered terrain every 16 metres along both grid axes. The survey triangles have only axial and diagonal edges, so each section bends only at survey intervals. A table of interval minima gives a lower bound on the ridge between the eye and an object’s entire bounding box. If the whole upper edge lies below a ridge, the pass can omit that object. Sun shadow views and the reflected bay still see the complete horizon. World-space bounds are restored between passes.
@@ -679,6 +681,10 @@ The Rain graphs pair front and rear. Film, dampness and the fractional drop in l
 ### From the tire to the picture and sound
 
 [Reflections](../../coast/view/rain.mjs) combines that depth with finer variation from aggregate. Sport and Ultra trace in projected space into scene depth, with a sky fallback when the reflected object falls outside the picture. Lite uses a cheaper approximation. See [Lagarde’s material reference](https://seblagarde.wordpress.com/2013/01/03/water-drop-2b-dynamic-rain-and-its-effects/) and [McGuire’s discussion of projected tracing](https://casual-effects.blogspot.com/2014/08/screen-space-ray-tracing.html).
+
+The tracer follows [McGuire and Mara’s dominant-axis approach](https://jcgt.org/published/0003/04/04/paper.pdf). Walk the first four pixels consecutively, then increase the stride to fit the remaining distance within 24 steps on Sport or 38 on Ultra. Refine the crossing with five bisections. Starting on the next pixel avoids the dither pattern that appeared on boards and railings with low camera angles.
+
+During this pass the floating-point source stores road coverage in negative alpha. The car contributes positive alpha. Mixed pixels along a tire or barrier reduce the reflection. A second depth check accounts for one road hiding another. Its tolerance follows the tangent plane and pixel size to allow for multisampling. The indirect lighting pass removes negative values before temporal filtering. Lite and non-floating-point targets use hardware depth and skip the signed mask. `tools/coast/raincheck.mjs` verifies both paths, sharing of mesh buffers, and clearing the mask after Rain.
 
 [Downpour](../../coast/view/shower.mjs) separates falling streaks from the spray produced by moving tires. The cockpit view looks through a tear-off stack. Visor deposits and runoff advance with the same simulation clock as the car. The [rain mixer](audio/rain.h) separates helmet and visor impacts from tire spray. The car can still displace road water under cover.
 
