@@ -11,7 +11,7 @@ export const MOMENTS = [
     id: 'sprint',
     code: 1,
     title: 'The last pass',
-    place: 'Alamo Square',
+    place: 'Cliff Road',
     mode: 'sprint',
     seed: 77,
     wet: false,
@@ -20,7 +20,7 @@ export const MOMENTS = [
     frame: 7896,
     count: 20991,
     time: 170.9592071022881,
-    note: 'One car ahead. Pass Sunny on the climb and hold the lead to the flag.',
+    note: 'One car ahead. Pass Sunny on the gravel and hold the lead to the flag.',
   },
   {
     id: 'wet',

@@ -583,13 +583,13 @@ For a shorter excerpt set `offset` to the number of seconds from the first frame
 
 ## Take the wheel
 
-The three recordings under **Events → Moments** are inputs to the simulation. Each compressed file has an eight-byte KCM1 header with the recording rate, command size, dynamics version and run number. The fragment `#drive=sprint.7428` asks for zero-based frame 7428 of the 60 fps Sprint. The first picture follows the first two ticks. `wet` and `onboard` select the other two runs. Only these IDs and bounded integer frame numbers are accepted.
+The three recordings under **Events → Moments** are inputs to the simulation. Each compressed file has an eight-byte KCM1 header with the recording rate, command size, dynamics version and run number. The fragment `#drive=sprint.7896` asks for zero-based frame 7896 of the 60 fps Sprint. The first picture follows the first two ticks. `wet` and `onboard` select the other two runs. Only these IDs and bounded integer frame numbers are accepted.
 
 The game rebuilds the run in a separate session and retains a full set of three-second checkpoints for that short recording. On confirmation, it copies the writable command pages, input history and lap samples. The live car uses the same two-second approach as Rewind, then accepts the player's inputs and assist settings. Retry reuses the intact original. The regular 18-second limit applies to later rewinds. These runs cannot write records, export a lap or earn rewards.
 
 Run `node tools/coast/moments.mjs` to regenerate all three runs in memory, check their exact finish times and compare the resulting commands byte for byte with the files in the build. With `--logs DIR`, the same command checks every 10 Hz sample against the original Sprint.json, BlueHour.json and Onboard.json capture logs. Use `--write` only after deliberately recapturing the films and updating their expected counts and times. Run `node --test tests/moments.test.mjs` and `CHANNEL=chrome node tools/coast/momentcheck.mjs` to check timing, cancellation, input handover, retry and the menu at multiple sizes.
 
-The three poster images come from the game. Seek to 128.68 seconds in Cinema and crop `1350:900:532:64`, 97.72 seconds in BlueHour and crop `1074:716:510:92`, and 13 seconds in Onboard and crop `1320:880:310:112`. Use the finished 1920 × 1080 cuts and FFmpeg with `-vf "crop=W:H:X:Y,scale=960:640:flags=lanczos,format=yuv420p" -frames:v 1 -c:v libwebp -quality 88 -compression_level 6`.
+The three poster images come from the Formula 77 recordings. Seek to 140.85 seconds in Cinema and crop `1380:920:500:126`, 101.8 seconds in BlueHour and crop `1194:796:354:224`, and 11.17 seconds in Onboard and crop `1296:864:364:180`. Use the finished 1920 × 1080 cuts and FFmpeg with `-vf "crop=W:H:X:Y,scale=960:640:flags=lanczos,format=yuv420p" -frames:v 1 -c:v libwebp -quality 88 -compression_level 6`.
 
 ## At the flag
 
