@@ -53,6 +53,8 @@ The mirrored visor uses a custom four-layer coating. Its offline colour calculat
 
 The bridge uses the Golden Gate district’s [published dimensions](https://www.goldengate.org/bridge/history-research/statistics-data/design-construction-stats/) and [Art Deco details](https://www.goldengate.org/bridge/history-research/bridge-features/color-art-deco-styling/) as references. The approach passes a smaller interpretation of [Fort Point](https://www.nps.gov/fopo/learn/historyculture/index.htm). The coastline, roads, sightlines and arrangement of neighbourhoods are fictional.
 
+The [Presidio Kite Expo](https://presidio.gov/about/press/presidio-trust-and-highline-kites-partner-to-launch-new-presidio-kite-expo) inspired a midsummer flight above the bay. Six small deltas borrow the six car finishes. The seventh uses Kimi’s own face, cheek curves and paw markings. The rainbow chaser at the end of his bridle comes from [his toy](../assets/products/cat-dancer-kimi.webp). All seven designs are original.
+
 ## Sound
 
 The engine follows crank speed, boost and individual exhaust pulses. Its quieter texture comes from [Kimi’s purr](../assets/kimi-purr.mp3). The transmission, tires, debris, collisions, wind, rain, breakers, signals, horns and bells use original real-time synthesis. The [garage toy](pit/rattle.mjs) uses synthetic foil, a rolling sound and the resonances of the case. Two short effects in `ambience.bin` use edited crowd and gull sounds made for this track with OpenAI Sound.

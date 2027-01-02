@@ -10,6 +10,7 @@ export const COMPACT = [
   'density',
   'facets',
   'gravel',
+  'kite',
   'leaves',
   'letterpress',
   'meadow',

@@ -1,4 +1,5 @@
 import { Photograph, ratios, shapes, stops, times } from '../view/photograph.mjs';
+import { kiteControls } from '../view/bluff.mjs';
 import { Portrait, portraits, headLimit, lockLimit } from '../view/portrait.mjs';
 import { FINISHES } from '../core/club.mjs';
 import { Printer, contactSize } from '../view/printer.mjs';
@@ -14,6 +15,7 @@ import { download } from './files.mjs';
 const { max, min, abs, round } = Math;
 
 const spec = {
+  ...kiteControls,
   lift: ['Height', -0.111, 4.06, 0.001],
   tilt: ['Elevation', -4.9, 80, 0.1],
   column: ['Steering', -lockLimit, lockLimit, 0.5],
@@ -57,6 +59,8 @@ function format(p, k) {
     case 'lean':
     case 'nod':
     case 'tilt':
+    case 'bearing':
+    case 'climb':
     case 'yaw':
     case 'roll':
       return degrees(p[k]);
@@ -64,6 +68,7 @@ function format(p, k) {
       return meters(p.heightAboveRoad, p);
     case 'height':
       return meters(p.lift ?? p.height, p);
+    case 'boom':
     case 'reach':
       return meters(p.span ?? p.reach, p);
     default:
@@ -75,11 +80,20 @@ function slider(k) {
   return `<label class="lab-level fader"><span>${label}</span><output></output>
    <input type="range" aria-label="${label}" min="${lo}" max="${hi}" step="${step}" data-input="${k}"/></label>`;
 }
+function modeLabel(p, k) {
+  if (p.garage) return portraits[k];
+  if (k === 'kite') return 'Kite';
+  if (k === 'orbit') return 'Orbit';
+  if (p.modes.length > 3) return k === 'cinema' ? 'TV' : 'Car';
+  return k === 'view'
+    ? (onCar[p.primary]?.name ?? CAMERA_NAMES[SEATS.indexOf(p.primary)] ?? 'Cinema')
+    : 'Cinema';
+}
 const choices = (p) =>
   p.modes
     .map(
       (k) =>
-        `<button data-act="lens-${k}" data-mode="${k}" title="Use ${k === 'view' ? 'the selected camera' : k}">${p.garage ? portraits[k] : k === 'view' ? (onCar[p.primary]?.name ?? CAMERA_NAMES[SEATS.indexOf(p.primary)] ?? 'Cinema') : k === 'orbit' ? 'Orbit' : 'Cinema'}</button>`,
+        `<button data-act="lens-${k}" data-mode="${k}" title="Use ${k === 'view' ? 'the selected camera' : k}">${modeLabel(p, k)}</button>`,
     )
     .join('');
 const sizes = () =>
@@ -241,7 +255,21 @@ export class Lab {
     }
     ui.note.textContent = 'Drag to ' + (move ? 'reframe' : 'orbit') + ' · Tap to focus';
     ui.where.textContent = p.shotName ?? 'Coast Circuit';
-    const fields = p.garage ? (tab === 'Pose' ? p.layout : studioTabs[tab]) : tabs[tab];
+    const aloft = p.mode === 'kite';
+    ui.af.title = aloft ? 'Focus on Kimi’s kite (T)' : 'Focus on the car again (T)';
+    ui.paper
+      .querySelector('canvas')
+      .setAttribute(
+        'aria-label',
+        aloft ? 'Kimi’s kite over the Presidio' : 'Photograph of ' + this.car.name + ' on Coast Circuit',
+      );
+    const fields = p.garage
+      ? tab === 'Pose'
+        ? p.layout
+        : studioTabs[tab]
+      : aloft && tab === 'Orbit'
+        ? [...Object.keys(kiteControls), 'roll']
+        : tabs[tab];
     const key = fields.join(',');
     if (ui.ranges.dataset.tab !== key) {
       ui.ranges.innerHTML = fields.map(slider).join('');
@@ -284,7 +312,7 @@ export class Lab {
   }
   mode(k) {
     if (!this.p.modes.includes(k)) return;
-    if (this.tab === 'Orbit' && k !== 'orbit') this.tab = 'Lens';
+    if (this.tab === 'Orbit' && k !== 'orbit' && k !== 'kite') this.tab = 'Lens';
     this.p.pan = false;
     if (this.p.mode !== k) this.p.change(k);
     this.printer.revise();
@@ -297,7 +325,7 @@ export class Lab {
     else if (name.startsWith('lens-')) this.mode(name.slice(5));
     else if (name.startsWith('set-')) {
       this.tab = name.slice(4);
-      if (this.tab === 'Orbit') this.mode('orbit');
+      if (this.tab === 'Orbit') this.mode(p.mode === 'kite' ? 'kite' : 'orbit');
       if (this.tab === 'Frame') p.pan = true;
     } else if (name.startsWith('ratio-')) {
       p.shape = Number(name.slice(6));
@@ -446,7 +474,9 @@ export class Lab {
         const stamp = this.stamp.replace(/\D/g, '');
         const file = this.p.garage
           ? 'Formula_77_' + this.stamp.replace(/[^a-zA-Z0-9]/g, '') + '_' + this.p.shotName
-          : 'Kimi_Coast_' + this.car.no + '_' + stamp;
+          : this.p.mode === 'kite'
+            ? 'Kimi_Fetch_' + stamp
+            : 'Kimi_Coast_' + this.car.no + '_' + stamp;
         download(blob, file + '.png');
         g.audio.cue('confirm');
         g.toast('Photo ready · ' + printer.output.join(' × ') + ' PNG', 1850);

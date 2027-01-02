@@ -542,6 +542,12 @@ ffmpeg -r 60 -f h264 -i /tmp/grid.264 -f f32le -ar 48000 -ac 2 -i /tmp/grid.f32 
 
 Use distinct paths for config and output. The output includes an H.264 stream, a state file for the game's own audio engine, and a JSON record of finish, timing loops, frame counts and a 10 Hz trace. The capture checks for missing, repeated or reordered timestamps before accepting the stream. The sound utility renders 800 stereo samples per frame at 48 kHz through the same WebAssembly mixer as the browser.
 
+For a shorter excerpt set `offset` to the number of seconds from the first frame to skip. The pad still drives those ticks. The recorder starts at that offset, rounds to the nearest frame and measures `cuts` and `duration` from there. `kite` is a development flyby using the photo boom on the last descent, with a configurable `flyby` duration. For a 5½ second move within a 25½ second finish, use the settings below. The flag and cooldown stop the take.
+
+```json
+{"width":1920,"height":1080,"duration":27,"offset":151.2,"mode":"sprint","level":0,"seed":77,"pilot":{"wait":78},"seat":"chase","guide":false,"sky":"fog","cuts":[[5.45,"hood"],[9.88,"driver"],[16,"kite"],[21.5,"chase"]],"flyby":5.5,"mustFinish":true}
+```
+
 ## Take the wheel
 
 The three recordings under **Events → Moments** are inputs to the simulation. Each compressed file has an eight-byte KCM1 header with the recording rate, command size, dynamics version and run number. The fragment `#drive=sprint.7428` asks for zero-based frame 7428 of the 60 fps Sprint. The first picture follows the first two ticks. `wet` and `onboard` select the other two runs. Only these IDs and bounded integer frame numbers are accepted.
@@ -594,13 +600,25 @@ Run `node --test tests/exhibit.test.mjs` for the aperture and pose checks in all
 
 ## Race photos
 
-Press O in the pause menu or a replay. The replay clock stops at the selected instant. Drag to turn the boom, or use Shift while dragging to shift the composition. V switches between those actions. A pinch or the wheel changes focal length. Tap a point in the preview to set focus. T returns to the car, G toggles the thirds and R resets the camera. In a replay, choose the driver and viewing camera before opening the lab. The car and camera path come from that recording.
+Press O in the pause menu or a replay. The replay clock stops at the selected instant. Drag to turn the boom, or use Shift while dragging to shift the composition. V switches between those actions. A pinch or the wheel changes focal length. Tap a point in the preview to set focus. T restores focus on the subject, G toggles the thirds and R resets the camera. In a replay, choose the driver and viewing camera before opening the lab. The car and camera path come from that recording.
 
 The preview draws immediately. When adjustments stop, [Printer](../../coast/view/printer.mjs) integrates new views through an aperture over an exposure interval. The camera samples a rounded seven-bladed iris, with a 54 mm long sensor edge and a limit on the blur of distant objects. The projection shifts with the pupil to keep the chosen plane sharp. The shutter integrates the car, wheels, lens and moving scene at distinct times reconstructed by [Moment](../../coast/view/moment.mjs). An exposure meeting the beginning or end of a recording is shifted into the recorded interval. A tow breaks the interval. Smoke and ground traces use the replay's existing history. Exposure compensation is independent of aperture and shutter speed.
 
 Save photo draws a new set of 8 to 96 samples at the file resolution. A floating-point buffer integrates the image before display mapping where supported. Lite, Sport and Ultra save 16∶9 pictures at 1280 × 720, 1920 × 1080 and 2560 × 1440 respectively. The other four aspect ratios have similar pixel counts. The PNG stays on the player's device.
 
 Run `CHANNEL=chrome QUALITY=sport node tools/coast/shutter.mjs` for orbit, metering, two downloads and a return to the original replay and live car. Set `BROWSER=webkit` or `BROWSER=firefox` to check other engines. `DEST` optionally names an output prefix for the PNG files.
+
+### Seven over the Presidio
+
+At the crest above the finish, look out over the water. Pause or stop the replay there and open **Race photos → Kite**. It follows the chosen driver’s station from 358 to 729 m. Use Position or drag to move around the airborne cat. If the exposure is long the camera stays put while the wind moves the fabric. Select Orbit to return to the car. This discovery is independent of the seven stops in Photo rally.
+
+The [Presidio Kite Expo](https://presidio.gov/about/press/presidio-trust-and-highline-kites-partner-to-launch-new-presidio-kite-expo) brought creature kites to the waterfront. [Dan Leigh’s delta plans](https://www.deltakites.com/plan.html) informed the triangular keel and angled spars. The six deltas use the actual paint schemes in [club.mjs](../../coast/core/club.mjs). The sunset flight is fictional.
+
+[Cloth](kites/cloth.mjs) rolls the original face, paws and cheek onto a 1536 × 1024 print. [Aircells](../../coast/world/aircells.mjs) builds the inflated sections, eight reinforcement patches and rainbow fleece. One draw selects 25,408, 6,480 or 1,652 triangles for the cat and its lines. A second carries all six deltas. This includes their streamers and the seven anchors at close range. Reflections and shadows use the same clock.
+
+[Windline](../../coast/world/windline.mjs) estimates tension from the local airspeed, cloth weight and lift and drag areas. The sag of the 42 m line shortens its straight chord. Sample the previous twelve seconds of the course’s gust field to find the bearing. The tail uses parallel transport between adjacent sections, which keeps the ink bands facing the right way through the hook. These are visual approximations. Cord thickness is exaggerated for readability. The air and car simulations do not depend on the kite.
+
+From the repository root, use `node tools/coast/kites/cloth.mjs` then `node tools/coast/compact.mjs` to rebuild the print. Run `node --test tests/softkite.test.mjs` for the geometry, tow points, flight lines and camera angles. `CHANNEL=chrome node tools/coast/fetchcheck.mjs` drives from the grid to the crest, downloads both orientations, checks focus and compares the exact seven poses after returning in replay. Set `TOUCH=1` for a simulated touch screen and `STILLS=/tmp/Fetch` to keep both PNGs.
 
 ## Lap cards
 

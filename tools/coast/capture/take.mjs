@@ -3,6 +3,7 @@
 import { Recorder, fps } from './recorder.mjs';
 import { Wheel, TestPad } from './tester.mjs';
 import { Broadcast, onCar } from '../../../coast/view/broadcast.mjs';
+import { vantage } from '../../../coast/view/bluff.mjs';
 import { RATE } from '../../../coast/core/step.mjs';
 export class Take {
   constructor(g, config) {
@@ -31,6 +32,7 @@ export class Take {
       metric = false,
       lesson = 0,
     } = c;
+    if (c.flyby != null && !(Number.isFinite(c.flyby) && c.flyby > 0)) throw Error('Invalid flyby duration');
     this.select(seat);
     Object.assign(g.p, { quality, sky, wet, level, hud, rival, lesson, steering, guide, imperial: !metric });
     pad.connect();
@@ -51,16 +53,44 @@ export class Take {
     this.start = -r.time;
     this.cue = 0;
     this.done = false;
+    // Fast-forward only the simulation. Every earlier pad sample still
+    // goes through the same car, rivals, timing loops and input tape.
+    if (c.offset != null) {
+      if (!Number.isFinite(c.offset) || c.offset < 0 || c.offset > 900) throw Error('Invalid capture offset');
+      const first = (Math.round(c.offset * fps) * RATE) / fps;
+      while (this.cue < first) {
+        if (r.finished) throw Error('The requested cut starts past the flag');
+        this.tick();
+      }
+    }
     rec.listen(g.session);
     for (let i = 0; i < 11; i++) g.drive.venue.render(1 / fps, 1, g.drive.drivingView());
     const codec = await rec.open(c.bitrate);
     return { mode, wet: r.wet, seed: r.seed, lights: this.start, codec };
   }
   select(seat) {
-    this.rig = seat === 'cinema' || onCar[seat] ? seat : null;
+    this.cutFrame = this.rec.count;
+    this.rig = seat === 'kite' || seat === 'cinema' || onCar[seat] ? seat : null;
     this.g.p.seat = this.rig ? 'chase' : seat;
   }
   frame(lens, pack, time, dt, options) {
+    if (this.rig === 'kite') {
+      lens.start('kite', dt, time);
+      const elapsed = (this.rec.count - this.cutFrame) / fps;
+      const x = Math.min(1, elapsed / (this.config.flyby ?? 6));
+      const s = x * x * (3 - 2 * x) * 0.71 + 0.29 * x;
+      const camera = { bearing: 42 - 52 * s, climb: 3 - 13 * s, boom: 42 - 3 * s };
+      const mat = vantage(lens, this.g.drive.venue.fetch.post, time, camera);
+      lens.aim.set(10.5 - 11.6 * s, -3.077 - 0.888 * s, -0.62).applyMatrix4(mat);
+      lens.apply(50.48 - 0.937 * s);
+      return {
+        external: true,
+        scenery: lens.aim,
+        cameraKey: 'kite',
+        plane: lens.pos.distanceTo(lens.aim) - 5,
+        stop: 5.6,
+      };
+    }
     return this.director.frame(lens, pack, time, dt, options, 0, this.rig);
   }
   tick() {

@@ -21,6 +21,7 @@ import { City, substrates } from '../world/city.mjs';
 import { suspensions } from '../world/span.mjs';
 import { marin } from '../world/marin.mjs';
 import { westCables } from '../world/western.mjs';
+import { loadCloth, kite } from '../world/fetch.mjs';
 import { Forest, nursery } from '../world/forest.mjs';
 import { quarry, Outcrops } from '../world/outcrops.mjs';
 import { coastline, tideline } from '../world/shore.mjs';
@@ -43,7 +44,7 @@ export class Venue {
     progress(0.08);
     // Observe rejections as soon as a transfer starts. A texture failure
     // must reach the retry screen even while another file is pending.
-    const [data, terrain, maps, trees, seams, fans, clouds, textures] = await Promise.all([
+    const [data, terrain, maps, trees, seams, fans, clouds, cloth, textures] = await Promise.all([
       garage(stage.compact),
       readTerrain(),
       substrates(stage.compact),
@@ -51,6 +52,7 @@ export class Venue {
       quarry(district, stage.compact),
       district('fans'),
       loadClouds(stage.compact),
+      loadCloth(stage.compact),
       stage.load().then(() => {
         progress(0.27);
         return groundTextures(stage);
@@ -110,6 +112,7 @@ export class Venue {
       this.meadow = await assemble(plant(stage, road, terrain, trees, this.floor.ruts), breathe);
       if (stage.compact) stage.groundPrint.compact();
       this.crowd = new Crowd(stage, fans, maps.paper);
+      this.fetch = kite(stage, terrain, cloth);
       this.gulls = new WesternGulls(stage, road);
       this.clouds = new Clouds(stage, clouds);
       this.fragments = new Fragments(stage, road);
@@ -122,6 +125,7 @@ export class Venue {
     stage.sun(...this.sun);
     this.fleet = new Fleet(stage, this.floor, data, CARS);
     staticGeometry(stage.volumes.fixed);
+    staticGeometry([this.fetch, this.fetch.fair]);
     progress(0.96);
     return this;
   }
@@ -176,7 +180,7 @@ export class Venue {
     this.shot = shot;
     // A 300 mm trackside lens can be far beyond the driver's local
     // shadow map. Put its finest cascade on the subject for those shots.
-    stage.near.anchor = shot.track ? pack[shot.focus ?? 0] : null;
+    stage.near.anchor = shot.track ? pack[shot.focus ?? 0] : (shot.scenery ?? null);
     shot.imperial = imperial;
     shot.reduced = reduced;
     stage.fx.blur = reduced ? 0 : (shot.shutter ?? blur);

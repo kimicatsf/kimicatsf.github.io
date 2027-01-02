@@ -16,7 +16,9 @@ for (const name of COMPACT) {
   if (!check) mkdirSync(dirname(file), { recursive: true });
   const precision = ['pit', 'recce', 'stratus', 'sunbreaks'].includes(name)
     ? 100
-    : ['pit/hide', 'wraps', 'letterpress', 'rooms', 'leaves', 'canopy', 'pacific', 'tide'].includes(name)
+    : ['pit/hide', 'kite', 'wraps', 'letterpress', 'rooms', 'leaves', 'canopy', 'pacific', 'tide'].includes(
+          name,
+        )
       ? 94
       : 88;
   const ffmpeg = process.env.FFMPEG || 'ffmpeg';

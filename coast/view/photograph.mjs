@@ -3,6 +3,7 @@ import { PORTALS, RADIUS, SPRING, RISE } from '../core/bore.mjs';
 import { Broadcast, onCar } from './broadcast.mjs';
 import { spot } from './finish.mjs';
 import { expose } from './pupil.mjs';
+import { airborne, overPresidio, kiteControls } from './bluff.mjs';
 import { Moment } from './moment.mjs';
 import { compose, projected, frameWidth } from './framing.mjs';
 
@@ -136,6 +137,7 @@ export class Photograph {
     this.defaultMode = fromReplay ? 'view' : 'orbit';
     this.modes = ['orbit', 'view'];
     if (!fromReplay || seat !== 'cinema') this.modes.push('cinema');
+    if (overPresidio(this.car.frame.s)) this.modes.push('kite');
     this.reset();
   }
   reset() {
@@ -158,12 +160,13 @@ export class Photograph {
     return stops[this.aperture];
   }
   get orbit() {
-    return this.mode === 'orbit';
+    return this.mode === 'orbit' || this.mode === 'kite';
   }
   get car() {
     return this.moment.centre[this.focus];
   }
   get shotName() {
+    if (this.mode === 'kite') return 'Fetch · Presidio';
     if (this.mode === 'view' && this.primary !== 'cinema') return null;
     return this.director.lock.shot.name;
   }
@@ -172,6 +175,9 @@ export class Photograph {
     const pack = this.moment.centre;
     const c = this.car;
     const o = spot(this.moment.road, [c, ...pack.filter((x) => x !== c)]);
+    this.bearing = -4;
+    this.climb = -9;
+    this.boom = 39;
     this.yaw = round(o.angle / DEG);
     this.height = max(0.2, round((0.55 + o.high) * 100) * 0.01);
     this.reach = round(o.reach * 10) * 0.1;
@@ -183,7 +189,8 @@ export class Photograph {
     let shot;
     if (this.orbit) {
       lens.start('photo', dt, time);
-      shot = orbit(lens, pack, this);
+      shot =
+        this.mode === 'kite' ? airborne(lens, this.post, this.moment.time, this) : orbit(lens, pack, this);
     } else {
       const seat = this.mode === 'cinema' ? 'cinema' : this.primary;
       if (seat === 'cinema' || onCar[seat]) {
@@ -212,6 +219,7 @@ export class Photograph {
   }
   render(venue, offset = 0) {
     const { moment: m, imperial, reduced } = this;
+    if (this.mode === 'kite') this.post = venue.fetch.post;
     return venue.render(0, 1, {
       pose: m.sample(offset),
       instant: m.seconds,
@@ -224,6 +232,10 @@ export class Photograph {
     if (pan) {
       this.dx = clamp(this.dx + x, -0.5, 0.5);
       this.dy = clamp(this.dy + y, -0.5, 0.5);
+    } else if (this.mode === 'kite') {
+      const { bearing: b, climb: c } = kiteControls;
+      this.bearing = clamp(this.bearing - 128 * x, b[1], b[2]);
+      this.climb = clamp(this.climb + 98 * y, c[1], c[2]);
     } else {
       if (!this.orbit) this.change('orbit');
       this.yaw = wrap(this.yaw - 253 * x + 180, 360) - 180;
