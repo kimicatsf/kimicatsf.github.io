@@ -35,7 +35,32 @@ export function rock(
   const Y = [(-a * v * q - b * r) * h, u * q * h, (-b * v * q + a * r) * h, lichen];
   const Z = [(a * v * r - b * q) * d, -u * r * d, (b * v * r + a * q) * d, strength];
   const pigment = [...tint, seed];
-  return { type, x, y, z, w, h, d, yaw, pitch, roll, X, Y, Z, pigment, radius: Math.hypot(w, h, d) * 0.501 };
+  // Every level fits the centred unit cube. Project its half extents
+  // onto the survey axes, including the rock's pitch and roll.
+  const extent = (i) => 0.501 * (Math.abs(X[i]) + Math.abs(Y[i]) + Math.abs(Z[i])) + 0.025;
+  const rx = extent(0),
+    ry = extent(1),
+    rz = extent(2);
+  return {
+    type,
+    x,
+    y,
+    z,
+    w,
+    h,
+    d,
+    yaw,
+    pitch,
+    roll,
+    X,
+    Y,
+    Z,
+    pigment,
+    rx,
+    ry,
+    rz,
+    radius: Math.hypot(w, h, d) * 0.501,
+  };
 }
 
 function push(batch, p) {
@@ -122,6 +147,7 @@ export class Outcrops {
         if (bay && y - r > 61) continue;
         const projected = (r * scale) / Math.max(0.1, d - r * 0.49);
         if (wide ? r < 2.91 : projected < 0.0063 && r < (main ? 5 : 21)) continue;
+        if (view.sight?.hidden(x, y + p.ry, z, p.rx, p.rz)) continue;
         const level = wide ? 2 : projected > 0.139 ? 0 : projected > 0.043 ? 1 : 2;
         push(this.groups[p.type * 3 + level], p);
       }

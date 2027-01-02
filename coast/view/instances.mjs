@@ -1,5 +1,15 @@
 import * as T from '../vendor/engine.mjs';
 
+// Distance to the farthest corner of this perspective near plane.
+// Include off-axis and temporal shifts. The entire clipped pyramid must
+// clear the ground before a ridge can hide what is behind it.
+export function nearRadius(camera) {
+  const m = camera.projectionMatrix.elements;
+  const x = (1 + Math.abs(m[8])) / m[0],
+    y = (1 + Math.abs(m[9])) / m[5];
+  return camera.near * Math.sqrt(1 + x * x + y * y);
+}
+
 // The light cameras, reflected bay, wing mirror and driver's view all
 // cover different parts of the course. Populate visible instances for
 // each render after the camera matrices have been updated.
@@ -39,9 +49,9 @@ export class RenderView {
     this.camera = camera;
     const sight = stage.sight;
     this.sight = null;
-    if (sight && camera.isPerspectiveCamera && !this.bay) {
+    if (sight && camera.isPerspectiveCamera && !this.bay && !this.projector) {
       const p = this.eye.setFromMatrixPosition(camera.matrixWorld);
-      if (sight.set(p.x, p.y, p.z, camera.near)) this.sight = sight;
+      if (sight.set(p.x, p.y, p.z, nearRadius(camera), this.mirror || this.probe)) this.sight = sight;
     }
     for (const row of this.fixed) {
       const { mesh, box, x, y, z, rx, rz } = row;

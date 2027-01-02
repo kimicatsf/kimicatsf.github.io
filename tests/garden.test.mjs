@@ -119,3 +119,23 @@ test('planting around the final gravel bend misses both rows of houses and leave
     'unexpected gap in the planted verge',
   );
 });
+
+test('all rotated cliff and boulder models fit their surveyed bounds at every resolution', async () => {
+  for (const { g } of await unpack(file('outcrops'))) {
+    g.computeBoundingBox();
+    for (const corner of [g.boundingBox.min, g.boundingBox.max])
+      for (const x of corner.toArray()) assert.ok(Math.abs(x) <= 0.501);
+  }
+  const road = new Circuit(),
+    terrain = decodeTerrain(file('headlands'));
+  const plots = coastline(road, terrain);
+  assert.ok(plots.length > 2000);
+  for (const p of plots) {
+    for (const x of [-0.501, 0.501])
+      for (const y of [-0.501, 0.501])
+        for (const z of [-0.501, 0.501]) {
+          const world = (i) => x * p.X[i] + y * p.Y[i] + z * p.Z[i];
+          assert.ok(Math.abs(world(0)) < p.rx && Math.abs(world(1)) < p.ry && Math.abs(world(2)) < p.rz);
+        }
+  }
+});

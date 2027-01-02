@@ -11,7 +11,7 @@ const { min, max, floor, ceil, abs, clz32 } = Math;
 
 // Store the minimum elevation of every interval of power-of-two
 // length. A pair of overlapping intervals covers any shorter query.
-function profiles(terrain, across) {
+function profiles(terrain, reflected, across) {
   const width = across ? ROWS : COLS;
   const rows = ((across ? COLS : ROWS) - 1) / stride;
   const block = width * rows;
@@ -21,7 +21,9 @@ function profiles(terrain, across) {
     for (let i = 0; i < width; i++) {
       const x = WEST + STEP * (across ? stride * j : i),
         z = NORTH + STEP * (across ? i : stride * j);
-      const low = floor(quant * terrain.at(x, z));
+      // Share the smaller height at each sample. The line joining
+      // two such samples stays at or below both triangulations.
+      const low = floor(quant * min(terrain.at(x, z), reflected.at(x, z)));
       minima[j * width + i] = low;
       if (low > limit[j]) limit[j] = low;
     }
@@ -61,31 +63,32 @@ function screened(table, from, lateral, delta, extent, low, high, base, roof) {
 }
 
 export class Sight {
-  constructor(terrain) {
+  constructor(terrain, reflected = terrain) {
+    this.reflected = reflected;
     this.terrain = terrain;
-    this.alongX = profiles(terrain, true);
-    this.alongZ = profiles(terrain, false);
+    this.alongX = profiles(terrain, reflected, true);
+    this.alongZ = profiles(terrain, reflected, false);
   }
-  set(x, y, z, near = 0.12) {
+  set(x, y, z, radius = 0.3, reduced = false) {
     this.x = x;
     this.y = y;
     this.z = z;
     this.ready = false;
     if (
-      near > 1 ||
+      !(radius <= 2.5) ||
       y <= 0.16 ||
-      x <= WEST ||
-      x >= WEST + (COLS - 1) * STEP ||
-      z <= NORTH ||
-      z >= NORTH + (ROWS - 1) * STEP
+      x - radius <= WEST ||
+      x + radius >= WEST + (COLS - 1) * STEP ||
+      z - radius <= NORTH ||
+      z + radius >= NORTH + (ROWS - 1) * STEP
     )
       return false;
     // Allow for the near clipping plane when a mirror or a low camera
     // sits over a ridge. Test the cells around the entire eye first.
-    const radius = 2.5 * near;
+    const surface = reduced ? this.reflected : this.terrain;
     for (let i = floor((x - radius) / STEP); i <= ceil((x + radius) / STEP); i++)
       for (let j = floor((z - radius) / STEP); j <= ceil((z + radius) / STEP); j++)
-        if (this.terrain.at(i * STEP, j * STEP) >= y - radius - 0.17) return false;
+        if (surface.at(i * STEP, j * STEP) >= y - radius - 0.17) return false;
     this.ready = true;
     return true;
   }

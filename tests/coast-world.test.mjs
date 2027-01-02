@@ -262,11 +262,34 @@ test('the physical walls trace both rendered rails continuously through the hair
   }
 });
 
+import { PerspectiveCamera, Vector3 } from '../coast/vendor/engine.mjs';
+import { nearRadius } from '../coast/view/instances.mjs';
 import { Sight } from '../coast/world/sight.mjs';
 import { randomStream } from '../coast/core/math.mjs';
 
-test('every occluded box has solid ground above all four upper corners along each ray', () => {
-  const profile = new Sight(terrain);
+test('near-plane clearance encloses the mirror, cube and shifted camera corners', () => {
+  for (const [fov, aspect, near, x, y] of [
+    [29.8, 2, 0.42, 0, 0],
+    [90, 1, 0.44, 0, 0],
+    [70, 2.3, 0.04, 0.012, -0.017],
+    [50, 0.53, 0.15, -0.8, 0.29],
+  ]) {
+    const camera = new PerspectiveCamera(fov, aspect, near, 1000);
+    camera.projectionMatrix.elements[8] += x;
+    camera.projectionMatrix.elements[9] += y;
+    const inverse = camera.projectionMatrix.clone().invert();
+    let expected = 0;
+    for (const a of [-1, 1])
+      for (const b of [-1, 1])
+        expected = Math.max(expected, new Vector3(a, b, -1).applyMatrix4(inverse).length());
+    const radius = nearRadius(camera);
+    assert.ok(Math.abs(expected - radius) < 1e-8);
+    if (fov === 29.8) assert.ok(radius < 0.49 && radius > 0.48);
+  }
+});
+
+test('every occluded box has all four upper corners covered in both terrain meshes', () => {
+  const profile = new Sight(terrain, reflection);
   const rand = randomStream(33219);
   let hidden = 0,
     visible = 0;
@@ -275,7 +298,7 @@ test('every occluded box has solid ground above all four upper corners along eac
     const x0 = e.x,
       y0 = e.y + 0.83 + rand() * 7.6,
       z0 = e.z;
-    profile.set(x0, y0, z0);
+    profile.set(x0, y0, z0, 0.49, !!(i % 2));
     const x = 1548 * rand(),
       z = -67 + 981 * rand(),
       y = Math.max(2, terrain.at(x, z) + rand() * 21);
@@ -286,30 +309,32 @@ test('every occluded box has solid ground above all four upper corners along eac
       continue;
     }
     hidden++;
-    for (const endX of [x - rx, x + rx])
-      for (const endZ of [z - rz, z + rz]) {
-        const dx = endX - x0,
-          dy = y - y0,
-          dz = endZ - z0;
-        const primary = Math.abs(dx) - rx > Math.abs(dz) - rz;
-        // Independently sample both sets of grid crossings on this ray.
-        const ray = (start, length) => {
-          const sign = Math.sign(length);
-          if (sign === 0) return false;
-          for (let p = STEP * Math.round(start / STEP); ; p += sign * STEP) {
-            const f = (p - start) / length;
-            if (f >= 1) break;
-            if (f <= 0) continue;
-            if (terrain.at(x0 + f * dx, z0 + f * dz) > y0 + dy * f + 0.158) return true;
-          }
-          return false;
-        };
-        const yes = primary ? ray(x0, dx) || ray(z0, dz) : ray(z0, dz) || ray(x0, dx);
-        assert.ok(yes, 'uncovered corner at ' + i);
-      }
+    for (const mesh of [terrain, reflection])
+      for (const endX of [x - rx, x + rx])
+        for (const endZ of [z - rz, z + rz]) {
+          const dx = endX - x0,
+            dy = y - y0,
+            dz = endZ - z0;
+          const primary = Math.abs(dx) - rx > Math.abs(dz) - rz;
+          // Independently sample both sets of grid crossings on this ray.
+          const ray = (start, length) => {
+            const sign = Math.sign(length);
+            if (sign === 0) return false;
+            for (let p = STEP * Math.round(start / STEP); ; p += sign * STEP) {
+              const f = (p - start) / length;
+              if (f >= 1) break;
+              if (f <= 0) continue;
+              if (mesh.at(x0 + f * dx, z0 + f * dz) > y0 + dy * f + 0.158) return true;
+            }
+            return false;
+          };
+          const yes = primary ? ray(x0, dx) || ray(z0, dz) : ray(z0, dz) || ray(x0, dx);
+          assert.ok(yes, 'uncovered corner at ' + i);
+        }
   }
   assert.ok(hidden > 217 && visible > 260, [hidden, visible].join('/'));
   assert.equal(profile.set(-996, 31, 0), false);
+  assert.equal(profile.set(715, 300, 394, 9), false);
   assert.equal(profile.set(715, terrain.at(715, 394), 394), false);
   assert.equal(profile.hidden(50, 3, 27, 2, 1), false);
 });

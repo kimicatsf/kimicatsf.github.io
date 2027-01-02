@@ -4,7 +4,8 @@ import { boundary, occlusion } from './kerbside.mjs';
 import { ContactPrint } from './shade.mjs';
 import { bridgeLand } from './ridge.mjs';
 import { noise } from './noise.mjs';
-import { STEP, COLS, ROWS, WEST, NORTH } from './height.mjs';
+import { Sight } from './sight.mjs';
+import { STEP, COLS, ROWS, WEST, NORTH, HeightField } from './height.mjs';
 import { sat, smooth } from '../core/math.mjs';
 import { unit, texture } from '../view/stage.mjs';
 import { earthVertex, earthFragment } from './earth.mjs';
@@ -153,6 +154,7 @@ export function hills(stage, road, terrain, textures) {
   const root = new T.Group();
   root.name = 'Headlands';
   const reduced = profile(terrain);
+  stage.sight = new Sight(terrain, new HeightField(terrain.y, reduced));
   for (let j = 0; j < ROWS - 1; j += tileSize)
     for (let i = 0; i < COLS - 1; i += tileSize) {
       const g = patch(terrain, i, j, reduced);

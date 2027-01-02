@@ -11,7 +11,6 @@ import { Fleet } from './vehicle.mjs';
 import { Lens } from './camera.mjs';
 import { drivingGuide, Line } from '../core/line.mjs';
 import { readTerrain } from '../world/height.mjs';
-import { Sight } from '../world/sight.mjs';
 import { hills, groundTextures } from '../world/hills.mjs';
 import { pacific } from '../world/ocean.mjs';
 import { WesternGulls } from '../world/gulls.mjs';
@@ -60,7 +59,6 @@ export class Venue {
     ]);
     this.textures = textures;
     this.terrain = terrain;
-    stage.sight = new Sight(terrain);
     progress(0.46);
     const city = (this.city = new City(stage, maps, data.sheet));
     const districts = Promise.all(
